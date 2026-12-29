@@ -1,16 +1,14 @@
 // A stand-in player. Reads the floor the way a person would, walks at the same
 // speed, and makes mistakes. Used to check the money and the timing.
-import { FIXTURES, type FixtureKind } from './data/fixtures';
+import type { FixtureKind } from './data/fixtures';
 import { PRODUCTS, type ProductId } from './data/products';
-import { SPECIES, SPECIES_IDS, type Species } from './data/species';
+import { SPECIES, type Species } from './data/species';
 import { UPGRADES, type UpgradeId } from './data/upgrades';
+import { buyFixture, buyUpgrade } from './day';
 import type { Night } from './night';
 import type { Pt } from './nav';
 import type { Rng } from './rng';
-import {
-  allSlots, assign, capOf, count, deliver, dims, isStocked, keepsIn, missingStock, placeProblem, spotZ, STOCK_DOOR,
-  type Rot, type Save, type SlotState,
-} from './shop';
+import { allSlots, assign, capOf, count, deliver, isStocked, keepsIn, missingStock, spotZ, STOCK_DOOR, type Save } from './shop';
 import type { Guest, Input } from './types';
 
 export interface BotSkill {
@@ -192,35 +190,6 @@ export class Bot {
 
 const WISH: UpgradeId[] = ['mop', 'basket', 'mat', 'floor', 'backbar', 'flap', 'deep', 'brew', 'floor', 'backbar', 'room', 'basket', 'mop', 'mat', 'backbar', 'trolley', 'floor', 'room'];
 
-/** First free position for something, trying the east side first. */
-export function autoPlace(s: Save, kind: FixtureKind): { x: number; z: number; rot: Rot } | null {
-  const { w, d } = dims(s);
-  const cols = [5, 7, 6, 8, 9, 10, 4, 3, 2];
-  const rows = kind === 'fridge' ? [0, 1, 2, 3, 4, 5, 6, 7] : [6, 4, 2, 7, 5, 3, 1, 0, 8, 9];
-  for (const x of cols) for (const z of rows) if (x < w && z < d && !placeProblem(s, kind, x, z, 0)) return { x, z, rot: 0 };
-  return null;
-}
-
-export function buyFixture(s: Save, kind: FixtureKind): boolean {
-  const f = FIXTURES[kind];
-  if (s.money < f.price) return false;
-  const at = autoPlace(s, kind);
-  if (!at) return false;
-  s.money -= f.price;
-  s.fixtures.push({ uid: s.nextUid++, kind, ...at, slots: Array.from({ length: f.slots }, (): SlotState => ({ product: null, qty: 0 })) });
-  return true;
-}
-
-export function buyUpgrade(s: Save, id: UpgradeId): boolean {
-  const lv = s.up[id] ?? 0;
-  const step = UPGRADES[id].steps[lv];
-  if (!step || s.money < step.price || step.night > s.night) return false;
-  s.money -= step.price;
-  s.up[id] = lv + 1;
-  if (id === 'backbar') s.backbar.push({ product: null, qty: 0 });
-  return true;
-}
-
 /** Spend the day the way a sensible person might. Returns what it could not stock. */
 export function dayShift(s: Save, keep = 12): ProductId[] {
   for (let guard = 0; guard < 30; guard++) {
@@ -251,6 +220,3 @@ export function dayShift(s: Save, keep = 12): ProductId[] {
   deliver(s);
   return missingStock(s);
 }
-void STOCK_DOOR;
-void spotZ;
-void SPECIES_IDS;

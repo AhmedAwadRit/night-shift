@@ -295,7 +295,6 @@ export class Hud {
     const top = c.hands[c.hands.length - 1] as ProductId | undefined;
     switch (t.kind) {
       case 'guest':
-        if (c.crate) return { text: ['Put the crate down first'], ok: false, at: [t.guest.x, 1.0, t.guest.z] };
         if (!top) return null;
         return { text: [`Give ${PRODUCTS[top].name.toLowerCase()}`], ok: true, at: [t.guest.state === 'waiting' ? 1.5 : t.guest.x, 0.95, t.guest.z] };
       case 'slot': {
@@ -307,11 +306,8 @@ export class Hud {
         const p = PRODUCTS[id];
         const cap = capOf(n.save, r.kind);
         const machine = r.kind === 'coffee' || r.kind === 'grill';
-        if (c.crate) {
-          if (machine) return { text: ['This one makes its own'], ok: false, at };
-          const need = cap - r.state.qty;
-          if (!need) return { text: [`${p.name}, full`], ok: false, at };
-          const cost = need * p.cost;
+        if (c.crate && !machine && r.state.qty < cap) {
+          const cost = (cap - r.state.qty) * p.cost;
           return n.save.money < p.cost ? { text: ['No money for stock'], ok: false, at } : { text: [`Fill up ${p.name.toLowerCase()}`, h('span', { class: 'left num', text: `−${euro(Math.min(cost, Math.floor(n.save.money / p.cost) * p.cost))}` })], ok: true, at };
         }
         if (c.hands.length >= n.carry && top === id) return { text: [`Put ${p.name.toLowerCase()} back`], ok: true, at };

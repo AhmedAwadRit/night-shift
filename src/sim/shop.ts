@@ -246,21 +246,18 @@ export function deliveryCost(s: Save): number {
   return c;
 }
 
-/** Fill every shelf, as far as the money goes. Returns what was spent. */
+/** Fill the shelves, as far as the money goes. Returns what was spent. */
 export function deliver(s: Save): number {
   let spent = 0;
-  for (const r of allSlots(s)) {
-    const p = r.state.product;
-    if (!p) continue;
-    const cap = capOf(s, r.kind);
-    if (r.kind === 'coffee' || r.kind === 'grill') {
-      r.state.qty = cap;
-      continue;
-    }
-    while (r.state.qty < cap && s.money - spent >= PRODUCTS[p].cost) {
-      r.state.qty++;
-      spent += PRODUCTS[p].cost;
-    }
+  const all = allSlots(s).filter((r) => r.state.product);
+  for (const r of all) if (r.kind === 'coffee' || r.kind === 'grill') r.state.qty = capOf(s, r.kind);
+  // One of everything before two of anything.
+  for (let q = 1; q <= 8; q++) for (const r of all) {
+    if (r.kind === 'coffee' || r.kind === 'grill' || r.state.qty >= q || capOf(s, r.kind) < q) continue;
+    const c = PRODUCTS[r.state.product!].cost;
+    if (s.money - spent < c) continue;
+    r.state.qty++;
+    spent += c;
   }
   s.money -= spent;
   return spent;
@@ -271,7 +268,7 @@ export function assign(s: Save, r: SlotRef, id: ProductId | null): void {
   if (r.state.product === id) return;
   if (r.state.product && r.kind !== 'coffee' && r.kind !== 'grill') s.money += r.state.qty * PRODUCTS[r.state.product].cost;
   r.state.product = id;
-  r.state.qty = 0;
+  r.state.qty = id && (r.kind === 'coffee' || r.kind === 'grill') ? capOf(s, r.kind) : 0;
 }
 
 export function charm(s: Save): number {

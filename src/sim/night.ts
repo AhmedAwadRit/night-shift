@@ -88,12 +88,13 @@ export class Night {
   /** True while a cut-scene or menu wants the world to hold still. */
   frozen = false;
 
-  constructor(readonly save: Save, seed = Date.now() & 0xffffff) {
+  constructor(readonly save: Save, seed = Date.now() & 0xffffff, patient = false) {
     this.rng = new Rng(seed);
     this.dm = dims(save);
     this.nav = new Nav(buildGrid(save));
     this.grime = new Grime(this.dm.w, this.dm.d);
     this.plan = planNight(save.night, this.rng, (s) => trustLevel(save, s));
+    if (patient) for (const b of this.plan) b.dwell = Math.round(b.dwell * 1.5);
     this.slots = allSlots(save);
     this.spots = Array.from({ length: this.dm.spots }, () => null);
     this.tubeAt = tubeSpots(this.dm.w, this.dm.d);
@@ -118,8 +119,11 @@ export class Night {
     for (let i = 0; i < this.dm.spots; i++) fronts.push([SPOT_X, spotZ(i, this.dm)], [SPOT_X, spotZ(i, this.dm)]);
     this.grime.dayTraffic(this.rng, save.night === 1 ? 1 : 0.62 * (has(save, 'reservoir') ? 0.8 : 1), fronts, [DOOR.x, 0.2]);
 
+    // Start in the middle of the floor, or wherever is nearest to it with room to stand.
+    const [sx, sz] = this.nav.nearest(3.1, this.dm.d - 1.5, true);
+    const clear = sx === 3 && sz === this.dm.d - 2;
     this.clerk = {
-      x: 3.1, z: this.dm.d - 1.5, vx: 0, vz: 0, heading: 0.5, speed: 0, dist: 0, mopping: false, hands: [], crate: 0, shoes: 0.1, stepAt: 0, foot: false,
+      x: clear ? 3.1 : sx + 0.5, z: clear ? this.dm.d - 1.5 : sz + 0.5, vx: 0, vz: 0, heading: 0.5, speed: 0, dist: 0, mopping: false, hands: [], crate: 0, shoes: 0.1, stepAt: 0, foot: false,
       path: [], then: null, target: null, slide: 0, outside: false, stall: 0,
     };
   }
@@ -245,7 +249,7 @@ export class Night {
       this.dawn -= dt;
       if (skip) this.dawn = Math.min(this.dawn, 0);
       if (this.dawn <= 0) {
-        if (this.save.found.length >= 8 && !this.save.ended) this.lastBus();
+        if (this.save.found.length >= 8 && !this.save.ended && this.save.taught.includes('last')) this.lastBus();
         else {
           this.phase = 'over';
           this.emit({ e: 'over' });
@@ -1108,14 +1112,13 @@ export class Night {
       if (s < bs) [bs, best] = [s, t];
     };
     const staff = this.staffSide();
-    for (const g of this.guests) {
+    if (!c.crate) for (const g of this.guests) {
       if (g.state === 'waiting' && staff) consider({ kind: 'guest', guest: g }, 1.35, g.z, 1.25, hands ? -0.9 : 0.75);
       else if (g.state === 'stranded') consider({ kind: 'guest', guest: g }, g.x, g.z, 1.3, hands ? -0.6 : 0.9);
     }
     for (const s of this.slots) {
       if (s.uid < 0) {
-        if (staff && !c.crate) consider({ kind: 'slot', ref: s }, 0.1, s.z, 0.95, 0.1);
-        else if (staff) consider({ kind: 'slot', ref: s }, 0.1, s.z, 0.95, -0.4);
+        if (staff) consider({ kind: 'slot', ref: s }, 0.1, s.z, 0.95, c.crate ? -0.4 : 0.1);
       } else consider({ kind: 'slot', ref: s }, s.x, s.z, 1.28);
     }
     const st = STOCK_DOOR(this.dm.d);
@@ -1134,7 +1137,11 @@ export class Night {
     const c = this.clerk;
     switch (t.kind) {
       case 'guest':
-        if (!c.crate) this.offer(t.guest);
+        if (c.crate) {
+          c.crate = 0;
+          this.emit({ e: 'crate', on: false });
+        }
+        this.offer(t.guest);
         break;
       case 'slot':
         this.useSlot(t.ref);
@@ -1173,14 +1180,15 @@ export class Night {
   private useSlot(s: SlotRef): void {
     const c = this.clerk;
     if (c.crate) {
-      if (s.kind === 'coffee' || s.kind === 'grill' || !s.state.product) return;
-      if (s.state.qty >= capOf(this.save, s.kind)) {
-        this.emit({ e: 'full' });
+      if (!s.state.product) return;
+      if (s.kind !== 'coffee' && s.kind !== 'grill' && s.state.qty < capOf(this.save, s.kind)) {
+        if (this.fill(s)) c.crate--;
+        if (!c.crate) this.emit({ e: 'crate', on: false });
         return;
       }
-      if (this.fill(s)) c.crate--;
-      if (!c.crate) this.emit({ e: 'crate', on: false });
-      return;
+      // Nothing to fill here, so the crate folds up and you take one instead.
+      c.crate = 0;
+      this.emit({ e: 'crate', on: false });
     }
     const p = s.state.product;
     if (!p) return;

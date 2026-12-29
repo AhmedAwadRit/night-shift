@@ -30,12 +30,12 @@ const F = (d: Partial<FixtureDef> & Pick<FixtureDef, 'kind' | 'name' | 'price' |
 });
 
 export const FIXTURES: Record<FixtureKind, FixtureDef> = {
-  rack: F({ kind: 'rack', name: 'Wire rack', w: 2, slots: 2, keep: ['shelf'], cap: 8, price: 45, height: 1.05, blurb: 'Two products. Low enough to see over.' }),
-  stand: F({ kind: 'stand', name: 'Crate stand', slots: 1, keep: ['shelf'], cap: 6, price: 18, height: 0.75, blurb: 'One product. Fits in a corner.' }),
-  fridge: F({ kind: 'fridge', name: 'Glass fridge', slots: 1, keep: ['fridge'], cap: 8, price: 60, height: 1.75, blurb: 'One cold product. Tall, so mind the view.' }),
-  freezer: F({ kind: 'freezer', name: 'Chest freezer', w: 2, slots: 2, keep: ['freezer'], cap: 8, price: 90, night: 6, height: 0.85, blurb: 'Two frozen products. Nice and low.' }),
-  coffee: F({ kind: 'coffee', name: 'Coffee machine', slots: 1, keep: ['coffee'], cap: 1, price: 110, height: 1.5, blurb: 'One cup at a time.' }),
-  grill: F({ kind: 'grill', name: 'Hot dog grill', slots: 1, keep: ['grill'], cap: 3, price: 100, night: 7, height: 1.4, blurb: 'Three at a time. Keeps them warm for a while.' }),
+  rack: F({ kind: 'rack', name: 'Wire rack', w: 2, slots: 2, keep: ['shelf'], cap: 8, price: 34, height: 1.05, blurb: 'Two products. Low enough to see over.' }),
+  stand: F({ kind: 'stand', name: 'Crate stand', slots: 1, keep: ['shelf'], cap: 6, price: 15, height: 0.75, blurb: 'One product. Fits in a corner.' }),
+  fridge: F({ kind: 'fridge', name: 'Glass fridge', slots: 1, keep: ['fridge'], cap: 8, price: 42, height: 1.75, blurb: 'One cold product. Tall, so mind the view.' }),
+  freezer: F({ kind: 'freezer', name: 'Chest freezer', w: 2, slots: 2, keep: ['freezer'], cap: 8, price: 68, night: 6, height: 0.85, blurb: 'Two frozen products. Nice and low.' }),
+  coffee: F({ kind: 'coffee', name: 'Coffee machine', slots: 1, keep: ['coffee'], cap: 1, price: 85, height: 1.5, blurb: 'One cup at a time.' }),
+  grill: F({ kind: 'grill', name: 'Hot dog grill', slots: 1, keep: ['grill'], cap: 3, price: 78, night: 7, height: 1.4, blurb: 'Three at a time. Keeps them warm for a while.' }),
   plant: F({ kind: 'plant', name: 'Rubber plant', price: 35, charm: 2, group: 'decor', height: 1.3, blurb: 'Thrives on strip light and neglect.' }),
   cactus: F({ kind: 'cactus', name: 'Cactus', price: 30, charm: 2, group: 'decor', height: 1.0, night: 2, blurb: 'Nobody has ever knocked it over twice.' }),
   bench: F({ kind: 'bench', name: 'Waiting bench', w: 2, price: 50, charm: 2, group: 'decor', height: 0.6, night: 2, blurb: 'For anyone who misses the bus.' }),

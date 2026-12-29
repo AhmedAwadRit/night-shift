@@ -36,8 +36,21 @@ export const FOUND_NOTES: Partial<Record<Species, string>> = {
 export const REVEAL =
   'I should just say it. There\'s a box under the counter. Lost property, off the night buses. Scarf, umbrella, mittens, boots, hat, watch, coat. Nobody ever came for it, and I needed someone for nights. So I hung the apron on it. And you started mopping.';
 
+/** {name} is whatever was on the badge. */
 export const LAST_NOTE =
-  'You\'ve got a name now. There\'s one more bus tonight that isn\'t on the board. It says NOT IN SERVICE and it has one seat left. I\'ll understand. If you stay, I\'ll understand that too. Milk\'s in the fridge. — Odete';
+  '{name}. It suits you. After the last bus tonight there\'s one more that isn\'t on the board. It says NOT IN SERVICE and it has one seat left. I\'ll understand. If you stay, I\'ll understand that too. Milk\'s in the fridge.';
+
+/** The morning after, either way. */
+export const AFTER_LEFT: Note = {
+  text: 'You\'ll be the new nights. The last one went home. There was another box under the counter, so I hung the apron on it. Everything on the hooks is for you, they said you\'d want it.',
+  ps: 'Keep the floor clean. You\'ll see.',
+};
+export const AFTER_STAYED: Note = {
+  text: 'You stayed. I came in at six and the floor was shining and there you were in it, waving. I waved back. I\'ve put your name on the rota.',
+};
+
+/** Left with a twenty when there is nothing in the till. */
+export const FLOAT_NOTE: Note = { text: 'Till was empty, so I\'ve left you a float. Everybody has a night like that. Mine was a Tuesday.' };
 
 export const ENDING_GO = [
   'You hang up the apron.',

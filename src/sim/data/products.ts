@@ -51,7 +51,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
   lolly: P('lolly', 'Ice lolly', 'freezer', 0.5, 2.5, 9, ['cold'], 'In this weather. Honestly.'),
   chocolate: P('chocolate', 'Chocolate', 'shelf', 1, 3.5, 6, [], 'Put it where people have to wait.'),
   glue: P('glue', 'Superglue', 'shelf', 1.5, 5, 7, ['sticky'], 'Mends stone, china and most mornings.'),
-  milk: P('milk', 'Milk', 'fridge', 1, 3, 7, [], 'For bones.'),
+  milk: P('milk', 'Milk', 'fridge', 1, 3, 8, [], 'For bones.'),
   hotdog: P('hotdog', 'Hot dog', 'grill', 1, 4.5, 7, ['hot'], 'Turns all night. Meat, mainly.'),
   batteries: P('batteries', 'Batteries', 'shelf', 2, 6, 8, ['electric'], 'Pack of four. Filling.'),
   foil: P('foil', 'Tin foil', 'shelf', 1, 4, 8, [], 'Keeps things in. Keeps things out.'),
