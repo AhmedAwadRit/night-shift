@@ -343,10 +343,13 @@ export class Game {
     const s = this.save;
     const q: Note[] = [];
     const once = (id: string) => !s.taught.includes(id) && !!s.taught.push(id);
-    if (s.ended && once('after')) q.push(s.ended === 'left' ? AFTER_LEFT : AFTER_STAYED);
+    const after = s.ended && once('after');
+    if (after) q.push(s.ended === 'left' ? AFTER_LEFT : AFTER_STAYED);
     if (this.poor) q.push(FLOAT_NOTE);
     this.poor = false;
-    if (NOTES[s.night] && once(`note-${s.night}`)) q.push(NOTES[s.night]);
+    // The morning after an ending is about that. Her usual note can wait a day.
+    const due = after ? undefined : [s.night - 1, s.night].find((k) => NOTES[k] && once(`note-${k}`));
+    if (due) q.push(NOTES[due]);
     for (const sp of s.found) if (FOUND_NOTES[sp] && once(`found-${sp}`)) q.push({ text: FOUND_NOTES[sp]! });
     if (s.found.length >= 7 && !s.revealed) {
       s.revealed = true;

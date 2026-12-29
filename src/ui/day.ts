@@ -76,6 +76,8 @@ export class Day {
   private sel: { uid: number; index: number } | null = null;
   private mv: Moving | null = null;
   private grab: { uid: number; index: number; x: number; y: number } | null = null;
+  /** Whatever the mouse is over. */
+  private over: { uid: number; index: number } | null = null;
   private sure = false;
   private shown = -1;
   on = false;
@@ -112,7 +114,13 @@ export class Day {
     this.root.hidden = true;
     this.tip.hidden = true;
     this.sel = null;
+    this.over = null;
+    this.hand('');
     this.g.world.outline(null);
+  }
+
+  private hand(c: '' | 'grab' | 'grabbing' | 'pointer'): void {
+    document.getElementById('view')!.style.cursor = c;
   }
 
   /** How much of the window the panel takes, so the camera can use the rest. */
@@ -494,6 +502,11 @@ export class Day {
     const st = this.save.style;
     const i = h('input', { type: 'text', maxlength: '12', value: st.sign, class: 'signbox', 'data-k': 'sign', 'aria-label': 'Name on the sign', autocomplete: 'off', spellcheck: 'false', style: `--c:${st.signColor}` });
     i.addEventListener('input', () => (st.sign = i.value.toUpperCase()));
+    i.addEventListener('keydown', (e) => {
+      if (e.code !== 'Enter' && e.code !== 'Escape') return;
+      e.stopPropagation();
+      i.blur();
+    });
     i.addEventListener('change', () => {
       st.sign = i.value.trim().toUpperCase() || 'BAY 4';
       this.changed();
@@ -623,6 +636,7 @@ export class Day {
     const m = this.mv;
     const floor = () => w.stage.pick(x, y, this.p);
     if (m) {
+      this.hand(kind === 'up' ? '' : 'grabbing');
       const fp = footprint(m.kind, m.rot);
       if (kind === 'down') {
         m.held = true;
@@ -647,6 +661,11 @@ export class Day {
       }
       return;
     }
+    if (kind === 'hover') {
+      this.over = this.g.touch() ? null : w.at(x, y);
+      this.hand(!this.over ? '' : this.over.uid < 0 ? 'pointer' : 'grab');
+      return;
+    }
     if (kind === 'down') {
       const t = w.at(x, y);
       this.grab = t ? { ...t, x, y } : null;
@@ -662,6 +681,8 @@ export class Day {
         v.ox = this.p.x - (v.x + fp.w / 2);
         v.oz = this.p.z - (v.z + fp.d / 2);
       }
+      // A quick flick may be the only movement there is.
+      if (v) this.point('move', x, y);
       return;
     }
     if (kind === 'up') {
@@ -720,7 +741,8 @@ export class Day {
 
   update(): void {
     if (!this.on) return;
-    const f = this.sel ? this.save.fixtures.find((q) => q.uid === this.sel!.uid) : null;
+    const uid = this.over?.uid ?? this.sel?.uid;
+    const f = uid === undefined ? null : (this.save.fixtures.find((q) => q.uid === uid) ?? this.save.fixtures.find((q) => q.uid === this.sel?.uid));
     if (f && !this.mv) {
       const fp = footprint(f.kind, f.rot);
       this.g.world.outline({ x: f.x, z: f.z, w: fp.w, d: fp.d });

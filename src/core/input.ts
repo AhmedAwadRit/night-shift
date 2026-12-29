@@ -78,6 +78,7 @@ export class Controls {
       this.hold = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), id: e.pointerId, moved: false, right: e.button === 2 };
       this.onPoint('down', e.clientX, e.clientY);
     });
+    el.addEventListener('pointerleave', () => !this.hold && this.onPoint('hover', -1, -1));
     el.addEventListener('pointermove', (e) => {
       const o = this.hold;
       if (!o) this.onPoint('hover', e.clientX, e.clientY);
