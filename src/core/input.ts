@@ -14,7 +14,8 @@ export class Controls {
   private skips = 0;
   /** Mop held by the on-screen button. */
   mopLock = false;
-  touch = false;
+  /** Fingers or keys. Guessed at first, then whatever was used last. */
+  touch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent));
   /** A finger or button held down on the floor, in CSS pixels. */
   hold: { x: number; y: number; t: number; id: number; sx: number; sy: number; moved: boolean; right: boolean } | null = null;
   onTap: Tap = () => {};
@@ -32,7 +33,11 @@ export class Controls {
   constructor(private readonly el: HTMLElement) {
     const first = () => this.onFirst();
     addEventListener('keydown', first, true);
-    addEventListener('pointerdown', first, true);
+    addEventListener('pointerdown', (e) => {
+      first();
+      if (e.pointerType === 'touch') this.setTouch(true);
+      else if (e.pointerType === 'mouse') this.setTouch(false);
+    }, true);
     addEventListener('keydown', (e) => {
       if (e.repeat && !(e.code in MOVE)) {
         if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
@@ -64,7 +69,6 @@ export class Controls {
 
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') this.setTouch(true);
       if (this.hold) return;
       el.setPointerCapture?.(e.pointerId);
       this.hold = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), id: e.pointerId, moved: false, right: e.button === 2 };

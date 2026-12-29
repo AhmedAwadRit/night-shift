@@ -120,7 +120,12 @@ export class Game {
   private wire(): void {
     const c = this.controls;
     c.onFirst = () => this.sound.unlock();
-    c.onTouch = (on) => this.hud.setTouch(on);
+    c.onTouch = (on) => {
+      this.hud.setTouch(on);
+      // Not straight away: the press that told us is still landing on a button.
+      setTimeout(() => this.mode === 'day' && !this.cue && this.day.paint(), 350);
+    };
+    this.hud.setTouch(c.touch);
     c.onTap = (x, y) => this.tap(x, y);
     c.onKey = (code, e) => this.key(code, e.shiftKey);
     c.onPad = (b) => {
@@ -183,6 +188,7 @@ export class Game {
     const u = dev / dpr;
     document.documentElement.style.setProperty('--u', `${u}px`);
     this.ui.classList.toggle('narrow', innerWidth / u < 430);
+    this.ui.classList.toggle('short', innerHeight / u < 300 && innerWidth / u >= 430);
     this.hud.size(u, dpr, innerWidth, innerHeight);
     this.title.size(u, dpr, innerWidth);
     this.measure();
@@ -505,7 +511,7 @@ export class Game {
       const c = Math.cos((yaw * Math.PI) / 180);
       const k = Math.sin((yaw * Math.PI) / 180);
       const p = Math.sin((pitch * Math.PI) / 180);
-      const wide = (dm.w * c + dm.d * k + 0.6) / ((W - this.room.right) / H);
+      const wide = (dm.w * c + dm.d * k + 1.7) / ((W - this.room.right) / H);
       const tall = ((dm.w * k + dm.d * c) * p + 2.2) / (1 - this.room.bottom / H);
       const view = Math.max(wide, tall);
       const right = (view * (this.room.right / H)) / 2;
@@ -520,7 +526,9 @@ export class Game {
     const k = Math.max(dm.w / 9, dm.d / 8);
     const cx = dm.w / 2 - 0.25;
     const cz = dm.d / 2 - 0.55;
-    return { x: cx + (c ? (c.x - cx) * 0.12 : 0), z: cz + (c ? (Math.max(-1, c.z) - cz) * 0.14 : 0), y: 0.6, view: 8.3 * (0.35 + 0.65 * k), yaw: 28, pitch: 35 };
+    // An upright phone can't fit the whole floor, so the picture follows the clerk about more.
+    const side = innerWidth < innerHeight ? 0.42 : 0.12;
+    return { x: cx + (c ? (c.x - cx) * side : 0), z: cz + (c ? (Math.max(-1, c.z) - cz) * 0.14 : 0), y: 0.6, view: 8.3 * (0.35 + 0.65 * k), yaw: 28, pitch: 35 };
   }
 
   private frame(cut = false): void {
