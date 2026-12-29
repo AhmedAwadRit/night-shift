@@ -1,0 +1,32 @@
+{
+  "name": "night-shift",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Run a convenience store at a bus terminus, at night, for customers who are not what they look like.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@fontsource/departure-mono": "^6.0.1",
+    "@fontsource/dotgothic16": "^6.0.1",
+    "@fontsource/handjet": "^6.0.1",
+    "@fontsource/jersey-10": "^6.0.0",
+    "@fontsource/jersey-15": "^6.0.0",
+    "@fontsource/jersey-20": "^6.0.0",
+    "@fontsource/jersey-25": "^6.0.0",
+    "@fontsource/pixelify-sans": "^6.0.0",
+    "@fontsource/tiny5": "^6.0.1",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
