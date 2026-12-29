@@ -38,6 +38,17 @@ export function add(e: Element, kids: Kid[]): void {
 export const euro = (v: number): string => `€${v % 1 ? v.toFixed(2) : v.toFixed(0)}`;
 export const euro2 = (v: number): string => `€${v.toFixed(2)}`;
 
+/** Lettering that wraps keeps all the width it was offered. Give back what it did not use. */
+export function hug(e: HTMLElement): void {
+  e.style.width = '';
+  const r = document.createRange();
+  r.selectNodeContents(e);
+  const lines = [...r.getClientRects()];
+  if (lines.length < 2) return;
+  const w = Math.max(...lines.map((l) => l.right)) - Math.min(...lines.map((l) => l.left));
+  e.style.width = `${(Math.ceil(w) + 1) / parseFloat(getComputedStyle(e).fontSize)}em`;
+}
+
 /** Picture made by the photographer, shown one game pixel to one unit. */
 export const pic = (url: string, alt = '', cls = 'pic'): HTMLImageElement => h('img', { src: url, alt, class: cls, draggable: 'false' });
 

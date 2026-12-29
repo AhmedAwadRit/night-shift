@@ -9,7 +9,7 @@ import type { Guest, Target } from '../sim/types';
 import type { Settings } from '../core/settings';
 import type { Photographer } from '../view/photo';
 import type { World } from '../view/world';
-import { add, euro, euro2, h, key, pic, type Kid } from './el';
+import { add, euro, euro2, h, key, pic, type Kid, hug } from './el';
 import { glyphImg } from './glyphs';
 import { Led } from './led';
 
@@ -400,10 +400,12 @@ export class Hud {
       if (b.text !== s.text || b.tone !== s.tone) {
         b.text = s.text;
         b.tone = s.tone;
-        b.el.className = `say ${s.tone} pop${s.tone === 'upset' ? ' shake' : ''}`;
+        b.el.className = `say ${s.tone}`;
+        const words = h('span', { text: s.text });
         b.body.replaceChildren();
-        add(b.body, [s.tone === 'ask' && this.settings.needIcons ? glyphImg(g.need) : null, h('span', { text: s.text })]);
-        void b.el.offsetWidth;
+        add(b.body, [s.tone === 'ask' && this.settings.needIcons ? glyphImg(g.need) : null, words]);
+        hug(words);
+        b.el.classList.add('pop', ...(s.tone === 'upset' ? ['shake'] : []));
         b.w = 0;
         b.wait = null;
       }
