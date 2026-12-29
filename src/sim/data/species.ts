@@ -27,6 +27,8 @@ export interface Want {
   /** Said when offered the wrong thing. Points at the answer without naming it. */
   hint: string;
   thanks: string;
+  /** Regulars only start asking for this once they feel at home. */
+  from?: number;
 }
 
 export interface Keepsake {
@@ -83,6 +85,7 @@ export const SPECIES: Record<Species, SpeciesDef> = {
       hungry: { item: 'socks', hint: 'Is it wool? It has to be wool.', thanks: 'Mm. Merino.' },
       freezing: { item: 'candles', hint: 'Something with a small flame on it.', thanks: 'I\'ll only look at one at a time.' },
       bored: { item: 'bulb', hint: 'Something bright. To look at.', thanks: 'Oh. Oh, that\'s beautiful.' },
+      thirsty: { item: 'fizz', from: 10, hint: 'Something sweet. I\'ve brought a straw.', thanks: 'The straw\'s built in.' },
     },
     harm: ['bright'], harmLine: 'Is that... is that a LIGHT?', harmNote: 'Do not wave a light about unless they asked for one. They go for the ceiling.',
     tell: 'Fluffy collar. Keeps looking up at the lamps.',
@@ -109,6 +112,7 @@ export const SPECIES: Record<Species, SpeciesDef> = {
       hungry: { item: 'plantfood', hint: 'Something for the roots, please.', thanks: 'Oh, that\'s going straight to my leaves.' },
       thirsty: { item: 'water', hint: 'Only water. Poured slowly.', thanks: 'Lovely. Right down to the ends.' },
       freezing: { item: 'socks', hint: 'It gets you in the roots. Both of them.', thanks: 'Warm toes. I call them toes.' },
+      bored: { item: 'bulb', from: 12, hint: 'I\'d like something to lean towards.', thanks: 'Oh, I can feel myself turning.' },
     },
     harm: ['sour', 'salty'], harmLine: 'Is that VINEGAR? Is this a JAR? Am I going in a JAR?', harmNote: 'No vinegar. No salt. No jars. Don\'t even leave a jar on the counter.',
     tell: 'Soil in the footprints. Sometimes a leaf.',
@@ -135,6 +139,7 @@ export const SPECIES: Record<Species, SpeciesDef> = {
       hungry: { item: 'lolly', hint: 'Something on a stick, that won\'t drip on me. Or will.', thanks: 'Refreshing. Finally.' },
       freezing: { item: 'ice', hint: 'I know! Isn\'t it lovely? Can I take some of it with me?', thanks: 'For the bus. They keep it so warm.' },
       sore: { item: 'peas', hint: 'It\'s the knee. Something small and frozen, to hold on it.', thanks: 'Ahh. Right on the knee.' },
+      thirsty: { item: 'milk', from: 11, hint: 'Something I could turn into ice cream.', thanks: 'Give it a minute. There. Vanilla.' },
     },
     harm: ['hot'], harmLine: 'HOT hot hot hot. It\'s DRIPPING. I\'M dripping.', harmNote: 'Nothing hot. Nothing that was recently hot. They take it out on the floor.',
     tell: 'T-shirt in December. You can see the breath.',

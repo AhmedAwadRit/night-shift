@@ -77,7 +77,10 @@ export const shapeOf = (night: number): number[] => {
 
 /** Which meanings can be asked for, given what the supplier sells by now. */
 export function needsOf(sp: Species, night: number): Need[] {
-  return (Object.keys(SPECIES[sp].wants) as Need[]).filter((n) => PRODUCTS[SPECIES[sp].wants[n]!.item].night <= night);
+  return (Object.keys(SPECIES[sp].wants) as Need[]).filter((n) => {
+    const w = SPECIES[sp].wants[n]!;
+    return PRODUCTS[w.item].night <= night && (w.from ?? 1) <= night;
+  });
 }
 
 export function dwellFor(night: number, pax: number): number {

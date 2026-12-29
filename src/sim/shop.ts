@@ -2,6 +2,7 @@
 import { FIXTURES, type FixtureKind } from './data/fixtures';
 import { PRODUCTS, type ProductId } from './data/products';
 import { SPECIES, SPECIES_IDS, type Need, type Species } from './data/species';
+import { needsOf } from './data/routes';
 import type { UpgradeId } from './data/upgrades';
 import type { FloorKind, WallKind } from './data/style';
 
@@ -301,7 +302,7 @@ export function wantedBy(night: number): ProductId[] {
   const out = new Set<ProductId>();
   for (const sp of SPECIES_IDS) {
     if (SPECIES[sp].night > night) continue;
-    for (const w of Object.values(SPECIES[sp].wants)) if (PRODUCTS[w.item].night <= night) out.add(w.item);
+    for (const n of needsOf(sp, night)) out.add(SPECIES[sp].wants[n]!.item);
   }
   return [...out];
 }

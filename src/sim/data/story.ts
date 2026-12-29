@@ -17,6 +17,7 @@ export const NOTES: Record<number, Note> = {
   7: { text: 'The museum shuts late on a full moon, so there\'s an N15. One of them hardly moves. The other one will apologise for its arms.' },
   8: { text: 'The radio in the back room said my name this morning, and then the weather. I think that\'s the N20.', ps: 'It said yours too, but it broke up.' },
   9: { text: 'That\'s all the routes. You\'re better at this than I was. When you mop behind the till, do you ever look at yourself?' },
+  10: { text: 'The regulars are asking for other things now. Don\'t be hurt. It means they\'ve stopped being polite.' },
   11: { text: 'I started on nights. Did I say? I did them for eleven years. Then someone gave me back a pair of glasses and I remembered where I lived.' },
   13: { text: 'You\'ve moved things around. It\'s better. I walked into the counter, but it\'s better.' },
 };
