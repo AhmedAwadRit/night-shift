@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Sound, type Mood } from './audio/sound';
 import { Coach } from './coach';
 import { Controls } from './core/input';
+import { Pace } from './core/pace';
 import { loadSettings, storeSettings, type Settings } from './core/settings';
 import { Bot, dayShift, DECENT, EXPERT, NOVICE } from './sim/bot';
 import { SPECIES, type Species } from './sim/data/species';
@@ -59,6 +60,7 @@ export class Game {
   private readonly gifts: { species: Species; g: Guest }[] = [];
   private met: Species | null = null;
   private poor = false;
+  private pace!: Pace;
   private room = { right: 0, bottom: 0 };
   private end: { kind: 'left' | 'stayed'; t: number; said: boolean; shot: Shot } | null = null;
 
@@ -88,6 +90,11 @@ export class Game {
     this.speed = Number(this.q.get('speed') ?? 1);
     this.world.onTubeOff = (i) => this.sound.sfx('tube-off', { gain: 0.7, pitch: 1 + i * 0.03 });
     this.wire();
+    const p = this.q.get('thrift');
+    this.pace = new Pace((k) => {
+      this.world.stage.pipe.thrift = k;
+      this.resize();
+    }, DEV && p !== null ? Number(p) : null);
     this.resize();
     addEventListener('resize', () => this.resize());
   }
@@ -185,7 +192,7 @@ export class Game {
     const dpr = window.devicePixelRatio || 1;
     // Lettering never drops below a comfortable size, whatever the picture does.
     const min = Math.ceil((this.settings.bigText ? 1.9 : 1.4) * dpr);
-    const dev = Math.max(this.settings.bigText ? Math.ceil(p.scale * 1.25) : p.scale, min);
+    const dev = Math.max(this.settings.bigText ? Math.ceil(p.proper * 1.25) : p.proper, min);
     const u = dev / dpr;
     document.documentElement.style.setProperty('--u', `${u}px`);
     this.ui.classList.toggle('narrow', innerWidth / u < 430);
@@ -227,6 +234,7 @@ export class Game {
       this.cue = null;
       this.bright = 1;
       f();
+      this.pace.rest();
       this.ui.classList.remove('cut');
     }
   }
@@ -842,8 +850,10 @@ export class Game {
   run(): void {
     let last = performance.now();
     const step = (now: number) => {
-      const real = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      const gap = Math.max(0, now - last);
+      const real = Math.min(0.1, gap / 1000);
       last = now;
+      if (!document.hidden) this.pace.feed(gap);
       this.tick(real);
       requestAnimationFrame(step);
     };
@@ -862,11 +872,15 @@ export class Game {
       dt *= this.slow;
     }
     if (this.focus && (this.focus.t -= real) <= 0) this.focus = null;
+    this.ui.classList.toggle('look', !!this.focus);
     if (n && this.mode === 'night' && !held) {
       this.lead(inp);
-      const reps = Math.max(1, Math.round(this.speed));
+      // A long frame is worked through in short steps, so nothing tunnels and the clock stays honest.
+      const cuts = Math.max(1, Math.ceil(dt / 0.034));
+      const reps = Math.max(1, Math.round(this.speed)) * cuts;
+      const bit = dt / cuts;
       for (let i = 0; i < reps && this.night === n && this.mode === 'night'; i++) {
-        n.update(dt, this.bot ? this.bot.step(dt) : inp);
+        n.update(bit, this.bot ? this.bot.step(bit) : i ? { ...inp, act: false, cycle: 0, skip: false } : inp);
         for (const e of n.events.splice(0)) if (this.night === n) this.handle(e);
       }
       if (this.night === n) {

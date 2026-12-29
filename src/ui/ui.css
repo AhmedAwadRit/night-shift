@@ -139,7 +139,9 @@ kbd {
 .slip::before { bottom: 100%; }
 .slip::after { top: 100%; }
 
-.news { position: absolute; left: 50%; top: calc(34 * var(--u)); translate: -50% 0; display: flex; flex-direction: column; gap: calc(3 * var(--u)); align-items: center; }
+/* Top left is wall and street. Nobody ever stands there. */
+.news { position: absolute; left: calc(8 * var(--u)); top: calc(34 * var(--u)); display: flex; flex-direction: column; gap: calc(3 * var(--u)); align-items: flex-start; transition: opacity 0.2s; }
+.look .news { opacity: 0; }
 .news > div { background: var(--bottle); color: var(--mint); padding: calc(3 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)); transition: opacity 0.25s; display: flex; gap: calc(5 * var(--u)); align-items: center; animation: drop 0.18s steps(4); }
 .news > div.warn { background: var(--orange); color: #fff8e6; }
 .news .pic { width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin: calc(-3 * var(--u)) 0; }
@@ -269,7 +271,7 @@ button.row.on::after { background: #fff; }
 /* ------------------------------------------------ small windows and phones */
 
 .narrow .purse { top: calc(24 * var(--u)); }
-.narrow .news { top: calc(56 * var(--u)); width: 100%; }
+.narrow .news { top: calc(56 * var(--u)); left: calc(4 * var(--u)); }
 .narrow .cols { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
 .narrow .notes { height: 100%; }
 .narrow .row { grid-template-columns: calc(36 * var(--u)) repeat(5, 1fr); }

@@ -73,8 +73,16 @@ export class Pipeline {
   height = 360;
   /** Screen pixels per game pixel. */
   scale = 2;
+  /** The same, before any economies. The lettering goes by this one. */
+  proper = 2;
   /** Wanted picture height in game pixels. Settings can change it. */
   targetHeight = 400;
+  /**
+   * How much to leave out on a slow machine. 1: the mirror borrows the shop's
+   * shadows. 2: shadows every other frame, a smaller mirror. 3: fewer pixels.
+   */
+  thrift = 0;
+  private odd = 0;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -127,14 +135,16 @@ export class Pipeline {
     const H = Math.max(1, Math.round(window.innerHeight * dpr));
     // Whole-number scaling keeps every game pixel the same size.
     const short = Math.min(H, W * 0.8);
-    this.scale = Math.max(1, Math.round(short / this.targetHeight));
+    this.proper = Math.max(1, Math.round(short / this.targetHeight));
+    this.scale = this.thrift > 2 ? Math.max(this.proper, Math.round(short / 300)) : this.proper;
     this.width = Math.ceil(W / this.scale);
     this.height = Math.ceil(H / this.scale);
     this.renderer.setSize(this.width, this.height, false);
     this.canvas.style.width = `${(this.width * this.scale) / dpr}px`;
     this.canvas.style.height = `${(this.height * this.scale) / dpr}px`;
     this.main.setSize(this.width, this.height);
-    this.mirror.setSize(this.width, this.height);
+    const half = this.thrift > 1 ? 2 : 1;
+    this.mirror.setSize(Math.ceil(this.width / half), Math.ceil(this.height / half));
     this.cam.aspect = this.width / this.height;
     this.cam.updateProjectionMatrix();
     (this.post.uniforms.uRes.value as THREE.Vector2).set(this.width, this.height);
@@ -167,14 +177,26 @@ export class Pipeline {
       .multiply(m.matrixWorldInverse);
   }
 
+  /** With only the lie's shadows to go by, true forms are better off without any. */
+  private unshade(scene: THREE.Scene): void {
+    const only = 1 << LAYER.TRUTH;
+    scene.traverse((o) => {
+      const u = o.userData as { shaded?: boolean };
+      if (o.layers.mask === only) {
+        if (o.receiveShadow) (o.receiveShadow = false), (u.shaded = true);
+      } else if (u.shaded) (o.receiveShadow = true), (u.shaded = false);
+    });
+  }
+
   render(scene: THREE.Scene): void {
     const r = this.renderer;
     this.aimMirror();
-    r.shadowMap.needsUpdate = true;
+    if (this.thrift) this.unshade(scene);
+    r.shadowMap.needsUpdate = !this.thrift;
     r.setRenderTarget(this.mirror);
     r.clear();
     r.render(scene, this.mirrorCam);
-    r.shadowMap.needsUpdate = true;
+    r.shadowMap.needsUpdate = this.thrift < 2 || !!(this.odd ^= 1);
     r.setRenderTarget(this.main);
     r.clear();
     r.render(scene, this.cam);
