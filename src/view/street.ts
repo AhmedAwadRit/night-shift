@@ -125,7 +125,7 @@ export class Street {
   update(dt: number, t: number): void {
     this.lampGlows.forEach((s, i) => {
       const f = i === 0 && Math.sin(t * 0.7) > 0.93 ? (Math.sin(t * 60) > 0 ? 0.25 : 0.55) : 0.55;
-      s.material.opacity = f;
+      s.material.opacity = f * (1 - world.uDawn.value * 0.9);
       world.uLamps.value[i].z = f * 1.65;
     });
     this.bus.update(dt, t);

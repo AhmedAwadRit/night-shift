@@ -169,7 +169,7 @@ export function buildGrid(s: Save, skip = -1): { w: number; d: number; cells: Ui
   return { w, d, cells };
 }
 
-export type PlaceProblem = 'outside' | 'taken' | 'door' | 'counter' | 'blocks';
+export type PlaceProblem = 'outside' | 'taken' | 'door' | 'counter' | 'blocks' | 'buries';
 
 /** Why a fixture cannot go somewhere, or null if it can. */
 export function placeProblem(s: Save, kind: FixtureKind, x: number, z: number, rot: Rot, skip = -1): PlaceProblem | null {
@@ -197,7 +197,7 @@ export function placeProblem(s: Save, kind: FixtureKind, x: number, z: number, r
   const test: Placed[] = [...s.fixtures.filter((f) => f.uid !== skip), { uid: -2, kind, x, z, rot, slots: [] }];
   for (const f of test) {
     if (!FIXTURES[f.kind].slots) continue;
-    for (const [tx, tz] of slotTiles(f)) if (!ok(tx - 1, tz) && !ok(tx + 1, tz) && !ok(tx, tz - 1) && !ok(tx, tz + 1)) return 'blocks';
+    for (const [tx, tz] of slotTiles(f)) if (!ok(tx - 1, tz) && !ok(tx + 1, tz) && !ok(tx, tz - 1) && !ok(tx, tz + 1)) return 'buries';
   }
   return null;
 }

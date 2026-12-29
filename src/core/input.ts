@@ -20,19 +20,30 @@ export class Controls {
   onTap: Tap = () => {};
   onKey: (code: string, e: KeyboardEvent) => boolean = () => false;
   onTouch: (on: boolean) => void = () => {};
+  /** Raw pointer, for whoever wants to drag things about. */
+  onPoint: (kind: 'down' | 'move' | 'up' | 'hover', x: number, y: number) => void = () => {};
+  /** The first press of anything. Browsers only allow sound after one. */
+  onFirst: () => void = () => {};
   onPad: (b: string) => boolean = () => false;
   private padWas: boolean[] = [];
-  private pad = { x: 0, z: 0, mop: false };
+  /** The left stick, up being positive z. */
+  readonly pad = { x: 0, z: 0, mop: false };
 
   constructor(private readonly el: HTMLElement) {
+    const first = () => this.onFirst();
+    addEventListener('keydown', first, true);
+    addEventListener('pointerdown', first, true);
     addEventListener('keydown', (e) => {
       if (e.repeat && !(e.code in MOVE)) {
         if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
         return;
       }
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT')) {
-        if (e.code === 'Escape' || e.code === 'Enter') this.onKey(e.code, e);
+      const t = e.target;
+      if (t instanceof HTMLInputElement) {
+        // Letters belong to the box being typed in. A slider only needs left and right.
+        const own = t.type === 'range' ? ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code) : !['Escape', 'Enter', 'Tab'].includes(e.code);
+        if (own) return;
+        if (this.onKey(e.code, e)) e.preventDefault();
         return;
       }
       this.setTouch(false);
@@ -57,18 +68,22 @@ export class Controls {
       if (this.hold) return;
       el.setPointerCapture?.(e.pointerId);
       this.hold = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), id: e.pointerId, moved: false, right: e.button === 2 };
+      this.onPoint('down', e.clientX, e.clientY);
     });
     el.addEventListener('pointermove', (e) => {
       const o = this.hold;
+      if (!o) this.onPoint('hover', e.clientX, e.clientY);
       if (!o || o.id !== e.pointerId) return;
       o.x = e.clientX;
       o.y = e.clientY;
       if (Math.hypot(o.x - o.sx, o.y - o.sy) > 14) o.moved = true;
+      this.onPoint('move', o.x, o.y);
     });
     const up = (e: PointerEvent) => {
       const o = this.hold;
       if (!o || o.id !== e.pointerId) return;
       this.hold = null;
+      this.onPoint('up', o.x, o.y);
       if (!o.moved && !o.right && performance.now() - o.t < 350 && e.type === 'pointerup') this.onTap(o.x, o.y);
     };
     el.addEventListener('pointerup', up);

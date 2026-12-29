@@ -4,12 +4,16 @@ import * as THREE from 'three';
 import type { FixtureKind } from '../sim/data/fixtures';
 import type { ProductId } from '../sim/data/products';
 import type { Species } from '../sim/data/species';
+import type { FloorKind, Pal, WallKind } from '../sim/data/style';
+import type { UpgradeId } from '../sim/data/upgrades';
 import { still } from './actor';
 import { creature, type CreatureKind } from './creatures';
 import { buildFitting } from './fittings';
 import { goodsGeo } from './goods';
+import { upgradeGeo } from './kitpics';
 import { LAYER, setLayer, SOLID, world } from './lighting';
 import { Person, stranger } from './people';
+import { floorTexture, wallTexture } from './textures';
 
 interface Shoot {
   w: number;
@@ -83,17 +87,34 @@ export class Photographer {
     });
   }
 
+  upgrade(id: UpgradeId, level: number, size = 40): string {
+    return this.memo(`u.${id}.${level}.${size}`, () => {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(upgradeGeo(id, level), SOLID));
+      return this.shoot(g, { w: size, h: size, yaw: 32, pitch: id === 'floor' || id === 'mat' ? 38 : 24, fill: 0.92 });
+    });
+  }
+
+  /** A square of the real pattern. */
+  floor(kind: FloorKind, pal: Pal): string {
+    return this.memo(`fl.${kind}.${pal.join()}`, () => (floorTexture(kind, pal).image as HTMLCanvasElement).toDataURL());
+  }
+
+  wall(kind: WallKind, pal: Pal): string {
+    return this.memo(`wa.${kind}.${pal.join()}`, () => (wallTexture(kind, pal).image as HTMLCanvasElement).toDataURL());
+  }
+
   private memo(k: string, f: () => string): string {
     let v = this.cache.get(k);
     if (v === undefined) this.cache.set(k, (v = f()));
     return v;
   }
 
-  /** Flatten a finished picture to one dark colour. */
+  /** Flatten a finished picture to one colour. */
   private pixels(src: () => string, w: number, h: number): string {
     const d = this.last.get(src())!;
     const out = new Uint8ClampedArray(d);
-    for (let i = 0; i < out.length; i += 4) if (out[i + 3]) [out[i], out[i + 1], out[i + 2]] = [11, 38, 33];
+    for (let i = 0; i < out.length; i += 4) if (out[i + 3]) [out[i], out[i + 1], out[i + 2]] = [47, 111, 94];
     return this.encode(out, w, h);
   }
 

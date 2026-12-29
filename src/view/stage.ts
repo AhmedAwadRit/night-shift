@@ -32,6 +32,8 @@ export class Stage {
   /** How quickly the camera chases what it wants. */
   ease = 4;
   private trauma = 0;
+  /** Picture brightness, for cuts between scenes. */
+  fade = 1;
   t = 0;
   tubes: number[] = [];
 
@@ -85,6 +87,11 @@ export class Stage {
     Object.assign(this.shot, this.want);
   }
 
+  /** Narrow windows see less sideways, so pull back until the shop still fits. */
+  get pull(): number {
+    return lerp(1, Math.max(1, 1.28 / this.pipe.cam.aspect), 0.8);
+  }
+
   private readonly pos = new THREE.Vector3();
 
   update(dt: number): void {
@@ -94,9 +101,7 @@ export class Stage {
     const w = this.want;
     for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'view'] as const) s[k] = damp(s[k], w[k], this.ease, dt);
     const c = this.pipe.cam;
-    // Narrow windows see less sideways, so pull back until the shop still fits.
-    const fit = Math.max(1, 1.28 / c.aspect);
-    const dist = (s.view * lerp(1, fit, 0.8)) / 2 / Math.tan(THREE.MathUtils.degToRad(c.fov / 2));
+    const dist = (s.view * this.pull) / 2 / Math.tan(THREE.MathUtils.degToRad(c.fov / 2));
     const yaw = THREE.MathUtils.degToRad(s.yaw);
     const pit = THREE.MathUtils.degToRad(s.pitch);
     this.pos.set(s.x + Math.sin(yaw) * Math.cos(pit) * dist, s.y + Math.sin(pit) * dist, s.z + Math.cos(yaw) * Math.cos(pit) * dist);
@@ -111,6 +116,7 @@ export class Stage {
     }
     for (let i = 0; i < this.tubes.length; i++) world.uTubes.value[i].z = this.tubes[i];
     this.shell?.setTubes(this.tubes);
+    this.pipe.post.uniforms.uFade.value = this.fade;
     this.street.update(dt, this.t);
   }
 
@@ -130,12 +136,17 @@ export class Stage {
   private readonly ndc = new THREE.Vector2();
   private readonly plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-  /** CSS pixels to a point on the floor. */
-  pick(x: number, y: number, out: THREE.Vector3): boolean {
+  /** CSS pixels to a line into the picture. */
+  rayAt(x: number, y: number): THREE.Ray {
     const k = this.pipe.scale / (window.devicePixelRatio || 1);
     this.ndc.set((x / (this.pipe.width * k)) * 2 - 1, -((y / (this.pipe.height * k)) * 2 - 1));
     this.ray.setFromCamera(this.ndc, this.pipe.cam);
-    return !!this.ray.ray.intersectPlane(this.plane, out);
+    return this.ray.ray;
+  }
+
+  /** CSS pixels to a point on the floor. */
+  pick(x: number, y: number, out: THREE.Vector3): boolean {
+    return !!this.rayAt(x, y).intersectPlane(this.plane, out);
   }
 }
 void LAYER;

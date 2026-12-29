@@ -24,6 +24,8 @@ export const world = {
   /** 1 normally, 0 in a power cut. */
   uPower: { value: 1 },
   uIndoor: { value: new THREE.Color('#e9fff2') },
+  /** 0 the middle of the night, 1 full morning. */
+  uDawn: { value: 0 },
 };
 
 export const LIGHT_GLSL = /* glsl */ `
@@ -35,6 +37,7 @@ uniform float uHead;
 uniform float uTime;
 uniform float uPower;
 uniform vec3 uIndoor;
+uniform float uDawn;
 
 float insideShop(vec3 p) {
   float x = smoothstep(-0.32, -0.2, p.x) * (1.0 - smoothstep(uShop.x + 0.2, uShop.x + 0.32, p.x));
@@ -54,13 +57,13 @@ vec3 zoneLight(vec3 p) {
   indoor = mix(vec3(0.16, 0.075, 0.06) + 0.05 * uIndoor, indoor, 0.12 + 0.88 * uPower);
 
   // Outdoors: night, street lamps, shop windows, bus windows, headlights.
-  vec3 outdoor = vec3(0.075, 0.125, 0.15);
+  vec3 outdoor = mix(vec3(0.075, 0.125, 0.15), vec3(0.62, 0.56, 0.6), uDawn * uDawn) + vec3(0.02, 0.05, 0.12) * uDawn * (1.0 - uDawn) * 4.0;
   for (int i = 0; i < ${MAX_LAMPS}; i++) {
     vec2 d = p.xz - uLamps[i].xy;
-    outdoor += vec3(1.0, 0.6, 0.25) * uLamps[i].z * exp(-dot(d, d) / (uLamps[i].w * uLamps[i].w));
+    outdoor += vec3(1.0, 0.6, 0.25) * uLamps[i].z * (1.0 - 0.85 * uDawn) * exp(-dot(d, d) / (uLamps[i].w * uLamps[i].w));
   }
   float front = smoothstep(-1.5, 1.0, p.x) * (1.0 - smoothstep(uShop.x - 1.0, uShop.x + 1.5, p.x));
-  outdoor += uIndoor * 0.85 * front * exp(min(p.z, 0.0) * 0.62) * step(p.z, 0.2) * (0.15 + 0.85 * uPower);
+  outdoor += uIndoor * 0.85 * (1.0 - 0.6 * uDawn) * front * exp(min(p.z, 0.0) * 0.62) * step(p.z, 0.2) * (0.15 + 0.85 * uPower);
   float along = 1.0 - smoothstep(uBus.z - 0.8, uBus.z + 1.0, abs(p.x - uBus.x));
   outdoor += vec3(1.0, 0.83, 0.55) * uBus.w * 0.6 * along * exp(-abs(p.z - uBus.y) * 0.75);
   float ahead = p.x - (uBus.x + uBus.z);

@@ -93,7 +93,7 @@ export function openKeepsake(stack: Stack, sp: Species, photo: Photographer, tou
     h('div', { class: 'face' }, pic(photo.species(sp, 88, 112), d.name)),
     h('div', { class: 'tale' },
       h('p', { text: k.line }),
-      h('p', { class: 'item' }, h('b', { text: k.item })),
+      h('p', { class: 'thing' }, h('b', { text: k.item })),
       badge ? h('p', null, 'The badge has a name on it. You can read it now.') : h('p', { class: 'dim', text: `${k.perk}.` }),
       badge ? input : null, b),
   ]);

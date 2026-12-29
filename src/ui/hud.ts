@@ -1,7 +1,6 @@
 // What sits on top of the shop while it is open: the bus board, the takings,
 // what is in your hands, what people are saying, and what the button would do.
 import * as THREE from 'three';
-import { FIXTURES } from '../sim/data/fixtures';
 import { PRODUCTS, type ProductId } from '../sim/data/products';
 import type { Species } from '../sim/data/species';
 import { BUS, type Night } from '../sim/night';
@@ -57,7 +56,8 @@ export class Hud {
   readonly mopKey = h('button', { type: 'button', 'aria-label': 'Mop' });
   readonly bookKey = h('button', { type: 'button', 'aria-label': 'Who wants what' });
   readonly skipKey = h('button', { type: 'button', hidden: true });
-  private readonly keys = h('div', { class: 'keys' }, this.skipKey, this.mopKey, this.bookKey);
+  readonly menuKey = h('button', { type: 'button', class: 'menukey', 'aria-label': 'Pause' });
+  private readonly keys = h('div', { class: 'keys' }, this.skipKey, this.mopKey, this.bookKey, this.menuKey);
   private bubbles = new Map<number, Bubble>();
   private floats: { el: HTMLElement; at: THREE.Vector3; t: number; dur: number }[] = [];
   private shownMoney = -1;
@@ -91,7 +91,8 @@ export class Hud {
     this.touch = on;
     this.mopKey.replaceChildren(on ? glyphImg('mop', '#0d1f1b') : key('Space'), 'Mop');
     this.bookKey.replaceChildren(on ? glyphImg('book', '#0d1f1b') : key('Tab'), on ? 'Notes' : 'Who wants what');
-    this.skipKey.replaceChildren(...(on ? ['Next bus, please'] : [key('R'), 'Next bus, please']));
+    this.menuKey.replaceChildren(...(on ? ['Pause'] : [key('Esc'), 'Pause']));
+    this.skipText = '';
     this.keys.classList.toggle('touch', on);
     this.wasTag = '';
   }
@@ -151,7 +152,7 @@ export class Hud {
   }
 
   pay(at: THREE.Vector3, amount: number, extra = ''): void {
-    const el = h('div', { class: 'pay num' }, euro(amount), extra ? h('small', { text: extra }) : null);
+    const el = h('div', { class: `pay num${amount < 0 ? ' cost' : ''}` }, amount < 0 ? `−${euro(-amount)}` : euro(amount), extra ? h('small', { text: extra }) : null);
     this.pays.append(el);
     this.floats.push({ el, at: at.clone(), t: 0, dur: 1.25 });
   }
@@ -428,8 +429,17 @@ export class Hud {
     }
   }
 
-  setSkip(on: boolean): void {
-    this.skipKey.hidden = !on;
+  /** Say it again. */
+  nudge(g: Guest): void {
+    const b = this.bubbles.get(g.id);
+    if (b) b.text = '';
+  }
+
+  private skipText = '';
+  setSkip(text: string): void {
+    this.skipKey.hidden = !text;
+    if (text === this.skipText) return;
+    this.skipText = text;
+    if (text) this.skipKey.replaceChildren(...(this.touch ? [text] : [key('R'), text]));
   }
 }
-void FIXTURES;

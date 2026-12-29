@@ -8,8 +8,7 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has('look')) {
 } else {
   void import('./game').then(({ Game }) => {
     const g = new Game();
-    g.startNight();
-    g.run();
     if (import.meta.env.DEV) Object.assign(window, { game: g });
+    g.begin();
   });
 }

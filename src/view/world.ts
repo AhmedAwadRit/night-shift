@@ -4,10 +4,10 @@ import { FIXTURES, type FixtureKind } from '../sim/data/fixtures';
 import { PRODUCTS, type ProductId } from '../sim/data/products';
 import { FLOORS, WALLS } from '../sim/data/style';
 import { FLOOR_BLUR, FLOOR_GLOSS } from '../sim/data/upgrades';
-import { BUS, type Night } from '../sim/night';
+import { BUS, type Clerk, type Night } from '../sim/night';
 import { Grime } from '../sim/grime';
 import { Rng } from '../sim/rng';
-import { allSlots, dims, DOOR, footprint, has, spotZ, SPOT_X, type Placed, type Rot, type Save, type SlotRef } from '../sim/shop';
+import { allSlots, BACKBAR_Z, capOf, dims, DOOR, footprint, has, slotTiles, spotZ, SPOT_X, type Placed, type Rot, type Save, type SlotRef } from '../sim/shop';
 import type { Guest } from '../sim/types';
 import { damp } from './actor';
 import { ClerkView, GuestView } from './cast';
@@ -15,6 +15,7 @@ import { buildFitting, type Fitting } from './fittings';
 import { Fx } from './fx';
 import { goodsGeo } from './goods';
 import { LAYER, SOLID, setLayer, world } from './lighting';
+import { Planner } from './planner';
 import { Stage } from './stage';
 import { BUS_STOP_X, KERB_Z } from './street';
 
@@ -28,6 +29,18 @@ interface Shown {
 export class World {
   readonly stage: Stage;
   readonly fx = new Fx();
+  readonly planner = new Planner();
+  /** Between nights the shelves are shown as they will be once the delivery is in. */
+  planned = false;
+  /** Somebody to stand about while the shop is shut. */
+  private idle: Clerk | null = null;
+  private facade = false;
+  private dawn = 0;
+  /** How light it is outside when no night is running to say so. */
+  daylight = 0;
+  /** Overrides the hour, for the endings. */
+  sky: number | null = null;
+  private clockAt = 21 * 60 + 45;
   private readonly shop = new THREE.Group();
   private fixtures = new Map<number, Shown>();
   private goods = new Map<ProductId, { mesh: THREE.InstancedMesh; places: { ref: SlotRef; at: THREE.Matrix4[] }[] }>();
@@ -52,7 +65,7 @@ export class World {
 
   constructor(canvas: HTMLCanvasElement) {
     this.stage = new Stage(canvas);
-    this.stage.scene.add(this.shop, this.fx.root);
+    this.stage.scene.add(this.shop, this.fx.root, this.planner.root);
     // Corner brackets round whatever the button would use.
     const g = new THREE.BufferGeometry();
     const p: number[] = [];
@@ -90,7 +103,10 @@ export class World {
       });
       this.glowing = this.stage.tubes.map(() => 1);
       this.flick = this.stage.tubes.map(() => 0);
+      this.stage.shell.outside.visible = this.facade;
+      this.stage.shell.setClock(this.clockAt);
     }
+    this.stage.shell.setTill(save.money.toFixed(2));
     this.setFloor(save);
     const live = new Set(save.fixtures.map((f) => f.uid));
     for (const [uid, s] of this.fixtures) if (!live.has(uid)) {
@@ -192,7 +208,10 @@ export class World {
     const g = this.goods.get(id);
     if (!g) return;
     let n = 0;
-    for (const p of g.places) for (let i = 0; i < Math.min(p.ref.state.qty, p.at.length); i++) g.mesh.setMatrixAt(n++, p.at[i]);
+    for (const p of g.places) {
+      const q = this.planned ? capOf(this.save, p.ref.kind) : p.ref.state.qty;
+      for (let i = 0; i < Math.min(q, p.at.length); i++) g.mesh.setMatrixAt(n++, p.at[i]);
+    }
     g.mesh.count = n;
     g.mesh.instanceMatrix.needsUpdate = true;
   }
@@ -222,12 +241,52 @@ export class World {
 
   // ------------------------------------------------------------- night
 
+  /** The clerk as the save has them. Whoever took over from the last one is still nobody. */
+  private dress(): void {
+    this.clerk?.root.removeFromParent();
+    const s = this.save;
+    const own = s.ended !== 'left';
+    this.clerk = new ClerkView(s.style.apron, own ? s.found : [], own && has(s, 'signal'));
+    this.stage.scene.add(this.clerk.root);
+  }
+
+  /** Between nights: a tidy shop with the clerk standing about in it. */
+  startDay(daylight = 0.24): void {
+    this.endNight();
+    this.planned = true;
+    this.daylight = this.dawn = daylight;
+    this.sky = null;
+    this.stock();
+    this.bindFloor(null);
+    this.idle = {
+      x: 0.55, z: 3.2, vx: 0, vz: 0, heading: Math.PI / 2, speed: 0, dist: 0, mopping: false, hands: [], crate: 0, shoes: 0, stepAt: 0, foot: false,
+      path: [], then: null, target: null, slide: 0, outside: false, stall: 0,
+    };
+    this.dress();
+    this.setClock(21 * 60 + 45);
+  }
+
+  private setClock(min: number): void {
+    this.clockAt = min;
+    this.stage.shell.setClock(min);
+  }
+
+  /** New apron, straight on. */
+  redress(): void {
+    if (this.clerk) this.dress();
+    this.clerk?.cheer();
+  }
+
   startNight(n: Night): void {
     this.endNight();
+    this.planned = false;
+    this.idle = null;
+    this.sky = null;
+    this.dawn = 0;
+    this.stock();
     this.night = n;
     this.bindFloor(n.grime);
-    this.clerk = new ClerkView(this.save.style.apron, this.save.found, has(this.save, 'signal'));
-    this.stage.scene.add(this.clerk.root);
+    this.dress();
     this.busSign = -1;
     this.stage.street.bus.root.visible = false;
   }
@@ -244,6 +303,7 @@ export class World {
     this.stage.street.bus.root.visible = false;
     world.uPower.value = 1;
     this.target.visible = false;
+    this.planner.hide();
   }
 
   guest(g: Guest): GuestView | undefined {
@@ -258,6 +318,13 @@ export class World {
     const n = this.night;
     const t = this.stage.t;
     if (n) this.nightly(n, dt);
+    else if (this.idle && this.clerk) this.clerk.update(dt, this.idle);
+    // The last hour of the night gets light by itself. Early evening is only half dark.
+    const light = this.sky ?? (n?.phase === 'last' ? 0.45 : n ? Math.max(0, Math.min(1, (n.clock - 1715) / 85)) : this.daylight);
+    this.dawn = damp(this.dawn, light, 1.5, dt);
+    world.uDawn.value = this.dawn;
+    // From above it falls in front of everything, so it thins out for the day view.
+    this.stage.street.setRain(Math.max(0, 1 - this.dawn * 1.4) * (this.idle && !this.facade ? 0.5 : 1));
     // Doors slide for anyone close enough.
     let near = 0;
     if (n) {
@@ -381,7 +448,50 @@ export class World {
       bus.open = 0;
       bus.sway = Math.sin(Math.min(1, k * 4) * Math.PI) * -0.01;
     }
-    this.stage.shell.setClock(n.clock);
+    this.setClock(n.clock);
+  }
+
+  /** What stands under a point on the screen: a fixture, or a shelf behind the till. */
+  at(x: number, y: number): { uid: number; index: number } | null {
+    const ray = this.stage.rayAt(x, y);
+    const hit = new THREE.Vector3();
+    let best: { uid: number; index: number } | null = null;
+    let bd = 1e9;
+    for (const p of this.save.fixtures) {
+      const fp = footprint(p.kind, p.rot);
+      this.box.min.set(p.x + 0.06, 0, p.z + 0.06);
+      this.box.max.set(p.x + fp.w - 0.06, FIXTURES[p.kind].height, p.z + fp.d - 0.06);
+      if (!ray.intersectBox(this.box, hit)) continue;
+      const d = hit.distanceTo(ray.origin);
+      if (d >= bd) continue;
+      bd = d;
+      const tiles = slotTiles(p);
+      let index = 0;
+      let td = 1e9;
+      tiles.forEach(([tx, tz], i) => {
+        const q = Math.hypot(tx + 0.5 - hit.x, tz + 0.5 - hit.z);
+        if (q < td) [td, index] = [q, i];
+      });
+      best = { uid: p.uid, index };
+    }
+    this.save.backbar.forEach((_, i) => {
+      this.box.min.set(-0.05, 1.15, BACKBAR_Z(i) - 0.52);
+      this.box.max.set(0.4, 2.3, BACKBAR_Z(i) + 0.52);
+      if (!ray.intersectBox(this.box, hit)) return;
+      const d = hit.distanceTo(ray.origin);
+      if (d < bd) [bd, best] = [d, { uid: -1, index: i }];
+    });
+    return best;
+  }
+  private readonly box = new THREE.Box3();
+
+  /** Brackets round a patch of floor, for whatever is picked out in the daytime. */
+  outline(b: { x: number; z: number; w: number; d: number } | null): void {
+    this.target.visible = !!b;
+    if (!b) return;
+    const k = 0.04 + Math.sin(this.stage.t * 5) * 0.02;
+    this.target.position.set(b.x + b.w / 2, 0.02, b.z + b.d / 2);
+    this.target.scale.set(b.w + k * 2, 1, b.d + k * 2);
   }
 
   /** Outline what the button would act on. */
@@ -422,6 +532,12 @@ export class World {
 
   spot(i: number): THREE.Vector3 {
     return this.v.set(SPOT_X, 0, spotZ(i, dims(this.save)));
+  }
+
+  /** Put the roof, the sign and the missing walls on, for looking at it from the road. */
+  front(on: boolean): void {
+    this.facade = on;
+    if (this.stage.shell) this.stage.shell.outside.visible = on;
   }
 
   /** Hold the doors open, for the title and the ending. */
