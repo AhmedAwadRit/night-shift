@@ -84,7 +84,8 @@ kbd {
 .hands .name small { display: block; font-size: 1em; color: var(--mint-dim); }
 
 /* Solid behind the words: the shop is brightest right where these sit. */
-.keys { position: absolute; right: 0; bottom: 0; display: flex; gap: calc(9 * var(--u)); align-items: center; color: var(--mint); background: var(--bottle-dn); padding: 0 calc(7 * var(--u)) 0 calc(4 * var(--u)); }
+.dock { position: absolute; right: 0; bottom: 0; }
+.keys { display: flex; gap: calc(9 * var(--u)); align-items: center; color: var(--mint); background: var(--bottle-dn); padding: 0 calc(7 * var(--u)) 0 calc(4 * var(--u)); }
 
 .keys kbd { margin-right: calc(3 * var(--u)); }
 .keys button { min-height: calc(18 * var(--u)); display: flex; align-items: center; }
@@ -101,6 +102,8 @@ kbd {
 
 /* ------------------------------------------------ people talking */
 
+/* Bubbles sort themselves out in here. Money goes over the top. */
+.people { isolation: isolate; }
 .say { position: absolute; left: 0; top: 0; will-change: transform; max-width: calc(128 * var(--u)); width: max-content; }
 .say .in {
   background: #f1f8f1; color: var(--ink); padding: calc(3 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)) calc(5 * var(--u));
@@ -286,7 +289,15 @@ button.row.on::after { background: #fff; }
 .narrow .who .face { display: none; }
 .thin .gift { grid-template-columns: 1fr; }
 .thin .gift .face { height: calc(116 * var(--u)); }
-.keys.touch button { min-width: 48px; min-height: 48px; padding: 0 calc(7 * var(--u)) !important; background: var(--flash) !important; color: var(--ink) !important; text-shadow: none; gap: calc(5 * var(--u)); }
+.touch .dock { display: flex; flex-direction: column; align-items: flex-end; gap: calc(4 * var(--u)); }
+.touch .tag { position: static; min-height: 48px; padding: 0 calc(8 * var(--u)); }
+/* About the bus, so it hangs under the board. */
+#ui .hud > button { position: absolute; left: 0; top: 0; min-height: 48px; padding: 0 calc(7 * var(--u)); background: var(--bottle-up); color: var(--mint); }
+#ui.narrow .hud > button { top: calc(24 * var(--u)); }
+/* Upright, whatever you are carrying goes in the row above the buttons. */
+.touch.thin .hands { bottom: calc(48px + 4 * var(--u)); }
+.touch.thin .hands .name { display: none; }
+.keys.touch button { min-width: 48px; min-height: 48px; padding: 0 calc(7 * var(--u)) !important; background: var(--bottle-up) !important; color: var(--mint) !important; text-shadow: none; gap: calc(5 * var(--u)); }
 .keys.touch { background: none; padding: 0; gap: calc(4 * var(--u)); }
 .keys.touch button.on { background: var(--orange) !important; color: #fff8e6 !important; }
 .keys.touch .glyph { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }

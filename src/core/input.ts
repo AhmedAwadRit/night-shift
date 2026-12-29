@@ -70,7 +70,11 @@ export class Controls {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
       if (this.hold) return;
-      el.setPointerCapture?.(e.pointerId);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // Already gone. The tap still counts.
+      }
       this.hold = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), id: e.pointerId, moved: false, right: e.button === 2 };
       this.onPoint('down', e.clientX, e.clientY);
     });

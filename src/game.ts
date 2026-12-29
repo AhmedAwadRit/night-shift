@@ -27,7 +27,8 @@ import { World } from './view/world';
 type Mode = 'title' | 'night' | 'after' | 'day' | 'ending';
 
 const FRONT: Shot = { x: 4.4, y: 2.15, z: 0, yaw: 192, pitch: 5, view: 7.6 };
-const PAD: Record<string, string> = { a: 'Enter', b: 'Escape', x: 'KeyR', y: 'KeyM', lb: 'KeyQ', rb: 'KeyQ', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', start: 'Escape', select: 'Tab' };
+/** The d-pad isn't here: it goes through the stick, which knows how to repeat. */
+const PAD: Record<string, string> = { a: 'Enter', b: 'Escape', x: 'KeyR', y: 'KeyM', lb: 'KeyQ', rb: 'KeyQ', start: 'Escape', select: 'Tab' };
 const DEV = import.meta.env.DEV;
 
 export class Game {
@@ -196,7 +197,7 @@ export class Game {
     const u = dev / dpr;
     document.documentElement.style.setProperty('--u', `${u}px`);
     this.ui.classList.toggle('narrow', innerWidth / u < 430);
-    this.ui.classList.toggle('thin', innerWidth / u < 270);
+    this.ui.classList.toggle('thin', innerWidth / u < 330);
     this.ui.classList.toggle('short', innerHeight / u < 300 && innerWidth / u >= 430);
     this.hud.size(u, dpr, innerWidth, innerHeight);
     this.title.size(u, dpr, innerWidth);
@@ -537,8 +538,18 @@ export class Game {
     const cx = dm.w / 2 - 0.25;
     const cz = dm.d / 2 - 0.55;
     // An upright phone can't fit the whole floor, so the picture follows the clerk about more.
-    const side = innerWidth < innerHeight ? 0.42 : 0.12;
-    return { x: cx + (c ? (c.x - cx) * side : 0), z: cz + (c ? (Math.max(-1, c.z) - cz) * 0.14 : 0), y: 0.6, view: 8.3 * (0.35 + 0.65 * k), yaw: 28, pitch: 35 };
+    // It also sits lower, nearer the thumbs, with the road filling the top.
+    const tall = innerWidth < innerHeight;
+    const side = tall ? 0.42 : 0.12;
+    const along = innerHeight < 460 ? 0.4 : 0.14;
+    const view = 8.3 * (0.35 + 0.65 * k);
+    const up = tall ? (0.075 * view * s.pull) / Math.sin((35 * Math.PI) / 180) : 0;
+    const yaw = (28 * Math.PI) / 180;
+    return {
+      x: cx + (c ? (c.x - cx) * side : 0) - Math.sin(yaw) * up,
+      z: cz + (c ? (Math.max(-1, c.z) - cz) * along : 0) - Math.cos(yaw) * up,
+      y: 0.6, view, yaw: 28, pitch: 35,
+    };
   }
 
   private frame(cut = false): void {

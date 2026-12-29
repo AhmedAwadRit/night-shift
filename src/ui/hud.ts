@@ -49,7 +49,7 @@ export class Hud {
   private readonly name = h('div', { class: 'name' });
   private readonly hands = h('div', { class: 'hands', hidden: true }, this.tray, this.name);
   private readonly tag = h('div', { class: 'tag notch', hidden: true });
-  private readonly people = h('div');
+  private readonly people = h('div', { class: 'people' });
   private readonly pays = h('div');
   private readonly slip = h('div', { class: 'slip gone', role: 'status' });
   private readonly news = h('div', { class: 'news', 'aria-live': 'polite' });
@@ -58,6 +58,8 @@ export class Hud {
   readonly skipKey = h('button', { type: 'button', hidden: true });
   readonly menuKey = h('button', { type: 'button', class: 'menukey', 'aria-label': 'Pause' });
   private readonly keys = h('div', { class: 'keys' }, this.skipKey, this.mopKey, this.bookKey, this.menuKey);
+  /** Bottom right. With touch, the prompt comes down here too, by the thumbs. */
+  private readonly dock = h('div', { class: 'dock' }, this.keys);
   private bubbles = new Map<number, Bubble>();
   private floats: { el: HTMLElement; at: THREE.Vector3; t: number; dur: number }[] = [];
   private shownMoney = -1;
@@ -78,7 +80,7 @@ export class Hud {
   onHand: (i: number) => void = () => {};
 
   constructor(private readonly host: HTMLElement, private readonly world: World, private readonly photo: Photographer, private readonly settings: Settings) {
-    add(this.root, [this.board, h('div', { class: 'purse' }, this.money, this.run), this.hands, this.keys]);
+    add(this.root, [this.board, h('div', { class: 'purse' }, this.money, this.run), this.hands, this.dock]);
     this.host.append(this.people, this.tag, this.pays, this.root, this.slip, this.news);
     this.tag.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -89,8 +91,17 @@ export class Hud {
 
   setTouch(on: boolean): void {
     this.touch = on;
-    this.mopKey.replaceChildren(on ? glyphImg('mop', '#0d1f1b') : key('Space'), 'Mop');
-    this.bookKey.replaceChildren(on ? glyphImg('book', '#0d1f1b') : key('Tab'), on ? 'Notes' : 'Who wants what');
+    this.host.classList.toggle('touch', on);
+    if (on) {
+      this.dock.prepend(this.tag);
+      this.root.append(this.skipKey);
+    } else {
+      this.pays.before(this.tag);
+      this.keys.prepend(this.skipKey);
+    }
+    this.tag.removeAttribute('style');
+    this.mopKey.replaceChildren(on ? glyphImg('mop', '#dcefe4') : key('Space'), 'Mop');
+    this.bookKey.replaceChildren(on ? glyphImg('book', '#dcefe4') : key('Tab'), on ? 'Notes' : 'Who wants what');
     this.menuKey.replaceChildren(...(on ? ['Pause'] : [key('Esc'), 'Pause']));
     this.skipText = '';
     this.keys.classList.toggle('touch', on);
@@ -345,12 +356,12 @@ export class Hud {
       this.wasTag = k;
       this.tag.replaceChildren();
       add(this.tag, [this.touch ? null : key('E'), d.text]);
-      if (this.touch) this.tag.style.paddingLeft = `${this.u * 6}px`;
       this.tag.classList.toggle('no', !d.ok);
       this.tag.hidden = false;
       this.tagW = this.tag.offsetWidth;
       this.tagH = this.tag.offsetHeight;
     }
+    if (this.touch) return;
     this.world.stage.project(this.v.set(...d.at), this.p);
     const x = Math.max(4, Math.min(this.W - this.tagW - 4, this.p.x - this.tagW / 2));
     const y = Math.max(4, Math.min(this.H - this.tagH - 4, this.p.y));
