@@ -196,6 +196,7 @@ export class Game {
     const u = dev / dpr;
     document.documentElement.style.setProperty('--u', `${u}px`);
     this.ui.classList.toggle('narrow', innerWidth / u < 430);
+    this.ui.classList.toggle('thin', innerWidth / u < 270);
     this.ui.classList.toggle('short', innerHeight / u < 300 && innerWidth / u >= 430);
     this.hud.size(u, dpr, innerWidth, innerHeight);
     this.title.size(u, dpr, innerWidth);

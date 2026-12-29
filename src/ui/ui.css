@@ -227,7 +227,9 @@ button.row.on::after { background: #fff; }
 
 /* ------------------------------------------------ the till receipt */
 
-.receipt { display: flex; flex-direction: column; align-items: center; gap: calc(9 * var(--u)); }
+.receipt { display: flex; flex-direction: column; align-items: center; gap: calc(9 * var(--u)); overflow: hidden auto; padding: calc(2 * var(--u)) 0; scrollbar-width: none; }
+.receipt > * { flex: none; }
+#ui .receipt .label { position: sticky; bottom: 0; }
 .paper {
   background: #fbfdf8; color: #1b2422; font: calc(11 * var(--u)) / 1.18 'Departure Mono', monospace; width: min(calc(236 * var(--u)), 92vw); padding: calc(9 * var(--u)) calc(13 * var(--u)); position: relative;
 }
@@ -242,7 +244,7 @@ button.row.on::after { background: #fff; }
 
 /* ------------------------------------------------ somebody gives you something */
 
-.gift { background: var(--bottle); display: grid; grid-template-columns: calc(110 * var(--u)) 1fr; width: min(calc(330 * var(--u)), 100%); }
+.gift { background: var(--bottle); display: grid; grid-template-columns: calc(110 * var(--u)) 1fr; width: min(calc(330 * var(--u)), 100%); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--trim) transparent; }
 .gift .face { background: #0a1f1b; display: grid; place-items: end center; }
 .gift .face .pic { width: calc(88 * var(--u)); height: calc(112 * var(--u)); }
 .tale { padding: calc(12 * var(--u)) calc(13 * var(--u)); display: flex; flex-direction: column; gap: calc(7 * var(--u)); }
@@ -252,8 +254,10 @@ button.row.on::after { background: #fff; }
 
 /* ------------------------------------------------ pause and settings */
 
-.set { background: var(--bottle); padding: calc(10 * var(--u)) calc(13 * var(--u)) calc(11 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u)); width: min(calc(424 * var(--u)), 100%); overflow: hidden auto; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(20 * var(--u)); }
+.set { background: var(--bottle); padding: calc(10 * var(--u)) calc(13 * var(--u)) calc(11 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u)); width: min(calc(424 * var(--u)), 100%); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--trim) transparent; }
+/* The way out stays put while the rest scrolls under it. */
+.foot { position: sticky; bottom: calc(-11 * var(--u)); z-index: 1; background: var(--bottle); padding: calc(4 * var(--u)) 0; margin: calc(-4 * var(--u)) 0; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(168 * var(--u))), 1fr)); gap: 0 calc(20 * var(--u)); }
 .opt { display: grid !important; grid-template-columns: 1fr calc(82 * var(--u)); align-items: center; gap: calc(8 * var(--u)); min-height: calc(23 * var(--u)); width: 100%; }
 .flip { grid-template-columns: 1fr calc(24 * var(--u)) !important; }
 .opt small { display: block; font-size: 1em; color: var(--mint-dim); line-height: 0.95; }
@@ -280,9 +284,8 @@ button.row.on::after { background: #fff; }
 .narrow .cell small { display: none; }
 .narrow .who { max-height: 34vh; padding-top: calc(7 * var(--u)); background: var(--bottle-up); }
 .narrow .who .face { display: none; }
-.narrow .two { grid-template-columns: 1fr; }
-.narrow .gift { grid-template-columns: 1fr; }
-.narrow .gift .face { height: calc(116 * var(--u)); }
+.thin .gift { grid-template-columns: 1fr; }
+.thin .gift .face { height: calc(116 * var(--u)); }
 .keys.touch button { min-width: 48px; min-height: 48px; padding: 0 calc(7 * var(--u)) !important; background: var(--flash) !important; color: var(--ink) !important; text-shadow: none; gap: calc(5 * var(--u)); }
 .keys.touch { background: none; padding: 0; gap: calc(4 * var(--u)); }
 .keys.touch button.on { background: var(--orange) !important; color: #fff8e6 !important; }

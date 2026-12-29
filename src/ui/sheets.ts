@@ -55,8 +55,14 @@ export function openReceipt(stack: Stack, r: Result, save: Save, touch: boolean,
   rows.forEach((e) => (e.hidden = true));
   let i = 0;
   const step = () => {
-    if (!stack.has(el) || i >= rows.length) return;
+    if (!stack.has(el)) return;
+    if (i >= rows.length) {
+      // On a small screen, leave the last line and the way out both in view.
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
     rows[i].hidden = false;
+    rows[i].scrollIntoView({ block: 'nearest' });
     tick();
     setTimeout(step, rows[i].classList.contains('rule') ? 150 : 62);
     i++;
@@ -173,7 +179,7 @@ export function openSettings(stack: Stack, s: Settings, touch: boolean, a: Pause
         toggle('shake', 'Camera shake', '')),
     ),
     touch ? null : h('p', { class: 'dim keyhelp' }, key('WASD'), ' walk  ', key('E'), ' use  ', key('Space'), ' mop  ', key('Q'), ' next item  ', key('Tab'), ' notes'),
-    b, quit, wipe,
+    h('div', { class: 'foot' }, b), quit, wipe,
   ]);
   stack.open(sheet);
 }
