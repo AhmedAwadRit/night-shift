@@ -30,7 +30,12 @@ export interface FloorUniforms {
   uRain: { value: number };
   /** 1 when the reflection is the whole point of the shot. */
   uDeep: { value: number };
+  /** Everyone standing on it: x, z, height, how much they count. */
+  uWho: { value: THREE.Vector4[] };
+  uWhos: { value: number };
 }
+
+const CROWD = 14;
 
 function mirrorVertex(s: THREE.WebGLProgramParametersWithUniforms): void {
   s.vertexShader = s.vertexShader
@@ -58,6 +63,8 @@ export class Floor {
       uBlur: { value: 0.012 },
       uRain: { value: 1 },
       uDeep: { value: 0 },
+      uWho: { value: Array.from({ length: CROWD }, () => new THREE.Vector4()) },
+      uWhos: { value: 0 },
     };
 
     const m = new THREE.MeshLambertMaterial({ vertexColors: false });
@@ -72,8 +79,22 @@ export class Floor {
             /* glsl */ `#include <common>
             uniform sampler2D tMirror; uniform sampler2D tGrime; uniform sampler2D tAO;
             uniform float uGloss; uniform float uBlur; uniform float uDeep;
+            uniform vec4 uWho[${CROWD}]; uniform int uWhos;
             varying vec4 vMirror;
-            ${NOISE}`,
+            ${NOISE}
+            // Does the sight line, bounced off this point, run into anybody?
+            float somebody(vec3 p) {
+              vec3 v = p - cameraPosition;
+              float run = length(v.xz), rise = -v.y / run, best = 0.0;
+              vec2 along = v.xz / run;
+              for (int i = 0; i < uWhos; i++) {
+                vec4 w = uWho[i];
+                vec2 to = w.xy - p.xz;
+                float s = dot(to, along), off = abs(to.x * along.y - to.y * along.x);
+                best = max(best, w.w * (1.0 - smoothstep(0.42, 0.95, off)) * smoothstep(-0.3, 0.05, s) * (1.0 - smoothstep(w.z - 0.05, w.z + 0.45, s * rise)));
+              }
+              return best;
+            }`,
           )
           .replace(
             '/*AFTER_LIGHT*/',
@@ -92,7 +113,7 @@ export class Floor {
 
               float clean = 1.0 - smoothstep(0.04, 0.42, dirt);
               float wet = gr.g * clean;
-              float k = clean * mix(uGloss, 0.93, wet);
+              float k = clean * mix(uGloss, max(uGloss, 0.93), wet);
               float blur = mix(uBlur, 0.0006, sqrt(wet));
 
               vec2 muv = vMirror.xy / vMirror.w;
@@ -106,7 +127,10 @@ export class Floor {
               r /= 3.0;
               float lum = dot(r, vec3(0.3, 0.59, 0.11));
               r = max(mix(vec3(lum), r, 1.3), 0.0);
-              outgoingLight = outgoingLight * (1.0 - k * mix(0.78, 0.985, uDeep)) + r * k * 1.06;
+              // Where somebody is reflected, the floor forgets its own pattern.
+              float who = somebody(vWPos);
+              float own = (1.0 - k * mix(0.78, 0.985, uDeep)) * (1.0 - 0.92 * who * clean);
+              outgoingLight = outgoingLight * own + r * k * mix(1.06, 1.18, who);
               outgoingLight += vec3(0.5, 0.75, 0.68) * wet * 0.018;
             }`,
           );
@@ -223,6 +247,16 @@ export class Floor {
 
   touchGrime(): void {
     this.grime.needsUpdate = true;
+  }
+
+  /** Call once a frame, then `stand` for everyone in the shop. */
+  clearFloor(): void {
+    this.uniforms.uWhos.value = 0;
+  }
+
+  stand(x: number, z: number, height: number, k = 1): void {
+    const u = this.uniforms;
+    if (u.uWhos.value < CROWD) u.uWho.value[u.uWhos.value++].set(x, z, height, k);
   }
 
   /** Soft contact shade under fixtures and along walls. Rects are in tiles. */

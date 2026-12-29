@@ -376,6 +376,10 @@ export class World {
     }
     const f = this.stage.floor.uniforms;
     f.uDeep.value = damp(f.uDeep.value, this.deep, 3, shown);
+    // Everyone on the tiles gets a clear patch to be seen in, whatever the pattern.
+    this.stage.floor.clearFloor();
+    for (const v of this.guests.values()) this.stage.floor.stand(v.root.position.x, v.root.position.z, v.truth.height);
+    if (this.clerk) this.stage.floor.stand(this.clerk.root.position.x, this.clerk.root.position.z, this.clerk.body.height, 0.8);
     this.fx.update(dt);
     this.stage.update(shown);
   }
