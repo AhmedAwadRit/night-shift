@@ -1,6 +1,6 @@
 // Ties the nights, the days, the picture, the sound and the interface together.
 import * as THREE from 'three';
-import { Sound } from './audio/sound';
+import { Sound, type Mood } from './audio/sound';
 import { Coach } from './coach';
 import { Controls } from './core/input';
 import { loadSettings, storeSettings, type Settings } from './core/settings';
@@ -71,6 +71,7 @@ export class Game {
     this.world = new World(view);
     this.photo = new Photographer(this.world.stage.pipe.renderer);
     this.sound = new Sound(this.settings);
+    this.sound.where = (x, z) => this.pan(x, z);
     this.controls = new Controls(view);
     this.hud = new Hud(this.ui, this.world, this.photo, this.settings);
     this.title = new Title(this.ui, { start: () => this.play(), settings: () => this.menu(), move: () => this.sound.sfx('move') });
@@ -274,7 +275,7 @@ export class Game {
     this.coach.onReveal = (g) => this.reveal(g);
     this.focus = null;
     this.gifts.length = 0;
-    this.sound.scene('night', this.save.night);
+    this.sound.scene('night', this.save.night, this.save.fixtures.some((f) => f.kind === 'jukebox'));
     this.frame(true);
     const b = this.q.get('bot');
     this.bot = DEV && b ? new Bot(n, { novice: NOVICE, decent: DECENT, expert: EXPERT }[b] ?? DECENT, new Rng(5)) : null;
@@ -654,6 +655,7 @@ export class Game {
     const fx = w.fx;
     const S = this.sound;
     const hand = () => w.clerk!.handsAt(this.a);
+    const say = (g: Guest, mood?: Mood, wait = 0) => S.voice(g.species, g.says?.text ?? '', this.pan(g.x, g.z), mood, wait, g.seed);
     const counter = (g: Guest) => this.b.set(g.spot >= 0 ? 1.7 : g.x, 1.25, g.spot >= 0 ? spotZ(g.spot, n.dm) : g.z);
     switch (e.e) {
       case 'bus-coming':
@@ -676,11 +678,11 @@ export class Game {
         S.sfx('chime', { gain: 0.8 });
         break;
       case 'ask':
-        S.voice(e.g.species, e.g.says?.text ?? '', this.pan(e.g.x, e.g.z));
+        say(e.g);
         break;
       case 'talk':
         this.hud.nudge(e.g);
-        S.voice(e.g.species, e.g.says?.text ?? '', this.pan(e.g.x, e.g.z));
+        say(e.g);
         break;
       case 'take':
         w.count(e.id);
@@ -721,7 +723,7 @@ export class Game {
         break;
       case 'refuse':
         S.sfx('refuse');
-        S.voice(e.g.species, e.g.says?.text ?? '', this.pan(e.g.x, e.g.z), 'upset');
+        say(e.g, 'upset');
         this.coach?.tip('wrong', 'Wrong thing, but listen: what they say next is a clue.', 7);
         break;
       case 'serve': {
@@ -729,7 +731,7 @@ export class Game {
         fx.fly(e.id, hand().clone(), counter(g).clone().setX(g.x), 0.2, 0.45);
         S.sfx('till', { pitch: 1 + Math.min(8, e.streak) * 0.04 });
         if (e.perfect) S.sfx('perfect', { step: Math.min(12, e.streak) });
-        S.voice(g.species, g.says?.text ?? '', this.pan(g.x, g.z), 'happy', 0.18);
+        say(g, 'happy', 0.18);
         this.hud.pay(counter(g), e.price, e.tip ? `+€${e.tip % 1 ? e.tip.toFixed(2) : e.tip} tip` : '');
         fx.burst(counter(g).x, 1.15, this.b.z, { n: e.perfect ? 14 : 6, colors: ['#ffe14a', '#fff6c8', '#ffb21e'], speed: 1.1, up: 2.6, life: 0.6, size: 0.045 });
         if (e.perfect && e.streak % 5 === 0) {
@@ -749,7 +751,7 @@ export class Game {
         break;
       case 'harm':
         S.sfx('harm');
-        S.voice(e.g.species, e.g.says?.text ?? '', this.pan(e.g.x, e.g.z), 'upset');
+        say(e.g, 'upset');
         break;
       case 'incident':
         this.incident(e.g);
@@ -880,7 +882,7 @@ export class Game {
     this.title.update(real, !this.settings.shake && !this.settings.flicker);
     this.lines.update(real);
     this.day.update();
-    this.sound.update(real, this.mode === 'night' && !held ? n : null);
+    this.sound.update(real, this.mode === 'night' && !held ? n : null, this.world.air);
     this.world.stage.render();
   }
 

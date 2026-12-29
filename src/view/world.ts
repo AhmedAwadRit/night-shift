@@ -560,6 +560,11 @@ export class World {
     if (this.stage.shell) this.stage.shell.outside.visible = on;
   }
 
+  /** What it is like out there, for the ears. */
+  get air(): { dawn: number; door: number } {
+    return { dawn: this.dawn, door: this.door };
+  }
+
   /** Hold the doors open, for the title and the ending. */
   holdDoor(on: boolean): void {
     this.fogOpen = on ? 1 : 0;
