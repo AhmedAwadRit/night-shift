@@ -30,7 +30,7 @@ export interface FloorUniforms {
   uRain: { value: number };
   /** 1 when the reflection is the whole point of the shot. */
   uDeep: { value: number };
-  /** Everyone standing on it: x, z, height, how much they count. */
+  /** Everyone standing on it: x, z, height, half their width. */
   uWho: { value: THREE.Vector4[] };
   uWhos: { value: number };
 }
@@ -91,7 +91,7 @@ export class Floor {
                 vec4 w = uWho[i];
                 vec2 to = w.xy - p.xz;
                 float s = dot(to, along), off = abs(to.x * along.y - to.y * along.x);
-                best = max(best, w.w * (1.0 - smoothstep(0.42, 0.95, off)) * smoothstep(-0.3, 0.05, s) * (1.0 - smoothstep(w.z - 0.05, w.z + 0.45, s * rise)));
+                best = max(best, (1.0 - smoothstep(w.w, w.w + 0.34, off)) * smoothstep(-0.2, 0.05, s) * (1.0 - smoothstep(w.z, w.z + 0.3, s * rise)));
               }
               return best;
             }`,
@@ -129,7 +129,7 @@ export class Floor {
               r = max(mix(vec3(lum), r, 1.3), 0.0);
               // Where somebody is reflected, the floor forgets its own pattern.
               float who = somebody(vWPos);
-              float own = (1.0 - k * mix(0.78, 0.985, uDeep)) * (1.0 - 0.92 * who * clean);
+              float own = (1.0 - k * mix(0.78, 0.985, uDeep)) * (1.0 - 0.9 * who * clean);
               outgoingLight = outgoingLight * own + r * k * mix(1.06, 1.18, who);
               outgoingLight += vec3(0.5, 0.75, 0.68) * wet * 0.018;
             }`,
@@ -254,9 +254,9 @@ export class Floor {
     this.uniforms.uWhos.value = 0;
   }
 
-  stand(x: number, z: number, height: number, k = 1): void {
+  stand(x: number, z: number, height: number, half: number): void {
     const u = this.uniforms;
-    if (u.uWhos.value < CROWD) u.uWho.value[u.uWhos.value++].set(x, z, height, k);
+    if (u.uWhos.value < CROWD) u.uWho.value[u.uWhos.value++].set(x, z, height, half);
   }
 
   /** Soft contact shade under fixtures and along walls. Rects are in tiles. */

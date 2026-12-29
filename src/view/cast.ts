@@ -47,6 +47,9 @@ export class GuestView {
   readonly root = new THREE.Group();
   readonly truth: Actor;
   readonly coat: Person | null;
+  /** How much floor their reflection takes up. */
+  readonly tall: number;
+  readonly half: number;
   private readonly m: Motion = still();
   private held: { id: ProductId; meshes: THREE.Mesh[] } | null = null;
   private t = Math.random() * 9;
@@ -73,6 +76,9 @@ export class GuestView {
       this.coat.root.visible = !g.open;
       this.revealed = g.open;
     }
+    const b = new THREE.Box3().setFromObject(this.truth.root);
+    this.tall = b.max.y;
+    this.half = Math.min(0.62, Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * 0.44);
     this.sync(0);
   }
 
