@@ -139,7 +139,7 @@ const B: Record<FixtureKind, () => Fitting> = {
     let ready = 0;
     return {
       root,
-      slots: [[new THREE.Vector3(0, 0.95, 0.19)]],
+      slots: [[new THREE.Vector3(0, 0.95, 0.19), new THREE.Vector3(0.19, 0.95, 0.2)]],
       setProgress: (p, n) => { prog = p; ready = n; },
       tick: (t, power) => {
         const m = lamp.material as THREE.MeshBasicMaterial;

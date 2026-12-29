@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Floor } from './floor';
 import { LAYER, MAX_TUBES, world } from './lighting';
 import { Pipeline } from './pipeline';
-import { Shell, tubeSpots, type ShellSpec } from './shell';
+import { Shell, type ShellSpec } from './shell';
+import { tubeSpots } from '../sim/shop';
 import { Street } from './street';
 import { damp, lerp } from './actor';
 

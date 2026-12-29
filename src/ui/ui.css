@@ -1,0 +1,146 @@
+/* Everything is measured in --u: one game pixel. Lettering and boxes then sit
+   on the same grid as the picture behind them. */
+:root {
+  --u: 2px;
+  --night: #06110f;
+  --bottle: #12352e;
+  --bottle-up: #1d4b41;
+  --bottle-dn: #0b2520;
+  --trim: #2f6f5e;
+  --mint: #dcefe4;
+  --mint-dim: #9dc1b1;
+  --ink: #0d1f1b;
+  --orange: #e4572e;
+  --flash: #ffe14a;
+  --amber: #ffb21e;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #050c0b; overflow: hidden; overscroll-behavior: none; }
+canvas#view { display: block; image-rendering: pixelated; touch-action: none; }
+[hidden] { display: none !important; }
+
+#ui {
+  position: fixed; inset: 0; pointer-events: none; overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  font: 400 calc(10 * var(--u)) / 1.1 'Jersey 10', 'Arial Narrow', sans-serif;
+  color: var(--mint); user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+}
+#ui button, #ui input, #ui select { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; border-radius: 0; text-align: inherit; }
+#ui button { cursor: pointer; pointer-events: auto; touch-action: manipulation; }
+#ui h1, #ui h2, #ui h3, #ui p { margin: 0; font-weight: 400; }
+#ui p { text-wrap: pretty; }
+#ui :focus-visible { outline: calc(1.5 * var(--u)) solid var(--amber); outline-offset: calc(1 * var(--u)); }
+.pic, .glyph { image-rendering: pixelated; display: block; flex: none; }
+.glyph { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* One-pixel notched corners, the only corner this interface has. */
+.notch {
+  clip-path: polygon(
+    0 var(--u), var(--u) var(--u), var(--u) 0,
+    calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u),
+    100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%,
+    var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)));
+}
+
+kbd {
+  display: inline-block; font: inherit; line-height: 1; background: var(--ink); color: var(--flash);
+  padding: calc(1 * var(--u)) calc(2.5 * var(--u)) calc(1.5 * var(--u)); min-width: calc(9 * var(--u)); text-align: center;
+}
+
+/* ------------------------------------------------ the night: board, money, hands */
+
+.hud { position: absolute; inset: calc(7 * var(--u)); transition: opacity 0.25s; }
+.hud.off { opacity: 0; }
+.led { display: block; image-rendering: pixelated; }
+.board {
+  position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  padding: calc(1.5 * var(--u)); background: #22332f; box-shadow: 0 calc(1 * var(--u)) 0 #0a1512;
+}
+.board.late { background: var(--orange); }
+
+.purse { position: absolute; right: 0; top: 0; display: flex; flex-direction: column; align-items: flex-end; gap: calc(3 * var(--u)); }
+/* Price-gun sticker: the little cuts stop people peeling them off. */
+.sticker {
+  background: var(--orange); color: #fff8e6; font: calc(20 * var(--u)) / 1 'Jersey 20', 'Jersey 10', sans-serif;
+  padding: calc(3 * var(--u)) calc(7 * var(--u)) calc(4 * var(--u)); text-align: right; min-width: calc(48 * var(--u));
+  clip-path: polygon(0 0, 30% 0, calc(30% + 2 * var(--u)) calc(2 * var(--u)), calc(30% + 4 * var(--u)) 0, 70% 0, calc(70% + 2 * var(--u)) calc(2 * var(--u)), calc(70% + 4 * var(--u)) 0, 100% 0,
+    100% 100%, calc(70% + 4 * var(--u)) 100%, calc(70% + 2 * var(--u)) calc(100% - 2 * var(--u)), 70% 100%, calc(30% + 4 * var(--u)) 100%, calc(30% + 2 * var(--u)) calc(100% - 2 * var(--u)), 30% 100%, 0 100%);
+}
+.sticker.up { animation: stamp 0.22s steps(4); }
+.sticker.down { animation: dip 0.25s steps(4); }
+@keyframes stamp { 0% { transform: scale(1.18) rotate(-3deg); } }
+@keyframes dip { 40% { transform: translateY(calc(2 * var(--u))); } }
+.run { background: var(--flash); color: var(--ink); padding: calc(1.5 * var(--u)) calc(5 * var(--u)) calc(2.5 * var(--u)); }
+
+.hands { position: absolute; left: 0; bottom: 0; display: flex; align-items: flex-end; gap: calc(5 * var(--u)); }
+.tray { display: flex; background: var(--bottle); padding: calc(2 * var(--u)); gap: calc(1 * var(--u)); }
+.held { width: calc(32 * var(--u)); height: calc(32 * var(--u)); display: grid; place-items: center; background: var(--bottle-dn); opacity: 0.62; }
+.held .pic { width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+.held.top { background: var(--trim); opacity: 1; }
+.hands .name { text-shadow: 0 var(--u) 0 var(--night), var(--u) 0 0 var(--night), calc(-1 * var(--u)) 0 0 var(--night), 0 calc(-1 * var(--u)) 0 var(--night); padding-bottom: calc(3 * var(--u)); max-width: calc(150 * var(--u)); }
+.hands .name small { display: block; font-size: 1em; color: var(--mint-dim); }
+
+.keys { position: absolute; right: 0; bottom: 0; display: flex; gap: calc(9 * var(--u)); align-items: center; color: var(--mint); text-shadow: 0 var(--u) 0 var(--night), var(--u) 0 0 var(--night), calc(-1 * var(--u)) 0 0 var(--night); }
+.keys kbd { text-shadow: none; margin-right: calc(3 * var(--u)); }
+.keys button { min-height: calc(18 * var(--u)); display: flex; align-items: center; }
+
+/* A shelf-edge label, wherever there is something to do. */
+.tag {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: calc(5 * var(--u)); white-space: nowrap;
+  background: var(--flash); color: var(--ink); padding: calc(2 * var(--u)) calc(6 * var(--u)) calc(2.5 * var(--u)) calc(2 * var(--u));
+  will-change: transform; pointer-events: auto; cursor: pointer;
+}
+.tag .left { opacity: 0.66; }
+.tag.no { background: #9fb5a8; }
+.tag.no kbd { background: #5d776a; color: #cfe0d6; }
+
+/* ------------------------------------------------ people talking */
+
+.say { position: absolute; left: 0; top: 0; will-change: transform; max-width: calc(128 * var(--u)); width: max-content; }
+.say .in {
+  background: #f1f8f1; color: var(--ink); padding: calc(3 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)) calc(5 * var(--u));
+  display: flex; gap: calc(4 * var(--u)); align-items: flex-start; text-wrap: balance;
+}
+.say .glyph { margin-top: calc(0.5 * var(--u)); }
+.say .tail { position: absolute; left: calc(14 * var(--u)); top: 100%; width: calc(6 * var(--u)); height: calc(5 * var(--u)); background: #f1f8f1; margin-top: -0.5px; clip-path: polygon(0 0, 100% 0, 100% 20%, 67% 20%, 67% 60%, 34% 60%, 34% 100%, 0 100%); }
+.say.hint .in, .say.hint .tail { background: var(--flash); }
+.say.upset .in, .say.upset .tail { background: var(--orange); }
+.say.upset .in { color: #fff8e6; }
+.say.note .in, .say.note .tail { background: var(--bottle-up); }
+.say.note .in { color: var(--mint); }
+.say.thanks .in, .say.thanks .tail { background: #a8e6c0; }
+.say.pop .in, .say.pop .tail { animation: pop 0.16s steps(4); transform-origin: calc(16 * var(--u)) 100%; }
+@keyframes pop { 0% { transform: scale(0.4); } 70% { transform: scale(1.06); } }
+.say.shake .in { animation: shake 0.3s steps(6); }
+@keyframes shake { 0%, 100% { translate: 0; } 20%, 60% { translate: calc(-2 * var(--u)) 0; } 40%, 80% { translate: calc(2 * var(--u)) 0; } }
+.say .wait { position: absolute; left: 0; right: 0; bottom: 0; height: calc(2 * var(--u)); background: rgba(13, 31, 27, 0.25); }
+.say .wait i { display: block; height: 100%; background: var(--orange); }
+
+.pay { position: absolute; left: 0; top: 0; font: calc(20 * var(--u)) / 1 'Jersey 20', sans-serif; color: var(--flash); white-space: nowrap; will-change: transform, opacity;
+  text-shadow: 0 var(--u) 0 var(--ink), var(--u) 0 0 var(--ink), calc(-1 * var(--u)) 0 0 var(--ink), 0 calc(-1 * var(--u)) 0 var(--ink); }
+.pay small { font: calc(10 * var(--u)) / 1 'Jersey 10', sans-serif; color: #a8e6c0; margin-left: calc(4 * var(--u)); vertical-align: middle; }
+.pay.bad { color: #ff9a7a; font: calc(10 * var(--u)) / 1 'Jersey 10', sans-serif; }
+
+/* Till-roll slip: tells you one thing at a time. */
+.slip {
+  position: absolute; left: 50%; bottom: calc(40 * var(--u)); translate: -50% 0; background: #fbfdf8; color: var(--ink);
+  padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); max-width: min(calc(250 * var(--u)), 92vw); text-align: center; text-wrap: balance;
+  box-shadow: 0 calc(1 * var(--u)) 0 #0a1512; transition: opacity 0.18s, transform 0.18s;
+}
+.slip.gone { opacity: 0; transform: translateY(calc(6 * var(--u))); }
+.slip::before, .slip::after { content: ''; position: absolute; left: 0; right: 0; height: calc(2 * var(--u)); background: repeating-linear-gradient(90deg, #fbfdf8 0 calc(2 * var(--u)), transparent calc(2 * var(--u)) calc(4 * var(--u))); }
+.slip::before { bottom: 100%; }
+.slip::after { top: 100%; }
+
+.news { position: absolute; left: 50%; top: calc(34 * var(--u)); translate: -50% 0; display: flex; flex-direction: column; gap: calc(3 * var(--u)); align-items: center; }
+.news > div { background: var(--bottle); color: var(--mint); padding: calc(3 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)); transition: opacity 0.25s; display: flex; gap: calc(5 * var(--u)); align-items: center; animation: drop 0.18s steps(4); }
+.news > div.warn { background: var(--orange); color: #fff8e6; }
+.news .pic { width: calc(24 * var(--u)); height: calc(24 * var(--u)); margin: calc(-3 * var(--u)) 0; }
+@keyframes drop { 0% { transform: translateY(calc(-8 * var(--u))); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker.up, .sticker.down, .say.pop .in, .say.pop .tail, .say.shake .in, .news > div { animation: none; }
+}

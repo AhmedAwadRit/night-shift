@@ -372,7 +372,9 @@ function pigeonHead(white: boolean): Geo {
 
 export class Pigeons extends Creature {
   readonly height = 1.65;
-  private birds: { g: THREE.Group; head: THREE.Group; base: THREE.Vector3; yaw: number }[] = [];
+  private birds: { g: THREE.Group; head: THREE.Group; base: THREE.Vector3; yaw: number; wings: THREE.Group[] }[] = [];
+  /** 0 = stacked up in a coat, 1 = all over the shop. */
+  fly = 0;
   constructor() {
     super();
     const spots: [number, number, number, number][] = [
@@ -389,7 +391,13 @@ export class Pigeons extends Creature {
       part(g, pigeonBody(i === 4, i));
       const head = node(g, 0, 0.32, 0.125);
       part(head, pigeonHead(i === 4));
-      this.birds.push({ g, head, base: new THREE.Vector3(x, y, z), yaw });
+      const wings = [-1, 1].map((e) => {
+        const w = node(g, e * 0.08, 0.26, -0.02);
+        part(w, tris([[0, 0, 0.1], [e * 0.3, 0.02, 0.06], [e * 0.36, 0, -0.1], [e * 0.1, 0, -0.14], [0, 0, -0.08]], [[0, 1, 2], [0, 2, 3], [0, 3, 4]], i === 4 ? '#f4f6fa' : '#9aa8c0'), SOLID2);
+        w.visible = false;
+        return w;
+      });
+      this.birds.push({ g, head, base: new THREE.Vector3(x, y, z), yaw, wings });
     });
   }
   update(_dt: number, m: Motion): void {
@@ -406,6 +414,21 @@ export class Pigeons extends Creature {
       b.head.rotation.y = damp(b.head.rotation.y, snap * 0.9, 18, 1 / 60);
       const bob = w > 0.1 ? ((step / PI + i * 0.3) % 1) : 0;
       b.head.position.z = 0.125 + (w > 0.1 ? (bob < 0.3 ? bob / 0.3 : 1 - (bob - 0.3) / 0.7) * 0.05 : 0);
+      const f = this.fly;
+      b.g.position.x = b.base.x;
+      b.g.position.z = b.base.z;
+      for (const q of b.wings) q.visible = f > 0.02;
+      if (f > 0.02) {
+        const a = m.t * (1.5 + i * 0.16) + i * 2.1;
+        const r = (1.1 + (i % 4) * 0.62) * f;
+        b.g.position.x += Math.cos(a) * r + 1.1 * f;
+        b.g.position.z += Math.sin(a) * r * 0.9;
+        b.g.position.y += (1.1 + Math.sin(m.t * 3.1 + i * 1.9) * 0.55 - b.base.y * 0.5) * f;
+        b.g.rotation.y = -a;
+        const k = Math.sin(m.t * 26 + i) * 0.95;
+        b.wings[0].rotation.z = -k;
+        b.wings[1].rotation.z = k;
+      }
     });
   }
 }

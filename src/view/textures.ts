@@ -90,8 +90,8 @@ export function floorTexture(kind: FloorPattern, p: Pal3): THREE.CanvasTexture {
         case 'lino': {
           const sq = (Math.floor(X / 64) + Math.floor(Y / 64)) % 2;
           const base = sq ? a : b;
-          if (r > 0.93) return tone(c, 0);
-          if (r > 0.86) return tone(base, -0.1);
+          if (r > 0.965) return tone(c, 0.14);
+          if (r > 0.9) return tone(base, -0.07);
           if (X % 64 === 0 || Y % 64 === 0) return tone(base, -0.18);
           return tone(base, (hash(X >> 1, Y >> 1, 5) - 0.5) * 0.05);
         }

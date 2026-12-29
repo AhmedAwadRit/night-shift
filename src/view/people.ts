@@ -285,11 +285,11 @@ export class Person implements Actor {
   readonly height: number;
   readonly head: THREE.Group;
   readonly torso: THREE.Group;
-  protected hips: THREE.Group;
-  protected armL: THREE.Group;
-  protected armR: THREE.Group;
-  protected legL: THREE.Group;
-  protected legR: THREE.Group;
+  readonly hips: THREE.Group;
+  readonly armL: THREE.Group;
+  readonly armR: THREE.Group;
+  readonly legL: THREE.Group;
+  readonly legR: THREE.Group;
   private face: THREE.Mesh;
   private faceTex: THREE.CanvasTexture;
   private blink = 1 + Math.random() * 3;

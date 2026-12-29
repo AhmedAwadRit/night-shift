@@ -5,6 +5,7 @@ import { at, ball, box, card, cyl, ground, join, loft, shell, tint, tube, type G
 import { glow, LAYER, lit, setLayer, SOLID, world } from './lighting';
 import { GLASS } from './fittings';
 import { node, part } from './actor';
+import { tubeSpots } from '../sim/shop';
 import { canvas, drawDots, hash, pixels, tex, toTexture, tone, wallTexture, type Pal3, type WallPattern } from './textures';
 
 export interface ShellSpec {
@@ -20,6 +21,8 @@ export interface ShellSpec {
   sign: string;
   signColor: string;
   backbars: number;
+  /** A lift-up section at the door end of the counter. */
+  flap?: boolean;
 }
 
 export const DOOR_X = 4.2;
@@ -62,8 +65,8 @@ export class Shell {
 
     // West wall, inside face, and the dark cut edges that say "this is a cross-section".
     part(this.root, wall(0, d, 0, 0, 0, WALL_H), wm);
-    solid.push(at(box(0.2, WALL_H, d + 0.2, '#22332f'), -0.1, 0, d / 2 - 0.1));
-    solid.push(at(box(0.22, 0.05, d + 0.22, '#3c5a51'), -0.1, WALL_H, d / 2 - 0.1));
+    solid.push(at(box(0.2, WALL_H, d + 0.2, '#22332f'), -0.12, 0, d / 2 - 0.1));
+    solid.push(at(box(0.24, 0.05, d + 0.22, '#3c5a51'), -0.11, WALL_H, d / 2 - 0.1));
     // Near edges.
     solid.push(at(box(w + 0.3, 0.1, 0.14, '#2b4a42'), w / 2, 0, d + 0.07), at(box(0.14, 0.1, d, '#2b4a42'), w + 0.07, 0, d / 2));
 
@@ -126,10 +129,18 @@ export class Shell {
 
   /** Counter, till and the clutter that lives on it. */
   private counter(solid: Geo[]): void {
-    const L = this.spec.counter;
+    const flap = this.spec.flap ? 1 : 0;
+    const L = this.spec.counter - flap;
     const c = this.spec.counterColor;
-    const z0 = 1;
+    const z0 = 1 + flap;
     const zc = z0 + L / 2;
+    if (flap) {
+      // The hinged bit, standing open against the end of the counter.
+      solid.push(join(
+        at(box(0.82, 0.9, 0.05, '#f1eee2'), 1.48, 1.0, z0 + 0.02, 0.08), at(box(0.7, 0.03, 0.06, '#c4b48c'), 1.48, 1.0, z0 - 0.02),
+        at(box(0.05, 0.94, 0.05, tone(c, -0.12)), 1.86, 0, 1.03), at(box(0.05, 0.94, 0.05, tone(c, -0.12)), 1.1, 0, 1.03),
+      ));
+    }
     const body = [
       at(box(0.62, 0.92, L - 0.1, tone(c, -0.12)), 1.46, 0.02, zc),
       at(box(0.7, 0.1, L - 0.06, '#22332f'), 1.47, 0, zc),
@@ -333,13 +344,5 @@ export class Shell {
   }
 }
 
-/** Ceiling tube positions for a shop of this size. */
-export function tubeSpots(w: number, d: number): [number, number][] {
-  const nx = w > 10 ? 3 : 2;
-  const nz = 2;
-  const out: [number, number][] = [];
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) out.push([((i + 0.5) / nx) * w, ((j + 0.5) / nz) * d]);
-  return out;
-}
 void ball;
 void GLASS;
