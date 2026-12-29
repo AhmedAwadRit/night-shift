@@ -5,6 +5,7 @@
 // in the window spill on the pavement, under a street lamp, in the void behind
 // the shop. That gives baked-looking light that still changes when a tube dies.
 import * as THREE from 'three';
+import { DOOR } from '../sim/shop';
 
 export const MAX_TUBES = 8;
 export const MAX_LAMPS = 4;
@@ -39,10 +40,33 @@ uniform float uPower;
 uniform vec3 uIndoor;
 uniform float uDawn;
 
+#define DOOR_X ${DOOR.x.toFixed(2)}
+
 float insideShop(vec3 p) {
   float x = smoothstep(-0.32, -0.2, p.x) * (1.0 - smoothstep(uShop.x + 0.2, uShop.x + 0.32, p.x));
   float z = smoothstep(-0.5, 0.15, p.z) * (1.0 - smoothstep(uShop.y + 0.2, uShop.y + 0.32, p.z));
   return x * z;
+}
+
+// The sun comes up behind the depot, low enough to throw the window frames
+// right across the shop. Walk back along the light to the plane of the glass and
+// see what is there: pane, frame, wall or door.
+float sunThrough(vec3 p) {
+  float k = max(p.z, 0.0) / 0.84;
+  vec2 h = vec2(p.x + 0.5 * k, p.y + 0.33 * k);
+  float x0 = DOOR_X - 1.0, x1 = DOOR_X + 1.0;
+  float door = step(x0, h.x) * step(h.x, x1);
+  float a = h.x < x0 ? 0.0 : (door > 0.5 ? x0 : x1);
+  float b = h.x < x0 ? x0 : (door > 0.5 ? x1 : uShop.x);
+  float n = door > 0.5 ? 2.0 : max(1.0, floor((b - a) / 1.6 + 0.5));
+  float gap = (b - a) / n;
+  float bar = abs(fract((h.x - a) / gap + 0.5) - 0.5) * gap;
+  float soft = 0.02 + 0.012 * k;
+  float s = smoothstep(0.03, 0.03 + soft, bar) * step(0.0, h.x) * step(h.x, uShop.x);
+  float low = mix(0.57, 0.13, door), top = mix(2.42, 2.12, door);
+  s *= smoothstep(low, low + soft, h.y) * (1.0 - smoothstep(top - soft, top, h.y));
+  s *= 1.0 - (1.0 - door) * (1.0 - smoothstep(0.02, 0.02 + soft, abs(h.y - 1.975)));
+  return s;
 }
 
 vec3 zoneLight(vec3 p) {
@@ -55,9 +79,11 @@ vec3 zoneLight(vec3 p) {
   t = t / (0.55 + t) * 1.42;
   vec3 indoor = uIndoor * (0.2 + t * uPower);
   indoor = mix(vec3(0.16, 0.075, 0.06) + 0.05 * uIndoor, indoor, 0.12 + 0.88 * uPower);
+  float up = smoothstep(0.35, 1.0, uDawn);
+  if (up > 0.0) indoor += up * (vec3(0.1, 0.055, 0.03) + vec3(1.25, 0.66, 0.3) * sunThrough(p));
 
   // Outdoors: night, street lamps, shop windows, bus windows, headlights.
-  vec3 outdoor = mix(vec3(0.075, 0.125, 0.15), vec3(0.62, 0.56, 0.6), uDawn * uDawn) + vec3(0.02, 0.05, 0.12) * uDawn * (1.0 - uDawn) * 4.0;
+  vec3 outdoor = mix(vec3(0.075, 0.125, 0.15), vec3(0.98, 0.68, 0.5), uDawn * uDawn) + vec3(0.02, 0.05, 0.12) * uDawn * (1.0 - uDawn) * 4.0;
   for (int i = 0; i < ${MAX_LAMPS}; i++) {
     vec2 d = p.xz - uLamps[i].xy;
     outdoor += vec3(1.0, 0.6, 0.25) * uLamps[i].z * (1.0 - 0.85 * uDawn) * exp(-dot(d, d) / (uLamps[i].w * uLamps[i].w));

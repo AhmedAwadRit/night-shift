@@ -325,7 +325,7 @@ export class Hud {
       case 'ice':
         return { text: ['Salt the ice'], ok: true, at: [t.zone.x, 0.1, t.zone.z] };
       case 'board':
-        return { text: ['Get on'], ok: true, at: [BUS.on, 1.2, BUS.side] };
+        return { text: ['Get on'], ok: true, at: [t.x, 1.2, BUS.side] };
       case 'stay':
         return { text: ['Stay'], ok: true, at: [1.4, 1.2, 1.42] };
     }

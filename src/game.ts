@@ -8,7 +8,7 @@ import { Bot, dayShift, DECENT, EXPERT, NOVICE } from './sim/bot';
 import { SPECIES, type Species } from './sim/data/species';
 import { AFTER_LEFT, AFTER_STAYED, ENDING_GO, ENDING_STAY, FLOAT_NOTE, FOUND_NOTES, LAST_NOTE, NOTES, REVEAL, type Note } from './sim/data/story';
 import { nightSeed, topUp } from './sim/day';
-import { Night } from './sim/night';
+import { BUS, Night } from './sim/night';
 import { Rng } from './sim/rng';
 import { deliver, dims, load, newSave, spotZ, store, wipe, type Save } from './sim/shop';
 import type { Ev, Guest, Input, Target } from './sim/types';
@@ -85,6 +85,7 @@ export class Game {
     this.lines = new Lines(this.ui);
     this.stack = new Stack(this.ui);
     this.speed = Number(this.q.get('speed') ?? 1);
+    this.world.onTubeOff = (i) => this.sound.sfx('tube-off', { gain: 0.7, pitch: 1 + i * 0.03 });
     this.wire();
     this.resize();
     addEventListener('resize', () => this.resize());
@@ -286,6 +287,7 @@ export class Game {
     this.persist();
     this.hud.show(false);
     this.sound.scene('dawn');
+    this.world.lightsOut();
     const till = { ...this.save, money: this.poor ? 0 : this.save.money };
     openReceipt(this.stack, r, till, this.controls.touch, () => this.sound.sfx('print'), () => this.cutTo(() => this.openDay()));
   }
@@ -385,13 +387,17 @@ export class Game {
       else {
         this.bright = 0.5;
         this.lines.play(ENDING_STAY, 0.6, over, (i) => {
+          if (i === 4) this.world.clerk!.waving = true;
           if (i !== 2) return;
           // Out from behind the counter, onto the cleanest floor in town.
-          const c = n.clerk;
-          Object.assign(c, { x: 3.5, z: 3.6, vx: 0, vz: 0, speed: 0, heading: 0.35, hands: [], crate: 0, mopping: false });
-          n.grime.splash(3.6, 4.6, 3, -1, 1, n.rng);
-          this.bright = 0.75;
-          e.shot = { x: 3.7, y: 0.35, z: 4.3, yaw: 20, pitch: 33, view: 4 };
+          const at = this.clearing();
+          const a = (at.yaw * Math.PI) / 180;
+          Object.assign(n.clerk, { x: at.x, z: at.z, vx: 0, vz: 0, speed: 0, heading: a, hands: [], crate: 0, mopping: false, slide: 0 });
+          this.world.clerk!.split(this.save.style.apron, this.save.found);
+          n.grime.splash(at.x + Math.sin(a) * 1.1, at.z + Math.cos(a) * 1.1, 3, -1, 1, n.rng);
+          this.bright = 0.8;
+          this.world.deep = 1;
+          e.shot = { x: at.x + Math.sin(a) * 0.8, y: 0, z: at.z + Math.cos(a) * 0.8, yaw: at.yaw, pitch: 40, view: 4.1 };
           this.world.stage.cut(e.shot);
         });
       }
@@ -520,9 +526,32 @@ export class Game {
   private frame(cut = false): void {
     const s = this.world.stage;
     s.ease = this.focus ? 5 : 3;
+    if (this.mode === 'night') this.world.deep = this.focus ? 1 : 0;
     const w = this.wantShot();
     if (cut) s.cut(w);
     else Object.assign(s.want, w);
+  }
+
+  /** The best stretch of open floor to stand somebody on and see them twice, whatever has been built in here. */
+  private clearing(): { x: number; z: number; yaw: number } {
+    const { nav, dm } = this.night!;
+    let best = { x: 2.6, z: 1.8, yaw: 0 };
+    let top = -1;
+    for (let z = 1.4; z < dm.d - 1.8; z += 0.4) for (let x = 2.5; x < dm.w - 0.5; x += 0.5) for (const yaw of [0, 14, 28, -14]) {
+      if (!nav.open(Math.floor(x), Math.floor(z), true)) continue;
+      const sx = Math.sin((yaw * Math.PI) / 180);
+      const cz = Math.cos((yaw * Math.PI) / 180);
+      let s = -Math.hypot(x - 4.2, z - 3) * 1.2;
+      // From the feet towards the camera: first the floor the reflection lies on, then whatever might stand in front of it.
+      for (let t = 0; t <= 3.6; t += 0.4) for (const o of [-0.7, -0.35, 0, 0.35, 0.7]) {
+        const px = x + sx * t + cz * o;
+        const pz = z + cz * t - sx * o;
+        const inside = pz < dm.d && px < dm.w;
+        if (inside ? nav.open(Math.floor(px), Math.floor(pz), true) : t > 2.2) s += (t <= 2.2 ? 4 : 1) * (Math.abs(o) < 0.5 ? 2 : 1);
+      }
+      if (s > top) [top, best] = [s, { x, z, yaw }];
+    }
+    return best;
   }
 
   // ------------------------------------------------------------- pointer
@@ -555,7 +584,7 @@ export class Game {
     if (n.clerk.hands.includes('bulb')) n.tubes.forEach((v, i) => v < 0.5 && near({ kind: 'tube', i }, n.tubeAt[i][0], 0, n.tubeAt[i][1], 1.6));
     if (n.clerk.hands.includes('salt')) for (const o of n.zones) if (o.kind === 'ice') near({ kind: 'ice', zone: o }, o.x, 0, o.z, 1.8);
     if (n.phase === 'last' && n.bus.phase === 'open') {
-      near({ kind: 'board' }, 7.9, 1, -3.4, 2.4);
+      for (const wx of [BUS.off, BUS.on]) near({ kind: 'board', x: wx }, wx, 1, -3.4, 2.2);
       near({ kind: 'stay' }, 1.4, 1, 1.4, 1.2);
     }
     return best;

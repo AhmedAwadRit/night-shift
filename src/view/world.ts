@@ -56,6 +56,11 @@ export class World {
   private busSign = -1;
   /** Tube brightness as drawn, eased and flickering. */
   private glowing: number[] = [];
+  private closing = 0;
+  /** How far the floor gives itself over to being a mirror. */
+  deep = 0;
+  private wasOut: boolean[] = [];
+  onTubeOff?: (i: number) => void;
   private flick: number[] = [];
   private readonly v = new THREE.Vector3();
   private readonly m4 = new THREE.Matrix4();
@@ -251,7 +256,14 @@ export class World {
   }
 
   /** Between nights: a tidy shop with the clerk standing about in it. */
+  /** Locking up: the tubes go off one by one and leave the morning to it. */
+  lightsOut(): void {
+    this.closing = 0.01;
+  }
+
   startDay(daylight = 0.24): void {
+    this.closing = 0;
+    this.deep = 0;
     this.endNight();
     this.planned = true;
     this.daylight = this.dawn = daylight;
@@ -282,6 +294,8 @@ export class World {
     this.planned = false;
     this.idle = null;
     this.sky = null;
+    this.closing = 0;
+    this.deep = 0;
     this.dawn = 0;
     this.stock();
     this.night = n;
@@ -345,9 +359,13 @@ export class World {
         s.f.root.scale.set(1 + Math.sin(k * 9) * 0.06 * k, 1 - Math.sin(k * 9) * 0.08 * k, 1 + Math.sin(k * 9) * 0.06 * k);
       }
     }
+    if (this.closing) this.closing += dt;
     for (let i = 0; i < this.glowing.length; i++) {
-      const want = n ? n.tubes[i] : 1;
-      this.glowing[i] = damp(this.glowing[i], want, 9, dt);
+      const out = this.closing > 0.9 + i * 0.34;
+      if (out && !this.wasOut[i]) this.onTubeOff?.(i);
+      this.wasOut[i] = out;
+      const want = out ? 0 : n ? n.tubes[i] : 1;
+      this.glowing[i] = damp(this.glowing[i], want, out ? 26 : 9, dt);
       this.flick[i] = Math.max(0, this.flick[i] - dt * 2.6);
       const buzz = this.flick[i] > 0 && Math.sin(t * 71 + i * 9) + Math.sin(t * 43) > 0.1 ? 0.35 : 1;
       this.stage.tubes[i] = this.glowing[i] * buzz;
@@ -356,6 +374,8 @@ export class World {
       this.grime.changed = false;
       this.stage.floor.touchGrime();
     }
+    const f = this.stage.floor.uniforms;
+    f.uDeep.value = damp(f.uDeep.value, this.deep, 3, shown);
     this.fx.update(dt);
     this.stage.update(shown);
   }

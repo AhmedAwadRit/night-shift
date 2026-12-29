@@ -8,7 +8,7 @@ export interface Motion {
   /** Distance walked so far. Drives every gait, so feet never slide. */
   dist: number;
   t: number;
-  pose: 'none' | 'hold' | 'mop' | 'sit' | 'carry';
+  pose: 'none' | 'hold' | 'mop' | 'sit' | 'carry' | 'wave';
   mood: 'neutral' | 'happy' | 'upset' | 'worried';
   /** 0..1 while speaking. */
   talk: number;

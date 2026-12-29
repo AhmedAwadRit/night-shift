@@ -294,6 +294,7 @@ export class Person implements Actor {
   private faceTex: THREE.CanvasTexture;
   private blink = 1 + Math.random() * 3;
   private poseA = 0;
+  private lift = 0;
   private sit = 0;
 
   constructor(readonly look: Look) {
@@ -364,6 +365,8 @@ export class Person implements Actor {
       this.armL.rotation.set(-sw * 0.8 * (1 - hold) - hold * 1.18, 0, (0.05 + br * 0.015) * (1 - hold) - hold * 0.3);
       this.armR.rotation.set(sw * 0.8 * (1 - hold) - hold * 1.18, 0, -(0.05 + br * 0.015) * (1 - hold) + hold * 0.3);
     }
+    if (m.pose === 'wave') this.armR.rotation.set(0.1, 0, damp(this.lift, -2.55, 5, dt) + Math.sin(m.t * 7.5) * 0.24);
+    this.lift = damp(this.lift, m.pose === 'wave' ? -2.55 : 0, 5, dt);
     if (m.mood === 'happy') this.root.position.y = Math.abs(Math.sin(m.t * 9)) * 0.06;
     else this.root.position.y = damp(this.root.position.y, 0, 14, dt);
     this.head.rotation.y = damp(this.head.rotation.y, m.look, 9, dt);

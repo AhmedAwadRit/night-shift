@@ -66,7 +66,7 @@ export type Target =
   | { kind: 'stock' }
   | { kind: 'tube'; i: number }
   | { kind: 'ice'; zone: Zone }
-  | { kind: 'board' }
+  | { kind: 'board'; x: number }
   | { kind: 'stay' };
 
 export interface Zone {
@@ -151,6 +151,8 @@ export interface Tally {
 export interface Goal {
   id: 'nobody-left' | 'first-time' | 'clean-floor';
   name: string;
+  /** What happened instead, for the receipt. */
+  missed: string;
   done: boolean;
   pay: number;
 }

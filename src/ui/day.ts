@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { Settings } from '../core/settings';
 import { autoPlace, buyUpgrade, forecast, holderFor, freePlace, moveFixture, place, putOut, sellFixture } from '../sim/day';
+import { allowedSlips, CLEAN_GOAL, goalPay } from '../sim/night';
 import { FIXTURES, type FixtureKind } from '../sim/data/fixtures';
 import { IMPULSE, PRODUCT_IDS, PRODUCTS, type ProductId } from '../sim/data/products';
 import { SPECIES } from '../sim/data/species';
@@ -244,6 +245,7 @@ export class Day {
         h('p', null, `${f.buses.length} buses, ${f.people} people. `, h('span', { class: 'dim', text: `${routes.map((r) => r.no).join(', ')}.` })),
         h('div', { class: 'faces' }, ...f.who.map(({ species: sp, n }) => h('span', { title: known(sp) ? SPECIES[sp].name : 'Somebody new' },
           pic(known(sp) ? this.g.photo.species(sp, 34, 30, sp === 'pigeons' || sp === 'beetroot' ? undefined : 0.82) : this.g.photo.shadow(sp, 34, 30, 0.82), known(sp) ? SPECIES[sp].name : 'Somebody new'), h('i', { text: `×${n}` })))),
+        h('p', { class: 'dim bonus', text: `Bonus of ${euro(goalPay(s.night))} each if nobody misses the bus, you hand over at most ${allowedSlips(f.people)} wrong ${allowedSlips(f.people) === 1 ? 'thing' : 'things'}, and the floor is ${CLEAN_GOAL * 100}% clean at dawn.` }),
       ),
     ]);
     const miss = missingStock(s);

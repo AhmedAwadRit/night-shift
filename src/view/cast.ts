@@ -359,6 +359,9 @@ export class ClerkView {
   private t = 0;
   private spin = 0;
   readonly hands = new THREE.Group();
+  private twin: Person | null = null;
+  private readonly tm: Motion = still();
+  waving = false;
 
   constructor(apron: string, found: Species[], named: boolean) {
     this.root.add(this.body.root);
@@ -387,6 +390,17 @@ export class ClerkView {
     return this.hands.getWorldPosition(out);
   }
 
+  /** For one picture only, what is in the floor stops copying what is on it. */
+  split(apron: string, found: Species[]): void {
+    const p = new Person(CLERK);
+    p.torso.add(apronMesh(apron));
+    for (const f of found) keepsakeParts(p, f);
+    setLayer(this.body.root, LAYER.LIE);
+    setLayer(p.root, LAYER.TRUTH);
+    this.root.add(p.root);
+    this.twin = p;
+  }
+
   /** A little flourish when something good happens. */
   cheer(): void {
     this.spin = 1;
@@ -405,6 +419,12 @@ export class ClerkView {
     this.spin = Math.max(0, this.spin - dt * 1.6);
     this.body.update(dt, m);
     this.body.root.rotation.z = c.slide ? Math.sin(this.t * 14) * 0.14 : 0;
+    if (this.twin) {
+      this.tm.t = this.t;
+      this.tm.pose = this.waving ? 'wave' : 'none';
+      this.twin.update(dt, this.tm);
+      if (this.waving) this.twin.setExpression(2);
+    }
     this.mop.visible = c.mopping;
     if (c.mopping) {
       const s = Math.sin(this.t * 9);

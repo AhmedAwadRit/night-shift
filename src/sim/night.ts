@@ -1090,7 +1090,7 @@ export class Night {
       case 'stock': return [STOCK_DOOR(this.dm.d).x, STOCK_DOOR(this.dm.d).z];
       case 'tube': return this.tubeAt[t.i];
       case 'ice': return [t.zone.x, t.zone.z];
-      case 'board': return [BUS.on, BUS.side];
+      case 'board': return [t.x, BUS.side];
       case 'stay': return [1.4, 1.42];
     }
   }
@@ -1126,7 +1126,8 @@ export class Night {
     if (c.hands.includes('bulb')) this.tubes.forEach((v, i) => v < 0.5 && consider({ kind: 'tube', i }, this.tubeAt[i][0], this.tubeAt[i][1], 1.5, -1.1));
     if (c.hands.includes('salt')) for (const o of this.zones) if (o.kind === 'ice') consider({ kind: 'ice', zone: o }, o.x, o.z, o.r + 0.4, -0.9);
     if (this.phase === 'last' && this.bus.phase === 'open') {
-      if (c.z < -1.6) consider({ kind: 'board' }, BUS.on, BUS.side, 2, -2);
+      // Either door will do. Nobody is counting.
+      if (c.z < -1.4) for (const x of [BUS.off, BUS.on]) consider({ kind: 'board', x }, x, BUS.side, 1.9, -2);
       if (staff) consider({ kind: 'stay' }, 1.4, 1.42, 1.2, -2);
     }
     return best;
@@ -1236,7 +1237,7 @@ export class Night {
       else if (then.kind === 'slot') p = this.frontage(then.ref, c.x, c.z);
       else if (then.kind === 'stock') p = [0.6, STOCK_DOOR(this.dm.d).z];
       else if (then.kind === 'stay') p = [0.55, 1.5];
-      else if (then.kind === 'board') p = [BUS.on - 0.2, -2.4];
+      else if (then.kind === 'board') p = [then.x, -2.4];
     }
     if (!p) return false;
     p = this.roomFor(p[0], p[1]);
@@ -1281,12 +1282,14 @@ export class Night {
 
   goals(): Goal[] {
     const t = this.tally;
-    const pay = Math.min(30, 8 + this.save.night * 1.5);
-    const p = half(pay);
+    const pay = goalPay(this.save.night);
+    const slips = allowedSlips(t.total);
+    const wrong = t.refused + t.harmed;
+    const clean = this.cleanShare();
     return [
-      { id: 'nobody-left', name: 'Nobody missed the bus', done: t.stranded === 0 && t.served === t.total, pay: p },
-      { id: 'first-time', name: 'Right first time, nearly always', done: t.refused + t.harmed <= Math.max(1, Math.floor(t.total * 0.12)), pay: p },
-      { id: 'clean-floor', name: 'Clean floor at dawn', done: this.cleanShare() >= 0.75, pay: p },
+      { id: 'nobody-left', name: 'Nobody missed the bus', missed: t.stranded ? `${t.stranded} did` : `${t.total - t.served} left`, done: t.stranded === 0 && t.served === t.total, pay },
+      { id: 'first-time', name: `At most ${slips} wrong item${slips === 1 ? '' : 's'}`, missed: `${wrong} wrong`, done: wrong <= slips, pay },
+      { id: 'clean-floor', name: `Floor ${CLEAN_GOAL * 100}% clean`, missed: `${Math.floor(clean * 100)}%`, done: clean >= CLEAN_GOAL, pay },
     ];
   }
 
@@ -1309,5 +1312,10 @@ export class Night {
     return r;
   }
 }
+
+/** How much of the floor has to shine by morning. */
+export const CLEAN_GOAL = 0.75;
+export const goalPay = (night: number): number => half(Math.min(30, 8 + night * 1.5));
+export const allowedSlips = (people: number): number => Math.max(1, Math.floor(people * 0.12));
 
 const FIXTURES_CAP = (s: SlotRef): number => (s.kind === 'backbar' ? 8 : Math.max(1, FIXTURES[s.kind].cap));

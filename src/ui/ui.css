@@ -83,8 +83,10 @@ kbd {
 .hands .name { text-shadow: 0 var(--u) 0 var(--night), var(--u) 0 0 var(--night), calc(-1 * var(--u)) 0 0 var(--night), 0 calc(-1 * var(--u)) 0 var(--night); padding-bottom: calc(3 * var(--u)); max-width: calc(150 * var(--u)); }
 .hands .name small { display: block; font-size: 1em; color: var(--mint-dim); }
 
-.keys { position: absolute; right: 0; bottom: 0; display: flex; gap: calc(9 * var(--u)); align-items: center; color: var(--mint); text-shadow: 0 var(--u) 0 var(--night), var(--u) 0 0 var(--night), calc(-1 * var(--u)) 0 0 var(--night); }
-.keys kbd { text-shadow: none; margin-right: calc(3 * var(--u)); }
+/* Solid behind the words: the shop is brightest right where these sit. */
+.keys { position: absolute; right: 0; bottom: 0; display: flex; gap: calc(9 * var(--u)); align-items: center; color: var(--mint); background: var(--bottle-dn); padding: 0 calc(7 * var(--u)) 0 calc(4 * var(--u)); }
+
+.keys kbd { margin-right: calc(3 * var(--u)); }
 .keys button { min-height: calc(18 * var(--u)); display: flex; align-items: center; }
 
 /* A shelf-edge label, wherever there is something to do. */
@@ -278,7 +280,7 @@ button.row.on::after { background: #fff; }
 .narrow .gift { grid-template-columns: 1fr; }
 .narrow .gift .face { height: calc(116 * var(--u)); }
 .keys.touch button { min-width: 48px; min-height: 48px; padding: 0 calc(7 * var(--u)) !important; background: var(--flash) !important; color: var(--ink) !important; text-shadow: none; gap: calc(5 * var(--u)); }
-.keys.touch { gap: calc(4 * var(--u)); }
+.keys.touch { background: none; padding: 0; gap: calc(4 * var(--u)); }
 .keys.touch button.on { background: var(--orange) !important; color: #fff8e6 !important; }
 .keys.touch .glyph { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
 
@@ -306,9 +308,9 @@ button.row.on::after { background: #fff; }
 .menu .label:not(:has(kbd)) { padding-left: calc(14 * var(--u)) !important; }
 .menu .label kbd { font: calc(10 * var(--u)) / 1 'Jersey 10', sans-serif; }
 
-.lines { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: calc(12 * var(--u)); padding: calc(20 * var(--u)); text-align: center; }
-#ui .lines p { font: calc(20 * var(--u)) / 1.05 'Jersey 20', 'Jersey 10', sans-serif; max-width: calc(330 * var(--u)); text-wrap: balance; animation: veil 0.6s steps(6); transition: color 0.4s; }
-#ui .lines p.old { color: #7fa294; }
+/* Down where the picture is darkest, with something solid behind the words. */
+.lines { position: absolute; inset: 0; pointer-events: auto; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: calc(3 * var(--u)); padding: calc(20 * var(--u)) calc(14 * var(--u)) calc(30 * var(--u)); text-align: center; }
+#ui .lines p { font: calc(20 * var(--u)) / 1.05 'Jersey 20', 'Jersey 10', sans-serif; max-width: calc(350 * var(--u)); text-wrap: balance; background: var(--night); padding: calc(5 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); animation: veil 0.6s steps(6); }
 
 /* ------------------------------------------------ between nights */
 
@@ -336,6 +338,7 @@ button.row.on::after { background: #fff; }
 #ui h3.part small { display: block; font: calc(10 * var(--u)) / 1.1 'Jersey 10', sans-serif; color: var(--mint-dim); }
 
 .due { padding-top: calc(5 * var(--u)); }
+.due .bonus { margin-top: calc(5 * var(--u)); text-wrap: pretty; }
 .faces { display: flex; flex-wrap: wrap; gap: calc(2 * var(--u)); margin-top: calc(4 * var(--u)); }
 .faces span { position: relative; background: #0a1f1b; display: block; }
 .faces .pic { width: calc(34 * var(--u)); height: calc(30 * var(--u)); }

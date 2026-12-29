@@ -36,14 +36,13 @@ export function openReceipt(stack: Stack, r: Result, save: Save, touch: boolean,
   if (t.coins) line('Coin machines', plus(t.coins));
   if (t.stock) line('Stock used', plus(-t.stock));
   rule();
-  for (const g of r.goals) line(g.name, g.done ? `+${euro2(g.pay)}` : 'no', g.done ? 'yes' : 'not');
+  for (const g of r.goals) line(g.name, g.done ? `+${euro2(g.pay)}` : g.missed, g.done ? 'yes' : 'not');
   rule();
   line('Made tonight', plus(r.takings - t.stock + r.bonus), 'sum');
   line('In the till', euro2(save.money), 'sum');
   rule();
   line('Right first time', `${t.perfect} of ${t.total}`);
   line('Best run', String(t.best));
-  line('Floor clean at dawn', `${Math.round(r.clean * 100)}%`);
   if (t.helped) line('Stayed to help', String(t.helped));
 
   const paper = h('div', { class: 'paper' }, lines);

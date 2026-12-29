@@ -28,6 +28,8 @@ export interface FloorUniforms {
   /** Blur when clean and dry, in screen fractions. */
   uBlur: { value: number };
   uRain: { value: number };
+  /** 1 when the reflection is the whole point of the shot. */
+  uDeep: { value: number };
 }
 
 function mirrorVertex(s: THREE.WebGLProgramParametersWithUniforms): void {
@@ -55,6 +57,7 @@ export class Floor {
       uGloss: { value: 0.4 },
       uBlur: { value: 0.012 },
       uRain: { value: 1 },
+      uDeep: { value: 0 },
     };
 
     const m = new THREE.MeshLambertMaterial({ vertexColors: false });
@@ -68,7 +71,7 @@ export class Floor {
             '#include <common>',
             /* glsl */ `#include <common>
             uniform sampler2D tMirror; uniform sampler2D tGrime; uniform sampler2D tAO;
-            uniform float uGloss; uniform float uBlur;
+            uniform float uGloss; uniform float uBlur; uniform float uDeep;
             varying vec4 vMirror;
             ${NOISE}`,
           )
@@ -103,7 +106,7 @@ export class Floor {
               r /= 3.0;
               float lum = dot(r, vec3(0.3, 0.59, 0.11));
               r = max(mix(vec3(lum), r, 1.3), 0.0);
-              outgoingLight = outgoingLight * (1.0 - k * 0.78) + r * k * 1.06;
+              outgoingLight = outgoingLight * (1.0 - k * mix(0.78, 0.985, uDeep)) + r * k * 1.06;
               outgoingLight += vec3(0.5, 0.75, 0.68) * wet * 0.018;
             }`,
           );

@@ -112,8 +112,7 @@ export class Lines {
       this.done();
       return;
     }
-    for (const c of this.root.children) c.classList.add('old');
-    this.root.append(h('p', { text: this.list[this.i] }));
+    this.root.replaceChildren(h('p', { text: this.list[this.i] }));
     this.each(this.i);
   }
 
@@ -125,7 +124,7 @@ export class Lines {
   update(dt: number): void {
     if (!this.open) return;
     this.t += dt;
-    const now = this.i < 0 ? 0 : 2.6 + this.list[this.i].length * 0.045;
+    const now = this.i < 0 ? 0 : 2.8 + this.list[this.i].length * 0.05;
     if (this.t >= Math.max(0.36, now)) this.next();
   }
 }
