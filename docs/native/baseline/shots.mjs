@@ -383,7 +383,7 @@ export const SHOTS = [
       words('ABOVE THE FLOOR', 210, 20); words('IN THE FLOOR', 190, 560);`,
   },
   {
-    name: 'keepsakes', url: '?look&set=decor&nobus&px=540', wait: 900, what: 'What the floor shows of the clerk, from nothing to everything, in the order the game usually hands things back. Shown the right way up.',
+    name: 'keepsakes', url: '?look&set=decor&nobus&px=540', wait: 900, what: 'What the floor shows of the clerk, from nothing to everything, in the order the regulars first come in. In play the badge is seldom the last. Shown the right way up.',
     js: `${STUDIO}
       const base = { x: 0, z: 0, vx: 0, vz: 0, heading: 0, speed: 0, dist: 0, hands: [], crate: 0, mopping: false, slide: 0 };
       const names = ['nothing yet', '+ scarf', '+ umbrella', '+ boots', '+ hat', '+ mittens', '+ watch', '+ coat', '+ badge'];
@@ -393,6 +393,20 @@ export const SHOTS = [
         v.root.traverse((o) => { if (o.isMesh && o.layers.isEnabled(LAYER.LIE)) o.visible = false; });
         const g = new T.Group(); g.position.set(4.5 + (i - 4) * 0.8, row ? 0.08 : 2.12, 4); g.rotation.y = row ? Math.PI - 0.5 : -0.5; g.add(v.root); S.scene.add(g); setLayer(g, LAYER.SHARED);
         if (row) words(names[i], 960 + (i - 4) * 0.8 * 1080 / 4.2, 1044);
+      }
+      S.cut({ x: 4.5, y: 1.95, z: 4, yaw: 0, pitch: 6, view: 4.2 });`,
+  },
+  {
+    name: 'keepsakes-busy', url: '?look&set=decor&nobus&px=540', wait: 900, what: 'The same reflection at work: standing, walking, holding something, carrying stock, mopping. Top: the seven things without the badge. Bottom: with it. The umbrella and the mittens go where the arms go. Shown the right way up.',
+    js: `${STUDIO}
+      const base = { x: 0, z: 0, vx: 0, vz: 0, heading: 0, speed: 0, dist: 0, hands: [], crate: 0, mopping: false, slide: 0 };
+      const does = [['standing', {}], ['walking', { speed: 4.2, dist: 0.29 }], ['holding', { hands: ['water'] }], ['carrying stock', { crate: 1 }], ['mopping', { mopping: true }]];
+      for (const [i, [name, c]] of does.entries()) for (const row of [0, 1]) {
+        const v = new K.ClerkView('#e4572e', row ? ${EIGHT} : ${EIGHT}.filter((k) => k !== 'signal'), !!row);
+        for (let k = 0; k < 90; k++) v.update(1 / 60, { ...base, ...c });
+        v.root.traverse((o) => { if (o.isMesh && o.layers.isEnabled(LAYER.LIE)) o.visible = false; });
+        const g = new T.Group(); g.position.set(4.5 + (i - 2) * 1.4, row ? 0.08 : 2.12, 4); g.rotation.y = 0.75; g.add(v.root); S.scene.add(g); setLayer(g, LAYER.SHARED);
+        if (row) words(name, 960 + (i - 2) * 1.4 * 1080 / 4.2, 1044);
       }
       S.cut({ x: 4.5, y: 1.95, z: 4, yaw: 0, pitch: 6, view: 4.2 });`,
   },

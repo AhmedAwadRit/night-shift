@@ -402,7 +402,7 @@ Taken on the way past (impulse): crisps, fizzy drink, chocolate, pickled onions.
 | KEP-06 | **Statue, pocket watch**: every bus waits 12 s longer. | `sim/night.ts:282` | Replay | |
 | KEP-07 | **Fossil, trench coat**: 62 % instead of 40 % take something in passing. | `sim/night.ts:539` | Replay | |
 | KEP-08 | **Signal, name badge**: the clerk writes a name on it (1 to 12 letters). No other use, and the greatest: the clerk is there in the floor from now on. | `ui/sheets.ts:86-104`, `view/cast.ts:372` | Pictures `keepsake-badge`, `badge-night` | |
-| KEP-09 | Each is worn by the clerk in the floor, and only there. Which, where and in what order: `SUPERNATURAL_IDENTITIES.md`. | `view/cast.ts:293` | Picture `keepsakes` | |
+| KEP-09 | Each is worn by the clerk in the floor, and only there. Which, where and in what order: `SUPERNATURAL_IDENTITIES.md`, section 4. | `view/cast.ts:293` | Pictures `keepsakes`, `keepsakes-busy` | |
 
 | Who | Hands over | Says | What it does |
 | --- | --- | --- | --- |
@@ -1040,12 +1040,14 @@ And between the game's own words and what it does:
 | F-17 | Fridge, fish tank, claw machine and photo booth shine through a power cut. Looked at: `power-cut.jpg`. `view/fittings.ts:86` | Out with the rest. Night 8 gets darker, which it needs. |
 | F-18 | The street lamp stutters even with *Flickering lamps* off. By reading; `view/street.ts:127`. | Stop it. |
 | F-19 | The dark patch behind each reflection has soft straight edges one can see on a patterned floor. Looked at: `floor-tier-1-tile.jpg`. `view/floor.ts:131` | Follow the figure, not a box. |
-| F-20 | Reservoir's fish: its tail pokes out through the water. The clerk's leg goes through the apron while walking and mopping. With the badge, shirt sleeves poke through the coat. Looked at: `regular-reservoir.jpg`, `clerk.jpg`, `badge-night.jpg`. | New models, checked in motion. |
+| F-20 | Reservoir's fish: its tail pokes out through the water. The clerk's leg goes through the apron while walking and mopping. With the badge, the shirt pokes through the coat and the visor through the hat. The umbrella is fixed to the arm: while the clerk holds or carries something it sticks out in front, through the crate. Looked at: `regular-reservoir.jpg`, `clerk.jpg`, `badge-night.jpg`, `keepsakes-busy.jpg`. | New models, checked in motion. |
 | F-21 | Straight apostrophes in what people say, curly ones in the interface. | One kind, in the font only; leave the texts as they are. |
 | F-22 | Leftovers without effect: event `full`, `hud.shout`, `world.holdDoor`, `street.titleMode`, sounds `step`, `splat`, `squeak`, the person's scene, two of the person's notes. | Do not carry over. |
 | F-23 | **The fossil still wears the coat it gave back.** *It was yours, wasn't it.*, and then it comes in it on every third visit, as before. By reading; `view/cast.ts:34`, `sim/data/routes.ts:159`. | After that night always without, or in something else. |
 | F-24 | **Doubles.** From night 5 on, three buses in four bring two or more of the same regular (counted with the game's own planner over 87,666 buses). In the browser version each has another face, hair and height, so nobody notices. `sim/data/routes.ts:138-148`, `view/cast.ts:19`. | Not a fault, but it becomes one if a regular gets a single model: see `CHARACTER_ROSTER.md`, section 2. |
 | F-25 | How far a waiting moth turns its head from side to side depends on the frame rate: about 0.12 at 30 pictures a second, 0.22 at 60, 0.5 at 144. Worked out from the code; `view/cast.ts:167`. | 0.2 at any speed. |
+| F-26 | **The great confession can name a thing nobody has brought yet.** *I should just say it…* comes when any seven are back, but its list (*Scarf, umbrella, mittens, boots, hat, watch, coat*) is right only if the missing one is the badge. The game's own bots played 18 campaigns: the badge was last in 4, and in 4 others the text spoke of a watch or a coat that came on a later night. `game.ts:356`, `sim/data/story.ts:37`. | Say it when those seven are back, whether or not the badge is. |
+| F-27 | **The two greatest notes often come on one morning.** In 12 of the same 18 campaigns the seventh and the eighth thing were handed back on the same night, so *I hung the apron on it. And you started mopping.* is followed at once by *It suits you.*, and the last bus comes that very night. `game.ts:355-360`. | Let the last note wait a day after the confession. The last bus waits for that note (`sim/night.ts:252`), so it comes a night later by itself. |
 
 ### Added natively, because the owner asks for it
 

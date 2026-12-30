@@ -92,7 +92,8 @@ explained at the top of [take.mjs](take.mjs).
 | [fittings](fittings.jpg) | Every fitting and decoration, empty. | `?look&set=decor&nobus&px=540` |
 | [strangers](strangers.jpg) | Sixteen of the ordinary people the game can make up: numbers 1 to 16. | `?look&set=decor&nobus&px=540` |
 | [clerk](clerk.jpg) | The clerk above the floor (top) and what the floor shows of the clerk before anything has been handed back (bottom): walking about, holding one thing, holding three, carrying a stock crate, mopping, and from behind. | `?look&set=decor&nobus&px=540` |
-| [keepsakes](keepsakes.jpg) | What the floor shows of the clerk, from nothing to everything, in the order the game usually hands things back. Shown the right way up. | `?look&set=decor&nobus&px=540` |
+| [keepsakes](keepsakes.jpg) | What the floor shows of the clerk, from nothing to everything, in the order the regulars first come in. In play the badge is seldom the last. Shown the right way up. | `?look&set=decor&nobus&px=540` |
+| [keepsakes-busy](keepsakes-busy.jpg) | The same reflection at work: standing, walking, holding something, carrying stock, mopping. Top: the seven things without the badge. Bottom: with it. The umbrella and the mittens go where the arms go. Shown the right way up. | `?look&set=decor&nobus&px=540` |
 | [line-up](line-up.jpg) | Everybody at one scale, a line every half tile: the clerk, somebody ordinary, and the eight as they come in (top) and as they are (bottom). | `?look&set=decor&nobus&px=540` |
 
 ### The floor
