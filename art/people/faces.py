@@ -6,8 +6,10 @@
 To change an expression the game moves the picture by whole cells: uv offset = (column / 4, row / 3)
 for the eyes and (column / 4, row / 2) for the mouth. The model is made showing cell 0.
 
-At play a texture pixel is half a screen pixel, so anything that tells one mood from another
-moves by two."""
+At play the picture is drawn at half its size, and every two by two pixels become one. So whatever has
+to be read there sits on even rows and columns and is two thick: a line of brow, a row of nothing, and
+two dark pixels by two for each eye. A mood moves the brow by a whole pixel. Single pixels are for
+the title screen."""
 import pathlib
 import sys
 
@@ -20,69 +22,76 @@ EYE_CELL, EYE_GRID = (24, 12), (4, 3)
 MOUTH_CELL, MOUTH_GRID = (16, 8), (4, 2)
 
 # One eye, twelve columns from the nose outwards. Rows: lash line, last open row, where the iris
-# looks (out, down), and the brow's height at seven columns from the nose outwards.
+# looks (out, down), and the brow's upper edge at eight columns from the third outwards.
 LOOK = {
-    'open':  (4, 7, 0, 0, (2, 1, 1, 1, 1, 1, 2)),
-    'half':  (6, 7, 0, 1, (3, 2, 2, 2, 2, 3, 3)),
-    'wide':  (3, 8, 0, 0, (0, 0, 0, 0, 0, 0, 1)),
-    'left':  (4, 7, 2, 0, (2, 1, 1, 1, 1, 1, 2)),
-    'right': (4, 7, -2, 0, (2, 1, 1, 1, 1, 1, 2)),
-    'up':    (3, 7, 0, -1, (1, 0, 0, 0, 0, 0, 1)),
-    'down':  (6, 8, 0, 1, (3, 2, 2, 2, 2, 2, 3)),
-    'sad':   (5, 8, 0, 0, (0, 0, 1, 2, 3, 3, 4)),
-    'cross': (5, 7, 0, 0, (4, 3, 3, 2, 1, 1, 1)),
-    'tired': (5, 7, 0, 0, (1, 1, 2, 2, 3, 3, 4)),
+    'open':  (6, 9, 0, 0, (2, 2, 2, 2, 2, 2, 2, 3)),
+    'half':  (7, 9, 0, 0, (3, 3, 3, 3, 3, 3, 3, 4)),
+    'wide':  (5, 10, 0, 0, (0, 0, 0, 0, 0, 0, 0, 1)),
+    'left':  (6, 9, 2, 0, (2, 2, 2, 2, 2, 2, 2, 3)),
+    'right': (6, 9, -2, 0, (2, 2, 2, 2, 2, 2, 2, 3)),
+    'up':    (5, 9, 0, -1, (1, 0, 0, 0, 0, 0, 1, 2)),
+    'down':  (7, 10, 0, 1, (3, 3, 3, 3, 3, 3, 3, 4)),
+    'sad':   (6, 9, 0, 0, (0, 0, 0, 1, 2, 3, 4, 4)),
+    'cross': (7, 9, 0, 0, (5, 4, 4, 3, 2, 2, 1, 1)),
+    'tired': (7, 9, 0, 0, (2, 2, 2, 2, 3, 4, 4, 5)),
 }
 
 
-def eyes(skin, brow, iris=('#2a1c18', '#5a3a26'), white='#e9e4d4', lash='#33201a', big=0, thick=2):
-    """skin: five colours, dark to light. big: rounder eyes, by a row and a column."""
+def mix(a, b, k):
+    a, b = ([int(c.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4)] for c in (a, b))
+    return '#%02x%02x%02x' % tuple(round(x + (y - x) * k) for x, y in zip(a, b))
+
+
+def eyes(skin, brow, iris=('#2a1c18', '#5a3a26'), white='#e9e4d4', lash='#33201a', big=0, thick=2, mild=0, heavy=0):
+    """skin: five colours, dark to light. big: rounder eyes, open further to the sides. thick: 1 for a
+    fine brow. mild: how far the outer ends of the resting brows droop, 0 to 2. heavy: tired lids."""
     w, h = EYE_CELL
     p = Pix(w * EYE_GRID[0], h * EYE_GRID[1])
+    soft, c0, c1 = mix(brow, skin[2], .45), 3 - big, 8 + big
     for i, name in enumerate(EYES):
         ox, oy = i % EYE_GRID[0] * w, i // EYE_GRID[0] * h
         for side in (1, -1):                          # 1 is the figure's left eye, on our right
             put = lambda c, r, col: 0 <= r < h and 0 <= c < 12 and p.px(ox + (12 + c if side > 0 else 11 - c), oy + r, col)
             if name in ('shut', 'happy'):
-                a, b = (6, 7) if name == 'shut' else (7, 6)
-                for c in range(4, 9):
-                    put(c, b, lash)
-                put(3, a, lash), put(9, a, lash)
-                for c in range(4, 9):
-                    put(c, b - 1 if name == 'shut' else b + 1, skin[2])
+                r = 8 if name == 'shut' else 6
+                for c in range(c0, c1 + 1):
+                    end = c in (c0, c1)
+                    k = r - end if name == 'shut' else r + end + (c in (c0 + 1, c1 - 1)) + end
+                    put(c, k, lash), put(c, k + 1, mix(lash, skin[1], .45))
+                rows = (3, 3, 3, 3, 3, 3, 4, 4) if name == 'shut' else (1, 0, 0, 0, 0, 0, 1, 2)
                 if name == 'happy':
-                    put(4, 8, skin[1]), put(8, 8, skin[1])
-                rows = (3, 2, 2, 2, 3, 3, 4) if name == 'shut' else (2, 1, 1, 1, 1, 1, 2)
+                    for c in range(c0 + 1, c1):
+                        put(c, 10, skin[1])
             else:
                 top, low, dx, dy, rows = LOOK[name]
-                low += big
-                if side < 0:
-                    dx = -dx
-                for r in range(4, top):               # a lid coming down
-                    for c in range(3, 9):
+                if name in ('open', 'left', 'right', 'half', 'down'):
+                    rows = tuple(r + max(0, k - 4) * mild // 2 for k, r in enumerate(rows))
+                dx = dx * side
+                for r in range(5, top):               # a lid coming down
+                    for c in range(c0, c1 + 1):
                         put(c, r, skin[2] if r < top - 1 else skin[1])
                 for r in range(top + 1, low + 1):
-                    for c in range(3 if r < low or low - top < 3 else 4, 9 + big):
+                    for c in range(c0 + (r == low), c1 + 1 - (r == low)):
                         put(c, r, white)
-                put(3, top + 1, skin[1])
-                cy = (top + 1 + low) / 2 + dy
-                for r in range(top + 1, low + 1):
-                    for c in range(4 + dx + (dx < 0), 7 + dx + (dx < 0) + big):
-                        if abs(r - cy) <= 1.6 and 3 <= c <= 8 + big:
-                            put(c, r, iris[0] if r - cy < .6 else iris[1])
-                r = max(top + 1, int(cy - 1))
-                if low - top >= 2:
-                    put(5 + dx + (dx < 0) + big, r, '#fff6e0')
-                for c in range(3, 9 + big):
+                put(c0, top + 1, skin[1])
+                r0 = max(top + 1, 7 + dy)
+                for r in range(r0, min(low, 9 + dy) + 1):
+                    for c in range(max(c0, 4 + dx), min(c1, 7 + dx) + 1):
+                        put(c, r, iris[1] if r == 9 + dy and top < 7 else iris[0])
+                put(6 + dx, r0, '#cfc3ab')
+                for c in range(c0, c1 + 1):
                     put(c, top, lash)
-                put(9 + big, top + 1, lash)
-                for c in range(4, 8 + big):
+                put(c1 + 1, top + 1, lash)
+                for c in range(c0 + 1, c1):
                     put(c, low + 1, skin[1])
+                    if heavy:
+                        put(c, top - 1, skin[1])
+                    if heavy or name == 'tired':
+                        put(c, min(low + 2, 11), skin[1])
             for k, r in enumerate(rows):
-                c = 2 + k
-                put(c, r, brow)
-                if thick > 1 and k < 5:
-                    put(c, r + 1, brow)
+                put(2 + k, r, brow if k < 7 or thick > 1 else soft)
+                if k < 7:
+                    put(2 + k, r + 1, brow if thick > 1 else soft)
     return p
 
 
@@ -90,14 +99,14 @@ def mouth(skin, lip='#a85a48', inside='#4a1a1a', teeth='#e6dcc6', line='#5c2a22'
     w, h = MOUTH_CELL
     p = Pix(w * MOUTH_GRID[0], h * MOUTH_GRID[1])
     A = {
-        'shut': ['', '', '', '', '.....llllll.....', '......pppp......', '......ssss......'],
-        'small_smile': ['', '', '...l........l...', '...ll......ll...', '....llllllll....', '......pppp......', ''],
-        'smile': ['', '..l..........l..', '..ll........ll..', '...lttttttttl...', '....liiiiiil....', '.....lppppl.....', '......ssss......'],
-        'frown': ['', '', '', '.....llllll.....', '....llppppll....', '...ll......ll...', '...l..ssss..l...'],
-        'talk_a': ['', '', '.....llllll.....', '....liiiiiil....', '....liippiil....', '.....pppppp.....', '......ssss......'],
-        'talk_b': ['', '......llll......', '....llttttll....', '....liiiiiil....', '....liiiiiil....', '....liippiil....', '.....pppppp.....', '......ssss......'],
-        'o': ['', '......llll......', '.....liiiil.....', '.....liiiil.....', '.....liiiil.....', '......pppp......', '......ssss......'],
-        'wobble': ['', '', '......ll....l...', '....lllllll.ll..'.replace('.ll..', 'll...'), '...ll....llll...', '...l..pppp......', '......ssss......'],
+        'shut': ['', '', '', '', '....llllllll....', '....pppppppp....', '......ssss......'],
+        'small_smile': ['', '', '...l........l...', '..lll......lll..', '....llllllll....', '.....pppppp.....', '......ssss......'],
+        'smile': ['', '', '..lttttttttttl..', '..lttttttttttl..', '...liiiiiiiil...', '....liiiiiil....', '......pppp......', '......ssss......'],
+        'frown': ['', '', '', '', '....llllllll....', '...llllllllll...', '..lll.pppp.lll..', '..ll...ss...ll..'],
+        'talk_a': ['', '', '', '....llllllll....', '....liiiiiil....', '....liippiil....', '.....pppppp.....', '......ssss......'],
+        'talk_b': ['', '', '....llllllll....', '....lttttttl....', '....liiiiiil....', '....liiiiiil....', '....liippiil....', '.....pppppp.....'],
+        'o': ['', '', '......llll......', '.....liiiil.....', '.....liiiil.....', '.....liiiil.....', '......llll......', '......pppp......'],
+        'wobble': ['', '', '', '....lll...lll...', '..lllllllllllll.', '..ll..llll..lll.', '......pppp......', '......ssss......'],
     }
     key = {'l': line, 'p': lip, 'i': inside, 't': teeth, 's': skin[1]}
     for i, name in enumerate(MOUTHS):

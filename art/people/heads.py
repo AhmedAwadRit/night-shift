@@ -129,7 +129,7 @@ def sealed(co, quad, w, soften=6):
 
 # ---------------------------------------------------------------- likeness
 
-EYES, MOUTH = (0.0, 1.4575), (0.0, 1.3475)              # middles of the two painted patches, across and up
+EYES, MOUTH = (0.0, 1.4730), (0.0, 1.3475)              # middles of the two painted patches, across and up
 EYES_SIZE, MOUTH_SIZE = (24, 12), (16, 8)                # their size in texture pixels, 128 to the unit
 EYE_X = 6 / 128                                          # each eye from the middle of the face
 

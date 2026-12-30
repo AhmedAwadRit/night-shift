@@ -4,8 +4,9 @@
     python art/people/clerk.py paint      # only the second half
 
 The apron is an object of its own, called `apron`, because in the floor it walks about with nobody
-in it. Its cloth is painted in greys on the material `apron`: whatever colour the player picks goes
-on that material (`albedo`). The things in its pockets are on `apron_things` and keep their own."""
+in it. Its cloth is painted in greys on the material `tint_apron`, which is orange as it comes: the
+colour the player picks goes on that material alone, set_shader_parameter("albedo", colour). What is
+in its pockets, the badge and the shop's mark are on `things_cut` and keep their own colours."""
 import pathlib
 import subprocess
 import sys
@@ -42,7 +43,7 @@ def cut_out():
     form = C.Form(b)
     parts = []
     # ---- trainers and trousers
-    sh = shoes.pair(shoes.shoe(laced=(.42, .70), loop=False))
+    sh = shoes.pair(shoes.shoe(laced=(.40, .62), loop=False))
     parts += sh
     on = [(p.P, p.F) for p in sh if p.name in ('sole', 'upper', 'tongue')]
     legs = cut.Legs(form, long=1.10, bottom=.112, hem=.076)
@@ -57,7 +58,7 @@ def cut_out():
     for k in ('leg_l', 'leg_r'):
         parts.append(sew.lining('hem_in', lc[k], 1, thick=.006))
     parts.append(sew.band('belt', lc['hips'], .02, .90, thick=.013, rows=1))
-    for c in (-9.5, -4.6, 4.6, 9.5):
+    for c in (-9.5, 9.5):
         parts.append(sew.patch('loop', lc['hips'], .46, c, .016, .050, thick=.018, n=(1, 1)))
     for s in (-1, 1):
         r, c = lc['hips'].near((s * .064, 0, .775), 'back')
@@ -65,8 +66,8 @@ def cut_out():
     on.append((h.P, h.F))
     low = (h.P, W)
     # ---- the apron comes first: it is pulled tight, and what is under it gives way
-    ap = cut.Apron(form, wide=((1.085, .076), (1.0, .084), (.965, .102), (.932, .150), (.905, .200), (.70, .228), (.47, .242)), waist=.905, ease=.026)
-    apW = C.skirt(C.weigh(form, ap.P, ap.F, rounds=4), ap.P, waist=.88, full=.68, front=.98, width=.05)
+    ap = cut.Apron(form, wide=((1.085, .080), (1.0, .088), (.965, .108), (.932, .158), (.905, .222), (.70, .262), (.38, .285)), waist=.905, ease=.026, down=11)
+    apW = C.skirt(C.weigh(form, ap.P, ap.F, rounds=4), ap.P, waist=.88, full=.68, front=.98, width=.05, knee=.55)
     apP = flesh.move(ap.P, apW, M)
     i = ap.ids
     bib = ap.chart(apP, C.point_normals(apP, ap.F), apW)
@@ -75,7 +76,7 @@ def cut_out():
         e = bib.at(ap.at_waist, s * ap.cols / 2, 0)
         a0 = np.arctan2(e[0], -(e[1] - form.axis(e[2])))
         a = np.linspace(a0, s * np.pi, 12)
-        z = np.linspace(e[2], .916, 12)
+        z = np.linspace(e[2], .918, 12)
         r = form.reach(z, a) + np.r_[.014, np.full(11, .020)]
         q = np.stack([r * np.sin(a), form.axis(z) - r * np.cos(a), z], 1)
         q[0] = e - C.unit(q[1] - e) * .018
@@ -85,7 +86,7 @@ def cut_out():
     for q, n in ties:
         q = sew.finer_line(q, 44)
         n = np.repeat(n, 4, 0)[:45]
-        tight += [(q + [0, 0, up], n) for up in (-.010, 0, .010)]
+        tight += [(q + [0, 0, up], n) for up in (-.016, 0, .016)]
     tight = [np.vstack(k) for k in zip(*tight)]
     # ---- the shirt, tucked in, its sleeves rolled
     top = cut.Top(form, ease=.026, shoulder=.013, neck=(.068, .068), neck_z=(1.156, 1.232, 1.238), hem=.884, rows=7, wide=.012, taper=.35, sleeve=(.078, .068, .062), past=-.122, sleeve_rows=9)
@@ -150,21 +151,23 @@ def cut_out():
     P, F = sew.block(.011, .052, .009, .7)
     parts.append(sew.solid('pen', c, *pen_at, P, F, out=.012, turn=6, uv=sew.flat_uv(P, F)))
     parts.append(sew.patch('rag', c, *rag_at, .058, .085, thick=.017, n=(3, 4), lift=.006, turn=-8, shape=lambda a, q: (a * (1 + .18 * (q < 0)) + .10 * np.sin(q * 4), q - .12 * a * (q < -.4)), sink=-.006))
-    r, k = c.near((.036, 0, 1.040), 'front')
-    parts.append(sew.patch('badge', c, r, k, .054, .028, thick=.010, n=(1, 1), turn=-4, sink=0, slope=.1))
+    r, k = c.near((-.040, 0, 1.050), 'front')
+    parts.append(sew.patch('badge', c, r, k, .055, .032, thick=.010, n=(1, 1), turn=-4, sink=0, slope=.1))
+    r, k = c.near((0, 0, .970), 'front')
+    parts.append(sew.patch('mark', c, r, k, .09375, .0859375, thick=.0025, n=(4, 4), sink=0, slope=.1))
     # its straps
     field = C.Form(fists, over=on).skin
     A = c.at(0, c.c0 + 1.2, .004)
-    q = [A + [0, 0, -.012], A + [0, .004, .010], (-.078, -.080, 1.145), (-.084, -.035, 1.195), (-.082, .010, 1.222), (-.070, .055, 1.230), (-.036, .088, 1.226), (0, .096, 1.224)]
+    q = [A + [0, 0, -.012], A + [0, .004, .010], (-.080, -.085, 1.150), (-.092, -.035, 1.215), (-.094, .015, 1.250), (-.080, .070, 1.252), (-.042, .112, 1.236), (0, .124, 1.230)]
     q = np.array(q)
     q = sew.finer_line(np.vstack([q, q[-2::-1] * [-1, 1, 1]]), 26)
     q, n = sew.snug(q, field, gap=.005, hold=(0, 1, -2, -1))
     under = np.vstack([low[0], shirt.P, h.P]), np.vstack([low[1], shirt.W, W])
-    parts.append(sew.ribbon('strap', q, n, .027, .005, C.borrow(q, *under)))
-    ties = [sew.ribbon('tie', q, n, .028, .005, C.borrow(q, *under)) for q, n in ties]
+    parts.append(sew.ribbon('strap', q, n, .035, .005, C.borrow(q, *under)))
+    ties = [sew.ribbon('tie', q, n, .042, .005, C.borrow(q, *under)) for q, n in ties]
     parts += ties
     k = np.array([0, max(t.P[:, 1].max() for t in ties) + .001, .914])
-    parts += sew.bow('bow', k, (0, 1, .05), (0, 0, 1), C.borrow(k[None], *under)[0], w=.032, loops=(.112, .098), ends=(.225, .180))
+    parts += sew.bow('bow', k, (0, 1, .05), (0, 0, 1), C.borrow(k[None], *under)[0], w=.042, loops=(.135, .120), ends=(.275, .225), field=field)
     # ---- head, neck, forearms and hands
     P, F, W = heads.head('plain', dict(brow=-2, chin=1))
     P = flesh.move(P, W, M)
@@ -173,9 +176,9 @@ def cut_out():
         q, f, w, uv = heads.decal(P, F, W, mid, size)
         parts.append(sew.Part(n, q, f, w, np.concatenate([uv, uv[:, 2:]], 1), mat=n, angle=60))
     sk = hair.Skull(P, F)
-    rise = lambda a: 21 - 10 * (1 - np.cos(np.radians(a))) / 2
+    rise = lambda a: 25 - 14 * (1 - np.cos(np.radians(a))) / 2       # pushed back a little: the camera is above
     parts.append(hats.press(hair.comb('hair', sk, CUT, seed=4), sk, rise, 8))
-    parts += hats.visor(sk, rise)
+    parts += hats.visor(sk, rise, brim=.062, tilt=.017)
     P, F, W = heads.chest('plain')
     parts.append(sew.Part('chest', flesh.move(P, W, M), F, W, heads.one_piece(P, F), angle=60))
     for s in 'lr':
@@ -193,11 +196,16 @@ CANVAS = '#77736a #a39f92 #cac6b7 #e9e6da #faf8ef'.split()
 RUBBER = '#5e5a52 #8b877c #b7b3a7 #d6d3c7'.split()
 LEATHER = '#1a100b #33201a #523628 #7a563c #a07a55'.split()
 ORANGE = '#6a1e12 #98301a #c4431f #e4572e #f47c4a #ffa678'.split()
-GREY = '#6a6a6a #949494 #bababa #dcdcdc #f0f0f0 #ffffff'.split()
+GREY = '#707070 #9a9a9a #c4c4c4 #e6e6e6 #f4f4f4 #ffffff'.split()
 SKIN = '#8a5238 #b57c58 #d9a47a #ecbf95 #f6d5b0'.split()
 HAIR = '#0f0b0a #1e1613 #33261f #4b392f #69523f'.split()
 APRON = ('apron', 'ap_pocket', 'strap', 'tie', 'bow')
-THINGS = ('pen', 'rag', 'badge')
+THINGS = ('pen', 'rag', 'badge', 'mark')
+# the shop's mark: a moon coming up over a wet floor
+MARK = ['....####....', '..########..', '.##########.', '.##########.', '############', '############', '............', '.##########.', '............', '...######...', '....####....']
+RUNS = dict(shirt=SHIRT, trousers=SLATE, shoes=CANVAS, visor=ORANGE, skin=SKIN, hair=HAIR)
+MIDDLE = dict(shirt=3, trousers=2, shoes=3, visor=3, skin=2, hair=2)
+FACE = dict(iris=('#241712', '#5f4029'), thick=2, lip='#b06a52', mild=1)
 
 
 def paint():
@@ -222,9 +230,9 @@ def paint():
     for k in ('seam', 'arm'):
         d, a = s.run(w.line('shirt', k), within=of('shirt'))
         s.seam(SHIRT, d, of('shirt'), dark=-.9, light=.3)
-    for n in ('collar', 'roll', 'placket'):
+    for n in ('collar', 'placket'):
         d, a = s.run(w.line(n, 'edge'), within=of(n))
-        s.nudge(SHIRT, -.8, of(n) & (np.abs(d - .009) < .004) & (np.floor(a * 128) % 3 < 2), 0)
+        s.flat('#d6ddd3', of(n) & (np.abs(d - .009) < .004) & (np.floor(a * 128) % 3 < 2))
     s.paint(['#8b8a80', '#b9b7aa', '#dedbcb'], 1.4, of('button'), form=.6, dither=0)
     s.cloth(SLATE, 2.15, of('trousers'), form=.95, folds=1.25, mottle=.25, dither=.1)
     s.cloth(SLATE, 1.0, of('hem_in'), folds=0)
@@ -256,39 +264,47 @@ def paint():
     D.skin(s, SKIN, HAIR, value=2.6, bags=.9, parts=('head', 'hand', 'chest'))
     s.paint(HAIR, 1.9 + 1.7 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), of('hair'), form=1.0, contact=1.0, edge=.7, dither=.1)
     s.done('clerk')
-    D.face(w, SKIN, HAIR[3], iris=('#241712', '#5f4029'), thick=2, lip='#b06a52')
+    D.face(w, SKIN, HAIR[3], **FACE)
     # ---- the apron, in greys
     s = D.Cloth(w, ap, density=128, rays=32, reach=.12, near=own)
     of = s.of
     print('apron texture', s.w, s.h, round(s.used, 2))
-    s.cloth(GREY, 3.1, of('apron'), form=.9, folds=1.2, mottle=.2, dither=.1)
-    s.cloth(GREY, 3.4, of('ap_pocket'), form=.8, folds=.6, mottle=.2, edge=.9, dither=.1)
-    s.cloth(GREY, 3.0, of('strap', 'tie', 'bow'), form=.9, folds=0, mottle=.1, edge=.6, dither=0)
-    d, a = s.run(w.line('apron', 'edge'), within=of('apron'))
-    s.nudge(GREY, -1, of('apron') & (np.abs(d - .016) < .004), 0).nudge(GREY, .7, of('apron') & (d < .012), 0)
-    d, a = s.run(w.line('ap_pocket', 'edge'), within=of('ap_pocket'))
-    s.nudge(GREY, -1, of('ap_pocket') & (np.abs(d - .010) < .004) & (np.floor(a * 128) % 3 < 2), 0)
-    # what the night leaves on it: a wiped patch, and one ring from a cup
+    s.cloth(GREY, 3.0, of('apron'), form=.9, folds=1.3, mottle=.15, dither=0)
+    s.cloth(GREY, 2.25, of('ap_pocket'), form=.7, folds=.5, mottle=.1, edge=1.0, dither=0)
+    s.cloth(GREY, 2.2, of('strap', 'tie', 'bow'), form=.9, folds=0, mottle=.1, edge=1.0, dither=0)
     front = of('apron') & (s.ny < 0)
-    s.nudge(GREY, -.8, front & (np.hypot((s.x + .05) / .07, (s.z - .575) / .05) + .8 * (s.blotch(.04, 6) - .5) < .8), .4)
-    s.done('apron')
-    # ---- what is in its pockets
+    # paler where hands are wiped, all night, and where the counter's edge rubs
+    hand = np.hypot((np.abs(s.x) - .150) / .055, (s.z - .625) / .085) + 1.1 * (s.blotch(.035, 6) - .5)
+    s.nudge(GREY, 1, front & (hand < .95), 0).nudge(GREY, 1, front & (hand < .5), 0)
+    s.nudge(GREY, 1, front & (np.abs(s.z - .885 - .01 * s.blotch(.03, 2)) < .012) & (s.blotch(.04, 11) > .42), 0)
+    d, a = s.run(w.line('apron', 'edge'), within=of('apron'))
+    s.nudge(GREY, -1, of('apron') & (np.abs(d - .018) < .004), 0).nudge(GREY, 1, of('apron') & (d < .009), 0)
+    d, a = s.run(w.line('ap_pocket', 'edge'), within=of('ap_pocket'))
+    top = of('ap_pocket') & (s.z > .7735)
+    s.nudge(GREY, 1, top, 0).nudge(GREY, -1, of('ap_pocket') & ~top & (np.abs(d - .010) < .004) & (np.floor(a * 128) % 3 < 2), 0)
+    s.done('tint_apron')
+    # ---- what is in its pockets and on it
     s = D.Cloth(w, bits, density=128, rays=16, reach=.05, near=ap, size=None)
     of = s.of
     s.paint(['#16324a', '#2a5a86', '#3f7fb4', '#7fb2d8'], 1.8, of('pen'), form=.7, dither=0)
     s.cloth(['#7d8f98', '#aebcc0', '#d9e0dc', '#f2f4ec'], 2.2, of('rag'), folds=.8, dither=0)
     s.nudge(['#2f5f8a', '#5f8fb4'], 0, of('rag') & (np.floor((s.x * .98 + s.z * .15) / .0085) % 4 == 0), 0)
-    s.flat('#f4efdc', of('badge'))
-    m = of('badge') & (s.ny < -.4)
-    if m.any():
-        x0, x1, z0, z1 = s.x[m].min(), s.x[m].max(), s.z[m].min(), s.z[m].max()
-        u, v = (s.x - x0) / max(x1 - x0, 1e-6), (s.z - z0) / max(z1 - z0, 1e-6)
-        s.flat('#2f7a66', m & (v > .68)).flat('#5a5348', m & (v < .5) & (v > .22) & (u > .15) & (u < .8))
-    s.done('apron_things')
+    # the badge has nothing written on it
+    s.flat('#fffbe8', of('badge')).flat('#d8cfb8', of('badge') & (s.lo < .95))
+    m = of('badge')
+    s.flat('#c9c0a8', m & (s.z < s.z[m].min() + .010))
+    m = of('mark')
+    cx, cz = (s.x[m].min() + s.x[m].max()) / 2, (s.z[m].min() + s.z[m].max()) / 2
+    col, row = np.floor((s.x - cx) * 128 + 6).astype(int), np.floor((cz - s.z) * 128 + 5.5).astype(int)
+    art = np.array([[c == '#' for c in r] for r in MARK])
+    ink = art[np.clip(row, 0, 10), np.clip(col, 0, 11)] & (row >= 0) & (row < 11) & (col >= 0) & (col < 12)
+    s.flat('#f3ebd5', m)
+    s.clear = m & ~ink
+    s.done('things_cut')
     rig = R.make_rig()
     w.finish(rig, {'apron': [*APRON, *THINGS], 'clerk': [n for n in dict.fromkeys(w.names) if n not in APRON + THINGS]})
     H.export('native/assets/models/people/clerk.glb', [rig])
-    D.dyed('native/assets/models/people/clerk.glb', apron='#e4572e')
+    D.dyed('native/assets/models/people/clerk.glb', tint_apron='#e4572e')
     H.keep('art/people/clerk.blend')
     if 'look' in H.args:
         H.review('art/people/review/clerk.jpg', [rig], close={'face': ((0, -.05, 1.45), .42), 'collar': ((0, -.1, 1.15), .5), 'apron': ((.0, -.15, .75), .6), 'shoes': ((.05, -.1, .12), .45)}, pose=lambda: R.pose(rig, 'stand'))

@@ -8,6 +8,7 @@
 
 Painted as they hang, because that is how they are seen; put back in the rest pose after."""
 import math
+import pathlib
 
 import bpy
 import numpy as np
@@ -56,8 +57,8 @@ class Wardrobe:
     def finish(self, rig, groups):
         """groups: {'coat': [names]} makes one object of each group, back at rest and on the skeleton."""
         out = []
-        for name, members in groups.items():
-            obs = self.of(*members)
+        groups = {name: self.of(*members) for name, members in groups.items()}      # before any are joined
+        for name, obs in groups.items():
             W = []
             for o in obs:
                 i = o['part']
@@ -92,7 +93,15 @@ class Cloth(P.Skin):
         self.wd = wardrobe
         super().__init__(objs or wardrobe.objs, **kw)
         self.open = self.soft(self.open, calm)
+        self.which, self.ramps = np.zeros((self.h, self.w), np.uint8), []
         self._folds()
+
+    def _note(self, ramp, where):
+        """Remember which run of colours these pixels were picked from, for repaint.py."""
+        r = ' '.join(P.RAMP[ramp] if isinstance(ramp, str) else ramp)
+        if r not in self.ramps:
+            self.ramps.append(r)
+        self.which[where] = self.ramps.index(r) + 1
 
     def soft(self, a, rounds=3):
         """Spread values over neighbouring pixels of the same piece: a few rays make a few hard spots."""
@@ -121,6 +130,7 @@ class Cloth(P.Skin):
         v = np.where(self.hi < .95, v + edge * .5, v)
         v = np.where(self.lo < .95, v - edge, v)
         self.pix.shade(0, 0, ramp, v, dither, m)
+        self._note(ramp, m)
         return self
 
     def _unwrap(self, angle):
@@ -175,7 +185,51 @@ class Cloth(P.Skin):
         the slow unevenness of cloth that has been washed."""
         f = self.fold
         v = value + folds * np.where(f < 0, f * 1.15, f * .75) + mottle * (self.blotch(scale, seed) - .5) * 2
-        return self.paint(ramp, v, where, form=form, contact=contact, edge=edge, dither=dither, band=band)
+        return self.paint(ramp, v, where, form=form, contact=contact, edge=edge, dither=dither, band=band).tidy(where)
+
+    def tidy(self, where=None, rounds=2, few=2):
+        """No lonely pixels: one with fewer than `few` like it around it takes the commonest colour there.
+        Before stitches, not after."""
+        m = self.on if where is None else self.on & where
+        yy, xx = np.nonzero(m)
+        if not len(yy):
+            return self
+        box = np.s_[max(yy.min() - 1, 0):yy.max() + 2, max(xx.min() - 1, 0):xx.max() + 2]
+        a, on, m = self.pix.a[box], self.on[box], m[box]
+        for _ in range(rounds):
+            c = a[..., :3].astype(int)
+            key = np.where(on, c[..., 0] << 16 | c[..., 1] << 8 | c[..., 2], -1)
+            pad = np.pad(key, 1, constant_values=-1)
+            h, w = key.shape
+            K = np.stack([pad[1 + y:1 + y + h, 1 + x:1 + x + w] for y in (-1, 0, 1) for x in (-1, 0, 1) if y or x], -1)
+            same = (K == key[..., None]).sum(-1)
+            n = (K[..., None] == K[..., None, :]).sum(-1) * (K >= 0)
+            best = np.take_along_axis(K, n.argmax(-1)[..., None], -1)[..., 0]
+            go = m & (same < few) & (n.max(-1) > same)
+            a[go, 0], a[go, 1], a[go, 2] = best[go] >> 16 & 255, best[go] >> 8 & 255, best[go] & 255
+        return self
+
+    def nap(self, long=5, seed=7):
+        """Short upright strokes, -1 to 1, one pixel wide: the pile of a brushed or shaggy cloth."""
+        rng = np.random.default_rng(seed)
+        Y, X = np.mgrid[:self.h, :self.w]
+        return rng.random((self.h // long + 2, self.w))[(Y + rng.integers(0, long, self.w)[X]) // long, X] * 2 - 1
+
+    def done(self, name, **kw):
+        old = bpy.data.materials.get(name)
+        if old:
+            old.name = name + ' as cut'                          # or the new one would be called apron.001
+        keep = pathlib.Path(__file__).resolve().parent / 'palettes'
+        keep.mkdir(exist_ok=True)
+        np.savez_compressed(keep / f'{name}.npz', a=self.pix.a[..., :3], which=self.which, on=self.on, ramps=np.array(self.ramps))
+        made = super().done(name, **kw)
+        if getattr(self, 'clear', None) is not None:             # pixels to be seen through, on a _cut material
+            self.pix.a[self.clear, 3] = 0
+            for im in {n.image for m in made.values() for n in m.node_tree.nodes if n.type == 'TEX_IMAGE'}:
+                im.pixels.foreach_set((self.pix.a[::-1].astype(np.float32) / 255).ravel())
+                im.update()
+                im.pack()
+        return made
 
     def nudge(self, ramp, by, where, dither=.35):
         """Lighter or darker by a step or part of one, whatever is there already."""
@@ -228,7 +282,7 @@ def skin(s, ramp, hair, blush='#d08a6a', value=2.45, line=HAIRLINE, bags=.6, stu
     v = v - bags * g(.046, 1.427, .017, .006)
     v = v - .7 * g(0, 1.323, .022, .006) - .5 * g(.074, 1.362, .014, .024)
     v = v + .55 * g(0, 1.415, .008, .030) + .45 * g(.066, 1.402, .020, .012) + .3 * g(0, 1.51, .06, .018) + .35 * g(0, 1.297, .018, .009)
-    s.paint(ramp, v, m, form=.95, contact=1.0, edge=.25, dither=0)
+    s.paint(ramp, v, m, form=.95, contact=1.0, edge=.25, dither=0).tidy(m, 3, 3)
     warm = np.maximum(g(.064, 1.395, .021, .017), np.maximum(.9 * g(0, 1.394, .013, .010), .9 * (np.abs(x) > .125) * np.exp(-((z - 1.43) / .05) ** 2)))
     s.tinge(blush, .55, hd & (warm > .5) & (s.ny < .3))
     a = np.degrees(np.arctan2(np.abs(x), -(y - .005)))
@@ -261,10 +315,10 @@ def dyed(path, **colours):
     p.write_bytes(b[:8] + struct.pack('<I', 20 + len(t) + len(rest)) + struct.pack('<I', len(t)) + b[16:20] + t + rest)
 
 
-def face(w, ramp, brow, iris=('#2a1c18', '#5a3a26'), lip='#a85a48', big=0, thick=2, lash='#33201a', white='#e9e4d4'):
+def face(w, ramp, brow, iris=('#2a1c18', '#5a3a26'), lip='#a85a48', big=0, thick=2, lash='#33201a', white='#e9e4d4', mild=0):
     """The eyes and the mouth: their own pictures, showing the first cell."""
     import faces
-    for name, art, grid in (('eyes_cut', faces.eyes(ramp, brow, iris, white=white, big=big, thick=thick, lash=lash), faces.EYE_GRID), ('mouth_cut', faces.mouth(ramp, lip), faces.MOUTH_GRID)):
+    for name, art, grid in (('eyes_cut', faces.eyes(ramp, brow, iris, white=white, big=big, thick=thick, lash=lash, mild=mild), faces.EYE_GRID), ('mouth_cut', faces.mouth(ramp, lip), faces.MOUTH_GRID)):
         # see-through pixels take the colour of the skin, so that no dark edge creeps in when small
         a = art.a
         a[a[..., 3] == 0, :3] = P.rgb(ramp[2])

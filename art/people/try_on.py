@@ -5,9 +5,14 @@
 
 The people in the game carry no actions: they are lent theirs from native/assets/anim/human.glb. So
 this copy is only for looking at, and belongs in a scratch folder."""
+import pathlib
+import sys
+
 import bpy
 
 import house as H
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parent))
 
 out, want = H.args[0], H.args[1:]
 rig = bpy.data.objects['rig']
@@ -24,3 +29,6 @@ for a in dst.actions:
 print('actions', [a.name for a in dst.actions])
 H.only([o for o in bpy.data.objects if o.type in ('ARMATURE', 'MESH')])
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True, export_animation_mode='NLA_TRACKS', export_yup=True)
+if bpy.data.materials.get('tint_apron'):
+    import dress
+    dress.dyed(out, tint_apron='#e4572e')

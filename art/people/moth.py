@@ -39,7 +39,7 @@ def cut_out():
     legs.lay_flat(t)
     lc = legs.charts(h.P, h.N, W)
     under = (h.P, h.F)
-    parts.append(t.drop(t.middle()[:, 2] > .73))
+    parts.append(t.drop(t.middle()[:, 2] > .665))
     for k in ('leg_l', 'leg_r'):
         parts.append(sew.lining('hem_in', lc[k], 1, thick=.006))
     # ---- the parka, over something folded away behind
@@ -58,8 +58,8 @@ def cut_out():
     pin[top.ring(0)], pin[top.ring(1)] = .6, .1
     for r, k in ((-1, 1.0), (-2, 1.0), (-3, .9), (-4, .25)):
         pin[top.sleeves[:, r].ravel()] = k
-    h = C.drape(top, stand, M, W, pin, cords=[(top.ring(9), .86, (1, 1, 0))], gap=.020, stiff=.8, squash=.6, grow=grow, near=.010)
-    t.W = C.follow(t.W, t.P, h.P, W, .585, .655)                     # the trousers go with the coat where it hides them
+    h = C.drape(top, stand, M, W, pin, cords=[(top.ring(9), .92, (1, 1, 0))], gap=.020, stiff=.8, squash=.6, grow=grow, near=.010)
+    t.W = C.follow(t.W, t.P, h.P, W, .57, .635)                      # the trousers go with the coat where it hides them
     coat = sew.Part('coat', h.P, h.F, W, lines=top.seams(h.P))
     coat.fine = h.fine
     parts.append(top.lay_flat(coat))
@@ -85,9 +85,9 @@ def cut_out():
     parts.append(sew.pouch('hood', base, w, base - [0, .012, 0], .165, bulge=.070, up=.030))
     a = np.radians(np.arange(0, 360, 18))
     k = (1 - np.cos(a)) / 2                                          # 0 under the chin, 1 behind
-    ring = np.stack([.120 * np.sin(a), .004 - (.118 + .022 * k) * np.cos(a) + .012 * k, 1.214 + .050 * k], 1)
+    ring = np.stack([.142 * np.sin(a), .006 - (.130 + .022 * k) * np.cos(a) + .012 * k, 1.206 + .056 * k + .012 * np.sin(a) ** 2], 1)
     w = tr.weights(np.full(20, .3), np.interp(np.degrees(a), [0, 360], [0, 32]))
-    parts.append(hair.fur('fur', ring, .048 + .006 * k, w, long=.078, wide=.040, around=27, lie=.66))
+    parts.append(hair.fur('fur', ring, .054 + .006 * k, w, long=.082, wide=.044, around=30, lie=.66))
     # ---- cords at the neck, of two lengths
     for s, ln in ((-1, .075), (1, .058)):
         r, c = tr.near((s * .034, 0, 1.130), 'front')
@@ -130,6 +130,10 @@ HAIR = '#120e0e #221917 #352722 #4b3930 #665042'.split()
 DRAB = '#1c1916 #2f2a25 #453d35 #5e5348 #7a6d5e #978a78'.split()
 SUEDE = '#2a1a10 #452c1b #64432a #86603f #a98159'.split()
 RUBBER = '#2b2721 #463f35 #6a6051 #8d8270'.split()
+# what repaint.py may change, and which step of each run is its own colour
+RUNS = dict(coat=OLIVE, lining=RUST, trim=CREAM, skin=SKIN, hair=HAIR, trousers=DRAB, shoes=SUEDE)
+MIDDLE = dict(coat=3, trim=3, skin=2, hair=2, trousers=2, shoes=2)
+FACE = dict(iris=('#2a1a12', '#7a4a22'), white='#ded8c6', big=1, thick=1, lip='#b8705a')
 
 
 def paint():
@@ -147,9 +151,10 @@ def paint():
     of, rise = s.of, np.clip((s.z - .45) / .75, 0, 1)
     coat, trims = of('coat'), of('storm', 'pocket', 'flap', 'cuff')
     # the parka: washed olive, paler where rain and lamps have been at it
-    s.cloth(OLIVE, 2.9 + .6 * rise, coat, form=.9, folds=1.25, dither=.12)
-    s.cloth(OLIVE, 3.2 + .6 * rise, trims, form=.9, folds=.9, edge=1.0, dither=.12)
-    s.cloth(OLIVE, 3.2, of('hood'), form=1.1, folds=0, dither=.12)
+    nap = .42 * s.nap()                                              # a brushed, shaggy wool
+    s.cloth(OLIVE, 2.9 + .6 * rise + nap, coat, form=.9, folds=1.25, dither=0)
+    s.cloth(OLIVE, 3.2 + .6 * rise + nap, trims, form=.9, folds=.9, edge=1.0, dither=0)
+    s.cloth(OLIVE, 3.2 + nap, of('hood'), form=1.1, folds=0, dither=0)
     s.cloth(RUST, 1.8, of('lining', 'cuff_in'), folds=0, contact=1.5, dither=.12)
     for kind, dark in (('seam', -1), ('arm', -1.3)):
         d, a = s.run(w.line('coat', kind), within=coat)
@@ -170,7 +175,7 @@ def paint():
     s.nudge(OLIVE, 1.4, coat & (d2 < 1) & (s.ny > 0), 0).nudge(OLIVE, -1.6, coat & (np.abs(d2 - 1.06) < .13) & (s.ny > 0) & (np.floor((s.x + s.z) * 128) % 2 == 0), 0)
     # pale dust on the shoulders, for whoever looks twice
     s.nudge(['#7a7848', '#98945f', '#b5ae80'], .9, coat & (s.z > 1.09) & (s.nz > .5) & (s.blotch(.013, 12) > .79), 0)
-    s.paint(['#3a2412', '#5b3a1e', '#83592f', '#b48a52'], 2.1, of('button', 'toggle'), form=.8, dither=0)
+    s.paint(CREAM, 2.7, of('button', 'toggle'), form=.8, dither=0)
     s.paint(CREAM, 2.4, of('cord'), form=.6, dither=0)
     # fur: dark at the root, light at the tip
     s.paint(CREAM, 2.9 + 1.15 * s.fold + .7 * (s.blotch(.05, 3) - .5), of('fur'), form=.7, contact=1.1, edge=0, dither=.12)
@@ -190,7 +195,7 @@ def paint():
     D.skin(s, SKIN, HAIR, blush='#dd9478', value=2.9, bags=.35)
     s.paint(HAIR, 2.0 + 1.6 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), of('hair'), form=1.0, contact=1.1, edge=.7, dither=.12)
     s.done('moth')
-    D.face(w, SKIN, HAIR[3], iris=('#2a1a12', '#7a4a22'), white='#ded8c6', big=1, thick=1, lip='#b8705a')
+    D.face(w, SKIN, HAIR[3], **FACE)
     rig = R.make_rig()
     w.finish(rig, {'moth': list(dict.fromkeys(w.names))})
     H.export('native/assets/models/people/moth.glb', [rig])

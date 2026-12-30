@@ -511,6 +511,28 @@ def clear(P, F, field, gap=.005, rounds=12, hold=None):
     return P
 
 
+def unspike(P, F, limit=.36, rounds=5, hold=None):
+    """A point that stands out of its own surroundings like a thorn is laid back down."""
+    e, side = edges(F)
+    n = len(P)
+    B = sparse.csr_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n))
+    deg = np.maximum(np.asarray(B.sum(1)).ravel(), 1)
+    inner = np.ones(n, bool)
+    inner[e[side[:, 1] < 0].ravel()] = False
+    if hold is not None:
+        inner[hold] = False
+    P = P.copy()
+    for _ in range(rounds):
+        L = np.zeros(n)
+        ln = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1)
+        np.add.at(L, e[:, 0], ln)
+        np.add.at(L, e[:, 1], ln)
+        m = B @ P / deg[:, None]
+        bad = inner & (np.linalg.norm(P - m, axis=1) > limit * L / deg)
+        P[bad] = m[bad] * .75 + P[bad] * .25
+    return P
+
+
 class Hung:
     """A garment after it has fallen: P the coarse sheet, N the way it faces, fine for the painter."""
 
@@ -550,7 +572,7 @@ def drape(sheet, form, M, W, pin, cords=(), gap=.010, stiff=.7, squash=.5, rub=.
         kept.parent.mkdir(parents=True, exist_ok=True)
         np.save(kept, y)
     h = Hung()
-    h.P = clear(settle(y, S, calm=calm, F=sheet.F), sheet.F, form.skin, near, hold=keep)
+    h.P = clear(unspike(settle(y, S, calm=calm, F=sheet.F), sheet.F, hold=keep), sheet.F, form.skin, near, hold=keep)
     h.N = point_normals(h.P, sheet.F)
     h.fine = (y, point_normals(y, F1), creases(y, F1, 3))
     h.W, h.F = W, sheet.F

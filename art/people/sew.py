@@ -486,8 +486,9 @@ def finer_line(P, n):
     return PchipInterpolator(s, P)(np.linspace(0, s[-1], n + 1))
 
 
-def bow(name, at, out, up, W, w=.020, thick=.004, loops=(.058, .052), ends=(.135, .110), mat='', drop=.35):
-    """A bow: a knot, two loops that sag and two ends of different lengths. Gives a list of Parts."""
+def bow(name, at, out, up, W, w=.020, thick=.004, loops=(.058, .052), ends=(.135, .110), mat='', drop=.35, field=None, gap=.014):
+    """A bow: a knot, two loops that sag and two ends of different lengths. Gives a list of Parts.
+    field: what the ends lie on, if they are long enough to meet something."""
     at, out, up = np.asarray(at, float), unit(out), unit(up)
     side = np.cross(up, out)
     W = np.asarray(W, float)
@@ -499,8 +500,11 @@ def bow(name, at, out, up, W, w=.020, thick=.004, loops=(.058, .052), ends=(.135
         nn = np.tile(out, (len(q), 1)) + up * np.linspace(.5, -.5, len(q))[:, None]
         parts.append(ribbon(name, q, nn, w, thick, np.tile(W, (len(q), 1)), mat))
     for s, ln in ((1, ends[0]), (-1, ends[1])):
-        q = finer_line([g(0, 0, .004), g(s * .012, -ln * .3, .010), g(s * .022, -ln * .7, .009), g(s * .020, -ln, .010)], 4)
-        parts.append(ribbon(name, q, np.tile(out, (len(q), 1)) + side * s * .15, w, thick, np.tile(W, (len(q), 1)), mat))
+        q = finer_line([g(0, 0, .004), g(s * .016, -ln * .3, .010), g(s * .034, -ln * .7, .009), g(s * .040, -ln, .010)], 4 if field is None else 6)
+        nn = np.tile(out, (len(q), 1)) + side * s * .15
+        if field is not None:
+            q, nn = snug(q, field, gap, hold=(0,), smooth=.15)
+        parts.append(ribbon(name, q, nn, w, thick, np.tile(W, (len(q), 1)), mat))
     P, F = block(.026, .024, .018, .72)
     P = at + P[:, :1] * side + P[:, 1:2] * up + P[:, 2:] * out
     parts.append(Part(name, P, F, np.tile(W, (len(P), 1)), flat_uv(P, F), mat, 60))
