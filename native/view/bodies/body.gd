@@ -21,13 +21,17 @@ extends Node3D
 #                                              hold, hold_two, crate, basket. "" for nothing
 #   clerk.mark.connect(func(name): ...)        step_l, step_r, touch, release, held, beep, drawer...
 #                                              and `shuffle`, a foot moved while turning on the spot
+#   clerk.foot("l") -> Transform3D             where that foot is on the floor, in the world
+#   clerk.slip(true)                           no grip under the soles, until it is false again
 #
 # THINGS IN THE HANDS
-#   clerk.hold(node)                           on both palms. Also "r", "l" (one on each), "crate",
-#                                              "basket", "mop". Picks the matching layer by itself.
-#                                              Goods stand on their base and face away from them. Call
-#                                              it at `touch`: it goes along from where it is
-#   var node := clerk.release(world)           lets go, where it is. release(world, node) for one of two
+#   clerk.hold(node)                           one is carried on both palms, two on one each, a third
+#                                              between them; arms and all, by itself. Goods stand on
+#                                              their base and face away from them. Call it at `touch`:
+#                                              it goes along from where it is
+#   clerk.hold(node, "crate")                  also "basket", "mop", or "l" and "r" for one hand
+#   clerk.act("give", place, node)             which of them, if there are several. Or else the last
+#   var node := clerk.release(world)           lets go of the last, where it is, or of release(world, node)
 #   clerk.mop_head() -> Vector3                where the mop meets the floor, for the wet trail
 #
 # THE FACE
@@ -57,8 +61,17 @@ static var from_disk := false
 
 const SLOW := 0.12                ## under this they are standing
 const TURN := [8.0, 16.0]         ## how fast they come round, standing and moving
-const MOP_GRIP := 1.16            ## from the mop's head to the right fist
-const HANDS_FULL := ["hold", "hold_two", "crate", "basket"]
+## Where a thing is in the hands: to the left, up and ahead of the grips, and how much it is the
+## right one's (0.5 both). Then the same for while the right hand is doing something else.
+const HANDS := {
+	"": [[0.0, 0.0, 0.02, 0.5], [-0.052, 0.0, 0.02, 0.0]],
+	"l": [[0.0, 0.0, 0.02, 0.0], [0.0, 0.0, 0.02, 0.0]],
+	"r": [[0.0, 0.0, 0.02, 1.0], [0.0, 0.0, 0.02, 1.0]],
+	"m": [[0.0, 0.03, 0.11, 0.5], [-0.165, 0.03, 0.11, 0.0]],
+	"crate": [[0.0, -0.21, 0.0, 0.5], [-0.248, -0.21, 0.0, 0.0]],
+	"basket": [[0.0, -0.36, 0.0, 0.0], [0.0, -0.36, 0.0, 0.0]],
+}
+const HELD := 0.93                ## while a pose is held the body goes on, which stretches a step. So: shorter ones
 
 var id := ""
 var truth := false
@@ -146,8 +159,16 @@ var _shown := {}
 var _fidget := 4.0
 var _nod := 0
 var _bearing := Vector3()               # chest, head and shoulders as the mood has them
+var _jerk := Vector3()                  # a head that turns in jumps: sideways, down, tipped
+var _jerk_left := 0.0
+var _shiver := 0
+var _slip := 0.0
+var _slipping := false
+var _arms := PackedInt32Array()         # collarbones, arms and hands of the actions
+var _left := PackedInt32Array()         # the left ones
 
 var _held := []
+var _busy_with: Node3D                  # the thing this act is about; anything else stays in the left hand
 var _head_at := Vector3()
 
 static var _scenes := {}
@@ -204,6 +225,7 @@ func _build(path: String) -> void:
 	_blink = _rng.randf_range(0.5, 4.0)
 	manner = BodyManner.of(id) if not truth else BodyManner.PLAIN.duplicate()
 	_fidget = manner.fidget * _rng.randf_range(0.3, 1.0)
+	manner.tempo *= _rng.randf_range(0.94, 1.06)
 	model = scene(path)
 	add_child(model)
 	for n in model.find_children("*", "Skeleton3D", true, false):
@@ -259,7 +281,11 @@ func _join() -> void:
 		var leg := n.begins_with("thigh") or n.begins_with("calf") or n.begins_with("foot") or n.begins_with("ball") or n.begins_with("leg_")
 		if x == hips and b != hips and not leg:
 			_above.append(b)
-			if not arm[b]:
+			if arm[b]:
+				_arms.append(b)
+				if n.ends_with("_l"):
+					_left.append(b)
+			else:
 				_above_bare.append(b)
 		if not arm[b]:
 			_bare.append(b)
@@ -312,7 +338,7 @@ func turn_to(heading: float, now := false) -> void:
 		_was = Vector3.INF
 
 
-func act(name_: String, place = null) -> float:
+func act(name_: String, place = null, thing: Node3D = null) -> float:
 	var n := name_
 	var low := 0.0
 	if place is Vector3:
@@ -328,7 +354,29 @@ func act(name_: String, place = null) -> float:
 	_act = actions.clip(n)
 	_act_t = 0.0
 	_act_place = place
+	_busy_with = null
+	if thing:
+		for h in _held:
+			if h.node == thing:
+				_held.erase(h)
+				_held.append(h)
+				_arrange()
+				break
+	if _held and _act.info.has("thing") and not _act.info.marks.has("touch"):
+		_busy_with = _held[-1].node
 	return _act.seconds / manner.tempo          # one round of it, if a loop has to stand in
+
+
+func slip(on: bool) -> void:
+	_slipping = on
+
+
+func foot(side: String) -> Transform3D:
+	for l in _legs:
+		if (l.side > 0.0) == (side == "l"):
+			var t := Transform3D(Basis(Vector3.UP, l.yaw), l.at) if l.down else Transform3D(Basis(Vector3.UP, rotation.y), position + Basis(Vector3.UP, rotation.y) * Vector3(l.touch.x, 0.0, l.touch.z) * _zoom + l.fix)
+			return get_parent_node_3d().global_transform * t if is_inside_tree() and get_parent_node_3d() else t
+	return global_transform if is_inside_tree() else transform
 
 
 ## True while a one-off is still going.
@@ -359,7 +407,7 @@ func _choose() -> void:
 		return
 	_band = band
 	_stood = _stand
-	var name_ := _stand
+	var name_: String = manner.waits if _stand == "wait" else _stand
 	if band > 0:
 		name_ = "mop_walk" if _stand == "mop" else "run" if band == 2 else "walk"
 	name_ = actions.nearest(name_)
@@ -375,7 +423,7 @@ func _choose() -> void:
 	elif walking:
 		_base_t = _first_step(c)
 	else:
-		_base_t = 0.0
+		_base_t = 0.0 if c.info.has("mop") else _rng.randf() * c.seconds        # no two of them in step
 	_base = c
 
 
@@ -410,28 +458,61 @@ func hold(node: Node3D, hand := "") -> void:
 		node.get_parent().remove_child(node)
 	add_child(node)
 	node.transform = place
-	_held.append({node = node, hand = hand, from = place, k = 1.0 if fresh else 0.0})
-	if _over == null or _auto_layer:
-		_auto_layer = true
-		_set_layer(_layer_for())
+	if _act and _act.info.has("thing") and _act.info.marks.has("touch"):
+		_busy_with = node
+	var base := Vector3.ZERO
+	if not hand in ["crate", "basket", "mop"]:
+		var box := _box_of(node, Transform3D())
+		base = Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	_held.append({node = node, want = hand, hand = hand, from = place, k = 0.0, base = base})
+	_arrange()
+	if fresh:
+		_held[-1].k = 1.0
 	if skeleton:
 		_carry(true)
 
 
 func release(to: Node = null, node: Node3D = null) -> Node3D:
-	for h in _held:
-		if node == null or h.node == node:
-			_held.erase(h)
-			var n: Node3D = h.node
+	for i in range(_held.size() - 1, -1, -1):
+		var n: Node3D = _held[i].node
+		if node == null or n == node:
+			_held.remove_at(i)
 			if to:
 				var at := n.global_transform
 				remove_child(n)
 				to.add_child(n)
 				n.global_transform = at
-			if _auto_layer:
-				_set_layer(_layer_for())
+			_arrange()
 			return n
 	return null
+
+
+## Everything there is to see of a thing, in its own space. It need not be anywhere yet.
+static func _box_of(n: Node, t: Transform3D) -> AABB:
+	var out := AABB()
+	if n is MeshInstance3D and n.mesh:
+		out = t * n.get_aabb()
+	for c in n.get_children():
+		if c is Node3D and c.visible:
+			var b := _box_of(c, t * c.transform)
+			if b.size != Vector3.ZERO:
+				out = b if out.size == Vector3.ZERO else out.merge(b)
+	return out
+
+
+## Goods nobody gave a hand to: one lies on both palms, two on one each, the last between them.
+func _arrange() -> void:
+	var goods := _held.filter(func(h): return h.want == "")
+	for i in goods.size():
+		var h: Dictionary = goods[i]
+		var hand: String = "r" if manner.carved else "" if goods.size() == 1 else ["l", "r", "m"][mini(i, 2)]
+		if hand != h.hand:
+			h.hand = hand
+			h.from = h.node.transform
+			h.k = 0.0
+	if _over == null or _auto_layer:
+		_auto_layer = true
+		_set_layer(_layer_for())
 
 
 func _layer_for() -> String:
@@ -524,8 +605,10 @@ func _show_face(dt: float) -> void:
 	var m: Dictionary = BodyManner.MOODS[_mood]
 	var eyes := _eyes if _eyes != "" else m.eyes if m.eyes != "" else manner.eyes as String
 	var mouth := _mouth if _mouth != "" else m.mouth if m.mouth != "" else manner.mouth as String
+	if manner.gaze > 0.0 and _look == null and not _going and _act == null and _eyes == "" and _mood != "upset":
+		eyes = "up"
 	# The eyes are there before the head is.
-	if _look != null and _eyes == "" and eyes != "sad":
+	if _look != null and _eyes == "" and eyes != "sad" and manner.notch == 0.0:
 		var side := _aim().x - _gaze.x
 		if absf(side) > 0.35:
 			eyes = "left" if side > 0.0 else "right"
@@ -611,8 +694,10 @@ func _run(dt: float) -> void:
 	if _base and _base.stride > 0.0 and _going:
 		# Faster is partly longer steps and partly more of them.
 		var r: float = _speed / (_base.pace * size)
-		_long = clampf(pow(r, 0.36) * manner.stride, 0.42, 1.04 if _base.info.has("mop") else 1.16)
+		_long = clampf(pow(r, 0.36) * manner.stride * (HELD if steps > 0.0 else 1.0), 0.42, 0.98 if _base.info.has("mop") else 1.12)
 		_rate = r / _long
+		if manner.limp > 0.0:
+			_rate *= 1.0 + manner.limp * cos(TAU * (_base_t / _base.seconds - 0.8))        # off the bad leg again, quickly
 	elif _base:
 		_rate = manner.tempo
 	if _base:
@@ -625,6 +710,7 @@ func _run(dt: float) -> void:
 			_change()
 			_act = null
 			_act_place = null
+			_busy_with = null
 
 
 func _pass(c: BodyActions.Clip, t: float, dt: float) -> float:
@@ -647,8 +733,10 @@ func _pose(dt: float) -> void:
 	var base_hips := _q[actions.hips]
 	var hands := _base
 	var z := x
+	var y_over := 0.0
 	if _over:
 		var y := _over.frame(_over_t + ahead)
+		y_over = y
 		hands = _over
 		z = y
 		if still and _act == null and _base.stride == 0.0 and _stand == "idle":
@@ -669,12 +757,18 @@ func _pose(dt: float) -> void:
 			x = y
 		else:
 			_lay(_act, y, _above if arms else _above_bare, base_hips)
+		if arms and _over and _held.any(func(h): return h.node != _busy_with):
+			_mix(_over, y_over, _left)
 	if _fade < 1.0:
 		_fade = minf(1.0, _fade + (_fade_by if steps > 0.0 else dt * _fade_by * 15.0))
 		var w := 1.0 - (1.0 - _fade) * (1.0 - _fade)
 		for b in _all:
 			_q[b] = _from[b].slerp(_q[b], w)
 		_hip = _from_hip.lerp(_hip, w)
+	if manner.carved and actions.has("carved"):
+		hands = actions.clip("carved")
+		z = 0.0
+		_mix(hands, z, _arms)
 	_grasp(hands, int(z))
 	_others(legs, x)
 	_whims(dt)
@@ -754,9 +848,12 @@ func _leaning(dt: float) -> void:
 	_v_step = _v
 	var ahead := Vector3(sin(h), 0, cos(h))
 	var goal := Vector2(clampf(a.dot(ahead) * 0.016, -0.15, 0.17), clampf(-_v.dot(ahead) * _spin * 0.017, -0.17, 0.17))
-	for i in 2:
-		_lean_v += ((goal - _lean) * 190.0 - _lean_v * 13.0) * minf(dt, 0.08) * 0.5
-		_lean += _lean_v * minf(dt, 0.08) * 0.5
+	var stiff := lerpf(190.0, 48.0, manner.loose)
+	var drag := lerpf(13.0, 2.2, manner.loose)
+	goal *= 1.0 + 0.5 * manner.loose
+	for i in 3:
+		_lean_v += ((goal - _lean) * stiff - _lean_v * drag) * minf(dt, 0.08) / 3.0
+		_lean += _lean_v * minf(dt, 0.08) / 3.0
 
 
 ## Manner, mood, leaning and looking are turns of the back, neck and head in the figure's own
@@ -769,11 +866,20 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 	var tip := 0.0
 	var at := _hip * _k
 	if gait:
-		tip = -deg_to_rad(manner.waddle) * sin(_base_t / _base.seconds * TAU)
+		var u := _base_t / _base.seconds * TAU
+		tip = -deg_to_rad(manner.waddle) * sin(u)
+		if manner.limp > 0.0:
+			tip += manner.limp * 0.3 * maxf(0.0, cos(u - 0.8 * TAU))
 		at.x -= tip * 0.16 * _k
-		at.y = (legs.high + (_hip.y - legs.high) * manner.bounce) * _k
+		at.y = (legs.high + (_hip.y - legs.high) * manner.bounce - manner.limp * 0.05 * maxf(0.0, cos(u - 0.2 * TAU))) * _k
 	elif manner.sway > 0.0:
 		tip = deg_to_rad(manner.sway) * sin(_time * 1.35 + _beat * TAU)
+	_slip = lerpf(_slip, 1.0 if _slipping else 0.0, 0.5)
+	if _slip > 0.02:
+		tip += _slip * 0.15 * sin(_time * 14.0)
+	if _shiver > 0:
+		_shiver -= 1
+		tip += 0.022 * (1.0 if _shiver % 2 else -1.0)
 	var reach := _reach()
 	at += reach[0]
 	var low := Quaternion.from_euler(Vector3(_lean.x * 0.35, 0.0, tip * 0.5 + _lean.y * 0.5))
@@ -829,14 +935,17 @@ func _backbone(low: Quaternion, trunk: Quaternion, tip: float, reach: Array, dt:
 	var d := deg_to_rad(1.0)
 	var bend: float = (manner.stoop + _bearing.x) * d + _lean.x + reach[1].x
 	var hang: float = (manner.head + _bearing.y) * d
-	_gaze = _gaze.lerp(_aim(), 0.55)
+	var jumps: bool = manner.notch > 0.0
+	_gaze = _aim() if jumps else _gaze.lerp(_aim(), 0.55)
 	if _nod > 0:
 		_nod -= 1
 		hang += 0.16 * absf(sin(_nod * 0.8))
 	hang += _gaze.y
-	var yaw := _gaze.x
-	if manner.notch > 0.0:
-		yaw = snappedf(yaw, deg_to_rad(manner.notch))
+	var yaw := snappedf(_gaze.x, deg_to_rad(manner.notch)) if jumps else _gaze.x
+	var peck := 0.0
+	if manner.peck > 0.0 and _going and _base.stride > 0.0:
+		var u := fposmod(_base_t / _base.seconds * 2.0 + 0.1, 1.0)
+		peck = manner.peck * (u / 0.25 if u < 0.25 else 1.0 - (u - 0.25) / 0.75)        # out in a moment, and slowly left behind
 	var round_: float = reach[1].y
 	var over := _lean.y + tip
 	# Each bone gets what it should have in all, counted from the hips, not from the one below it.
@@ -846,17 +955,22 @@ func _backbone(low: Quaternion, trunk: Quaternion, tip: float, reach: Array, dt:
 		var b := _trunk[i]
 		var w := _share[i]
 		before = before * _q[b]
-		var now := Quaternion.from_euler(Vector3(bend * w[0] + hang * w[1], yaw * w[2] + round_ * w[3], over * w[3])) * before
+		var now := Quaternion.from_euler(Vector3(bend * w[0] + hang * w[1] + (peck * 6.0 if i == n - 2 else 0.0), yaw * w[2] + round_ * w[3], over * w[3] + (_jerk.z if jumps and i == n - 1 else 0.0))) * before
 		skeleton.set_bone_pose_rotation(_map[b], after.inverse() * now)
 		after = now
+		if i == n - 2 and manner.peck > 0.0:
+			var h := _map[_trunk[n - 1]]
+			skeleton.set_bone_pose_position(h, skeleton.get_bone_rest(h).origin + now.inverse() * Vector3(0.0, 0.0, peck * 0.55 * _k))        # and the neck gets longer
 		if i == n - 3 and _collar.size():
 			_arms_off(now)
 
 
 ## Shoulders drawn up, and arms held off a wide body.
 func _arms_off(chest: Quaternion) -> void:
-	var up := deg_to_rad(manner.shoulders + _bearing.z)
-	var out := deg_to_rad(manner.arms) if _over == null and (_act == null or not _act.info.has("at")) else 0.0
+	if manner.carved:
+		return
+	var up := deg_to_rad(manner.shoulders + _bearing.z + (7.0 if _shiver > 0 else 0.0))
+	var out := deg_to_rad(manner.arms + _slip * 40.0) if _over == null and (_act == null or not _act.info.has("at")) else 0.0
 	if absf(up) < 0.005 and absf(out) < 0.005:
 		return
 	for i in 2:
@@ -875,6 +989,12 @@ func _arms_off(chest: Quaternion) -> void:
 func _aim() -> Vector2:
 	var ahead := clampf(wrapf(_goal - rotation.y, -PI, PI) + _spin * 0.09, -0.95, 0.95)
 	if _look == null or _look_left <= 0.0:
+		if _going or _act:
+			return Vector2(ahead, 0.0)
+		if manner.notch > 0.0:
+			return Vector2(ahead + _jerk.x, _jerk.y)
+		if manner.gaze > 0.0:
+			return Vector2(ahead + 0.3 * sin(_time * 0.6 + _beat * TAU), -deg_to_rad(manner.gaze) - 0.12 * sin(_time * 0.9))
 		return Vector2(ahead, 0.0)
 	var at := Vector3()
 	if _look is Vector3:
@@ -897,6 +1017,12 @@ func _whims(dt: float) -> void:
 	_look_left -= dt
 	if _look_left <= 0.0:
 		_look = null
+	if manner.notch > 0.0:
+		_jerk_left -= dt
+		if _jerk_left <= 0.0:
+			_jerk_left = _rng.randf_range(0.2, 1.3)
+			var n: float = deg_to_rad(manner.notch)
+			_jerk = Vector3(_rng.randi_range(-2, 2) * n, [0.0, 0.0, -0.12, 0.2][_rng.randi() % 4], [0.0, 0.0, 0.0, 0.3, -0.3][_rng.randi() % 5])
 	if _going or _act or truth or _stand != "idle" and _stand != "wait" and _stand != "browse":
 		return
 	_fidget -= dt
@@ -915,6 +1041,8 @@ func _whims(dt: float) -> void:
 			look(here + Vector3(sin(a), 0.75, cos(a)) * 2.0, _rng.randf_range(1.6, 3.4))
 		"nod":
 			_nod = 16
+		"shiver":
+			_shiver = 8
 		"shift":
 			_change(9)
 			_base_t = _rng.randf() * _base.seconds
@@ -957,7 +1085,7 @@ func _reach() -> Array:
 
 ## After the back has done its part, the arm does what is left.
 func _stretch(reach: Array) -> void:
-	for s: String in ["r", "l"] if reach[3] else ["r"]:
+	for s: String in ["r", "l"] if reach[3] and _held.size() < 2 else ["r"]:
 		if not _arm.has(s):
 			continue
 		var b: PackedInt32Array = _arm[s]
@@ -1053,7 +1181,7 @@ func _plant(dt: float) -> void:
 				l.torn = gait or l.fix.length() > 0.012 or absf(l.twist) > 0.05
 			elif not l.down:
 				l.down = true                       # it lands, and that is where it stays
-				l.at = own + l.fix
+				l.at = own + l.fix + (_v * dt * 0.36 if gait else Vector3.ZERO)
 				l.yaw = h + l.twist
 			elif l.going < 0.0 and ((l.at - own).length() > 0.34 * size or absf(wrapf(l.yaw - h, -PI, PI)) > 1.15):
 				_let_go(l, own, h)
@@ -1126,20 +1254,20 @@ func _carry(at_once: bool) -> void:
 		elif h.hand == "mop":
 			to = _mop(gr, gl, s)
 		else:
-			var row := [0.0, 0.0, 0.02, 0.5]
-			var c := _act if _act and _act.info.has("thing") else _over
+			var row: Array = HANDS[h.hand][0]
 			var tilt := 0.0
-			if h.hand == "r" or h.hand == "l":
-				row[3] = 1.0 if h.hand == "r" else 0.0
-			elif c and c.info.has("thing"):
-				var f := int(c.frame(_act_t if c == _act else _over_t))
-				row = c.info.thing[mini(f, c.info.thing.size() - 1)]
-				if c.info.has("tilt"):
-					tilt = deg_to_rad(c.info.tilt[f])
-			elif h.hand == "crate":
-				row = [0.0, -0.045, 0.01, 0.5]
-			elif h.hand == "basket":
-				row = [0.0, -0.36, 0.0, 0.0]
+			var arms: bool = _act != null and _act.info.has("at") and not manner.carved
+			if arms and h.node == _busy_with:
+				var f := int(_act.frame(_act_t))
+				row = _act.info.thing[mini(f, _act.info.thing.size() - 1)]
+				if _act.info.has("tilt"):
+					tilt = deg_to_rad(_act.info.tilt[f])
+				if _held.size() > 1:
+					# The left hand has something else to do, so the right one has all of it.
+					var u := (1.0 - row[3] as float) * 2.0
+					row = [lerpf(row[0], 0.0, u), lerpf(row[1], 0.0, u), lerpf(row[2], 0.02, u), 1.0]
+			elif arms:
+				row = HANDS[h.hand][1]
 			var mid := gl.origin.lerp(gr.origin, row[3])
 			to = Transform3D(Basis(round_ * Quaternion(Vector3.BACK, -tilt)), mid + Vector3(row[0], row[1], row[2]) * s)
 		if h.k < 1.0 and not at_once:
@@ -1148,11 +1276,12 @@ func _carry(at_once: bool) -> void:
 		var from: Transform3D = h.from
 		var size_ := from.basis.get_scale()
 		var q := from.basis.orthonormalized().get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)
-		h.node.transform = Transform3D(Basis(q).scaled(size_ if size_ != Vector3.ZERO else Vector3.ONE), from.origin.lerp(to.origin, k))
+		var turned := Basis(q).scaled(size_ if size_ != Vector3.ZERO else Vector3.ONE)
+		h.node.transform = Transform3D(turned, from.origin.lerp(to.origin - turned * (h.base as Vector3), k))
 
 
 ## The pole goes through both fists and its head is on the floor. The left hand slides on it, the
-## right one has it at about MOP_GRIP from the head.
+## right one has it 1.16 from the head.
 func _mop(gr: Transform3D, gl: Transform3D, s: float) -> Transform3D:
 	var up := (gr.origin - gl.origin).normalized()
 	var swabbing: bool = _base != null and _base.info.get("mop", false)

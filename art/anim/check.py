@@ -10,7 +10,9 @@ slide   how far the part of a planted foot that touches the floor moves over it,
 floor   the lowest and the highest the sole of the lower foot gets
 seam    on a loop: the step from the last pose to the first, beside the steps before and after it
 fast    the fastest any bone turns, degrees in a thirtieth of a second (a flip shows up here)
-hands   how far a hand is from what it touches, at the moment it says it does"""
+hands   how far a hand is from what it touches, at the moment it says it does
+counter how deep any part of a hand goes into the counter, for what is done at it: the clerk 0.475
+        from its edge and square to it, a customer 0.64 from the other edge and half turned"""
 import json
 import struct
 import sys
@@ -51,6 +53,23 @@ def slip(p, speed, frames, loop):
     return total * 1000, worst * 1000
 
 
+AT_THE_COUNTER = dict(give=1, scan=1, till=1, accept=-1, pay=-1, ask=-1, talk=-1)      # 1 the clerk's side
+
+
+def in_the_wood(a, side):
+    """How deep the hands are in the counter, a frame each. Its top is at 1.005."""
+    top = np.array(R.names)[R.jo[np.arange(len(R.v)), R.we.argmax(1)]]
+    v = np.array([n.startswith(('hand', 'thumb', *K.FINGERS)) for n in top])
+    keep = R.v, R.no, R.jo, R.we
+    try:
+        R.v, R.no, R.jo, R.we = (x[v] for x in keep)
+        p = R.skin(a.Q, a.P)[0]
+    finally:
+        R.v, R.no, R.jo, R.we = keep
+    past = p[..., 2] - .475 if side > 0 else -.64 - (.711 * p[..., 0] - .703 * p[..., 2])
+    return np.minimum(1.005 - p[..., 1], past).max(1).clip(0) * 1000
+
+
 def report(name, a):
     out = {}
     a.solve()
@@ -89,6 +108,8 @@ def report(name, a):
         i = round(t * K.FPS)
         want = a.r.to[i] if np.ndim(a.r.to) == 2 else a.r.to
         out['hands'] = np.linalg.norm(a.at('grip_r')[i] - want) * 1000
+    if name in AT_THE_COUNTER:
+        out['counter'] = in_the_wood(a, AT_THE_COUNTER[name])
     if a.notes.get('mop'):
         head, d = a.pole
         far = [np.linalg.norm(np.cross(a.at(f'grip_{s}') - head, d), axis=-1).max() * 1000 for s in K.SIDES]

@@ -14,6 +14,7 @@ Run `python art/anim/check.py file` afterwards: it reads the .glb back and compa
 import json
 import pathlib
 import sys
+import time
 
 import bpy
 import numpy as np
@@ -79,4 +80,12 @@ rig.animation_data.action, rig.animation_data.action_slot = first
 rig.data.pose_position = 'POSE'
 bpy.context.scene.frame_set(0)
 H.export('native/assets/anim/human.glb', [rig], anims=True)
-H.keep('art/anim/human.blend')
+for tries in range(6):                                       # another program may be reading the old one just now
+    try:
+        H.keep('art/anim/human.blend')
+        break
+    except RuntimeError as e:
+        print('not saved yet:', e)
+        time.sleep(5)
+else:
+    sys.exit('art/anim/human.blend could not be saved')

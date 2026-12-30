@@ -384,14 +384,27 @@ def crate():
     a.fl.x, a.fr.x = a.fl.x + .03, a.fr.x - .03
     a.hips.y, a.hips.pitch = -.045 + .004 * breath, -12.
     a.chest.pitch, a.head.pitch = -2 - 1.2 * breath, 6.
-    at = stand_off(a, (0, .775, .335), lag=.08, how=.9)
+    at = stand_off(a, (0, .65, .335), lag=.08, how=.9)
     for arm, m in ((a.l, 1), (a.r, -1)):
-        arm.to = at + (m * .235, .035, .0)
+        arm.to = at + (m * .248, .21, .0)                     # the handles of fixtures/crate.glb
         arm.thumbs, arm.fingers = np.array((m * .75, .55, .25)), np.array((-m * .45, -.25, .85))
         arm.elbow, arm.hold, arm.fist, arm.thumb = np.array((m * .8, -.5, -.7)), 1., .62, .3
         arm.up = -5 + 1.5 * breath
     a.notes['layer'] = True
-    carried(a, at, (.52, .25, .36), (150, 110, 70))
+    carried(a, at, (.52, .23, .36), (150, 110, 70))
+    return a
+
+
+@action
+def carved():
+    """Arms of stone, for whoever has such: the left hangs dead straight, the right hand is held out."""
+    a = K.Act(.4, loop=True)
+    a.l.out, a.l.bend, a.l.fwd, a.l.palm, a.l.fist, a.l.thumb = 4., 2., -2., 0., .12, .1
+    a.r.to = np.array((-.20, .985, .40))
+    a.r.hold, a.r.fist, a.r.thumb = 1., .10, .05
+    a.r.thumbs, a.r.fingers = np.array((-.95, .12, .2)), np.array((.16, .06, 1.))      # the palm up
+    a.r.elbow = np.array((-.45, -.8, -.4))
+    a.notes['layer'] = True
     return a
 
 
@@ -503,15 +516,19 @@ def give():
     d.roll = k((.3, 0), (.46, 6), (.62, 5), (.95, 0))
     at = np.array((0., 1.03, .765))
     way = k((0, 0), (.10, -.10), (.34, 1), (.44, 1.0))
-    base = TRAY + (at - TRAY) * way[:, None] + K.Y * k((0, 0), (.1, -.03), (.24, .07), (.34, .008), (.37, 0))[:, None]
+    base = TRAY + (at - TRAY) * way[:, None] + K.Y * k((0, 0), (.08, -.03), (.19, .095), (.26, .07), (.34, .008), (.37, 0))[:, None]
     off = .37
-    after = k((off, 0), (.62, 1))
     palms(a, base)
-    slide = K.Z * (-.05 * after)[:, None]
-    for arm, m in ((a.l, 1), (a.r, -1)):                             # the hands open and come out from under it
-        arm.to = arm.to + slide + np.array((m * .07, -.012, 0)) * k((off, 0), (.52, 1))[:, None]
-        arm.hold = k((0, 1), (.46, 1), (.72, 0))
-        arm.fist = k((0, .3), (off, .28), (.46, .05), (.8, .24))
+    side = k((.10, 0), (.27, 1))[:, None]
+    for arm, m in ((a.l, 1), (a.r, -1)):
+        # from under it to its sides on the way, or they would be between it and the counter; then they
+        # open, and come back over the edge before they drop
+        arm.to = arm.to + side * np.array((m * .055, .058, .0)) + np.stack(
+            [m * k((off, 0), (.46, .05), (.66, .02)), k((off, 0), (.47, .045), (.58, .06), (.70, -.02)), k((off + .03, 0), (.50, -.14), (.62, -.38), (.70, -.52))], -1)
+        arm.thumbs = arm.thumbs * (1 - side) + np.array((-m * .1, 1., -.25)) * side
+        arm.fingers = arm.fingers * (1 - side) + np.array((-m * .12, .12, 1.)) * side
+        arm.hold = k((0, 1), (.62, 1), (.84, 0))
+        arm.fist = k((0, .3), (.27, .12), (off, .10), (.46, .0), (.8, .24))
         arm.up = k((0, 1), (.34, 7), (.7, -3), (.95, -3))
         arm.fwd, arm.bend = k((.45, 34), (.80, 2), (.95, 4)), k((.45, 50), (.84, 12), (.95, 15))
         arm.out = 9.
@@ -674,49 +691,49 @@ def scan():
 def till():
     """Two keys, a think, the big one from a height; the drawer jumps out into the belly as it does
     every time, and is shut with the hip of the hand."""
-    a = K.Act(1.35)
+    a = K.Act(1.45)
     k = a.k
     at = np.array((.17, 1.12, .60))
     t1, t2, big, shut = .22, .34, .60, 1.02
-    turn = k((0, 0), (.17, 1), (1.08, 1), (1.35, 0))
-    hit = k((.60, 0), (.69, 1), (.80, .55), (.92, .5), (1.02, 0), (1.35, 0))
+    turn = k((0, 0), (.17, 1), (1.08, 1), (1.45, 0))
+    hit = k((.60, 0), (.69, 1), (.80, .55), (.92, .5), (1.02, 0), (1.45, 0))
     h, c, d = a.hips, a.chest, a.head
-    a.weight, a.lean = k((0, 0), (.2, .45), (1.0, .35), (1.35, 0)), .028 * turn - .075 * hit
+    a.weight, a.lean = k((0, 0), (.2, .45), (1.0, .35), (1.45, 0)), .028 * turn - .075 * hit
     h.y, h.yaw, h.pitch = -.02 - .02 * hit, 9 * turn, -3 + 5 * turn - 4 * hit
     c.yaw = 21 * turn + k((big - .14, 0), (big - .05, -7), (big, 5), (.8, 0))
-    c.pitch = 8 + 13 * turn + k((big - .14, 0), (big - .06, -8), (big + .01, 7), (.70, -15), (.90, -5), (shut, 5), (1.2, 0))
+    c.pitch = 8 + 13 * turn + k((big - .14, 0), (big - .06, -8), (big + .01, 7), (.70, -15), (.90, -5), (shut, 5), (1.28, 0))
     c.roll = -3 * turn
-    d.yaw, d.pitch = 27 * k((0, 0), (.13, 1), (1.02, 1), (1.3, 0)), 9 + 19 * turn + k((.40, 0), (.50, -9), (big, 8), (.72, 14), (.9, 6), (1.2, 0))
+    d.yaw, d.pitch = 27 * k((0, 0), (.13, 1), (1.02, 1), (1.3, 0)), 9 + 19 * turn + k((.40, 0), (.50, -9), (big, 8), (.72, 14), (.9, 6), (1.28, 0))
     d.roll = k((.38, 0), (.48, 8), (big, 0))
     a.fr.heel = 16 * turn
     a.fr.z = a.fr.z - .02
     keys = [(-.02, .0, .0), (.045, .0, .02), (.0, -.012, -.02)]
-    y = k((0, -.38), (.12, .055), (t1, 0), (t1 + .05, .05), (t2, 0), (t2 + .06, .05), (big - .06, .21), (big, -.012), (big + .06, .06), (.86, .02), (shut, -.13), (1.12, -.12), (1.35, -.4))
-    x = k((0, -.36), (.12, keys[0][0]), (t1 + .03, keys[0][0]), (t2 - .02, keys[1][0]), (t2 + .04, keys[1][0]), (big - .04, keys[2][0]), (.86, -.04), (shut, -.06), (1.35, -.36))
-    z = k((0, -.5), (.12, -.03), (t1, 0), (t2, .02), (big - .06, -.09), (big, -.02), (.72, -.14), (.90, -.17), (shut, .0), (1.1, -.01), (1.35, -.48))
+    y = k((0, -.38), (.12, .055), (t1, 0), (t1 + .05, .05), (t2, 0), (t2 + .06, .05), (big - .06, .21), (big, -.012), (big + .06, .06), (.86, .02), (shut, -.035), (1.12, -.03), (1.24, -.01), (1.32, -.10), (1.45, -.4))
+    x = k((0, -.36), (.12, keys[0][0]), (t1 + .03, keys[0][0]), (t2 - .02, keys[1][0]), (t2 + .04, keys[1][0]), (big - .04, keys[2][0]), (.86, -.04), (shut, -.06), (1.12, -.06), (1.26, -.20), (1.45, -.36))
+    z = k((0, -.5), (.12, -.03), (t1, 0), (t2, .02), (big - .06, -.09), (big, -.02), (.72, -.14), (.90, -.17), (shut, .0), (1.1, -.01), (1.24, -.23), (1.32, -.36), (1.45, -.48))
     a.r.to = at + np.stack([x, y, z], -1)
-    a.r.hold = k((0, 0), (.09, 1), (1.08, 1), (1.33, 0))
+    a.r.hold = k((0, 0), (.09, 1), (1.26, 1), (1.44, 0))
     flat = k((.8, 0), (.92, 1), (1.35, 1))[:, None]
     a.r.thumbs = np.array((.95, .1, .15)) * (1 - flat) + np.array((.8, .55, -.1)) * flat
     a.r.fingers = np.array((.2, -.55, .85)) * (1 - flat) + np.array((.3, .5, .8)) * flat
     a.r.elbow = np.array((-.85, -.45, -.3))
-    a.r.fist = k((0, .2), (.1, .75), (big - .1, .75), (big, .8), (.8, .3), (.92, .04), (1.12, .05), (1.35, .2))
+    a.r.fist = k((0, .2), (.1, .75), (big - .1, .75), (big, .8), (.8, .3), (.92, .04), (1.12, .05), (1.45, .2))
     a.r.point = k((0, 0), (.1, .85), (big + .05, .85), (.8, 0))
-    a.r.fwd, a.r.bend = k((1.05, 34), (1.35, 4)), k((1.05, 40), (1.35, 14))
+    a.r.fwd, a.r.bend = k((1.2, 34), (1.45, 4)), k((1.2, 40), (1.45, 14))
     # the left hand holds on to the counter, and flinches
-    a.l.to = np.array((.33, 1.035, .43)) + np.stack([0 * hit, .055 * hit, -.05 * hit], -1)
+    a.l.to = np.array((.33, 1.068, .44)) + np.stack([0 * hit, .055 * hit + k((0, .02), (.12, .075), (.2, 0), (1.05, 0), (1.15, .03), (1.24, .0)), -.05 * hit + k((1.05, 0), (1.24, -.18))], -1)
     a.l.thumbs, a.l.fingers, a.l.elbow = np.array((-.85, .1, .45)), np.array((.4, -.25, .85)), np.array((.8, -.5, -.4))
-    a.l.hold, a.l.fist = k((0, 0), (.16, 1), (1.05, 1), (1.32, 0)), k((0, .2), (.16, .12), (.66, .12), (.7, .0), (.9, .15))
-    a.l.fwd, a.l.bend = k((0, 4), (.16, 30), (1.05, 30), (1.35, 4)), k((0, 14), (.16, 40), (1.05, 40), (1.35, 14))
+    a.l.hold, a.l.fist = k((0, 0), (.16, 1), (1.18, 1), (1.42, 0)), k((0, .2), (.16, .12), (.66, .12), (.7, .0), (.9, .15))
+    a.l.fwd, a.l.bend = k((0, 4), (.16, 30), (1.12, 30), (1.45, 4)), k((0, 14), (.16, 40), (1.12, 40), (1.45, 14))
     for m in (t1, t2, big):
         a.mark('key', m)
     a.mark('drawer', big + .03)
     a.mark('shut', shut)
     a.notes['hand'] = [round(float(v), 3) for v in at]
-    b, n = slab((.17, .98, .74), (.34, .16, .30), 3500)
+    b, n = slab((.17, 1.10, .76), (.36, .16, .30), 3500)
     a.prop(b, (92, 104, 120), n)
-    out = k((big + .02, 0), (big + .08, .20), (.74, .185), (shut - .04, .185), (shut + .02, 0), (1.35, 0))
-    b, n = slab(np.array((.17, .93, .72)) - K.Z * out[:, None], (.30, .05, .28), 1800, turned=K.turn(K.Y, 0 * out))
+    out = k((big + .02, 0), (big + .08, .20), (.74, .185), (shut - .04, .185), (shut + .02, 0), (1.45, 0))
+    b, n = slab(np.array((.17, 1.02, .74)) - K.Z * out[:, None], (.30, .05, .28), 1800, turned=K.turn(K.Y, 0 * out))
     a.prop(b, (190, 170, 120), n)
     return a
 
@@ -866,9 +883,9 @@ def pay():
     d.yaw, d.roll = -20 * dig - 16 * go, 4 * dig + k((.3, 0), (.5, 7), (.7, 0))
     a.fr.z, a.fr.heel, a.fl.heel = a.fr.z + .04, 16 * np.clip(dig, 0, 1), 20 * np.clip(go, 0, 1)
     pocket = np.array((-.205, .765, .045))
-    at = np.array((COUNTER[0], 1.035, COUNTER[2]))
+    at = np.array((COUNTER[0], 1.062, COUNTER[2]))
     path = np.stack([k((0, -.235), (.12, -.29), (.24, pocket[0]), (.66, pocket[0]), (.76, -.27), (put_, at[0]), (1.24, at[0] + .01), (1.85, -.23)),
-                     k((0, .72), (.12, .86), (.24, pocket[1] - .01), (.40, pocket[1] + .03), (.52, pocket[1] - .025), (.64, pocket[1]), (.76, .94), (.92, 1.17), (put_, at[1]), (1.14, at[1] + .045), (1.21, at[1]), (1.30, at[1] + .04), (1.85, .72)),
+                     k((0, .72), (.12, .86), (.24, pocket[1] - .01), (.40, pocket[1] + .03), (.52, pocket[1] - .025), (.64, pocket[1]), (.76, .94), (.92, 1.17), (put_, at[1]), (1.14, at[1] + .045), (1.21, at[1]), (1.32, at[1] + .05), (1.44, at[1] - .0), (1.85, .72)),
                      k((0, .08), (.12, .05), (.24, pocket[2]), (.64, pocket[2]), (.76, .12), (put_, at[2]), (1.24, at[2] - .01), (1.85, .09))], -1)
     a.r.to = path
     down = k((.7, 0), (.95, 1), (1.85, 1))[:, None]

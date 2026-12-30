@@ -4,15 +4,20 @@ extends Node
 #
 #   python tools/native/gd.py shot res://dev/anim.tscn --scene walk --who moth --out walk.jpg
 #
-#   --scene NAME   walk      past the camera, once across the shop
+#   --scene NAME   say it again for more; {scene} in --out becomes the name
+#                  walk      in at the door and across to the counter
 #                  mop       along the floor and back, and on the spot
 #                  shelf     a thing off the low shelf, off the high one, and put back
 #                  counter   asked, given, paid, thanked: the clerk and a customer
+#                  three     three things picked up, one after another, and two put back
 #                  crowd     everybody waiting about, each in their own manner
 #                  turns     round on the spot, and corners
+#                  loads     walking with one thing, two, three, a crate, a basket, a mop
+#                  slip      no grip in a puddle
 #                  parade    everybody walks past, one behind another
 #                  wait, talk, happy … any action's name: that, standing at the counter
 #   --who ID       who it is about (base). Say it again for more in crowd and parade
+#   --plain        everybody has the plain body, with each one's own manner and size
 #   --holding NAME a product in the hands while walking
 #   --rate N       poses a second (15). 0 is every frame
 #   --from S --secs S --n N    which part, and how many pictures of it. Every pose if left out
@@ -21,6 +26,9 @@ extends Node
 #   --floor        what the floor shows, right way up, in place of what is above it
 #   --trail        one picture with all of them in it, to see how it travels
 #   --out FILE     .png or .jpg
+#   --dump         no pictures: every pose as numbers, one .json for each scene, which
+#                  python art/anim/watch.py draws in a few seconds without waiting for a turn:
+#                  python tools/native/gd.py headless res://dev/anim_dump.gd --dump --scene walk --out DIR/{scene}.json
 #   --cost         no pictures: how long a dozen bodies and their reflections take
 #
 # Everything moves at exactly 60 frames a second here, whatever the machine is doing.
@@ -28,9 +36,13 @@ extends Node
 const Viewer := preload("res://dev/viewer.gd")
 const DT := 1.0 / 60.0
 
-var stage := Stage.new()
+var stage: Stage
+var world: Node3D
 var screen := SubViewport.new()
-var opt := {scene = "walk", who = [], holding = "", rate = 15.0, from = 0.0, secs = 0.0, n = 0, zoom = 3, wide = false, floor = false, trail = false, out = "", cost = false, columns = 0}
+var opt := {scene = [], who = [], holding = "", rate = 15.0, from = 0.0, secs = 0.0, n = 0, zoom = 3, wide = false, floor = false, trail = false, out = "", cost = false, columns = 0, dump = false, plain = false}
+var scene_ := ""
+var wide := false
+var secs := 0.0
 var folk := {}
 var below := {}
 var now := 0.0
@@ -61,16 +73,35 @@ func _ready() -> void:
 		i += 1
 	Body.from_disk = true
 	Body.steps = opt.rate
-	get_window().size = Vector2i(64, 64)
-	screen.size = Vector2i(1920, 1080)
-	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(screen)
-	screen.add_child(stage)
-	room()
+	if opt.dump:
+		world = Node3D.new()
+		add_child(world)
+	else:
+		get_window().size = Vector2i(64, 64)
+		stage = Stage.new()
+		world = stage.world
+		screen.size = Vector2i(1920, 1080)
+		screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(screen)
+		screen.add_child(stage)
+		room()
 	if opt.cost:
 		await cost()
 	else:
-		await play()
+		for x: String in opt.scene if opt.scene else ["walk"]:
+			scene_ = x
+			await play()
+			for b: Body in folk:
+				b.queue_free()
+				if folk[b]:
+					folk[b].queue_free()
+			for t: Node in world.get_children().filter(func(n): return n.has_meta("prop")):
+				t.queue_free()
+			folk = {}
+			things = {}
+			log_ = []
+			now = 0.0
+			await get_tree().process_frame
 	Viewer.leave()
 
 
@@ -82,7 +113,7 @@ func put(path: String, at: Vector3, turn := 0.0) -> Node3D:
 			var n := Viewer.model(ProjectSettings.globalize_path(p))
 			n.position = at
 			n.rotation.y = turn
-			stage.world.add_child(n)
+			world.add_child(n)
 			return n
 	return null
 
@@ -107,15 +138,26 @@ func room() -> void:
 
 
 func body(id: String, at: Vector3, heading := 0.0) -> Body:
-	var b := Body.make(id)
-	stage.world.add_child(b)
+	var b := Body.make("base" if opt.plain else id)
+	if opt.plain:
+		var s: float = {"beetroot": 0.92, "frost": 1.08, "statue": 1.05, "fossil": 0.9, "signal": 1.06}.get(id, 1.0)
+		b.id = id
+		b.manner = BodyManner.of(id)
+		b._rng.seed = hash(id)
+		b._beat = b._rng.randf()
+		b.model.scale *= s
+		b._box = Transform3D(Basis().scaled(Vector3.ONE * s)) * b._box
+		b._zoom *= s
+		b.size *= s
+		b._run_at *= s
+	world.add_child(b)
 	b.set_process(false)
 	b.position = at
 	b.turn_to(heading, true)
 	folk[b] = null
-	if FileAccess.file_exists("res://assets/models/creatures/%s.glb" % id):
+	if not opt.dump and FileAccess.file_exists("res://assets/models/creatures/%s.glb" % id):
 		var t := Body.make(id, true)
-		stage.world.add_child(t)
+		world.add_child(t)
 		t.set_process(false)
 		t.position = at
 		t.turn_to(heading, true)
@@ -143,7 +185,9 @@ func both(b: Body, what: Callable) -> void:
 func product(id: String) -> Node3D:
 	for p in ["res://assets/models/products/%s.glb" % id, "res://assets/models/stand_in/products/%s.glb" % id]:
 		if FileAccess.file_exists(p):
-			return Viewer.model(ProjectSettings.globalize_path(p))
+			var n := Viewer.model(ProjectSettings.globalize_path(p))
+			n.set_meta("prop", id)
+			return n
 	return Node3D.new()
 
 
@@ -156,15 +200,20 @@ func set_up() -> void:
 		if now >= s and not once.has(key):
 			once[key] = true
 			what.call()
-	match opt.scene:
+	wide = opt.wide
+	match scene_:
 		"walk":
-			subject = body(who, Vector3(7.6, 0, 6.2), -2.2)
+			subject = body(who, Vector3(4.2, 0, 0.7), 0.1)
 			var v := pace(who)
 			if opt.holding != "":
 				subject.hold(product(opt.holding))
 			script_ = func():
-				go(subject, v * clampf(now * 5.0, 0.0, 1.0) * (1.0 if now < 3.0 else maxf(0.0, 1.0 - (now - 3.0) * 6.0)), -2.2 if now < 1.6 else -1.4)
-			length = 4.0
+				var to := Vector3(2.75, 0, 3.6) - subject.position
+				var near := now > 0.9 and to.length() < 0.25 or things.has("there")
+				if near:
+					things.there = true
+				go(subject, 0.0 if near else v * clampf(now * 5.0, 0.0, 1.0), -0.9 if near else 0.25 if now < 0.75 else atan2(to.x, to.z))
+			length = 3.2
 		"mop":
 			subject = body(who, Vector3(3.2, 0, 4.4), 0.9)
 			var mop := product("../people/mop")
@@ -176,7 +225,6 @@ func set_up() -> void:
 			length = 4.6
 		"shelf":
 			subject = body(who, Vector3(6, 0, 3.65), PI)
-			var world := stage.world
 			var one := product("sandwich")
 			world.add_child(one)
 			one.position = Vector3(5.93, 0.23, 2.85)
@@ -201,6 +249,30 @@ func set_up() -> void:
 					subject.act("put", things.to))
 				at_.call(3.2, "c", do.bind("take", two))
 			length = 4.4
+		"three":
+			subject = body(who, Vector3(6, 0, 3.65), PI)
+			var goods := ["sandwich", "water", "sandwich"].map(product)
+			for i in 3:
+				world.add_child(goods[i])
+				goods[i].position = Vector3(5.7 + 0.3 * i, 0.66, 2.9)
+			subject.mark.connect(func(m):
+				if m == "touch":
+					subject.hold(things.next)
+				elif m == "release":
+					subject.release(world, things.next).position = things.to
+			)
+			script_ = func():
+				go(subject, 0.0, PI)
+				for i in 3:
+					at_.call(0.3 + i, "t%d" % i, func():
+						things.next = goods[i]
+						subject.act("take", goods[i].global_position))
+				for i in 2:
+					at_.call(3.6 + i * 1.1, "p%d" % i, func():
+						things.next = goods[i]
+						things.to = Vector3(5.7 + 0.6 * i, 0.66, 2.9)
+						subject.act("put", things.to, goods[i]))
+			length = 6.2
 		"counter":
 			var clerk := body("base", Vector3(0.57, 0, 3.3), PI / 2)
 			subject = body(who, Vector3(2.55, 0, 3.3), -1.6)
@@ -210,7 +282,7 @@ func set_up() -> void:
 			var serve := Vector3(1.69, 1.005, 3.3)
 			clerk.mark.connect(func(m):
 				if m == "release":
-					clerk.release(stage.world)
+					clerk.release(world)
 					thing.position = serve)
 			subject.mark.connect(func(m):
 				if m == "touch" and subject._act.name == "accept":
@@ -240,7 +312,7 @@ func set_up() -> void:
 				for b in folk:
 					go(b, 0.0, 0.3)
 			length = 8.0
-			opt.wide = true
+			wide = true
 		"parade":
 			var ids: Array = opt.who if opt.who else ["clerk", "moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal"]
 			for i in ids.size():
@@ -249,7 +321,31 @@ func set_up() -> void:
 				for b: Body in folk:
 					go(b, pace(b.id), PI / 2)
 			length = 2.5
-			opt.wide = true
+			wide = true
+		"loads":
+			var kinds := [["one", 1], ["two", 2], ["three", 3], ["crate", 0], ["basket", 0], ["mop", 0]]
+			for i in kinds.size():
+				var b := body(who, Vector3(3.0, 0, 2.9 + i * 0.85), PI / 2)
+				b.id = kinds[i][0]
+				for k in kinds[i][1]:
+					b.hold(product(["sandwich", "water", "sandwich"][k]))
+				if kinds[i][0] == "crate":
+					b.hold(product("../fixtures/crate"), "crate")
+				elif kinds[i][0] == "basket":
+					b.hold(product("sandwich"), "basket")
+				elif kinds[i][0] == "mop":
+					b.hold(product("../people/mop"), "mop")
+				subject = b
+			script_ = func():
+				for b: Body in folk:
+					go(b, 3.4 if now < 1.1 else 0.0, PI / 2)
+			length = 2.0
+		"slip":
+			subject = body(who, Vector3(3.0, 0, 5.0), PI / 2)
+			script_ = func():
+				subject.slip(now > 0.4 and now < 1.2)
+				go(subject, 3.6 if now < 1.6 else 0.0, PI / 2)
+			length = 2.2
 		"turns":
 			subject = body(who, Vector3(4.6, 0, 5.0), 0.0)
 			script_ = func():
@@ -257,7 +353,7 @@ func set_up() -> void:
 			length = 5.0
 		_:
 			subject = body(who, Vector3(4.6, 0, 5.0), 0.5)
-			var name_: String = opt.scene
+			var name_ := scene_
 			var c := subject.actions.clip(subject.actions.nearest(name_))
 			if c.loop:
 				both(subject, func(b): b.loop(name_))
@@ -266,8 +362,7 @@ func set_up() -> void:
 				if not c.loop:
 					at_.call(0.3, "a", func(): both(subject, func(b): b.act(name_)))
 			length = c.seconds + (0.6 if not c.loop else 0.0)
-	if opt.secs == 0.0:
-		opt.secs = length - opt.from
+	secs = opt.secs if opt.secs > 0.0 else length - opt.from
 
 
 func pace(id: String) -> float:
@@ -282,7 +377,8 @@ func tick() -> void:
 		if folk[b]:
 			folk[b].advance(DT)
 		seen.append(Vector4(b.position.x, b.position.z, 1.7, 0.4))
-	stage.set_people(seen)
+	if stage:
+		stage.set_people(seen)
 	now += DT
 
 
@@ -294,10 +390,12 @@ func play() -> void:
 		tick()
 	var shots: Array[Image] = []
 	var last := subject._step
-	var gap: float = opt.secs / opt.n if opt.n else 0.0
+	var gap: float = secs / opt.n if opt.n else 0.0
 	var due := now
-	var end: float = opt.from + opt.secs
+	var end: float = opt.from + secs
 	var whole: Image
+	var frames := []
+	var out: String = opt.out.replace("{scene}", scene_)
 	while now < end - 1e-4:
 		tick()
 		var shoot := now >= due if opt.n else subject._step != last
@@ -305,6 +403,9 @@ func play() -> void:
 		if not shoot:
 			continue
 		due += gap
+		if opt.dump:
+			frames.append(numbers())
+			continue
 		stage.only_mirror(opt.floor)
 		for i in 2:
 			await RenderingServer.frame_post_draw
@@ -314,15 +415,42 @@ func play() -> void:
 		if opt.trail:
 			whole = im if whole == null else brighter(whole, im)
 		var cut := Rect2i(Vector2i.ZERO, im.get_size())
-		if not opt.wide:
+		if not wide:
 			var p := stage.to_screen(subject.position + Vector3(0, 0.45, 0)) / stage.pixel
 			var half := Vector2i(50, 78)
 			cut = Rect2i(Vector2i(p) - half, half * 2).intersection(cut)
 		shots.append(im.get_region(cut))
+	if opt.dump:
+		var f := FileAccess.open(Viewer.place(out), FileAccess.WRITE)
+		f.store_string(JSON.stringify({scene = scene_, frames = frames, log = log_}))
+		print("anim: %s, %d poses. %s" % [out, frames.size(), ", ".join(log_)])
+		return
 	if opt.trail:
-		save(whole, opt.out.get_basename() + "_trail." + opt.out.get_extension())
-	lay_out(shots)
-	print("anim: %s, %d pictures. %s" % [opt.out, shots.size(), ", ".join(log_)])
+		save(whole, out.get_basename() + "_trail." + out.get_extension())
+	lay_out(shots, out)
+	print("anim: %s, %d pictures. %s" % [out, shots.size(), ", ".join(log_)])
+
+
+## One moment as numbers: every bone of every person, and every loose thing, in the world.
+func numbers() -> Dictionary:
+	var out := {t = now, folk = [], things = []}
+	for b: Body in folk:
+		var bones := {}
+		var x := b.global_transform * b._box
+		for i in b.skeleton.get_bone_count():
+			var g := x * b.skeleton.get_bone_global_pose(i)
+			var q := g.basis.get_rotation_quaternion()
+			bones[b.skeleton.get_bone_name(i)] = [q.w, q.x, q.y, q.z, g.origin.x, g.origin.y, g.origin.z].map(func(v): return snappedf(v, 0.0001))
+		out.folk.append({id = b.id, at = [b.position.x, b.position.z, b.rotation.y], bones = bones, down = b._legs.map(func(l): return l.down), size = b.size, subject = b == subject})
+	for n: Node3D in world.find_children("*", "Node3D", true, false):
+		if n.has_meta("prop"):
+			var g := n.global_transform
+			var o := AABB()
+			for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+				var b := (g.affine_inverse() * m.global_transform) * m.get_aabb()
+				o = b if o.size == Vector3.ZERO else o.merge(b)
+			out.things.append({id = n.get_meta("prop"), at = [g.origin.x, g.origin.y, g.origin.z], x = [g.basis.x.x, g.basis.x.y, g.basis.x.z], y = [g.basis.y.x, g.basis.y.y, g.basis.y.z], z = [g.basis.z.x, g.basis.z.y, g.basis.z.z], low = [o.position.x, o.position.y, o.position.z], size = [o.size.x, o.size.y, o.size.z]})
+	return out
 
 
 ## All of them in one: wherever somebody was, there they are.
@@ -340,7 +468,7 @@ func brighter(a: Image, b: Image) -> Image:
 	return out
 
 
-func lay_out(shots: Array[Image]) -> void:
+func lay_out(shots: Array[Image], path: String) -> void:
 	if shots.is_empty():
 		print("anim: nothing to show")
 		return
@@ -349,7 +477,7 @@ func lay_out(shots: Array[Image]) -> void:
 	for s in shots:
 		w = maxi(w, s.get_width())
 		h = maxi(h, s.get_height())
-	var z: int = 1 if opt.wide else opt.zoom
+	var z: int = 1 if wide else opt.zoom
 	var across: int = opt.columns if opt.columns else maxi(1, 1900 / (w * z + 4))
 	var rows := ceili(shots.size() / float(across))
 	var sheet := Image.create_empty(mini(across, shots.size()) * (w * z + 4), rows * (h * z + 4), false, Image.FORMAT_RGB8)
@@ -357,7 +485,7 @@ func lay_out(shots: Array[Image]) -> void:
 		var s := shots[i]
 		s.resize(s.get_width() * z, s.get_height() * z, Image.INTERPOLATE_NEAREST)
 		sheet.blit_rect(s, Rect2i(Vector2i.ZERO, s.get_size()), Vector2i(i % across * (w * z + 4), i / across * (h * z + 4)))
-	save(sheet, opt.out)
+	save(sheet, path)
 
 
 func save(im: Image, path: String) -> void:

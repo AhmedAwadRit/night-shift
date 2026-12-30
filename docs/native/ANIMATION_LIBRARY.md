@@ -61,6 +61,7 @@ and carrying for nothing. Without them it still plays its actions.
 | `hold` | 2.4 | upper body |  |  |
 | `hold_two` | 2.4 | upper body |  |  |
 | `crate` | 2 | upper body |  |  |
+| `carved` | 0.4 | upper body |  |  |
 | `basket` | 3 | upper body |  |  |
 | `take` | 0.72 |  | `touch` 0.2 `held` 0.46 | -0.045, 0.665, 0.74 |
 | `give` | 0.95 |  | `release` 0.37 | 0, 1.03, 0.765 |
@@ -68,12 +69,12 @@ and carrying for nothing. Without them it still plays its actions.
 | `take_low` | 0.92 |  | `touch` 0.24 `held` 0.56 | -0.05, 0.235, 0.695 |
 | `take_high` | 1.05 |  | `touch` 0.26 `held` 0.56 | -0.04, 1.45, 0.698 |
 | `scan` | 0.95 |  | `beep` 0.36 | -0.07, 1.064, 0.591 |
-| `till` | 1.35 |  | `key` 0.22 0.34 0.6 `drawer` 0.63 `shut` 1.02 | 0.17, 1.12, 0.6 |
+| `till` | 1.45 |  | `key` 0.22 0.34 0.6 `drawer` 0.63 `shut` 1.02 | 0.17, 1.12, 0.6 |
 | `look_down` | 2.6 |  | `look` 0.42 |  |
 | `talk` | 2.6 | loop |  |  |
 | `ask` | 1.9 |  | `point` 0.46 |  |
 | `accept` | 1.7 |  | `touch` 0.5 `held` 0.92 | -0.44, 1.005, 0.635 |
-| `pay` | 1.85 |  | `pocket` 0.26 `touch` 1.06 | -0.42, 1.035, 0.56 |
+| `pay` | 1.85 |  | `pocket` 0.26 `touch` 1.06 | -0.42, 1.062, 0.56 |
 | `happy` | 2.2 |  | `up` 0.4 0.76 |  |
 | `upset` | 2.7 |  | `sigh` 0.52 |  |
 <!-- /actions -->
