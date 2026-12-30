@@ -332,6 +332,7 @@ def palms(a, at, wide=.052, w=1.):
 def carried(a, at, size=(.2, .32, .2), colour=(190, 90, 96), turned=None, show=None):
     """A stand-in for a product, for the strips."""
     p, n = slab(K.f3(at, a.frames), size, 2600, turned=turned if turned is not None else a_yaw(a))
+    a.things.append((at, turned))
     if show is not None:
         p = np.where(np.asarray(show)[:, None, None], p, -9.)
     a.prop(p, colour, n)

@@ -248,7 +248,7 @@ class Act:
         self.fl.x, self.fr.x = RIG.place('foot_l')[0], RIG.place('foot_r')[0]
         self.fl.z = self.fr.z = RIG.place('foot_l')[2]
         self.weight = self.lean = None                              # -1 all on the right foot, 1 all on the left
-        self.marks, self.notes, self.props = {}, {}, []
+        self.marks, self.notes, self.props, self.things = {}, {}, [], []
 
     # -- curves
     def k(self, *keys, every=None):
@@ -500,6 +500,36 @@ class Act:
             b[i] *= np.where((b[i] * b[i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
         p = R.at['pelvis']
         return b, rot(inv(R.rest[p]), rot(inv(R.RQ[0]), self.P[:, p] - R.RP[p]))
+
+
+    def carry(self):
+        """Where a carried thing is, for the game: measured from the hands that have it, so that it
+        stays in them whatever else the body is doing. A row a frame: across, up, ahead of the point
+        between the grips, and how much of it is the right hand's (1 only the right, 0.5 both)."""
+        out = {}
+        if self.things:
+            R, L = self.at('grip_r'), self.at('grip_l')
+            base, turned = self.things[0]
+            base = f3(base, self.frames)
+            if 'layer' not in self.notes or len(self.things) == 1:
+                d = np.linalg.norm(L - (base + (.052, 0, -.02)), axis=-1)
+                s = np.clip((.12 - d) / .10, 0, 1)
+                w = 1 - .5 * s * s * (3 - 2 * s)
+                if self.notes.get('layer'):
+                    w[:] = .5 if np.linalg.norm(R - base, axis=-1).max() < .4 else 0.
+                off = base - (R * w[:, None] + L * (1 - w[:, None]))
+                out['thing'] = [[round(float(v), 3) for v in (*o, x)] for o, x in zip(off, w)]
+            if turned is not None:                                   # tipped to its side, in degrees, right side down
+                up = rot(turned, Y)
+                fl = self.turned('spine_03')
+                side = rot(fl, X) * (1, 0, 1)
+                out['tilt'] = [round(float(v), 1) for v in np.degrees(np.arctan2(-(up * unit(side)).sum(-1), up[:, 1]))]
+            when = self.marks.get('touch', self.marks.get('release', self.marks.get('beep')))
+            if when is not None:
+                out['at'] = [round(float(v), 3) for v in base[round(when * FPS)]]
+        elif 'hand' in self.notes:
+            out['at'] = self.notes['hand']
+        return out
 
 
 def f3(v, n):
