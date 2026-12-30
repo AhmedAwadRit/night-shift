@@ -167,3 +167,71 @@ python -m zipfile -e mh.zip art/makehuman
 280,737,770 bytes, sha256 `b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107`,
 dated 14 April 2024. It is kept in the project instead of the owner's Blender folder, so
 nothing about their own Blender has changed.
+
+## Movement: real people to learn from
+
+The [CMU motion library](https://github.com/una-dinosauria/cmu-mocap) holds 2,435 recordings of
+real people, and it has this game's night in it: mopping, waiting for a bus, picking
+something up and putting it down, opening an umbrella. Subject 137 does *Walk*, *Wait*,
+*Pick Up* and *Coffee Mug* ten times over: as an old man, a drunk, a gangly teen, a graceful
+lady, a strong man, a chicken, a cat and a dinosaur among others.
+
+**Licence, for the lead to decide.** Not one of our pre-approved ones, but friendly: it may be
+copied, changed and put inside a product that is sold, and may not be resold as motion data.
+They ask for a line of credit (in `ASSET_LICENSES.md`). Measuring and studying it, as below,
+puts nothing of theirs in the game. Copying a recording onto our rig would.
+
+One file at a time, please, not the whole gigabyte:
+
+```
+curl -L -o old_man.bvh https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/137/137_33.bvh
+```
+```python
+bpy.ops.import_anim.bvh(filepath=f, global_scale=0.056444, update_scene_fps=False)   # metres. 120 a second. Frame 1 is a T pose
+```
+
+Proven: loaded in background Blender in under a second. Hips, foot and head were where a reader
+of my own put them, to the millimetre, at three moments.
+
+### Which recording for which action
+
+Looked at, drawn in `docs/native/evidence/tools/real-waiting-and-mopping.jpg`:
+
+| Our action | Recording | What the real person does |
+| --- | --- | --- |
+| `mop` `mop_walk` | `14_13` `14_15` | Head right down over the floor. One hand high, one low. The feet keep shuffling |
+| `wait` `look_bus` `watch` | `40_10` `40_11` | Looks at a wrist, hands on hips, a hand up to the eyes, leans out to look down the road. A new pose every few seconds |
+| `wait` | `137_28` normal, `137_32` old man | Paces a step or two and comes back. The old man stays put, one hand on his back |
+| `pick` | `137_31` old man | Knees and hips fold together, one hand stays behind him |
+
+By their titles only, not looked at: sweeping `13_23` to `13_25` `14_16`, sitting on a stool
+`13_01` to `13_06`, picking up and putting down elsewhere `69_70` to `69_75`, umbrella `62_14` to
+`62_17`, yawn and stretch `56_05`, the rest of the *Wait*s, *Pick Up*s and *Coffee Mug*s in `137`.
+The folder is the first number, three digits: `data/014/14_13.bvh`.
+
+### Eleven walks, measured
+
+The same quantities `art/anim/gait.py` takes. Lengths are parts of the leg from hip joint to
+ankle; ours is 0.68, so multiply. Drawn in `docs/native/evidence/tools/real-walks.jpg`.
+
+| Walk | Steps a minute | `stride` | `down` | `front` | `lift` | `strike` | `push` | `out` | Knee, least to most | Hips up and down | Body leans | Arms swing | Measured over |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Normal `137_29` | 108 | 1.68 | .61 | .45 | .22 | 29 | 65 | 10 | 0 to 71 | .033 | −4 | .26 | 12 steps |
+| Plain `07_01` | 112 | 1.81 | .60 | .41 | .23 | 30 | 68 | −7 | 0 to 68 | .057 | −3 | .47 | 4 steps |
+| Old man `137_33` | 147 | 0.37 | .75 | .19 | .08 | 4 | 16 | 27 | 52 to 77 | .013 | 49 | .22 | 51 steps |
+| Hobble `17_05` | 96 | 0.91 | .65 | .29 | .09 | 3 | 19 | −2 | 21 to 57 | .046 | 4 | .23 | 67 steps |
+| Heavy `17_08` | 81 | 0.94 | .65 | .39 | .14 | 12 | 35 | 5 | 23 to 60 | .050 | 3 | .49 | 37 steps |
+| Strong man `137_42` | 65 | 1.29 | .70 | .38 | .21 | 24 | 57 | 6 | 0 to 72 | .035 | −2 | .34 | 14 steps |
+| Gangly teen `137_20` | 106 | 1.19 | .66 | .32 | .24 | 18 | 54 | 11 | 0 to 84 | .040 | 3 | .51 | 16 steps |
+| Graceful lady `137_24` | 136 | 1.60 | .61 | .38 | .20 | 13 | 66 | 7 | 0 to 71 | .017 | −8 | .44 | 14 steps |
+| Drunk `137_16` | 121 | 1.38 | .58 | .25 | .22 | 30 | 47 | −2 | 0 to 83 | .053 | 6 | .72 | 14 steps |
+| Chicken `137_08` | 176 | 1.14 | .60 | .38 | .23 | 25 | 55 | 3 | 20 to 96 | .030 | 43 | .16 | 18 steps |
+| Dinosaur `137_12` | 67 | 1.42 | .63 | .48 | .36 | 32 | 49 | 12 | 27 to 114 | .077 | 24 | .08 | 13 steps |
+
+`stride` is two steps. `down` is the share of the time a foot is on the floor. `front` is how
+far ahead of the hips it lands. `lift` is how high the ankle rises. Angles are in degrees: `strike` toes up
+at landing, `push` heel up on leaving, `out` toes turned outwards. Middle values, so a step's length and the
+speed agree only within about a fifth for the unsteady ones. Old age here is not slowness:
+the steps are quick, tiny and flat, the knees never straighten and the body stays bent.
+
+Other libraries, checked and not needed yet: see *Free sources*.
