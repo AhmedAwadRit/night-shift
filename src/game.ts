@@ -761,7 +761,7 @@ export class Game {
         S.sfx('till', { pitch: 1 + Math.min(8, e.streak) * 0.04 });
         if (e.perfect) S.sfx('perfect', { step: Math.min(12, e.streak) });
         say(g, 'happy', 0.18);
-        this.hud.pay(counter(g), e.price, e.tip ? `+€${e.tip % 1 ? e.tip.toFixed(2) : e.tip} tip` : '');
+        this.hud.pay(counter(g), e.price, e.tip ? `+€${e.tip % 1 ? e.tip.toFixed(2) : e.tip} tip` : '', true);
         fx.burst(counter(g).x, 1.15, this.b.z, { n: e.perfect ? 14 : 6, colors: ['#ffe14a', '#fff6c8', '#ffb21e'], speed: 1.1, up: 2.6, life: 0.6, size: 0.045 });
         if (e.perfect && e.streak % 5 === 0) {
           w.clerk?.cheer();

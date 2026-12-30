@@ -61,7 +61,7 @@ export class Hud {
   /** Bottom right. With touch, the prompt comes down here too, by the thumbs. */
   private readonly dock = h('div', { class: 'dock' }, this.keys);
   private bubbles = new Map<number, Bubble>();
-  private floats: { el: HTMLElement; at: THREE.Vector3; t: number; dur: number }[] = [];
+  private floats: { el: HTMLElement; at: THREE.Vector3; t: number; dur: number; w: number; hang: number }[] = [];
   private shownMoney = -1;
   private wasBoard = '';
   private wasHands = '';
@@ -173,16 +173,17 @@ export class Hud {
     }, secs * 1000);
   }
 
-  pay(at: THREE.Vector3, amount: number, extra = ''): void {
+  /** Money going up. What a customer pays hangs to the left of the point, because their thanks go up to the right of it. */
+  pay(at: THREE.Vector3, amount: number, extra = '', sale = false): void {
     const el = h('div', { class: `pay num${amount < 0 ? ' cost' : ''}` }, amount < 0 ? `−${euro(-amount)}` : euro(amount), extra ? h('small', { text: extra }) : null);
     this.pays.append(el);
-    this.floats.push({ el, at: at.clone(), t: 0, dur: 1.25 });
+    this.floats.push({ el, at: at.clone(), t: 0, dur: 1.25, w: el.offsetWidth, hang: sale ? 1 : 0.5 });
   }
 
   shout(at: THREE.Vector3, text: string): void {
     const el = h('div', { class: 'pay bad', text });
     this.pays.append(el);
-    this.floats.push({ el, at: at.clone(), t: 0, dur: 1.4 });
+    this.floats.push({ el, at: at.clone(), t: 0, dur: 1.4, w: el.offsetWidth, hang: 0.5 });
   }
 
   // ------------------------------------------------------------- every frame
@@ -205,7 +206,9 @@ export class Hud {
       }
       this.world.stage.project(f.at, this.p);
       const up = (1 - Math.pow(1 - k, 3)) * 26 * this.u;
-      f.el.style.transform = `translate(${this.snap(this.p.x)}px, ${this.snap(this.p.y - up)}px) translate(-50%, -100%)`;
+      const edge = 3 * this.u;
+      const x = Math.max(this.L + edge, Math.min(this.W - this.R - f.w - edge, this.p.x - f.w * f.hang));
+      f.el.style.transform = `translate(${this.snap(x)}px, ${this.snap(this.p.y - up)}px) translateY(-100%)`;
       f.el.style.opacity = k > 0.7 ? String(1 - (k - 0.7) / 0.3) : '1';
     }
   }
