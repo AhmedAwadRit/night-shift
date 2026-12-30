@@ -13,9 +13,9 @@ func test_something_is_under_your_hand_as_soon_as_a_screen_opens() -> void:
 		await frames()
 		if s.top() is UiReceipt:
 			# Until all of it is printed there is nothing to press.
-			check(hand(s) == null, "%s: something is, before it is printed" % name)
+			check(held(s) == null, "%s: something is, before it is printed" % name)
 			s.key("act")
-		check(hand(s) != null, "%s: nothing is" % name)
+		check(held(s) != null, "%s: nothing is" % name)
 		sweep()
 		await frames(1)
 
@@ -29,9 +29,13 @@ func test_arrows_alone_get_to_everything() -> void:
 		await frames(4)
 		if s.top() is UiReceipt:
 			s.key("act")
-		var got := reachable(s)
+		var names: Array[String] = []
 		for c in holds(s.top()):
-			check(got.has(c), "%s: not %s" % [name, called(c)])
+			check(not names.has(called(c)), "%s: two things are called %s" % [name, called(c)])
+			names.append(called(c))
+		var got: Array[String] = await reachable(s)
+		for c in names:
+			check(got.has(c), "%s: not %s" % [name, c])
 		sweep()
 		await frames(1)
 
@@ -61,21 +65,21 @@ func test_what_was_under_your_hand_is_there_again_when_the_screen_above_goes() -
 	var s := put_up(screens()["day, fittings"])
 	await frames(4)
 	s.key("down")
-	var was := called(hand(s))
+	var was := called(held(s))
 	s.push(UiWho.new(), {"save": UiShopStandIn.lived_in(6)})
 	await frames()
-	check(hand(s) != null and s.top() is UiWho, "the notes took it")
-	var got := reachable(s)
-	check(got.all(func(c: Control) -> bool: return s.top().is_ancestor_of(c)), "no key gets through to the screen below")
+	check(held(s) != null and s.top() is UiWho, "the notes took it")
+	var got: Array[String] = await reachable(s)
+	check(got.size() == holds(s.top()).size(), "arrows get to everything in the notes")
 	s.pop()
 	await frames()
-	same(called(hand(s)), was, "back in the day")
+	same(called(held(s)), was, "back in the day")
 
 
 func test_nothing_sticks_out_at_any_size_of_window_or_lettering() -> void:
 	var all := screens()
-	for big in 3:
-		for size in SIZES:
+	for big: int in range(3) if every else [0, 2]:
+		for size: Vector2 in SIZES if every else SIZES.slice(0, 1) + SIZES.slice(3, 4):
 			for name in all:
 				Ui.text_size = big
 				var s := put_up(all[name], size)
@@ -99,7 +103,7 @@ func _inside(n: Node, room: Rect2, where: String) -> void:
 
 func test_nothing_is_cut_short() -> void:
 	var all := screens()
-	for big in 3:
+	for big: int in range(3) if every else [0, 2]:
 		for name in all:
 			Ui.text_size = big
 			Ui.cut = []
@@ -123,19 +127,19 @@ func test_changing_the_lettering_or_the_pad_keeps_your_place() -> void:
 	await frames()
 	for i in 4:
 		s.key("down")
-	var was := called(hand(s))
+	var was := called(held(s))
 	Ui.text_size = 1
 	await frames()
-	same(called(hand(s)), was, "with larger letters")
+	same(called(held(s)), was, "with larger letters")
 	UiKeys.device = "xbox"
 	await frames()
-	same(called(hand(s)), was, "with a pad")
+	same(called(held(s)), was, "with a pad")
 
 
 func test_what_cannot_be_undone_does_not_get_your_hand_first() -> void:
 	var s := put_up(screens()["are you sure"])
 	await frames()
-	same(called(hand(s)), "no", "the hand is on")
+	same(called(held(s)), "no", "the hand is on")
 
 
 func test_a_menu_works_whatever_was_done_to_the_keys() -> void:

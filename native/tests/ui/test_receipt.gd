@@ -25,7 +25,7 @@ func test_any_press_prints_the_rest_and_only_the_next_one_locks_up() -> void:
 	await frames()
 	s.key("act")
 	check(said.is_empty() and (s.top() as UiReceipt).finished(), "the first press prints")
-	same(called(hand(s)), "go", "then the way on is under your hand")
+	same(called(held(s)), "go", "then the way on is under your hand")
 	s.key("act")
 	same(said, ["lock_up"] as Array[String], "the second")
 

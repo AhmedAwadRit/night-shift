@@ -4,6 +4,8 @@ extends "res://tests/sim/kit.gd"
 const MOVES: Array[String] = ["down", "right", "up", "left"]
 
 var tree: SceneTree
+## Every size of window with every size of lettering, and not only the narrowest and the widest.
+var every := false
 var _up: Array[Node] = []
 
 
@@ -75,7 +77,7 @@ func put_up(what: Array, size := Vector2(640, 360)) -> UiStack:
 	return s
 
 
-func hand(s: UiStack) -> Control:
+func held(s: UiStack) -> Control:
 	var f := tree.root.gui_get_focus_owner()
 	return f if f and s.top().is_ancestor_of(f) else null
 
@@ -85,7 +87,7 @@ static func holds(n: Node, out: Array[Control] = []) -> Array[Control]:
 	for c in n.get_children():
 		if c is Control and not c.visible:
 			continue
-		if c is Control and c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and c.disabled):
+		if c is Control and c.focus_mode == Control.FOCUS_ALL:
 			out.append(c)
 		holds(c, out)
 	return out
@@ -98,19 +100,35 @@ static func called(c: Control) -> String:
 	return t if t else str(c.get("text")) if c is UiTicket else str(c.get("label")) if c is UiGood or c is UiRow else c.get_class()
 
 
-## Names of everything arrows alone get to, starting from wherever the hand is.
-func reachable(s: UiStack) -> Array[Control]:
-	var seen: Array[Control] = []
-	var todo: Array[Control] = [hand(s)]
+## Whatever goes by this name on that screen now. Screens are put up anew when something changes, names stay.
+static func find(n: Node, name: String) -> Control:
+	for c in holds(n):
+		if called(c) == name:
+			return c
+	return null
+
+
+## Names of everything arrows alone get to, starting from wherever the hand is. Nothing outside the screen on top may
+## ever be under it.
+func reachable(s: UiStack) -> Array[String]:
+	var seen: Array[String] = []
+	var todo: Array[String] = [called(held(s))]
 	while todo:
-		var c: Control = todo.pop_back()
-		if not c or seen.has(c):
+		var name: String = todo.pop_back()
+		if seen.has(name):
 			continue
-		seen.append(c)
+		seen.append(name)
 		for m in MOVES:
+			var c := find(s.top(), name)
+			if not c:
+				break
 			c.grab_focus()
 			s.key(m)
-			var to := hand(s)
-			if to and to != c and not seen.has(to):
+			if not held(s):
+				await frames(2)
+			var on := tree.root.gui_get_focus_owner()
+			check(not on or s.top().is_ancestor_of(on), "%s from %s leads out of the screen" % [m, name])
+			var to := called(held(s))
+			if to != "nothing" and not seen.has(to):
 				todo.append(to)
 	return seen

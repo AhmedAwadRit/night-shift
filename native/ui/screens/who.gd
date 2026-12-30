@@ -74,6 +74,7 @@ func build() -> void:
 		t.species = all[i]
 		t.save = s
 		t.set_meta("spot", all[i])
+		Ui.say(t, Data.SPECIES[all[i]].name if knows(s, all[i]) else "Not served yet")
 		t.focus_entered.connect(func() -> void: _show(t.species))
 		t.pressed.connect(func() -> void: _show(t.species))
 		add_child(t)
@@ -130,6 +131,7 @@ class Strip:
 
 	func _init() -> void:
 		focus_mode = FOCUS_ALL
+		Ui.press(self)
 
 	func _ready() -> void:
 		mouse_entered.connect(func() -> void:
@@ -150,7 +152,7 @@ class Strip:
 		if mine:
 			for q: Rect2 in [Rect2(-1, y, 2, size.y - y - 3.0), Rect2(size.x - 1.0, y, 2, size.y - y - 3.0), Rect2(-1, size.y - 4.0, size.x + 2.0, 2)]:
 				draw_rect(q, Ui.ORANGE)
-		Ui.stand(self, UiPhotos.or_piece("face_" + species, "nobody_face") if known else "nobody_face", Rect2(3, y + 7.0, 30, 30))
+		Ui.stand(self, UiPhotos.or_piece("face_" + species, "nobody_face") if known else UiPhotos.shape(species, true), Rect2(3, y + 7.0, 30, 30))
 		var can := Routes.needs_of(species, save.night)
 		for i in UiWho.NEEDS.size():
 			var n := UiWho.NEEDS[i]

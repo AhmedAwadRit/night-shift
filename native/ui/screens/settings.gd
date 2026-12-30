@@ -85,7 +85,7 @@ func _rows(page: String) -> Array[UiRow]:
 			out.append(UiFlip.new("V-sync", null, "Keeps the picture from tearing").named("vsync"))
 			out.append(UiFlip.new("Flickering lamps").named("flicker"))
 			out.append(UiFlip.new("Camera shake").named("shake"))
-			out.append(UiFlip.new("Moving paper", null, "Off: tickets, notes and receipts are simply there").named("motion"))
+			out.append(UiFlip.new("Moving paper", null, "Off: notes and receipts are simply there").named("motion"))
 			out.append(UiChoice.new("Everything on the screen", null, [[0, "Large"], [1, "Smaller"]]).named("smaller"))
 		"easier":
 			out.append(UiFlip.new("Patient drivers", null, "Buses wait half as long again").named("relaxed"))
@@ -94,7 +94,7 @@ func _rows(page: String) -> Array[UiRow]:
 			out.append(UiChoice.new("Keys on the counter", null, [["learn", "Until I know them"], ["always", "Always"], ["never", "Never"]]).named("keys"))
 			out.append(UiChoice.new("Bigger lettering", null, [[0, "Off"], [1, "Bigger"], [2, "Biggest"]]).named("text_size"))
 			out.append(UiFlip.new("Plain letters", null, "Odete’s notes in print, not handwriting").named("plain_hand"))
-			out.append(UiFlip.new("Red and green apart", null, "Blue in place of green, signs in place of colours").named("colours"))
+			out.append(UiFlip.new("Red and green apart", null, "Blue in place of green").named("colours"))
 	var without: Array = data.get("without", [])
 	out = out.filter(func(r: UiRow) -> bool: return not without.has(r.get_meta("spot")))
 	for r in out:

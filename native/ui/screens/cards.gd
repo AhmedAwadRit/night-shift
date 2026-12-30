@@ -121,6 +121,7 @@ class Card:
 
 	func _init() -> void:
 		focus_mode = FOCUS_ALL
+		Ui.press(self)
 
 	func named(id: String) -> void:
 		set_meta("spot", id)
@@ -149,7 +150,7 @@ class Card:
 			for i in 5:
 				draw_rect(Rect2(b.end.x - 5.0 + i, b.position.y - 1.0 + i, 2, 2), Ui.ORANGE)
 		var ink := Color("#3a2f1c")
-		var soft := Color("#6a583a")
+		var soft := Color("#6a583a") if usable else Color("#4f4128")
 		var w := size.x - 16.0
 		var y := b.position.y + 10.0
 		# The top of the card: whose it is.
@@ -164,11 +165,11 @@ class Card:
 			_lines(y + 66.0, w, floori((b.end.y - 84.0 - y) / 11.0) + 1)
 			return
 		if of.state == "damaged" or of.state == "newer":
-			UiInk.lay(of.problem, "small", w).draw(self, Vector2(8, y + 6.0), Color("#7c2620"))
+			UiInk.lay(of.problem, "small", w).draw(self, Vector2(8, y + 6.0), Color("#5e1a15"))
 			return
 		Ui.text(self, "head", Vector2(8, y), "Night %d" % of.night, ink)
 		y += 22.0
-		Ui.text(self, "strong", Vector2(8, y), Ui.euro2(of.money), Ui.GREEN)
+		Ui.text(self, "strong", Vector2(8, y), Ui.euro2(of.money), Ui.green())
 		y += 19.0
 		# The name on the badge, once there is one to read.
 		if of.name:
@@ -176,12 +177,17 @@ class Card:
 		else:
 			draw_rect(Rect2(8, y + 9.0, w, 1), soft)
 		y += 17.0
+		# A box for each regular: a dot once you have served them, full once they have given something back.
 		Ui.text(self, "tiny", Vector2(8, y), "%d of 8 known" % of.met, soft)
 		y += 12.0
 		for i in 8:
 			var at := Vector2(8.0 + i * 12.0, y)
 			draw_rect(Rect2(at, Vector2(9, 9)), soft)
-			draw_rect(Rect2(at + Vector2.ONE, Vector2(7, 7)), Ui.TEAL if i < of.found else Color("#f0dfb4"))
+			draw_rect(Rect2(at + Vector2.ONE, Vector2(7, 7)), Color("#f0dfb4"))
+			if i < of.found:
+				draw_rect(Rect2(at + Vector2.ONE, Vector2(7, 7)), Ui.TEAL)
+			elif i < of.met:
+				draw_rect(Rect2(at + Vector2(3, 3), Vector2(3, 3)), soft)
 		y += 16.0
 		if of.ended:
 			Ui.text(self, "tiny", Vector2(8, y), "Stayed" if of.ended == "stayed" else "Went home", ink)

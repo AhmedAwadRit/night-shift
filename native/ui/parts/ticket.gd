@@ -60,6 +60,7 @@ var _press := 0.0
 func _init(words := "", then := Callable()) -> void:
 	text = words
 	focus_mode = FOCUS_ALL
+	Ui.press(self)
 	pressed.connect(func() -> void:
 		if sound:
 			Ui.cue(sound))
@@ -81,6 +82,7 @@ func _ready() -> void:
 
 
 func _new() -> void:
+	Ui.say(self, " ".join([text, price]).strip_edges(), under)
 	update_minimum_size()
 	queue_redraw()
 

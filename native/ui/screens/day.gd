@@ -74,7 +74,7 @@ func refresh(d: Dictionary) -> void:
 
 ## How wide the bay is.
 func wide() -> float:
-	return [250.0, 286.0, 322.0][Ui.text_size]
+	return [250.0, 286.0, 336.0][Ui.text_size]
 
 
 ## How much of the window is covered on the right and along the bottom, in pixels of the viewport, so that the camera
@@ -246,7 +246,7 @@ func first() -> Control:
 		return _go if not _go.disabled else UiScreen._named(self, "spin")
 	if sel:
 		var here := UiScreen._named(_scroll, "here")
-		var any := here if here else UiScreen._find_first(_scroll)
+		var any := here if here else _first_good(_scroll, "p.")
 		return any if any else UiScreen._named(self, "move")
 	var due := UiScreen._named(_scroll, "due")
 	return due if due else _next_good()
@@ -268,11 +268,11 @@ func _next_good() -> Control:
 	return good if good else _go
 
 
-static func _first_good(n: Node) -> Control:
+static func _first_good(n: Node, called := "") -> Control:
 	for c in n.get_children():
-		if c is UiGood and not c.shut:
+		if c is UiGood and not c.shut and str(c.get_meta("spot")).begins_with(called):
 			return c
-		var f := _first_good(c)
+		var f := _first_good(c, called)
 		if f:
 			return f
 	return null
@@ -581,12 +581,12 @@ func _pals(col: VBoxContainer, id: String, pals: Array, now: int, then: Callable
 
 func _dots(col: VBoxContainer, id: String, of: Array[String], now: String, then: Callable) -> void:
 	var r := UiRail.new()
-	r.gap = 2.0
-	r.side = 3.0
+	r.gap = 1.0
+	r.side = 2.0
 	col.add_child(r)
 	for i in of.size():
 		var t: UiSample = r.add(UiSample.new([Color(of[i])] as Array[Color], then.bind(of[i])))
-		t.least = 23.0
+		t.least = 22.0
 		t.button_pressed = of[i] == now
 		t.named("%s.%d" % [id, i])
 		t.focus_entered.connect(func() -> void: _slip.info = {"text": "Colour %d" % (i + 1)})
@@ -744,7 +744,7 @@ class Slip:
 			i.draw(self, Vector2(x, y + 1.0), Ui.RED if red else Ui.TEXT)
 			y += i.size.y + 6.0
 		if d.get("sum"):
-			Ui.text(self, "label", Vector2(x, y), Ui.fit("label", d.sum, w), Ui.RED if warn else Ui.SOFT)
+			Ui.text(self, Ui.fitting(["label", "small", "tiny"], d.sum, w), Vector2(x, y), d.sum, Ui.RED if warn else Ui.SOFT)
 
 
 class Due:
@@ -804,7 +804,7 @@ class Due:
 		var step := minf(36.0, floorf((w - 18.0 - 32.0) / maxf(1.0, _who.size() - 1.0)))
 		var x := 9.0
 		for q in _who:
-			Ui.stand(self, UiPhotos.or_piece("face_" + q.species, "nobody_face") if _known[q.species] else "nobody_face", Rect2(x, y, 30, 30))
+			Ui.stand(self, UiPhotos.or_piece("face_" + q.species, "nobody_face") if _known[q.species] else UiPhotos.shape(q.species, true), Rect2(x, y, 30, 30))
 			x += step
 		Ui.dashes(self, Vector2(9, y + 31.0), w - 18.0)
 		x = 9.0

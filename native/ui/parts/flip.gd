@@ -28,7 +28,7 @@ func paint(r: Rect2) -> void:
 	if _turn <= 0.0:
 		var y := b.position.y + floorf((b.size.y - f.cap) / 2.0)
 		if on:
-			Ui.piece(self, "tick", Vector2(b.position.x + 5, y + 1.0), Ui.GREEN)
+			Ui.piece(self, "tick", Vector2(b.position.x + 5, y + 1.0), Ui.green())
 		Ui.text(self, "label", Vector2(b.position.x + (15.0 if on else 4.0), y), words[int(on)], Ui.TEXT, 1, b.size.x - (18.0 if on else 8.0))
 
 
@@ -37,6 +37,10 @@ func _process(dt: float) -> void:
 		_turn -= dt
 		if _turn <= 0.0:
 			queue_redraw()
+
+
+func spoken() -> String:
+	return words[int(value == true)]
 
 
 func push() -> void:

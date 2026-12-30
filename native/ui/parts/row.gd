@@ -18,6 +18,7 @@ func _init(name_ := "", v: Variant = null) -> void:
 	label = name_
 	value = v
 	focus_mode = FOCUS_ALL
+	Ui.press(self)
 	size_flags_horizontal = SIZE_EXPAND_FILL
 
 
@@ -26,7 +27,9 @@ func _ready() -> void:
 		if not has_focus():
 			grab_focus()
 			Ui.cue("ui_move"))
-	focus_entered.connect(queue_redraw)
+	focus_entered.connect(func() -> void:
+		Ui.say(self, "%s: %s" % [label, spoken()], under)
+		queue_redraw())
 	focus_exited.connect(queue_redraw)
 
 
@@ -44,6 +47,7 @@ func set_to(v: Variant) -> void:
 		return
 	value = v
 	queue_redraw()
+	Ui.say(self, "%s: %s" % [label, spoken()], under)
 	changed.emit(v)
 
 
@@ -63,6 +67,11 @@ func _draw() -> void:
 	if under:
 		Ui.text(self, "tiny", Vector2(8, y + f.cap + 4.0), Ui.fit("tiny", under, size.x - right().size.x - 12.0), Ui.MINT)
 	paint(right())
+
+
+## The same in words, for whoever has it read out.
+func spoken() -> String:
+	return str(value)
 
 
 ## What is on the right.

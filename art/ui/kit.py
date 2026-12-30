@@ -220,6 +220,61 @@ face = Art(30, 30)
 face.a[:] = coat(44, 60).a[1:31, 7:37]
 add('nobody_face', face)
 
+# ------------------------------------------------------------- the pointer: cut from a ticket, and the clerk's own hand
+
+for name, rows in {
+    'pointer': """
+X.......
+XX......
+XoX.....
+XooX....
+XoooX...
+XooooX..
+XoooooX.
+XooooooX
+XooooXXX
+XooXoX..
+XoXXooX.
+XX..XoX.
+.....X..""",
+    'pointer_hand': """
+....XX.......
+...XooX......
+...XooX......
+...XooX......
+...XooXXX....
+...XooXooXX..
+.XXXooXooXsX.
+XosXooooooosX
+XoooooooooosX
+.XooooooooosX
+.XoooooooosX.
+..XoooooosX..
+..XXXXXXXXX..
+..XtttttttX..
+..XXXXXXXXX..""",
+    'pointer_grab': """
+....XXXXX....
+..XXoXoXoXX..
+..XooXoXoXsX.
+.XXooXoXooXsX
+XosXooooooosX
+XoooooooooosX
+.XooooooooosX
+.XoooooooosX.
+..XoooooosX..
+..XXXXXXXXX..
+..XtttttttX..
+..XXXXXXXXX..""",
+}.items():
+    rows = rows.strip('\n').split('\n')
+    a = Art(max(map(len, rows)), len(rows))
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            if c != '.':
+                a.px(x, y, {'X': INK, 'o': '#f8f4e8', 's': '#cbbb97', 't': '#4a9e88'}[c])
+    add(name, a)
+
 # ------------------------------------------------------------- keys and pads
 
 LETTER = {

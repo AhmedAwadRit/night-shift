@@ -37,6 +37,7 @@ func _init(name_ := "", what: Variant = null, then := Callable()) -> void:
 	label = name_
 	picture = what
 	focus_mode = FOCUS_ALL
+	Ui.press(self)
 	pressed.connect(func() -> void:
 		if disabled or shut or owned:
 			Ui.cue("ui_no")
@@ -54,6 +55,7 @@ func _ready() -> void:
 			Ui.cue("ui_move"))
 	focus_entered.connect(func() -> void:
 		queue_redraw()
+		Ui.say(self, " ".join([label, note, count]).strip_edges(), " ".join([info.get("text", ""), info.get("sum", "")]).strip_edges())
 		told.emit(info))
 	focus_exited.connect(queue_redraw)
 
@@ -118,6 +120,8 @@ func _draw() -> void:
 		face = "ticket_" + look
 	elif dear:
 		face = "ticket_behind"
+	if face == "ticket_behind":
+		soft = Color("#4a4436")
 	Ui.nine(self, face, t)
 	if mine:
 		var e := t.grow(1.0)

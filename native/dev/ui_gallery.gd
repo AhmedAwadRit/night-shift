@@ -4,14 +4,15 @@ extends Node
 #   python tools/native/gd.py shot res://dev/ui_gallery.tscn --page hud --size 1920x1080 --out hud.png
 #   python tools/native/gd.py shot res://dev/ui_gallery.tscn --pages hud,receipt --sizes 1280x720,1920x1080 --dir some/folder
 #
-# --text 0..2 the lettering, --device keys|xbox|playstation|touch, --calm 1 without movement, --wait seconds before the
+# --text 0..2 the lettering, --device keys|xbox|playstation|touch, --calm 1 without movement, --colours blue, --wait seconds before the
 # picture is taken, --dry 1 no picture at all, only whatever goes wrong. Paths may be absolute, or from the repository
-# root. Pages are the page_* methods below; "all" is every one of them.
+# root. Pages are the page_* methods below; "all" is every one of them. A page can have its own lettering and device:
+# --pages hud:2,day::xbox,badge:1:playstation
 
 const ROOT := "res://../"
 const STANDINS := "res://tests/ui/standins/"
 
-var args := {page = "", pages = "", size = "", sizes = "", out = "", dir = "", wait = "0.4", text = "0", device = "keys", calm = "1", dry = "0"}
+var args := {page = "", pages = "", size = "", sizes = "", out = "", dir = "", wait = "0.4", text = "0", device = "keys", calm = "1", dry = "0", colours = ""}
 var screen := SubViewport.new()
 var back := TextureRect.new()
 var ui: UiLayer
@@ -56,6 +57,7 @@ func _ready() -> void:
 	Ui.sheet = ImageTexture.create_from_image(Image.load_from_file("res://assets/ui/atlas.png"))
 	Ui.text_size = int(args.text)
 	Ui.motion = args.calm == "0"
+	Ui.colours = args.colours
 	UiKeys.device = args.device
 	photos()
 	print("pictures after %d ms" % Time.get_ticks_msec())
@@ -71,7 +73,7 @@ func _ready() -> void:
 		screen.size = Vector2i(int(wh[0]), int(wh[1]))
 		back.size = screen.size
 		for p in pages:
-			await take(p, args.out if args.out else "%s/%s-%s.png" % [args.dir, p, s])
+			await take(p, args.out if args.out else "%s/%s-%s.png" % [args.dir, p.replace("::", "-").replace(":", "-"), s])
 	# Closing in the ordinary way can hang after drawing, and keep a place others are waiting for.
 	OS.kill(OS.get_process_id())
 
@@ -95,6 +97,10 @@ func shop(name_ := "") -> void:
 func take(page: String, file: String) -> void:
 	if ui:
 		ui.free()
+	var bits := page.split(":")
+	page = bits[0]
+	Ui.text_size = int(bits[1]) if bits.size() > 1 and bits[1] else int(args.text)
+	UiKeys.device = bits[2] if bits.size() > 2 else args.device
 	shop()
 	ui = UiLayer.new()
 	screen.add_child(ui)
@@ -149,12 +155,13 @@ class Board extends Control:
 func page_parts() -> void:
 	ui.root.add_child(Board.new(func(o: Board) -> void:
 		o.draw_rect(Rect2(Vector2.ZERO, o.size), Color("#163233"))
+		var was := UiKeys.device
 		for d: Array in [["keys", 8], ["xbox", 28], ["playstation", 48]]:
 			UiKeys.device = d[0]
 			var x := 8.0
 			for a: String in ["walk", "act", "mop", "cycle", "skip", "notes", "pause", "next", "prev", "turn", "carry", "back", "up", "down", "left", "right"]:
 				x += UiKeys.draw(o, UiKeys.cap(a), Vector2(x, d[1])) + 3
-		UiKeys.device = args.device
+		UiKeys.device = was
 		var y := 262.0
 		Ui.text(o, "tiny", Vector2(8, y), "Tiny 0123 €4.50 Señor, maçã, café −€3 ABCDEFG", Ui.MINT)
 		Ui.text(o, "label", Vector2(8, y + 11), "Label 0123 €4.50 Señor, maçã, café −€3", Ui.LIGHT)

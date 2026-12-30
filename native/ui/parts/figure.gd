@@ -31,7 +31,7 @@ static func paint(on: CanvasItem, at: Vector2, sp: String, knows: bool) -> void:
 	if knows:
 		# Mopped: the tiles are still there, but they shine.
 		on.draw_rect(below, Color("#12363a", 0.72))
-	var coat: Variant = UiPhotos.or_piece("coat_" + sp, "nobody") if knows else "nobody"
+	var coat: Variant = UiPhotos.or_piece("coat_" + sp, "nobody") if knows else UiPhotos.shape(sp)
 	Ui.stand(on, coat, Rect2(at, Vector2(W, H)))
 	if knows:
 		var t: Variant = UiPhotos.or_piece("truth_" + sp, "nobody")

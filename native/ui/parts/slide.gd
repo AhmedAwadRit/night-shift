@@ -26,6 +26,10 @@ func paint(r: Rect2) -> void:
 	Ui.text(self, "tiny", b.position + Vector2(0, floorf((t.y - Ui.face("tiny").cap) / 2.0)), str(roundi(float(value) * 100.0)), Ui.TEXT, 1, t.x)
 
 
+func spoken() -> String:
+	return str(roundi(float(value) * 100.0))
+
+
 func nudge(d: String) -> bool:
 	if d != "left" and d != "right":
 		return false

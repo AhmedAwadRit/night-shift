@@ -127,11 +127,16 @@ static var plain_hand := false:
 static var motion := true
 ## The lamps of the board and the till waver a little.
 static var flicker := true
-## Off, "blue" or "strong": other colours where red and green would have to be told apart.
+## "" or "blue": blue wherever green would have to be told from red. There is always a sign or a word as well.
 static var colours := "":
 	set(v):
 		colours = v
 		bus.changed.emit()
+
+
+## Printed where something went well.
+static func green() -> Color:
+	return Color("#1f5c99") if colours else GREEN
 
 
 class Bus:
@@ -168,6 +173,14 @@ static func text(on: CanvasItem, role: String, at: Vector2, s: String, c := TEXT
 	return w
 
 
+## The first of these that has room for the whole of it, else the last.
+static func fitting(roles: Array[String], s: String, wide: float) -> String:
+	for r in roles:
+		if face(r).wide(s) <= wide:
+			return r
+	return roles[-1]
+
+
 ## For the tests: everything that had to be cut short, if somebody has set this to an empty list.
 static var cut: Variant = null
 
@@ -182,6 +195,17 @@ static func fit(role: String, s: String, wide: float) -> String:
 	while s and f.wide(s + "…") > wide:
 		s = s.left(-1)
 	return s.strip_edges(false) + "…"
+
+
+## Something that can be pressed: the pointer becomes a hand over it.
+static func press(c: Control) -> void:
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+## What a screen reader says for something that is drawn and not written.
+static func say(c: Control, name: String, more := "") -> void:
+	c.accessibility_name = name
+	c.accessibility_description = more
 
 
 # ------------------------------------------------------------- the drawn pieces

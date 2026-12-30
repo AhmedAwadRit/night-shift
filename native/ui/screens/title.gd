@@ -27,6 +27,7 @@ class Stop:
 	## One line of the board. The board itself draws it.
 	func _init() -> void:
 		focus_mode = FOCUS_ALL
+		Ui.press(self)
 
 	func _ready() -> void:
 		mouse_entered.connect(func() -> void:
@@ -83,10 +84,14 @@ func build() -> void:
 		var o := _rows[i]
 		var s := Stop.new()
 		s.disabled = o.get("off", false)
+		s.focus_mode = FOCUS_NONE if s.disabled else FOCUS_ALL
 		s.pressed.connect(func() -> void:
 			Ui.cue("ui_press")
 			act(o.id))
 		s.set_meta("spot", o.id)
+		Ui.say(s, o.text)
+		if s.disabled:
+			s.mouse_default_cursor_shape = CURSOR_ARROW
 		_case.add_child(s)
 		s.position = Vector2(8, 8.0 + step * (i + 1))
 		s.size = Vector2(_lamps.size.x, step)

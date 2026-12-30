@@ -18,6 +18,8 @@ var shake := 0.0
 var off := Vector2.INF
 var goal := Vector2.INF
 var head := Vector2.ZERO
+## Whoever says it, {guest, head, body}, as of this frame.
+var who := {}
 var look_again := 0.0
 var _ink: UiInk
 var _stub := 22.0
@@ -61,7 +63,7 @@ func tremble() -> float:
 func _draw() -> void:
 	var o := Vector2(tremble(), 0)
 	var open := printed > 3.0
-	Ui.nine(self, "stub_" + tone, Rect2(o, Vector2(_stub, size.y)))
+	Ui.nine(self, "stub_" + tone, Rect2(o, Vector2(_stub, size.y)), Color(0.72, 0.84, 1.9) if tone == "thanks" and Ui.colours else Color.WHITE)
 	var ink := Ui.INK
 	var what: String = SIGNS.get(tone, "")
 	if tone == "ask":
@@ -80,7 +82,7 @@ func _draw() -> void:
 	if patience >= 0.0:
 		var w := b.size.x - 12.0
 		draw_rect(Rect2(b.position.x + 6, b.end.y - 8, w, 4), Ui.INK)
-		var c := Color("#e88a80") if patience < 0.33 else Ui.AMBER if patience < 0.66 else Color("#86c25b")
+		var c := Color("#e88a80") if patience < 0.33 else Ui.AMBER if patience < 0.66 else Color("#86c25b") if not Ui.colours else Color("#7fb8ee")
 		draw_rect(Rect2(b.position.x + 7, b.end.y - 7, floorf((w - 2.0) * patience), 2), c)
 
 

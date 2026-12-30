@@ -4,10 +4,13 @@ extends SceneTree
 ##
 ##   python tools/native/gd.py headless res://tests/ui/run.gd               all of it
 ##   python tools/native/gd.py headless res://tests/ui/run.gd day keys      only those files
+##   python tools/native/gd.py headless res://tests/ui/run.gd screens:back  only tests with that in their name
+##   python tools/native/gd.py headless res://tests/ui/run.gd every         all of it, at every size of window and lettering:
+##                                                                          ten minutes and more, so give it NS_LIMIT
 ##
 ## Exits with 1 if anything is wrong. Pictures are made by dev/ui_gallery; the words are checked by words.py.
 
-const FILES := ["keys", "screens", "receipt", "day", "speech"]
+const FILES := ["keys", "root", "screens", "receipt", "day", "speech"]
 
 
 ## A mistake in a script stops the test it is in without a word, so listen for the engine's.
@@ -29,14 +32,20 @@ func _run() -> void:
 	OS.add_logger(ears)
 	Engine.max_fps = 240
 	Ui.motion = false
-	var args := Array(OS.get_cmdline_user_args())
+	var only: Dictionary[String, String] = {}
+	var every := false
+	for a in OS.get_cmdline_user_args():
+		if a == "every":
+			every = true
+		else:
+			only[a.get_slice(":", 0)] = a.get_slice(":", 1) if a.contains(":") else ""
 	var began := Time.get_ticks_msec()
 	var tests := 0
 	var checks := 0
 	var failures: Array[String] = []
 	await process_frame
 	for file: String in FILES:
-		if args and not args.has(file):
+		if only and not only.has(file):
 			continue
 		var script := load("res://tests/ui/test_%s.gd" % file) as GDScript
 		if not script or not script.can_instantiate():
@@ -44,10 +53,11 @@ func _run() -> void:
 			continue
 		var t: Object = script.new()
 		t.tree = self
+		t.every = every
 		print("\n", file)
 		for m in script.get_script_method_list():
 			var name: String = m.name
-			if not name.begins_with("test_"):
+			if not name.begins_with("test_") or (only.get(file, "") and not name.contains(only[file])):
 				continue
 			t.now = name.trim_prefix("test_").replace("_", " ")
 			var before: int = t.failures.size()
@@ -59,10 +69,10 @@ func _run() -> void:
 				t.failures.append("%s: %s" % [t.now, e])
 			tests += 1
 			print("  %s  %s  %.1f s" % ["ok   " if t.failures.size() == before else "WRONG", t.now, (Time.get_ticks_msec() - at) / 1000.0])
+			for f in t.failures.slice(before):
+				print("         - ", f.trim_prefix(t.now + ": "))
 			await process_frame
 		checks += t.checks
 		failures.append_array(t.failures)
 	print("\n%d tests, %d checks, %d wrong, %.0f s" % [tests, checks, failures.size(), (Time.get_ticks_msec() - began) / 1000.0])
-	for f in failures:
-		print("  - ", f)
 	quit(1 if failures else 0)

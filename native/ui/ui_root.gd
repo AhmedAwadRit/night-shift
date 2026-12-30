@@ -17,6 +17,8 @@ signal action_pressed(screen: String, name: String, data: Dictionary)
 ## Something is open on top of the shop, or nothing is any more. The shop stands still while something is.
 signal covered(yes: bool)
 
+## By path and not by name, so that this runs before Godot has been told of a new class.
+const POINTER := preload("res://ui/core/pointer.gd")
 const SCREENS: Dictionary[String, GDScript] = {
 	"title": preload("res://ui/screens/title.gd"),
 	"saves": preload("res://ui/screens/cards.gd"),
@@ -56,6 +58,7 @@ func _init() -> void:
 	for c: Control in [hud, stack, shutter]:
 		layer.root.add_child(c)
 	hud.action_pressed.connect(func(n: String, d: Dictionary) -> void: action_pressed.emit("night", n, d))
+	layer.rescaled.connect(func() -> void: POINTER.put(layer.factor))
 	stack.action_pressed.connect(_acted)
 	stack.changed.connect(func(depth: int) -> void:
 		hud.quiet = depth > 0
@@ -96,10 +99,12 @@ func close(which := "") -> void:
 	var s := screen(which)
 	while s and stack.has(s):
 		stack.pop()
+	_names.erase(s)
 
 
 func clear() -> void:
 	stack.clear()
+	_names.clear()
 
 
 func _acted(s: UiScreen, n: String, d: Dictionary) -> void:

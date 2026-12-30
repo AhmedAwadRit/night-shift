@@ -74,6 +74,10 @@ func paint(r: Rect2) -> void:
 		Ui.piece(self, "arrow_right", Vector2(q.end.x + 4, q.position.y + floorf(q.size.y / 2.0) - 3.0), c)
 
 
+func spoken() -> String:
+	return options[_at()][1] if options else ""
+
+
 func nudge(d: String) -> bool:
 	if d != "left" and d != "right":
 		return false

@@ -62,24 +62,26 @@ The lamps are lamps, not a font.
 
 | Piece | What it is | Where | Comes and goes | Sound |
 | --- | --- | --- | --- | --- |
+| Title menu | The bus board at the stop, on its own two posts. Each line is a departure | Left; the shop and its sign stand free beside it | Lamps change column by column | `ui_move`, `ui_press` |
 | Next bus | Lamp board: route, place, big minutes, time left as a row of lamps | Top left, over the dark corner | Lamps change column by column | `tick` in the last ten seconds |
-| Money | The till's display; the last sale shows above the total, then rolls into it | Bottom right | Digits roll | `coin`, `till` |
+| Money | The till's display; the last sale shows above the total, then rolls into it | Bottom right | Digits roll | the till's own, with the sale |
 | News | Till roll coming up out of the till | On the till | Feeds up, torn off after 4 s | `print_line`, `receipt_tear` |
-| Right first time | A ticket punched once for each | In the rail, left of the till | Pushed in at two; torn when it ends | `streak`, `streak-lost` |
+| Right first time | A ticket punched once for each | In the rail, left of the till | Pushed in at two; torn when it ends | `streak`, `streak_lost`, from the night |
 | Speech | A passenger's bus ticket: what they need on the stub, what they say beside it | Beside the speaker, over wall or glass | Printed in two steps, dropped | the voices, not mine |
-| In your hands | Their price tickets, taken from the shelf with them. The front one is offered next | In the rail, left | Pushed in, pulled out | `take`, `putback` |
+| In your hands | Their price tickets, taken from the shelf with them. The front one is offered next | In the rail, left | Pushed in, pulled out | the goods' own, from the night |
 | What the button does | A price ticket with the key on it | At the thing itself, never on a reflection | Pushed in | none |
 | Keys | Tickets lying in the rail | In the rail, middle | Each goes once you have used it a few times | none |
 | Hints | Small pink note | Stuck to the top of the till, under the news | Slapped on, peeled off | `ui_page` |
 | Odete's note | Large pink note | Middle, over a dark shop | The same | the same |
-| Receipt | The till prints the whole night | Up from the till, the full height | A line at a time; any key hurries it | `print_line`, `coin`, `receipt_tear` |
+| Receipt | The till prints the whole night | Up from the till, the full height | A line at a time; any key hurries it. `Lock up` rises out of the rail once the last line is out | `print_line`, `coin`, `receipt_tear` |
 | Who wants what | One strip of till roll for each customer, hung on a rail: photo, then five lines | Whole screen | Rail slides down | `ui_open` |
-| A keepsake | A lost-property tag on a string, then a hook | Middle | Swings in | `keepsake` |
+| A keepsake | A lost-property tag on a string. Afterwards the thing hangs on a nail under whoever brought it | Middle | Dropped in | `keepsake` |
 | The day | One bay of shelving | Right, the shop stays visible on the left | Rolls in | `ui_tab`; what comes of it is the game's |
 | Settings, pause | A bay. A slider is a ticket pushed along its rail, a switch is a ticket that flips | Left | Rolls in | `ui_slider`, `ui_on`, `ui_off` |
 | Saves, records | Time cards in the rack by the door. One stamped row a night | Middle | Card lifts, is stamped | `ui_clock_in` |
 | Between day and night | The shop's own shutter. `Open up` raises it, `Lock up` brings it down | Everything | Slat by slat | `shutter_down`, `shutter_up` |
-| Credits | Till roll | Middle | Prints | `print` |
+| Credits | A "no sale": nothing is rung up and the roll keeps coming | Right, out of the till | Feeds up by itself; up and down by hand | `ui_open` |
+| Licences | The same paper, one sheet for each | Middle | A page at a time | `ui_page` |
 
 ## Tested against the owner's words, and against other games
 
@@ -106,7 +108,10 @@ add_child(ui)
 UiSettings.apply(settings)               # lettering, reduced motion, colours: before anything is drawn
 UiKeys.restore(settings.get("bound", {}))
 Ui.bus.cue.connect(Sound.play)           # every sound the interface asks for, by name
-ui.covered.connect(func(yes: bool) -> void: still = yes)   # a sheet is open: the shop stands still
+Sound.volumes(settings)                  # it takes the settings as they are, "sfx" and all
+ui.covered.connect(func(yes: bool) -> void:   # a sheet is open: the shop stands still
+	still = yes
+	Sound.pause(yes))
 ui.action_pressed.connect(func(screen: String, name: String, data: Dictionary) -> void: ...)
 
 ui.hud.open({"night": night, "project": eye.see})
@@ -130,7 +135,9 @@ to a RefCounted that nobody else holds, the interface is left with nothing to ca
 | `looking = true` | The camera is looking at somebody. The news steps aside |
 | `visible` | Off during a cut, the receipt and the endings. The shutter covers it meanwhile |
 
-It reads the rest from the `Night` by itself, every frame. **Out**, as screen `"night"`:
+It reads the rest from the `Night` by itself, every frame. While a sheet is open on top it puts
+everything away but the edge of the counter, and brings it back afterwards; nothing to do for
+that. **Out**, as screen `"night"`:
 `use` (the prompt was clicked), `hand {i}` (that one to the front), `mop {on}`, `notes`,
 `pause`, `skip`. `mop`, and `use` too, only come from a finger; keys and pads are the
 game's to read, with `UiKeys.meaning(event, ["act", "mop", ...])`, so that changed keys count.
@@ -143,11 +150,12 @@ wait for you, because you will want the dark first: `ui.close(name)`.
 | Name | In | Out | Closes |
 | --- | --- | --- | --- |
 | `title` | `night` (to continue to, 0 for nothing to continue), `money`, `saves` (how many cards are taken), `records` (are there any), `logo` (a texture), `version` | `continue` `new` `load` `records` `settings` `credits` `quit` | you |
-| `saves` | `cards`: `SaveIo.list()`; `mode`: `"load"` or `"new"`; `now`: the card being played | `take {slot, state}` `erase {slot}` | you; `back` itself |
+| `saves` | `cards`: `SaveIo.list()`; `mode`: `"load"` or `"new"`; `now`: the card being played | `take {slot, state}` `erase {slot}`. **Nothing has been asked yet**: for `erase`, and for `take` with mode `"new"` on a card that is not `"empty"`, open `ask` with `red` first | you; `back` itself |
 | `records` | `save` | `back` | itself |
-| `credits` | `lines`, or nothing for `credits.json` | `back` | itself |
+| `credits` | `lines`, or nothing for `credits.json` | `back`, `licences` | itself |
+| `licences` | nothing. Every font, Godot and all it is made of, word for word. `UiRoot` opens it from the credits by itself | `back` | itself |
 | `settings` | `values`, `where`: `"night"` `"day"` `"title"`, `sizes`, `without`, `start_over`. See below | `set {what, value}` `keys {bound}` `notes` `leave` `start_over` | `back` itself |
-| `ask` | `text`, `yes`, `no`, `red` (cannot be undone) | `yes` `no` | itself |
+| `ask` | `text`, `yes`, `no`, `red` (cannot be undone). A no-break space keeps words together: `"It starts again at night\u00a05."` | `yes` `no` | itself |
 | `day` | `save`. See below | see below | you |
 | `who` | `save`, `start`: a species to open at | `back` | itself |
 | `manual` | `save` | `back` | itself |
@@ -198,7 +206,8 @@ always work in a menu.
 ## Pictures it would like: `UiPhotos.put(name, texture)`
 
 Taken once by the game from its own models, on nothing. Until then a drawn shape stands in.
-Sizes are in interface pixels; three or four times that is better on a large screen.
+**Exactly at these sizes**: they are enlarged with everything else, a pixel of the picture for a
+pixel of the interface. Anything larger is squeezed and loses pixels here and there.
 
 | Name | Size | Of |
 | --- | --- | --- |
@@ -210,13 +219,23 @@ Sizes are in interface pixels; three or four times that is better on a large scr
 
 A customer nobody has seen in the floor yet is never drawn from their picture.
 
+The interface sets itself to nearest-pixel drawing. If it is ever drawn inside a `SubViewport`, give
+that `canvas_item_default_texture_filter = NEAREST` as well: it does not take the project's setting.
+
 ## Sounds
 
 `Ui.bus.cue(name)`, in the names of `audio/data/sounds.json`. **What you touch** is mine:
 `ui_move` `ui_press` `ui_tab` `ui_slider` `ui_on` `ui_off` `ui_open` `ui_shut` `ui_page` `ui_pencil`
 `ui_stamp` `ui_clock_in` `ui_no`, the receipt's `print_line` `coin` `receipt_tear`, `keepsake`, and
 the shutter's two. **What comes of it** is yours: `buy`, `sell`, `restock`, `putback`, `lift`,
-`nudge`, `turn`, `place`, `paint`, and everything of the night. `shutter_down` does not exist yet.
+`nudge`, `turn`, `place`, `paint`, and everything of the night.
+
+## The credits
+
+`python -X utf8 art/ui/credits.py` writes who made the recordings from `audio/outside/sources.json`
+into `ui/screens/credits.json`: run it again when recordings change. Lettering, figures and tools are
+written there by hand. Who made the game is not in it; that is the owner's to say. If a recording from
+the CMU motion library is ever used, its line has to go in word for word.
 
 ## Sizes
 

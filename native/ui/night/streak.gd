@@ -61,7 +61,7 @@ func _draw() -> void:
 		draw_rect(Rect2(size.x * 0.4, 0, 3 + tear, size.y), Ui.NIGHT)
 		return
 	Ui.text(self, "tiny", Vector2(6, 5), words(_n), Ui.TEXT)
-	Ui.text(self, "tiny", Vector2(0, 5), "+" + Ui.euro(extra(_n)), Ui.GREEN, 2, size.x - 6.0)
+	Ui.text(self, "tiny", Vector2(0, 5), "+" + Ui.euro(extra(_n)), Ui.green(), 2, size.x - 6.0)
 	var y := 5.0 + Ui.face("tiny").cap + 3.0
 	var step := floorf((size.x - 12.0) / COUNT)
 	for i in COUNT:

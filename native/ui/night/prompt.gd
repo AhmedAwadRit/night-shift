@@ -18,6 +18,7 @@ var _was := ""
 func _init() -> void:
 	visible = false
 	mouse_filter = MOUSE_FILTER_STOP
+	Ui.press(self)
 
 
 ## {text, price, ok, at, kind} for whatever the clerk is facing, or nothing. `at` is a place in the shop.

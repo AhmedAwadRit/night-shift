@@ -33,7 +33,7 @@ func test_the_next_key_pressed_is_the_new_one() -> void:
 	s._input(e)
 	same(UiKeys.bound.mop[0][0], KEY_F, "mopping is on")
 	await frames()
-	same(called(hand(s)), "k.mop", "the hand is still on")
+	same(called(held(s)), "k.mop", "the hand is still on")
 	s.key("act")
 	e = InputEventKey.new()
 	e.keycode = KEY_ESCAPE

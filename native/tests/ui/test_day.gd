@@ -34,8 +34,8 @@ func _walk(name: String) -> bool:
 	if not check(want != null, "there is a %s" % name):
 		return false
 	# Breadth first over where the arrows lead.
-	var from: Dictionary[Control, Array] = {hand(s): []}
-	var todo: Array[Control] = [hand(s)]
+	var from: Dictionary[Control, Array] = {held(s): []}
+	var todo: Array[Control] = [held(s)]
 	while todo:
 		var c: Control = todo.pop_front()
 		if c == want:
@@ -43,7 +43,7 @@ func _walk(name: String) -> bool:
 		for m in MOVES:
 			c.grab_focus()
 			s.key(m)
-			var to := hand(s)
+			var to := held(s)
 			if to and not from.has(to):
 				from[to] = from[c] + [m]
 				todo.append(to)
@@ -149,7 +149,7 @@ func test_putting_out_what_is_needed() -> void:
 		s.key("act")
 		await frames(4)
 	check(Shop.is_stocked(save, id), "%s is out" % id)
-	check(hand(s) != null, "and something is under your hand still")
+	check(held(s) != null, "and something is under your hand still")
 
 
 func test_pressing_what_is_there_takes_it_away() -> void:
@@ -161,7 +161,7 @@ func test_pressing_what_is_there_takes_it_away() -> void:
 			break
 	d.pick(r.uid, r.index)
 	await frames(6)
-	same(called(hand(s)), "here", "the hand is on what is there")
+	same(called(held(s)), "here", "the hand is on what is there")
 	s.key("act")
 	await frames(4)
 	same(r.state.product, "", "gone")

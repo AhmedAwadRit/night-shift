@@ -78,8 +78,8 @@ func build() -> void:
 	_list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	page.add_child(_list)
 	_list.position = Vector2(12, 9)
-	_list.size = page.size - Vector2(18, 18)
 	var f := Ui.face("small")
+	_list.size = Vector2(page.size.x - 18.0, floorf((page.size.y - 16.0) / f.line) * f.line)
 	var l := Label.new()
 	l.text = o.text if o.get("list", false) else reflow(o.text)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -115,7 +115,7 @@ func press(a: String) -> bool:
 		"left", "right":
 			_turn(1 if a == "right" else -1)
 		"up", "down":
-			_list.scroll_vertical += -48 if a == "up" else 48
+			_list.scroll_vertical += Ui.face("small").line * (-4 if a == "up" else 4)
 		_:
 			return super(a)
 	return true

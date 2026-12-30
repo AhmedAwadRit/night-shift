@@ -7,7 +7,6 @@ extends UiScreen
 ## poor: Odete had to put something in the till afterwards, so there was nothing in it.
 ## Out: lock_up.
 
-const WIDE := 206.0
 const LINE := 0.062
 const RULE := 0.15
 
@@ -18,6 +17,11 @@ var _n := 0
 var _wait := 0.35
 var _up := 0.0
 var _paid := 0.0
+
+
+## The roll is as wide as its lettering needs.
+static func wide() -> float:
+	return [206.0, 236.0, 288.0][Ui.text_size]
 
 
 class Roll:
@@ -70,7 +74,7 @@ class Roll:
 					Ui.text(self, "strong", Vector2(SIDE, y), r.b, Ui.TEXT, 2, w)
 				"goal":
 					# A till prints what went wrong in red, and ticks what went right.
-					var c: Color = Ui.GREEN if r.done else Ui.RED
+					var c: Color = Ui.green() if r.done else Ui.RED
 					var s := Ui.size_of("tick" if r.done else "cross")
 					Ui.piece(self, "tick" if r.done else "cross", Vector2(SIDE, y + floorf((f.cap - s.y) / 2.0)), c)
 					Ui.text(self, "label", Vector2(SIDE + 12.0, y), Ui.fit("label", r.a, w - f.wide(r.b) - 16.0), Ui.TEXT)
@@ -143,7 +147,7 @@ func build() -> void:
 	var save: Save = data.save
 	var res: Night.Result = data.result
 	_till = UiTill.new()
-	_till.more = WIDE + 22.0 - 139.0
+	_till.more = wide() + 22.0 - 139.0
 	add_child(_till)
 	_till.refit()
 	_till.position = Vector2(size.x - _till.size.x - 14.0, size.y - _till.size.y + 3.0)
@@ -153,8 +157,8 @@ func build() -> void:
 	hole.clip_contents = true
 	hole.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(hole)
-	hole.position = Vector2(_till.position.x + floorf((_till.size.x - WIDE) / 2.0), 0)
-	hole.size = Vector2(WIDE, _till.position.y + 4.0)
+	hole.position = Vector2(_till.position.x + floorf((_till.size.x - wide()) / 2.0), 0)
+	hole.size = Vector2(wide(), _till.position.y + 4.0)
 	_roll = Roll.new()
 	_roll.rows = rows(res, save, data.get("met", []), data.get("poor", false))
 	_roll.n = _n
@@ -180,7 +184,7 @@ func _held() -> float:
 
 func _place() -> void:
 	var h := _roll.printed()
-	_roll.size = Vector2(WIDE, h)
+	_roll.size = Vector2(wide(), h)
 	var home := (_roll.get_parent() as Control).size.y - h - (4.0 if _roll.torn else 0.0)
 	_up = clampf(_up, 0.0, maxf(0.0, 6.0 - home))
 	_roll.position = Vector2(0, home + _up)
