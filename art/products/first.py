@@ -227,7 +227,7 @@ def water():
         p.rect(x, 1, 1, p.h, '#c3d3d2')
     c['cap.lid'].rect(0, 0, 16, 16, WHITE)
     c['cap.ring'].rect(0, 0, 64, 4, '#d7e4e1')
-    T.label = ((0, .0808, .172), 180, 0)
+    T.label = ((-.0475, .0654, .172), -144, 0)
     return c.finish(form=.4, contact=.9)
 
 
@@ -322,7 +322,7 @@ def newspaper(b=False):
     p.rect(0, 0, p.w, 1, PAPER)
     for k in ('pink_f', 'pink_r', 'pink_b', 'pink_l', 'pink_t', 'pink_u'):
         c[k].rect(0, 0, 64, 64, '#f0a48e')
-    T.label = ((.095, .09, 0), 0, 90)
+    T.label = ((.095, .07, 0), 0, 90)
     return c.finish(form=.28, contact=.85)
 
 
@@ -444,7 +444,7 @@ def socks(b=False):
             row.append((math.copysign(abs(sx) ** .55, sx) * .136, .042 - math.copysign(abs(cy) ** .7, cy) * .060, z))
         band.append(row)
     T.sheet('band', band, loop=True)
-    T.label = ((-.05, .102, .163), 180, 0)
+    T.label = ((.07, .100, .163), 165, 0)
     T.centre()
     c = T.coat()
     p = c['knit']

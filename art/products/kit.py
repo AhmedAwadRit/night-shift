@@ -136,7 +136,7 @@ class Thing:
             run = [0.0]
             for a, b in zip(outline, outline[1:] + outline[:1]):
                 run.append(run[-1] + math.dist(a, b))
-            w, h = self.area(name + '_rim', min(run[-1] * D, 250), depth * D)
+            w, h = self.area(name + '_rim', min(run[-1] * D, 250) if depth > .012 else 32, depth * D)      # a card's edge is one colour
             k = self.add([(a, y + d, b) for d in (0, depth) for a, b in outline], M, warp)
             for i in range(n):
                 j = (i + 1) % n
@@ -590,14 +590,17 @@ class Coat:
         return self
 
     def finish(self, form=.45, contact=1.5, edge=.35, steps=2, dither=0.0, dark='#0f2b2b', light='#f3fff4'):
-        """Form, corners and edges, in whole steps: shadows go towards petrol, lights towards mint."""
+        """Form, corners and edges, in whole steps: lights go towards mint, shadows towards petrol.
+        Yellow and orange would turn to olive that way, so warm colours go down towards burnt umber."""
         v = form * (self.n @ LIGHT - .35) - contact * np.maximum(0, 1 - self.open - .06) ** 1.1 + self.lift
         v = np.where(self.hi < .95, v + edge * np.clip(self.lit * 1.4 + .1, -.6, 1), v)
         t = np.tile(BAYER, (self.h // 4 + 1, self.w // 4 + 1))[:self.h, :self.w]
         q = np.floor(v * steps + .5 + (t - .5) * dither) / steps
         c = self.pix.a[..., :3].astype(float)
         a = (1 - np.exp(-np.abs(q) * np.where(q < 0, .52, .34)))[..., None]
-        c = np.where(q[..., None] < 0, c * (1 - a) + np.array(rgb(dark)) * a, c * (1 - a) + np.array(rgb(light)) * a)
+        warm = np.clip((c[..., :1] - c[..., 2:]) / 130, 0, 1) * np.clip((c[..., :1] - 90) / 90, 0, 1)
+        low = np.array(rgb(dark)) * (1 - warm) + np.array(rgb('#5a2108')) * warm
+        c = np.where(q[..., None] < 0, c * (1 - a) + low * a, c * (1 - a) + np.array(rgb(light)) * a)
         m = self.on & ~self.plain
         self.pix.a[m, :3] = np.clip(c[m] + .5, 0, 255).astype(np.uint8)
         # Spread the colour past the edges of every area, or its neighbour shines through far away.
