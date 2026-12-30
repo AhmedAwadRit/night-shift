@@ -450,8 +450,8 @@ Milliseconds, middle of six shuffled rounds. Compare the rows; this is not a bud
 
 ### How still the pixels are
 
-`[T]` Sliding the camera 4 px in quarter steps changed **2.8%** of all pixels at each step. Snapped
-to whole pixels, **0.2%**. It cannot reach zero: in perspective, things nearer or farther than the
+`[T]` In a test shop of plain boxes, sliding the camera 4 px in quarter steps changed **2.8%** of the
+pixels in the middle of the picture at each step. Snapped to whole pixels, **0.2%**. It cannot reach zero: in perspective, things nearer or farther than the
 target still drift by up to a third of a pixel (computed). Turning and zooming cannot be snapped,
 so cut, or do them quickly.
 
