@@ -176,10 +176,10 @@ something up and putting it down, opening an umbrella. Subject 137 does *Walk*, 
 *Pick Up* and *Coffee Mug* ten times over: as an old man, a drunk, a gangly teen, a graceful
 lady, a strong man, a chicken, a cat and a dinosaur among others.
 
-**Licence, for the lead to decide.** Not one of our pre-approved ones, but friendly: it may be
-copied, changed and put inside a product that is sold, and may not be resold as motion data.
-They ask for a line of credit (in `ASSET_LICENSES.md`). Measuring and studying it, as below,
-puts nothing of theirs in the game. Copying a recording onto our rig would.
+**Allowed on our rig, on three conditions** the lead set: only as a layer inside our own
+finished actions, a credit line in the game, and every recording used listed by number in
+[`ASSET_LICENSES.md`](ASSET_LICENSES.md) under *Movement*, where the exact line is. Studying and measuring
+need none of that.
 
 One file at a time, please, not the whole gigabyte:
 

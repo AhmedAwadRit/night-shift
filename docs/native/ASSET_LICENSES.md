@@ -23,3 +23,25 @@ These help build the game. What they produce is ours. Their code is not in the g
 | [Blender](https://www.blender.org/about/license/) | Blender Foundation | GPL-3.0-or-later. Work made with it is ours | 5.2.2 LTS | All models and animation | None owed |
 | [MPFB](https://extensions.blender.org/add-ons/mpfb/) | Joel Palmius | GPLv3 for the add-on's code, CC0 for its data. Its licence says what you make with it is yours | 2.0.18 | Bodies, skeletons, skin weights | None owed |
 | [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0. Every file says "explicitly released as CC0 in september 2020" | 14 April 2024 | Low bodies, clothes, shoes, hair to build people from. If a shape reaches the game, list it above too | None owed |
+
+## Movement
+
+**CMU motion library** ([recordings](https://github.com/una-dinosauria/cmu-mocap), made at Carnegie
+Mellon University, `mocap.cs.cmu.edu`). Their own terms, not one of the usual licences: free to
+copy, change and redistribute, and to include in products that are sold; the data itself
+may not be resold, even converted. **The lead has allowed it for our rig (30 December 2026), on these
+conditions:**
+
+1. Only as a layer inside our own finished actions. A recording is never shipped as a
+   motion file of its own.
+2. This line goes in the game's credits, word for word:
+
+   > The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+3. Every recording used is listed here by its number, before the action is committed.
+
+Measuring or studying a recording is not "using" it and needs no line.
+
+| Recording | Its title | Our action | What was taken from it |
+| --- | --- | --- | --- |
+| *none yet* | | | |
