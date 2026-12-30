@@ -160,7 +160,7 @@ wait for any of it.
 26 cubes in the coat's own colour, one a fifth lighter, one a fifth darker, and white (speed 1.8,
 up 2.4, 0.6 s, size 0.07). The true body is now seen above the floor as well as in it. When the
 time is up the coat is back with the same burst, they walk to their place at the counter and say
-their hint (`ask` again). If their bus has shut its doors meanwhile they are left behind
+their hint (`ask` again). If their bus's time ran out meanwhile they are left behind
 (`strand`); if it has driven off, or this was a walkout, they say *I'll walk.* and go. While it
 lasts they look worried, except the moth, who is delighted.
 
@@ -290,8 +290,8 @@ shop stands still until it is closed.
 ### Into a night
 
 `game.ts:276`. From the day screen: *Open up*, sound `open-up`, cut; in the dark tonight's delivery is
-paid for and put on the shelves and the game is saved. The clerk stands behind the counter, near its
-far end (3.1, depth − 1.5). Board, money and keys come up. Music `night`. The clock says 22:00. A night
+paid for and put on the shelves and the game is saved. The clerk stands out on the shop floor
+(3.1, depth − 1.5), or on the nearest tile with room, turned 0.5 rad. Board, money and keys come up. Music `night`. The clock says 22:00. A night
 starts with the day's dirt, thickest in front of shelves, counter and door: at full strength on night 1,
 62 % later, 50 % once the umbrella is back.
 
@@ -322,7 +322,7 @@ cloth. The camera goes to (x + 0.4, z + 0.7), view 4.3, mirror deepened. Sound `
 for 3.2 s. After 1.3 s the card: left, a picture of them as they are; right, what they say, the thing's
 name in large yellow, what it does and a full stop, and *Take it*. The badge has instead *The badge
 has a name on it. You can read it now.*, a field (`Your name`, at most 12 letters, not empty) and
-*That’s me*. On closing: the name is saved, the thing is on the clerk's reflection from that moment, the
+*That’s me*. On closing: the name is kept (on disk only when the night closes, like all the rest), the thing is on the clerk's reflection from that moment, the
 clerk throws up an arm (0.6 s), the camera goes home, the shop moves again. If two were earned at
 once the second follows at once.
 
