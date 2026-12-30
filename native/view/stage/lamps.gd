@@ -1,0 +1,222 @@
+extends Node3D
+# Every light in the game. The stage owns one of these; nothing else makes lights.
+#
+# All of them are spotlights and plain round lamps: area lights cost five times as much for
+# the same picture (docs/native/REFERENCE_BOARD.md). The tubes throw real shadows, and
+# through the shopfront they throw the window frames onto the wet pavement by themselves.
+# What only the floor shows casts no shadow anybody can see, so a shadow never tells on
+# anyone; and the mirror has no shadow maps, so a moth is never in the shade of its own
+# parka. Docs: docs/native/LIGHTING_SPECIFICATION.md
+
+const Bounce := preload("res://view/stage/bounce.gd")
+# Who sees what, as in stage.gd.
+const LIT := 1 | 2      # the shop and everybody's coat
+const TRUTH := 4        # what only the floor shows
+const CASTERS := 0xFFFFF & ~TRUTH
+
+const TUBE := Color("#d9f5e2")
+const TUBE_Y := 3.05
+const TUBE_LONG := 1.5
+const TUBE_POWER := 2.6
+const TUBE_REACH := 7.5
+const TUBE_FALL := 1.0
+const TUBE_WIDE := 74.0     # half the cone, degrees
+const TUBE_SOFT := 0.7      # how the cone fades towards its rim
+const SODIUM := Color("#ffa040")
+const BUS := Color("#ffd08a")
+
+## Small lights that belong to fittings: colour, strength, reach, height above the origin,
+## how far in front, and how much they waver.
+const KINDS := {
+	fridge = {colour = Color("#9fd4ff"), power = 1.5, reach = 2.9, up = 1.3, ahead = 0.2, cone = 62.0, down = 38.0},
+	freezer = {colour = Color("#a8dcff"), power = 0.4, reach = 1.8, up = 0.85, ahead = 0.0},
+	coffee = {colour = Color("#ffb45e"), power = 0.32, reach = 1.5, up = 1.15, ahead = 0.4},
+	grill = {colour = Color("#ff8a3c"), power = 0.5, reach = 1.6, up = 1.25, ahead = 0.25},
+	till = {colour = Color("#ffbe6a"), power = 0.2, reach = 1.1, up = 0.3, ahead = -0.2},
+	lamp = {colour = Color("#ffcf87"), power = 1.7, reach = 3.6, up = 1.32, ahead = 0.0, shadow = true},
+	aquarium = {colour = Color("#7fe3ff"), power = 0.6, reach = 2.2, up = 1.1, ahead = 0.3, waver = 0.12},
+	jukebox = {colour = Color("#ff9ad0"), power = 0.5, reach = 2.0, up = 0.8, ahead = 0.45, waver = 0.2},
+	claw = {colour = Color("#fff0c8"), power = 0.5, reach = 2.0, up = 1.2, ahead = 0.4},
+	photobooth = {colour = Color("#fff2d8"), power = 0.45, reach = 1.8, up = 1.6, ahead = 0.45},
+	heater = {colour = Color("#ff7a30"), power = 0.45, reach = 1.6, up = 0.35, ahead = 0.35, waver = 0.08},
+}
+
+## How bright each tube is, 0 to 1. Up to six.
+var levels := PackedFloat32Array([1, 1, 1, 1, 1, 1])
+var power := 1.0
+var dawn := 0.0
+var bus_at := 4.1
+var bus_lit := 0.0
+var head_lit := 0.0
+var spots: Array[Vector2] = []
+## How bright each street lamp is this moment, and the shop as a whole, 0 to 1.
+var street := PackedFloat32Array([1, 1, 1])
+var shop := 1.0
+
+var _tubes: Array[SpotLight3D] = []
+var _street: Array[SpotLight3D] = []
+var _head := SpotLight3D.new()
+var _sun := DirectionalLight3D.new()
+var _truth := DirectionalLight3D.new()
+var _small: Array[Dictionary] = []
+var _t := 0.0
+var _shadows := true
+
+## Where the street lamps' heads are.
+const HEADS := [Vector3(-3.2, 4.6, -3.6), Vector3(13.2, 4.6, -3.6), Vector3(4.6, 4.6, -9.5)]
+
+
+func _init() -> void:
+	name = "Lamps"
+	for i in HEADS.size():
+		var s := SpotLight3D.new()
+		s.light_color = SODIUM
+		s.position = HEADS[i]
+		s.rotation_degrees = Vector3(-90, 0, 0)
+		s.spot_range = 8.0
+		s.spot_angle = 58.0
+		s.spot_angle_attenuation = 1.2
+		s.spot_attenuation = 1.0
+		s.light_energy = 7.0 if i < 2 else 5.0
+		s.shadow_enabled = i < 2
+		s.shadow_caster_mask = CASTERS
+		s.shadow_blur = 1.5
+		add_child(s)
+		_street.append(s)
+	_head.light_color = Color("#ffeac0")
+	_head.spot_range = 11.0
+	_head.spot_angle = 24.0
+	_head.spot_attenuation = 1.0
+	_head.rotation_degrees = Vector3(-7, -90, 0)
+	add_child(_head)
+	_sun.light_color = Color("#ff9a4a")
+	_sun.shadow_enabled = true
+	_sun.shadow_caster_mask = CASTERS
+	_sun.light_cull_mask = LIT
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = 40.0
+	_sun.shadow_blur = 0.6
+	_sun.look_at_from_position(Vector3(0.5, 0.33, -0.84), Vector3.ZERO)
+	_sun.visible = false
+	add_child(_sun)
+	# What the floor shows is seen from below, where tubes do not reach. This is its key.
+	_truth.light_color = Color("#e4fff0")
+	_truth.light_energy = 1.0
+	_truth.light_cull_mask = TRUTH
+	_truth.layers = TRUTH
+	_truth.shadow_enabled = true
+	_truth.shadow_caster_mask = TRUTH
+	_truth.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_truth.directional_shadow_max_distance = 40.0
+	_truth.shadow_blur = 0.6
+	_truth.look_at_from_position(Vector3(-0.35, 0.55, 1.0), Vector3.ZERO)
+	add_child(_truth)
+
+
+## Hang the tubes at these places.
+func room(at_spots: Array[Vector2]) -> void:
+	for l in _tubes:
+		l.queue_free()
+	_tubes.clear()
+	spots = at_spots
+	for at in spots:
+		var a := _tube(at)
+		a.shadow_caster_mask = CASTERS
+		_tubes.append(a)
+
+
+func _tube(at: Vector2) -> SpotLight3D:
+	var l := SpotLight3D.new()
+	l.spot_range = TUBE_REACH
+	l.spot_attenuation = TUBE_FALL
+	l.spot_angle = TUBE_WIDE
+	l.spot_angle_attenuation = TUBE_SOFT
+	l.light_color = TUBE
+	l.light_specular = 0.5
+	l.position = Vector3(at.x, TUBE_Y, at.y)
+	l.rotation_degrees = Vector3(-90, 0, 0)
+	l.shadow_enabled = _shadows
+	l.shadow_bias = 0.06
+	l.shadow_normal_bias = 1.0
+	l.shadow_blur = 1.4
+	add_child(l)
+	return l
+
+
+## A fitting's own light. `on` is the fitting's node: the light goes where it goes.
+func small(kind: String, on: Node3D) -> Light3D:
+	var k: Dictionary = KINDS[kind]
+	var l: Light3D
+	if k.has("cone"):
+		var a := SpotLight3D.new()
+		a.spot_range = k.reach
+		a.spot_angle = k.cone
+		a.spot_attenuation = 1.0
+		a.spot_angle_attenuation = 0.8
+		a.rotation_degrees = Vector3(-k.down, 180, 0)
+		l = a
+	else:
+		var o := OmniLight3D.new()
+		o.omni_range = k.reach
+		o.omni_attenuation = 1.3
+		o.shadow_enabled = k.get("shadow", false) and _shadows
+		o.shadow_caster_mask = CASTERS
+		l = o
+	l.light_color = k.colour
+	l.position = Vector3(0, k.up, k.ahead)
+	on.add_child(l)
+	_small.append({light = l, power = k.power, waver = k.get("waver", 0.0), kind = kind, level = 1.0})
+	return l
+
+
+## Everything the bounced light has to know about lamps.
+func for_bounce() -> Array:
+	var out := []
+	for i in spots.size():
+		out.append({at = Vector3(spots[i].x, TUBE_Y, spots[i].y), half = TUBE_LONG / 2.0, reach = TUBE_REACH, fall = TUBE_FALL, into = i, strength = TUBE_POWER, wide = TUBE_WIDE, soft = TUBE_SOFT})
+	for h: Vector3 in HEADS:
+		out.append({at = h, half = 0.1, reach = 8.0, fall = 1.0, into = Bounce.NIGHT, strength = 2.2, wide = 58.0, soft = 1.2})
+	return out
+
+
+func shadows(on: bool) -> void:
+	_shadows = on
+	for l in _tubes:
+		l.shadow_enabled = on
+
+
+func tick(dt: float, bounce: Bounce) -> void:
+	_t += dt
+	var all := 0.0
+	for i in _tubes.size():
+		var k := levels[i] * power
+		_tubes[i].light_energy = TUBE_POWER * k
+		_tubes[i].visible = k > 0.003
+		bounce.level[i] = k
+		all += k / _tubes.size()
+	for i in range(_tubes.size(), 6):
+		bounce.level[i] = 0.0
+	bounce.level[Bounce.GLOW] = power
+	bounce.level[Bounce.NIGHT] = 1.0 - 0.6 * dawn
+	bounce.level[Bounce.DAWN] = dawn * dawn
+	bounce.level[Bounce.BUS] = bus_lit
+	var lin := TUBE.srgb_to_linear()
+	bounce.tint = lin
+	for i in _street.size():
+		# The first one has been about to go for years.
+		var f := 1.0 if i > 0 or sin(_t * 2.1) + sin(_t * 5.3) * 0.6 < 1.45 else 0.35 + 0.65 * float(sin(_t * 61.0) > 0.0)
+		street[i] = f * (1.0 - 0.85 * dawn)
+		_street[i].light_energy = (7.0 if i < 2 else 5.0) * street[i]
+	shop = all
+	_head.position = Vector3(bus_at + 5.25, 0.75, -5.2)
+	_head.light_energy = 9.0 * head_lit
+	_head.visible = head_lit > 0.003
+	_sun.light_energy = 1.5 * smoothstep(0.35, 1.0, dawn)
+	_sun.visible = dawn > 0.35
+	_truth.light_energy = 0.35 + 0.65 * all
+	for s in _small:
+		var l: Light3D = s.light
+		if is_instance_valid(l):
+			var w: float = 1.0 + s.waver * (sin(_t * 1.7) * 0.6 + sin(_t * 3.9 + 1.0) * 0.4)
+			l.light_energy = s.power * s.level * w * power
+	_small = _small.filter(func(s): return is_instance_valid(s.light))

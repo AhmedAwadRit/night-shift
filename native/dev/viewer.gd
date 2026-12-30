@@ -3,8 +3,10 @@ extends Node
 #
 #   python tools/native/gd.py shot res://dev/viewer.tscn --model native/assets/models/products/sandwich.glb --out look.png
 #
-# You get one picture: the game's own 540-line drawing, pixel for pixel, and beside it the
-# subject and its reflection four times larger. Look at it with the Read tool.
+# You get one sheet: the game's own 540-line drawing, pixel for pixel; under it what the
+# camera below the floor sees, right way up; and beside them the subject and its reflection
+# four times larger. Look at it with the Read tool. The floor is clean and wet, so this is
+# the best anybody is ever reflected.
 #
 #   --model FILE     what to look at. Say it again for more things side by side
 #   --below FILE     stands in the same place as the model before it, and only the floor shows
@@ -18,7 +20,7 @@ extends Node
 #   --anim NAME      an action in the file, and one or more times to show it at:
 #   --at SECONDS     --anim walk --at 0 --at 0.2 --at 0.4 makes a strip
 #   --mirror-only    only what the floor shows, right way up
-#   --up HEIGHT      stand it on something this high (products: 1.0 is the counter)
+#   --up HEIGHT      stand it on a block this high (products: 1.0 is the counter)
 #   --full           also save what the screen shows at 1920x1080, as FILE_full
 #
 # Paths may be absolute, or from the repository root.
@@ -39,7 +41,7 @@ func _ready() -> void:
 	read(OS.get_cmdline_user_args())
 	if args.model.is_empty() or args.out == "":
 		print("viewer: needs --model FILE and --out FILE. See the top of native/dev/viewer.gd")
-		get_tree().quit(2)
+		leave()
 		return
 	get_window().size = Vector2i(64, 64)
 	screen.size = Vector2i(1920, 1080)
@@ -47,7 +49,13 @@ func _ready() -> void:
 	add_child(screen)
 	screen.add_child(stage)
 	await shoot()
-	get_tree().quit()
+	leave()
+
+
+## Go at once. Closing in the ordinary way can hang after drawing, and would keep one of
+## the two places everybody shares until the time limit.
+static func leave() -> void:
+	OS.kill(OS.get_process_id())
 
 
 func read(a: PackedStringArray) -> void:
@@ -141,25 +149,42 @@ func shoot() -> void:
 		row.append(stand)
 		stage.world.add_child(stand)
 	var gap := maxf(0.35, widest * 1.12)
+	var at := AT
+	if many > 3 and gap > 0.5:
+		# A long row starts clear of the counter.
+		gap = minf(gap, 6.9 / many)
+		at.x = 5.5
 	var across := Vector3(cos(deg_to_rad(28)), 0, -sin(deg_to_rad(28)))
 	for i in many:
-		row[i].position = AT + across * gap * (i - (many - 1) / 2.0) + Vector3.UP * args.up
-	var pose := Stage.PLAY.duplicate()
+		row[i].position = at + across * gap * (i - (many - 1) / 2.0) + Vector3.UP * args.up
+	var pose: Dictionary = Stage.play(9, 8)
 	match args.view:
 		"close":
 			pose = {target = AT + Vector3(0.5, 0.4, 1.0), yaw = 28.0, pitch = 35.0, view = 4.4}
 		"title":
 			pose = {target = AT + Vector3(0, args.up + tall * 0.35, 0), yaw = 12.0, pitch = 9.0, view = maxf(tall * 1.9, 0.8)}
 	stage.go(pose)
-	for i in 6:
+	surround(row, widest)
+	# Whoever has bones is somebody: where they are reflected, the floor forgets its pattern.
+	var who := row.filter(func(n): return n.find_children("*", "Skeleton3D", true, false).size() > 0)
+	stage.set_people(who.map(func(n): return Vector4(n.position.x, n.position.z, tall, minf(widest / 2.0, 0.45))))
+	stage.settle()
+	stage.only_mirror(args.mirror_only)
+	for i in 4:
 		await RenderingServer.frame_post_draw
-	var im := screen.get_texture().get_image()
-	im.convert(Image.FORMAT_RGB8)
+	var im := grab()
 	if args.full:
 		save(im, args.out.get_basename() + "_full." + args.out.get_extension())
 	var s := stage.pixel
-	var small: Image = im.duplicate()
+	var small := im
 	small.resize(im.get_width() / s, im.get_height() / s, Image.INTERPOLATE_NEAREST)
+	var under: Image
+	if not args.mirror_only:
+		stage.only_mirror(true)
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		under = grab()
+		under.resize(small.get_width(), small.get_height(), Image.INTERPOLATE_NEAREST)
 	# Where the subject and its reflection are in the drawing.
 	var lo := Vector2.INF
 	var hi := -Vector2.INF
@@ -175,17 +200,63 @@ func shoot() -> void:
 	var big: Image = small.get_region(cut)
 	big.resize(cut.size.x * k, cut.size.y * k, Image.INTERPOLATE_NEAREST)
 	var strip: bool = big.get_width() > 900
-	var sheet: Image
+	var column: Array[Image] = [small]
+	if under and args.view != "title" and (strip or big.get_height() > small.get_height() * 1.4):
+		column.append(under)
+	var parts := []
+	var y := 0
 	if strip:
-		sheet = Image.create_empty(maxi(big.get_width(), small.get_width()), big.get_height() + small.get_height() + 8, false, Image.FORMAT_RGB8)
-		sheet.blit_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i.ZERO)
-		sheet.blit_rect(small, Rect2i(Vector2i.ZERO, small.get_size()), Vector2i(0, big.get_height() + 8))
-	else:
-		sheet = Image.create_empty(small.get_width() + 8 + big.get_width(), maxi(small.get_height(), big.get_height()), false, Image.FORMAT_RGB8)
-		sheet.blit_rect(small, Rect2i(Vector2i.ZERO, small.get_size()), Vector2i.ZERO)
-		sheet.blit_rect(big, Rect2i(Vector2i.ZERO, big.get_size()), Vector2i(small.get_width() + 8, 0))
+		parts.append([big, Vector2i.ZERO])
+		y = big.get_height() + 8
+	for c in column:
+		parts.append([c, Vector2i(0, y)])
+		y += c.get_height() + 8
+	if not strip:
+		parts.append([big, Vector2i(small.get_width() + 8, 0)])
+	var size := Vector2i.ZERO
+	for p in parts:
+		size = size.max(p[1] + p[0].get_size())
+	var sheet := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGB8)
+	for p in parts:
+		sheet.blit_rect(p[0], Rect2i(Vector2i.ZERO, p[0].get_size()), p[1])
 	save(sheet, args.out)
 	print("viewer: %s, %dx%d, enlarged %d times" % [args.out, sheet.get_width(), sheet.get_height(), k])
+
+
+## The shop around it: walls and shopfront, the real ones as soon as they exist, a clean wet
+## floor, and a block to stand on if one was asked for.
+func surround(row: Array[Node3D], widest: float) -> void:
+	for f in ["shop/shell_9x8", "stand_in/shop/shell_9x8"]:
+		var p := "res://assets/models/%s.glb" % f
+		if FileAccess.file_exists(p):
+			stage.world.add_child(model(ProjectSettings.globalize_path(p)))
+			break
+	var solids: Array = [{from = Vector3(1.05, 0, 1.0), to = Vector3(1.92, 1.0, 6.0), paint = Color("#c8553d").srgb_to_linear()}]
+	if args.up > 0.0:
+		for n in row:
+			var side := maxf(0.3, widest * 1.05)
+			var b := MeshInstance3D.new()
+			var m := BoxMesh.new()
+			m.size = Vector3(side, args.up, side)
+			b.mesh = m
+			b.material_override = HouseMaterial.plain(Color("#2f4f49"))
+			b.position = n.position * Vector3(1, 0, 1) + Vector3(0, args.up / 2.0, 0)
+			b.rotation.y = deg_to_rad(28)
+			stage.world.add_child(b)
+			var half := Vector3(side, 0, side) / 2.0
+			solids.append({from = n.position * Vector3(1, 0, 1) - half, to = n.position + half, paint = Color("#2f4f49").srgb_to_linear()})
+	stage.furnish(solids)
+	var wet := PackedByteArray()
+	wet.resize(9 * 8 * 512)
+	for i in range(1, wet.size(), 2):
+		wet[i] = 255
+	stage.set_grime(wet, 144, 128)
+
+
+func grab() -> Image:
+	var im := screen.get_texture().get_image()
+	im.convert(Image.FORMAT_RGB8)
+	return im
 
 
 func save(im: Image, path: String) -> void:

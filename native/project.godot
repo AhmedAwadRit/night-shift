@@ -50,3 +50,46 @@ textures/default_filters/anisotropic_filtering_level=0
 anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=0
 environment/defaults/default_clear_color=Color(0.0275, 0.0627, 0.0667, 1)
+
+[shader_globals]
+
+ns_gi_r={
+"type": "sampler3D",
+"value": ""
+}
+ns_gi_g={
+"type": "sampler3D",
+"value": ""
+}
+ns_gi_b={
+"type": "sampler3D",
+"value": ""
+}
+ns_gi_from={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+ns_gi_size={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+ns_room={
+"type": "vec2",
+"value": Vector2(9, 8)
+}
+ns_night={
+"type": "vec3",
+"value": Vector3(0.01, 0.02, 0.025)
+}
+ns_time={
+"type": "float",
+"value": 0.0
+}
+ns_mirror={
+"type": "sampler2D",
+"value": ""
+}
+ns_rain={
+"type": "float",
+"value": 1.0
+}

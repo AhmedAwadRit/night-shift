@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://blplkqhiah63g"
+path="res://.godot/imported/bounce_mix.glsl-112b51cbf63ea332edfbcd60cdf9472b.res"
+
+[deps]
+
+source_file="res://shaders/bounce_mix.glsl"
+dest_files=["res://.godot/imported/bounce_mix.glsl-112b51cbf63ea332edfbcd60cdf9472b.res"]
+
+[params]
+
