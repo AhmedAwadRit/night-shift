@@ -1,13 +1,16 @@
 extends SceneTree
 # Does the puppet keep its promises? Runs everybody through a few scenes with no picture and
-# measures them. python tools/native/gd.py headless res://dev/anim_check.gd [id ...] [--rate 15]
+# measures them. python tools/native/gd.py headless res://dev/anim_check.gd [id ...] [--rate 15] [--plain]
+# ~id is the creature. --plain: the plain body with their manner, for those who have no model yet.
 #
 #   slid     how far a foot that is on the floor moves while it is, at its worst, in thousandths of
 #            a unit (a unit is 64 drawn pixels, so 16 is one pixel). Seen on the skeleton itself
+#   pulled   how many times a foot had to be dragged along because the body had gone too far
 #   sunk     how far the lowest foot is from the floor
 #   gap      how far a hand is from the place it was sent to, when it should be there
 
 const DT := 1.0 / 60.0
+const Anim := preload("res://dev/anim.gd")
 
 
 func _initialize() -> void:
@@ -28,7 +31,7 @@ func everybody() -> void:
 	Body.from_disk = true
 	for id: String in ids if ids else ["base"]:
 		var below := id.begins_with("~")
-		var b := Body.make(id.trim_prefix("~"), below)
+		var b := Anim.plain(id) if "--plain" in a else Body.make(id.trim_prefix("~"), below)
 		root.add_child(b)
 		b.set_process(false)
 		print("== %s%s: %s, %d bones, size %.2f, %d legs, actions %s" % [b.id, " below" if below else "", b.model.name, b.skeleton.get_bone_count() if b.skeleton else 0, b.size, b._legs.size(), ", ".join(b.actions.names())])
@@ -79,6 +82,8 @@ func run(name_: String, b: Body, seconds: float, each: Callable) -> void:
 	var anchors := {}
 	var t := 0.0
 	var use := 0
+	var pulled := 0
+	var torn := {}
 	while t < seconds:
 		each.call(t)
 		var t0 := Time.get_ticks_usec()
@@ -91,6 +96,9 @@ func run(name_: String, b: Body, seconds: float, each: Callable) -> void:
 			var e := f * l._toe
 			least = minf(least, minf(h.y, e.y))
 			var p := e if l.on_toes else h
+			if l.torn and not torn.get(l, false):
+				pulled += 1
+			torn[l] = l.torn
 			if l.down and l.going < 0.0:
 				var k := [l, l.on_toes]
 				if anchors.get(l, [null])[0] == l.on_toes:
@@ -114,4 +122,4 @@ func run(name_: String, b: Body, seconds: float, each: Callable) -> void:
 		worst = maxf(worst, anchors[l][2])
 		sum += anchors[l][2]
 		steps += 1
-	print("  %-18s slid %5.1f worst %5.1f usual over %2d   lowest foot %5.1f to %5.1f   %3.0f us a frame" % [name_, worst * 1000, sum / maxi(1, steps) * 1000, steps, low * 1000, high * 1000, use / (seconds / DT)])
+	print("  %-18s slid %5.1f worst %5.1f usual over %2d, pulled %d   lowest foot %5.1f to %5.1f   %3.0f us a frame" % [name_, worst * 1000, sum / maxi(1, steps) * 1000, steps, pulled, low * 1000, high * 1000, use / (seconds / DT)])

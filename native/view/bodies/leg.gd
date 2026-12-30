@@ -117,7 +117,7 @@ func lack(to: Vector3, on: Vector3) -> float:
 		v += Vector3(0.0, 0.055, 0.045)
 	var most := thigh + shin - 0.004
 	var room := most * most - v.x * v.x - v.z * v.z
-	return clampf(-v.y - sqrt(maxf(room, 0.0)), 0.0, 0.09)
+	return clampf(-v.y - sqrt(maxf(room, 0.0)), 0.0, 0.14)
 
 
 ## Bend the leg so that the ankle gets to a place, with the foot turned so. Returns how far the

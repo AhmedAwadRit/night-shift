@@ -56,10 +56,10 @@ def slip(p, speed, frames, loop):
 AT_THE_COUNTER = dict(give=1, scan=1, till=1, accept=-1, pay=-1, ask=-1, talk=-1)      # 1 the clerk's side
 
 
-def in_the_wood(a, side):
-    """How deep the hands are in the counter, a frame each. Its top is at 1.005."""
+def in_the_wood(a, side, rest=False):
+    """How deep the hands are in the counter, or all the rest of them, a frame each. Its top is at 1.005."""
     top = np.array(R.names)[R.jo[np.arange(len(R.v)), R.we.argmax(1)]]
-    v = np.array([n.startswith(('hand', 'thumb', *K.FINGERS)) for n in top])
+    v = np.array([n.startswith(('hand', 'thumb', *K.FINGERS)) != rest for n in top])
     keep = R.v, R.no, R.jo, R.we
     try:
         R.v, R.no, R.jo, R.we = (x[v] for x in keep)

@@ -18,6 +18,8 @@ extends Node
 #                  wait, talk, happy … any action's name: that, standing at the counter
 #   --who ID       who it is about (base). Say it again for more in crowd and parade
 #   --plain        everybody has the plain body, with each one's own manner and size
+#   --clerk        in `counter`, follow the clerk and not the customer
+#   --speed S      units a second in `walk`, `turns` and `loads`, in place of their usual
 #   --holding NAME a product in the hands while walking
 #   --rate N       poses a second (15). 0 is every frame
 #   --from S --secs S --n N    which part, and how many pictures of it. Every pose if left out
@@ -39,7 +41,7 @@ const DT := 1.0 / 60.0
 var stage: Stage
 var world: Node3D
 var screen := SubViewport.new()
-var opt := {scene = [], who = [], holding = "", rate = 15.0, from = 0.0, secs = 0.0, n = 0, zoom = 3, wide = false, floor = false, trail = false, out = "", cost = false, columns = 0, dump = false, plain = false}
+var opt := {scene = [], who = [], holding = "", rate = 15.0, from = 0.0, secs = 0.0, n = 0, zoom = 3, wide = false, floor = false, trail = false, out = "", cost = false, columns = 0, dump = false, plain = false, clerk = false, speed = 0.0}
 var scene_ := ""
 var wide := false
 var secs := 0.0
@@ -137,19 +139,24 @@ func room() -> void:
 	stage.settle()
 
 
+## Anybody on the plain body, with their own manner and size. For as long as they have no model.
+static func plain(id: String) -> Body:
+	var b := Body.make("base")
+	var s: float = {"beetroot": 0.92, "frost": 1.08, "statue": 1.05, "fossil": 0.9, "signal": 1.06}.get(id, 1.0)
+	b.id = id
+	b.manner = BodyManner.of(id)
+	b._rng.seed = hash(id)
+	b._beat = b._rng.randf()
+	b.model.scale *= s
+	b._box = Transform3D(Basis().scaled(Vector3.ONE * s)) * b._box
+	b._zoom *= s
+	b.size *= s
+	b._run_at *= s
+	return b
+
+
 func body(id: String, at: Vector3, heading := 0.0) -> Body:
-	var b := Body.make("base" if opt.plain else id)
-	if opt.plain:
-		var s: float = {"beetroot": 0.92, "frost": 1.08, "statue": 1.05, "fossil": 0.9, "signal": 1.06}.get(id, 1.0)
-		b.id = id
-		b.manner = BodyManner.of(id)
-		b._rng.seed = hash(id)
-		b._beat = b._rng.randf()
-		b.model.scale *= s
-		b._box = Transform3D(Basis().scaled(Vector3.ONE * s)) * b._box
-		b._zoom *= s
-		b.size *= s
-		b._run_at *= s
+	var b := plain(id) if opt.plain else Body.make(id)
 	world.add_child(b)
 	b.set_process(false)
 	b.position = at
@@ -204,7 +211,7 @@ func set_up() -> void:
 	match scene_:
 		"walk":
 			subject = body(who, Vector3(4.2, 0, 0.7), 0.1)
-			var v := pace(who)
+			var v: float = opt.speed if opt.speed > 0.0 else pace(who)
 			if opt.holding != "":
 				subject.hold(product(opt.holding))
 			script_ = func():
@@ -274,33 +281,38 @@ func set_up() -> void:
 						subject.act("put", things.to, goods[i]))
 			length = 6.2
 		"counter":
-			var clerk := body("base", Vector3(0.57, 0, 3.3), PI / 2)
-			subject = body(who, Vector3(2.55, 0, 3.3), -1.6)
-			clerk.manner = BodyManner.of("clerk")
+			# The first serving place: the till is within reach of it.
+			var z := 1.8
+			var clerk := body("clerk", Vector3(0.57, 0, z), PI / 2)
+			var guest := body(who, Vector3(2.55, 0, z), -1.6)
+			subject = clerk if opt.clerk else guest
 			var thing := product("sandwich")
 			clerk.hold(thing)
-			var serve := Vector3(1.69, 1.005, 3.3)
+			var serve := Vector3(1.69, 1.005, z)
+			var keys := Vector3(1.28, 1.12, 1.52)
 			clerk.mark.connect(func(m):
 				if m == "release":
 					clerk.release(world)
-					thing.position = serve)
-			subject.mark.connect(func(m):
-				if m == "touch" and subject._act.name == "accept":
-					subject.hold(thing))
+					things.slides = true)
+			guest.mark.connect(func(m):
+				if m == "touch" and guest._act.name == "accept":
+					things.erase("slides")
+					guest.hold(thing))
 			script_ = func():
-				go(clerk, 0.0, PI / 2)
-				go(subject, 0.0, -0.78 - (PI / 2 - 0.78) * 0.4)
+				go(clerk, 0.0, atan2(keys.x - 0.57, keys.z - z) - 0.27 if now > 4.6 and now < 7.2 else PI / 2)
+				go(guest, 0.0, -0.78 - (PI / 2 - 0.78) * 0.4)
+				if things.has("slides"):
+					thing.position = thing.position.move_toward(serve, 1.7 * DT)
 				at_.call(0.2, "a", func():
-					both(subject, func(b): b.act("ask"))
-					subject.say(1.4)
-					clerk.look(subject, 3.0))
+					both(guest, func(b): b.act("ask"))
+					guest.say(1.4)
+					clerk.look(guest, 3.0))
 				at_.call(2.0, "b", func():
 					clerk.act("give", serve)
-					subject.look(serve, 1.6))
-				at_.call(2.7, "c", func(): both(subject, func(b): b.act("accept", serve)))
-				at_.call(4.5, "d", func(): both(subject, func(b): b.act("pay")))
-				at_.call(5.4, "e", func(): clerk.act("till"))
-				at_.call(6.6, "f", func(): both(subject, func(b): b.mood("happy"); b.act("happy")))
+					both(guest, func(b): b.act("accept", serve)))
+				at_.call(3.9, "d", func(): both(guest, func(b): b.act("pay")))
+				at_.call(5.4, "e", func(): clerk.act("till", keys))
+				at_.call(6.6, "f", func(): both(guest, func(b): b.mood("happy"); b.act("happy")))
 			length = 9.0
 		"crowd":
 			var ids: Array = opt.who if opt.who else ["clerk", "moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal"]
@@ -338,7 +350,7 @@ func set_up() -> void:
 				subject = b
 			script_ = func():
 				for b: Body in folk:
-					go(b, 3.4 if now < 1.1 else 0.0, PI / 2)
+					go(b, (opt.speed if opt.speed > 0.0 else 3.4) if now < 1.1 else 0.0, PI / 2)
 			length = 2.0
 		"slip":
 			subject = body(who, Vector3(3.0, 0, 5.0), PI / 2)
@@ -499,5 +511,66 @@ func save(im: Image, path: String) -> void:
 
 # ------------------------------------------------------------------ the cost
 
+## A dozen people about the shop, each with their other self under the floor: some walk, some
+## stand, some carry. Then the same picture without them. The machine this is made on is busy, so
+## the quietest tenth of the frames is given beside the middle one.
 func cost() -> void:
-	pass
+	var all: Array[Body] = []
+	for i in 12:
+		var b := body(opt.who[0] if opt.who else "moth", Vector3(3.0 + (i % 6) * 0.95, 0, 4.2 + (i / 6) * 1.4), i * 0.7)
+		all.append(b)
+		if folk[b]:
+			all.append(folk[b])
+		else:
+			var t := body(b.id, b.position, i * 0.7)
+			Stage.show_only(b, Stage.ABOVE)
+			Stage.show_only(t, Stage.BELOW)
+			all.append(t)
+		if i % 4 == 1:
+			b.hold(product("water"))
+	var views := stage.find_children("*", "SubViewport", true, false).map(func(v): return v.get_viewport_rid())
+	views.append(screen.get_viewport_rid())
+	for v: RID in views:
+		RenderingServer.viewport_set_measure_render_time(v, true)
+	var walk := func():
+		for i in all.size():
+			var b := all[i]
+			var on := (i / 2) % 4 < 2
+			var h := b.rotation.y + (1.1 * DT if on else 0.0)
+			b.move(1.9 if on else 0.0)
+			b.turn_to(h)
+			if on:
+				b.position += Vector3(sin(h), 0, cos(h)) * 1.9 * DT
+	for f in 90:
+		walk.call()
+		for b in all:
+			b.advance(DT)
+		await get_tree().process_frame
+	var took := {}
+	for here: bool in [true, false]:
+		for b in all:
+			b.visible = here
+		var rows := {moving = [], sending = [], drawing = []}
+		for f in 300:
+			walk.call()
+			var t := Time.get_ticks_usec()
+			if here:
+				for b in all:
+					b.advance(DT)
+			rows.moving.append((Time.get_ticks_usec() - t) / 1000.0)
+			await get_tree().process_frame
+			var cpu := 0.0
+			var gpu := 0.0
+			for v: RID in views:
+				cpu += RenderingServer.viewport_get_measured_render_time_cpu(v)
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu(v)
+			rows.sending.append(cpu)
+			rows.drawing.append(gpu)
+		took[here] = rows
+	print("cost: %d bodies (%s), %d poses a second, %s build. Milliseconds a frame, middle (quietest tenth):" % [all.size(), all[0].id, int(Body.steps), "debug" if OS.is_debug_build() else "release"])
+	for k: String in ["moving", "sending", "drawing"]:
+		var w := []
+		for here: bool in [true, false]:
+			took[here][k].sort()
+			w.append([took[here][k][150], took[here][k][30]])
+		print("  %-8s %.2f (%.2f) with them, %.2f (%.2f) without: they cost %.2f (%.2f)" % [k, w[0][0], w[0][1], w[1][0], w[1][1], w[0][0] - w[1][0], w[0][1] - w[1][1]])

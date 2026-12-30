@@ -71,6 +71,8 @@ const HANDS := {
 	"crate": [[0.0, -0.21, 0.0, 0.5], [-0.248, -0.21, 0.0, 0.0]],
 	"basket": [[0.0, -0.36, 0.0, 0.0], [0.0, -0.36, 0.0, 0.0]],
 }
+const TWIST := 0.62               ## a leg turns this far over its foot; after that the foot turns too, where it is
+const UNDER := 0.84               ## of several things, all but the one that goes next are shown this big
 const HELD := 0.93                ## while a pose is held the body goes on, which stretches a step. So: shorter ones
 
 var id := ""
@@ -135,6 +137,7 @@ var _beat := 0.0
 var _speed := 0.0
 var _goal := 0.0
 var _spin := 0.0
+var _bend := 0.0                        # how much shorter the steps are for turning, just now
 var _was := Vector3.INF
 var _was_turn := 0.0
 var _v := Vector3()
@@ -464,7 +467,7 @@ func hold(node: Node3D, hand := "") -> void:
 	if not hand in ["crate", "basket", "mop"]:
 		var box := _box_of(node, Transform3D())
 		base = Vector3(box.get_center().x, box.position.y, box.get_center().z)
-	_held.append({node = node, want = hand, hand = hand, from = place, k = 0.0, base = base})
+	_held.append({node = node, want = hand, hand = hand, from = place, k = 0.0, base = base, big = place.basis.get_scale(), show = 1.0})
 	_arrange()
 	if fresh:
 		_held[-1].k = 1.0
@@ -476,7 +479,9 @@ func release(to: Node = null, node: Node3D = null) -> Node3D:
 	for i in range(_held.size() - 1, -1, -1):
 		var n: Node3D = _held[i].node
 		if node == null or n == node:
+			var big: Vector3 = _held[i].big
 			_held.remove_at(i)
+			n.transform.basis = n.transform.basis.orthonormalized().scaled_local(big)
 			if to:
 				var at := n.global_transform
 				remove_child(n)
@@ -691,10 +696,12 @@ func _run(dt: float) -> void:
 	_choose()
 	_rate = 1.0
 	_long = 1.0
+	# In a bend steps are shorter, and stay so until the foot that was left outside is picked up.
+	_bend = maxf(minf(absf(_spin) * 0.11, 0.34), _bend - dt * 1.1)
 	if _base and _base.stride > 0.0 and _going:
 		# Faster is partly longer steps and partly more of them.
 		var r: float = _speed / (_base.pace * size)
-		_long = clampf(pow(r, 0.36) * manner.stride * (HELD if steps > 0.0 else 1.0), 0.42, 0.98 if _base.info.has("mop") else 1.12)
+		_long = clampf(pow(r, 0.36) * manner.stride * (1.0 - _bend) * (HELD if steps > 0.0 else 1.0), 0.42, 0.98 if _base.info.has("mop") else 1.12)
 		_rate = r / _long
 		if manner.limp > 0.0:
 			_rate *= 1.0 + manner.limp * cos(TAU * (_base_t / _base.seconds - 0.8))        # off the bad leg again, quickly
@@ -730,6 +737,12 @@ func _pose(dt: float) -> void:
 	var legs := _base
 	var x := _base.frame(_base_t + ahead * _rate)
 	_hip = _mix(_base, x, _all)
+	if manner.swing != 1.0 and _base.stride > 0.0:
+		# Half a round later each arm is where the other is now: between the two is an arm that does not swing.
+		var other := int(_base.frame(_base_t + _base.seconds * 0.5)) * _n
+		var by: float = (1.0 - manner.swing) * 0.5
+		for b in _arms:
+			_q[b] = _q[b].slerp(_base.turns[other + b], by)
 	var base_hips := _q[actions.hips]
 	var hands := _base
 	var z := x
@@ -871,7 +884,7 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 		if manner.limp > 0.0:
 			tip += manner.limp * 0.3 * maxf(0.0, cos(u - 0.8 * TAU))
 		at.x -= tip * 0.16 * _k
-		at.y = (legs.high + (_hip.y - legs.high) * manner.bounce - manner.limp * 0.05 * maxf(0.0, cos(u - 0.2 * TAU))) * _k
+		at.y = (legs.high + (_hip.y - legs.high) * manner.bounce + 0.05 * manner.tall - manner.limp * 0.05 * maxf(0.0, cos(u - 0.2 * TAU))) * _k
 	elif manner.sway > 0.0:
 		tip = deg_to_rad(manner.sway) * sin(_time * 1.35 + _beat * TAU)
 	_slip = lerpf(_slip, 1.0 if _slipping else 0.0, 0.5)
@@ -880,6 +893,7 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 	if _shiver > 0:
 		_shiver -= 1
 		tip += 0.022 * (1.0 if _shiver % 2 else -1.0)
+	var raised := at.y - _hip.y * _k
 	var reach := _reach()
 	at += reach[0]
 	var low := Quaternion.from_euler(Vector3(_lean.x * 0.35, 0.0, tip * 0.5 + _lean.y * 0.5))
@@ -896,7 +910,7 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 		var d := l.roll(was)
 		if l.down and l.going < 0.0:
 			l.at += d.rotated(Vector3.UP, l.yaw) * _zoom * Vector3(1, 0, 1)
-		var shift := Vector3(l.side * manner.wide * _k, 0.0, l.touch.z * (_long - 1.0) if gait and _going else 0.0)
+		var shift := Vector3(l.side * manner.wide * _k, -raised, l.touch.z * (_long - 1.0) if gait and _going else 0.0)
 		l.ankle += shift
 		l.touch += shift
 		l.held = legs.down[i][frame] == 1 if i < legs.down.size() else true
@@ -933,7 +947,7 @@ func _backbone(low: Quaternion, trunk: Quaternion, tip: float, reach: Array, dt:
 	if n == 0:
 		return
 	var d := deg_to_rad(1.0)
-	var bend: float = (manner.stoop + _bearing.x) * d + _lean.x + reach[1].x
+	var bend: float = (manner.stoop + _bearing.x + (manner.ahead if _going and _base.stride > 0.0 else 0.0)) * d + _lean.x + reach[1].x
 	var hang: float = (manner.head + _bearing.y) * d
 	var jumps: bool = manner.notch > 0.0
 	_gaze = _aim() if jumps else _gaze.lerp(_aim(), 0.55)
@@ -1063,6 +1077,8 @@ func _reach() -> Array:
 	var d := ((_act_place as Vector3) - position).rotated(Vector3.UP, -rotation.y) / size - Vector3(a[0], a[1], a[2])
 	d = d.limit_length(0.62)
 	var marks: Dictionary = _act.info.marks
+	if a[1] > 0.9 and marks.has("release"):
+		d.z = minf(d.z, 0.06)               # a counter comes up to their chests: over it nobody gets further. The rest is a push
 	var t := _act_t + 0.5 / maxf(steps, 60.0)
 	var w := 0.0
 	var gives: bool = marks.has("release")
@@ -1077,7 +1093,7 @@ func _reach() -> Array:
 	if w <= 0.0:
 		return none
 	d *= w
-	var hips := Vector3(clampf(d.x * 0.45, -0.12, 0.12), clampf(d.y * 0.6, -0.30, 0.035), clampf(d.z * 0.35, -0.1, 0.12)) if not _going else Vector3.ZERO
+	var hips := Vector3(clampf(d.x * 0.45, -0.12, 0.12), clampf(d.y * 0.6, -0.30, 0.035), clampf(d.z * 0.6, -0.1, 0.14)) if not _going else Vector3.ZERO
 	var rest := d - hips
 	var both := gives or marks.has("beep")
 	return [hips * _k, Vector2(clampf(rest.z * 0.9 - rest.y * 0.5, -0.3, 0.5), clampf(rest.x * 0.7, -0.4, 0.4)), d * _k, both, w]
@@ -1186,6 +1202,8 @@ func _plant(dt: float) -> void:
 			elif l.going < 0.0 and ((l.at - own).length() > 0.34 * size or absf(wrapf(l.yaw - h, -PI, PI)) > 1.15):
 				_let_go(l, own, h)
 				l.torn = true
+			elif gait:
+				l.yaw = h + clampf(wrapf(l.yaw - h, -PI, PI), -TWIST, TWIST)
 		else:
 			l.torn = false
 			if l.down:
@@ -1274,9 +1292,9 @@ func _carry(at_once: bool) -> void:
 			h.k = minf(1.0, h.k + (0.34 if steps > 0.0 else 0.08))
 		var k: float = h.k * h.k * (3.0 - 2.0 * h.k)
 		var from: Transform3D = h.from
-		var size_ := from.basis.get_scale()
+		h.show = lerpf(h.show, UNDER if h.want == "" and h != _held[-1] else 1.0, 1.0 if at_once and h.k >= 1.0 else 0.5)
 		var q := from.basis.orthonormalized().get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)
-		var turned := Basis(q).scaled(size_ if size_ != Vector3.ZERO else Vector3.ONE)
+		var turned := Basis(q).scaled_local((h.big as Vector3) * h.show)
 		h.node.transform = Transform3D(turned, from.origin.lerp(to.origin - turned * (h.base as Vector3), k))
 
 

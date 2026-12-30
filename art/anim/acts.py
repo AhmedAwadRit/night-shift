@@ -502,33 +502,43 @@ def take():
 
 @action
 def give():
-    """Over the counter with both hands, further than is comfortable, up on the back foot."""
+    """Over the counter, which comes up to the chest: belly to the edge, up on the toes, arms out as
+    far as they go, a shove at the end of it. The rest of the way the thing slides by itself."""
     a = K.Act(.95)
     k = a.k
-    go = k((0, 0), (.10, -.22), (.33, 1), (.42, 1.03), (.66, .10), (.80, -.04), (.95, 0))
-    lunge(a, go, 0, deep=.35, foot=.12)
-    lead = k((0, 0), (.09, -.18), (.32, 1), (.43, 1.0), (.66, .06), (.95, 0))
+    go = k((0, 0), (.10, -.22), (.31, 1), (.43, 1.05), (.66, .10), (.80, -.05), (.95, 0))
+    step = np.clip(go, 0, 1)
+    a.fr.z = a.fr.z + .13 * step
+    a.fr.y = np.clip(np.abs(np.gradient(a.full(step)) * K.FPS) * .012, 0, .05)
+    a.fl.z = a.fl.z - .03
+    a.fl.heel, a.fr.heel = 46 * step ** 1.3, 20 * step ** 2
+    a.fr.yaw, a.fl.yaw = 9, 16
+    lead = k((0, 0), (.09, -.18), (.30, 1), (.43, 1.06), (.66, .06), (.95, 0))
     h, c, d = a.hips, a.chest, a.head
-    c.pitch = 8 + 25 * lead + k((.45, 0), (.68, -4), (.95, 0))
+    h.z = -.01 + .205 * go
+    h.x = -.015 - .02 * go
+    h.y = -.02 + .036 * step - .03 * k((0, 0), (.10, 1), (.24, 0), (.62, 0), (.74, 1), (.95, 0))
+    h.pitch, h.yaw = -3 + 7 * step, 4 * lead
+    c.pitch = 8 + 21 * lead + k((.45, 0), (.68, -4), (.95, 0))
     c.yaw = k((0, 0), (.1, -5), (.34, 6), (.7, 0))
-    h.yaw = 4 * lead
-    d.pitch = 9 + k((0, 0), (.12, 7), (.34, -1), (.52, 1), (.66, 9), (.95, 2))
+    # the chin goes up over the thing, to see where it is going
+    d.pitch = 9 + k((0, 0), (.12, 7), (.34, -9), (.52, -5), (.66, 9), (.95, 2))
     d.roll = k((.3, 0), (.46, 6), (.62, 5), (.95, 0))
-    at = np.array((0., 1.03, .765))
-    way = k((0, 0), (.10, -.10), (.34, 1), (.44, 1.0))
-    base = TRAY + (at - TRAY) * way[:, None] + K.Y * k((0, 0), (.08, -.03), (.19, .095), (.26, .07), (.34, .008), (.37, 0))[:, None]
+    at = np.array((0., 1.01, .88))
     off = .37
+    way = k((0, 0), (.10, -.08), (.30, .90), (off, 1), (.44, 1.0))
+    base = TRAY + (at - TRAY) * way[:, None] + K.Y * k((0, 0), (.08, -.03), (.18, .105), (.25, .08), (.31, .006), (.34, 0))[:, None]
     palms(a, base)
-    side = k((.10, 0), (.27, 1))[:, None]
+    side = k((.08, 0), (.24, 1))[:, None]
     for arm, m in ((a.l, 1), (a.r, -1)):
         # from under it to its sides on the way, or they would be between it and the counter; then they
         # open, and come back over the edge before they drop
-        arm.to = arm.to + side * np.array((m * .055, .058, .0)) + np.stack(
-            [m * k((off, 0), (.46, .05), (.66, .02)), k((off, 0), (.47, .045), (.58, .06), (.70, -.02)), k((off + .03, 0), (.50, -.14), (.62, -.38), (.70, -.52))], -1)
+        arm.to = arm.to + side * np.array((m * .055, .063, .0)) + np.stack(
+            [m * k((off, 0), (.46, .05), (.66, .02)), k((off, 0), (.47, .05), (.58, .075), (.70, -.02)), k((off, .0), (.41, .02), (.50, -.12), (.62, -.47), (.70, -.65))], -1)
         arm.thumbs = arm.thumbs * (1 - side) + np.array((-m * .1, 1., -.25)) * side
         arm.fingers = arm.fingers * (1 - side) + np.array((-m * .12, .12, 1.)) * side
         arm.hold = k((0, 1), (.62, 1), (.84, 0))
-        arm.fist = k((0, .3), (.27, .12), (off, .10), (.46, .0), (.8, .24))
+        arm.fist = k((0, .3), (.24, .12), (off, .10), (.46, .0), (.8, .24))
         arm.up = k((0, 1), (.34, 7), (.7, -3), (.95, -3))
         arm.fwd, arm.bend = k((.45, 34), (.80, 2), (.95, 4)), k((.45, 50), (.84, 12), (.95, 15))
         arm.out = 9.
