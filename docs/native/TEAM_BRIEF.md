@@ -38,6 +38,7 @@ Claude sessions and the owner are using it too.
 - **Blender only through** `python tools/native/bl.py [--mpfb] script.py [args]` and
   **Godot only through** `python tools/native/gd.py ...`. They take turns for you. Read
   the note at the top of each. Never start either program directly.
+- In Blender render with Cycles or Workbench; EEVEE crashes on this graphics driver.
 - Never stop, kill or reconfigure a process you did not start. You will see other
   Blender, Godot, node, python and Edge processes. They are not ours.
 - Never open a window on the owner's screen, take focus, or make a noise.
@@ -113,6 +114,23 @@ Products are drawn large so they read: a sandwich is 0.41 × 0.36 × 0.25, a bot
 - Rigs are armature objects named `rig`. Human bones use MPFB's `game_engine` names.
 - Textures are point-sampled, never blurred: 64 pixels a unit for the building, floor,
   street and big fittings; 128 a unit for people, creatures, products and anything held.
+
+## The kit in `art/lib`
+
+Read these three files before you model anything. They are short, and they are how the
+whole game comes to look like one hand made it.
+
+- `house.py`: clean start, shapes (`box lathe prism tube surface cut bevelled`), house
+  materials, `H.review()` (the contact sheet you look at), `H.stats()`, `H.export()`,
+  `H.keep()` (the editable `.blend`).
+- `paint.py`: `Skin` unwraps and packs a model at the right density, then knows for every
+  texture pixel where it is, which way it faces, how boxed in it is and whether an edge
+  runs through it. Paint by rules, add decals and wear, and it makes the material.
+- `pix.py`: drawing on pixels, the palette ramps, two pixel fonts for labels.
+- `example_jar.py`: a jar of pickles, start to finish, in forty lines.
+
+The kit is a floor, not a ceiling. Hand-shape anything it cannot do. If you improve it for
+everybody, tell the lead what you want changed instead of editing it: others are using it.
 
 ## What counts as done
 

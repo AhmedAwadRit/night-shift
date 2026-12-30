@@ -3,7 +3,9 @@
     python tools/native/bl.py [--blend file.blend] [--mpfb] script.py [args for the script]
 
 --mpfb turns on the human-body add-on. The script finds art/lib on its import path
-and its own arguments in sys.argv after '--'. Exits with the script's own result."""
+and its own arguments in sys.argv after '--'. Exits with the script's own result.
+
+Render with Cycles (processor) or Workbench. EEVEE crashes on this machine's driver."""
 import os
 import subprocess
 import sys
