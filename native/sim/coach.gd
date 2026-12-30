@@ -14,6 +14,14 @@ signal reveal(guest: Guest)
 var text := ""
 ## Playing by tapping rather than with keys or a pad.
 var touch := false
+## Without two faults of the browser version (F-02 and F-03 in FEATURE_PARITY.md): the first night's lesson ends the
+## same way for everybody, and a slip goes when the one it speaks of is gone. Off, it is that version word for word,
+## which is what recorded nights are compared with.
+var mends := false:
+	set(v):
+		mends = v
+		if v and _save.night > 1:
+			_once("basics")
 ## mop, wait, take, give, free or moth.
 var stage := "free"
 
@@ -85,10 +93,22 @@ func hear(e: Dictionary) -> void:
 			# Straight onto the screen: a tip that is still up will take it down again when it goes.
 			text = Data.TIPS["last-bus"].text
 			say.emit(text)
+			if mends:
+				_hold = 0.0
+		"dawn":
+			if mends and _first:
+				_lesson_over()
 
 
 func _tip(id: String) -> void:
 	tip(id, Data.TIPS[id].text, Data.TIPS[id].secs)
+
+
+## The last thing the first night teaches: the notebook, and with it the bell for the next bus.
+func _lesson_over() -> void:
+	stage = "free"
+	if _once("basics"):
+		_tell(_hint("notes"), 8.0)
 
 
 func _waiting(species := "") -> Guest:
@@ -124,6 +144,8 @@ func update(dt: float) -> void:
 				stage = "give"
 			elif not _waiting():
 				stage = "free"
+				if mends:
+					_tell("")
 			else:
 				_tell(_hint("take"))
 		"give":
@@ -139,7 +161,10 @@ func update(dt: float) -> void:
 				stage = "moth"
 		"moth":
 			var m := _waiting("moth")
-			if not m:
+			if not m and mends:
+				_tell("")
+				_lesson_over()
+			elif not m:
 				stage = "free"
 				if n.tally.served >= 4 and _once("basics"):
 					_tell(_hint("notes"), 8.0)

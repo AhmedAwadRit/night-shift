@@ -1,0 +1,262 @@
+class_name NightMode
+extends GameMode
+## A night, from the first bus to the receipt. The rules take steps of one length, however fast the picture is drawn;
+## the world moves everybody smoothly from one to the next.
+
+const STEP := 1.0 / 60.0
+
+var night: Night
+var coach: Coach
+## Somebody else is playing.
+var bot: Bot
+## The day's delivery has still to be paid for and put out.
+var _deliver := false
+var _over := false
+var _left := 0.0
+## Who had been served before tonight.
+var _knew: Array[String] = []
+
+
+## `after_day`: there was a day before it, so a delivery comes first.
+func _init(a: App, after_day := false) -> void:
+	super(a)
+	name = "night"
+	_deliver = after_day
+
+
+func enter() -> void:
+	var s := app.save
+	if _deliver:
+		Shop.deliver(s)
+		app.keep(true)
+	_knew = s.met.duplicate()
+	var w := app.world
+	w.front(false)
+	w.set_save(s)
+	var seed_ := app.switches.luck if app.switches.luck >= 0 else Daytime.night_seed(s)
+	app.switches.luck = -1
+	night = Night.new(s, seed_, app.settings.value("relaxed"))
+	w.start_night(night)
+	coach = Coach.new(night, s)
+	coach.mends = true
+	coach.touch = UiKeys.device == "touch"
+	app.director.reset()
+	var hud := app.ui.hud
+	hud.open({"night": night, "project": w.on_screen, "tall": w.tall, "settings": app.hud_settings()})
+	hud.visible = true
+	coach.say.connect(hud.hint)
+	coach.reveal.connect(app.director.reveal)
+	Sound.scene("night", s.night, Shop.count(s, "jukebox") > 0)
+	if app.auto and app.auto.skill:
+		bot = Bot.new(night, app.auto.skill, Rng.new(5))
+	if s.night == 1 and not s.taught.has("note-1"):
+		var n := Post.first()
+		app.ui.open("note", {"text": n.text, "ps": n.ps, "first": true})
+		Post.read(s, n)
+		app.came.emit("note")
+
+
+func leave() -> void:
+	app.ui.hud.visible = false
+	app.ui.close("receipt")
+	app.world.mark(null)
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+
+
+## The shop is open, as opposed to being locked up.
+func running() -> bool:
+	return on and not _over
+
+
+func tick(real: float) -> void:
+	var held := app.ui.stack.depth() > 0
+	var dt := app.director.shop_time(real) * app.switches.fast
+	if not running():
+		app.world.update(dt, real)
+		return
+	if held or app.changing:
+		app.world.update(0.0, real, _left / STEP)
+		return
+	var gone := 0.0
+	if app.auto:
+		gone = _hurry(app.auto.ahead(self))
+	_left += dt
+	while _left >= STEP and running():
+		_left -= STEP
+		_step()
+	if running():
+		coach.update(dt + gone)
+		app.world.mark(night)
+	app.world.update(dt + gone, real, clampf(_left / STEP, 0.0, 1.0))
+
+
+func _step() -> void:
+	app.world.keep()
+	night.update(STEP, bot.step(STEP) if bot else _wanted())
+	# One of them may be the end of the night, and then the rest no longer matters.
+	var said := night.events.duplicate()
+	night.events.clear()
+	for e: Dictionary in said:
+		if running():
+			app.director.hear(e, self)
+
+
+## For a picture of later on: as many steps at once as can be had without the picture standing still.
+func _hurry(secs: float) -> float:
+	var until := Time.get_ticks_msec() + 90
+	var gone := 0.0
+	while gone < secs and running() and app.ui.stack.depth() == 0 and Time.get_ticks_msec() < until:
+		_step()
+		coach.update(STEP)
+		gone += STEP
+	return 0.0 if gone == 0.0 else gone
+
+
+# ------------------------------------------------------------- what the player wants
+
+func _wanted() -> NightInput:
+	var i := app.controls.read(deg_to_rad(app.world.stage._pose.yaw))
+	var h := app.controls.hold
+	if h and app.controls.dragging():
+		_lead(i, h.at)
+	return i
+
+
+## Held down, the clerk follows the pointer: at full speed from six tenths of a tile away.
+func _lead(i: NightInput, at: Vector2) -> void:
+	var to: Variant = _floor(at)
+	if to == null:
+		return
+	var d := Vector2(to.x - night.clerk.x, to.z - night.clerk.z)
+	if d.length() < 0.22:
+		return
+	d = d.normalized() * minf(1.0, d.length() * 1.6)
+	i.mx = d.x
+	i.mz = d.y
+
+
+## The place on the floor under a point of the screen, or null for the sky.
+func _floor(at: Vector2) -> Variant:
+	return app.world.stage.floor_at(at) if app.world.stage.ray(at)[1].y < -0.02 else null
+
+
+func tapped(at: Vector2) -> void:
+	if not running() or night.frozen:
+		return
+	var t: Variant = under(at)
+	if t != null:
+		night.walk_to(0.0, 0.0, t)
+		return
+	var f: Variant = _floor(at)
+	if f != null:
+		night.walk_to(f.x, f.z)
+
+
+func pointed(what: String, at: Vector2) -> void:
+	if what == "hover" or what == "off":
+		var hot := what == "hover" and running() and not night.frozen and under(at) != null
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hot else Input.CURSOR_ARROW)
+
+
+func asked(what: String) -> void:
+	if not running() or night.frozen:
+		return
+	if what == "pause":
+		app.open_settings()
+	elif what == "notes":
+		app.open_notes()
+
+
+## The usable thing at a point of the screen: people and small jobs first, then whatever it is on, then whatever it
+## only just missed. Null for bare floor.
+func under(at: Vector2) -> Variant:
+	var u := app.controls.grain
+	var best: Array = [null, 24.0 * u]
+	var near := func(t: Dictionary, place: Vector3, reach := 1.0) -> void:
+		var p := app.world.on_screen(place)
+		var d := Vector2(p.x - at.x, (p.y - at.y) * 0.8).length() / reach
+		if d < best[1]:
+			best[0] = t
+			best[1] = d
+	for g in night.guests:
+		if g.state == "waiting" or g.state == "stranded":
+			near.call({"kind": "guest", "guest": g}, Vector3(g.x, 1.1, g.z), 1.1)
+			near.call({"kind": "guest", "guest": g}, Vector3(g.x, 0.5, g.z), 1.1)
+	if night.clerk.hands.has("bulb"):
+		for i in night.tubes.size():
+			if night.tubes[i] < 0.5:
+				near.call({"kind": "tube", "i": i}, Vector3(night.tube_at[i][0], 0, night.tube_at[i][1]), 1.6)
+	if night.clerk.hands.has("salt"):
+		for z in night.zones:
+			if z.kind == "ice":
+				near.call({"kind": "ice", "zone": z}, Vector3(z.x, 0, z.z), 1.8)
+	if night.phase == "last" and night.bus.phase == "open":
+		for x: float in [Night.BUS.off, Night.BUS.on]:
+			near.call({"kind": "board", "x": x}, Vector3(x, 1, -3.4), 2.2)
+		near.call({"kind": "stay"}, Vector3(1.4, 1, 1.4), 1.2)
+	if best[0] != null and best[1] < 15.0 * u:
+		return best[0]
+	var on_: Dictionary = app.world.at(at)
+	if on_:
+		for r in night.slots:
+			if r.uid == on_.uid and r.index == on_.index:
+				return {"kind": "slot", "ref": r}
+	for r in night.slots:
+		var t := {"kind": "slot", "ref": r}
+		if r.uid < 0:
+			near.call(t, Vector3(r.x + 0.1, 1.7, r.z))
+			continue
+		near.call(t, Vector3(r.x, 0.5, r.z + 0.2))
+		if r.kind == "fridge" or Shop.is_machine(r.kind):
+			near.call(t, Vector3(r.x, 1.2, r.z + 0.2))
+	for y: float in [0.5, 1.1, 1.7]:
+		near.call({"kind": "stock"}, Vector3(0.1, y, night.dm.d - 0.85), 1.2)
+	return best[0]
+
+
+func heard(screen: String, what: String, d: Dictionary) -> void:
+	match screen + " " + what:
+		"night use":
+			if running() and night.clerk.target != null:
+				night.interact(night.clerk.target)
+		"night hand":
+			var h := night.clerk.hands
+			if running() and d.i < h.size():
+				h.append(h.pop_at(d.i))
+		"night mop":
+			app.controls.mop_on = d.on
+		"night skip":
+			app.controls.press("skip")
+		"night notes", "night pause":
+			asked(what)
+		"keepsake taken":
+			app.director.taken(d.name, self)
+		"receipt lock_up":
+			app.shut("", DayMode.new(app))
+
+
+# ------------------------------------------------------------- how it ends
+
+## Morning: pay out, print the receipt, lock the door.
+func close_up() -> void:
+	var r := night.finish()
+	_over = true
+	app.poor = Daytime.top_up(app.save)
+	app.keep(true)
+	app.ui.hud.visible = false
+	app.world.mark(null)
+	Sound.scene("dawn")
+	app.world.lights_out()
+	app.ui.open("receipt", {"result": r, "save": app.save, "met": _met(), "poor": app.poor})
+	app.came.emit("receipt")
+
+
+## Kinds of customer served for the first time tonight.
+func _met() -> Array[String]:
+	return app.save.met.filter(func(sp: String) -> bool: return sp != "person" and not _knew.has(sp))
+
+
+## The last bus has been answered.
+func finale(kind: String) -> void:
+	_over = true
+	app.finale(EndingMode.new(app, kind, night))

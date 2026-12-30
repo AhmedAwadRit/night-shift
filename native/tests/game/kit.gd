@@ -1,0 +1,138 @@
+extends "res://tests/sim/kit.gd"
+## What the game's tests start from: the program itself in a screen of its own, and hands to play it with.
+
+## Where the games and settings of a test are kept. Emptied before each.
+const PLACE := "user://tests/game"
+
+var tree: SceneTree
+var app: App
+var _screen: SubViewport
+
+
+## The program, started with these switches. It never touches what the player keeps.
+func start(args: Array[String] = [], size := Vector2i(1280, 720)) -> App:
+	await sweep()
+	_screen = SubViewport.new()
+	_screen.size = size
+	_screen.handle_input_locally = true
+	tree.root.add_child(_screen)
+	app = App.new(Switches.new(PackedStringArray(["--quiet-window"] + args)))
+	_screen.add_child(app)
+	await frames(4)
+	return app
+
+
+## Taken down again, with everything as it was.
+func sweep() -> void:
+	if app:
+		app.queue_free()
+		_screen.queue_free()
+		app = null
+		_screen = null
+		await frames(2)
+	SaveIo.dir = SaveIo.DIR if "DIR" in SaveIo else "user://saves"
+	Ui.text_size = 0
+	Ui.plain_hand = false
+	Ui.colours = ""
+	Ui.motion = true
+	UiKeys.device = "keys"
+	UiKeys.reset()
+
+
+## An empty place for games.
+static func clean() -> String:
+	for f in DirAccess.get_files_at(PLACE) if DirAccess.dir_exists_absolute(PLACE) else PackedStringArray():
+		DirAccess.remove_absolute(PLACE.path_join(f))
+	DirAccess.make_dir_recursive_absolute(PLACE)
+	return PLACE
+
+
+func frames(n := 3) -> void:
+	for i in n:
+		await tree.process_frame
+
+
+## Wait for something to come true. Complains instead of hanging.
+func wait_for(ok: Callable, what: String, secs := 30.0) -> bool:
+	var until_ := Time.get_ticks_msec() + int(secs * 1000.0)
+	while not ok.call():
+		if Time.get_ticks_msec() > until_:
+			return check(false, "still waiting for %s after %.0f s (%s, on top: %s)" % [what, secs, app.mode.name if app else "no program", top()])
+		await tree.process_frame
+	return check(true, what)
+
+
+## The name of the screen on top.
+func top() -> String:
+	return str(app.ui.stack.top().name) if app and app.ui.stack.top() else ""
+
+
+func on_screen(name: String, secs := 30.0) -> bool:
+	return await wait_for(func() -> bool: return app.ui.is_open(name) and not app.changing, name, secs)
+
+
+func in_mode(name: String, secs := 30.0) -> bool:
+	return await wait_for(func() -> bool: return app.mode.name == name and not app.changing, name, secs)
+
+
+# ------------------------------------------------------------- hands
+
+func push(e: InputEvent) -> void:
+	_screen.push_input(e, true)
+
+
+func key(code: Key, down := true) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = down
+	push(e)
+
+
+func tap_key(code: Key) -> void:
+	key(code)
+	await frames(1)
+	key(code, false)
+
+
+func mouse(at: Vector2, down: bool, button := MOUSE_BUTTON_LEFT) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.position = at
+	e.global_position = at
+	e.pressed = down
+	push(e)
+
+
+func move(at: Vector2) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	push(e)
+
+
+func click(at: Vector2) -> void:
+	move(at)
+	mouse(at, true)
+	await frames(1)
+	mouse(at, false)
+
+
+func pad(button: JoyButton, down := true) -> void:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	e.pressed = down
+	push(e)
+
+
+func axis(which: JoyAxis, v: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = which
+	e.axis_value = v
+	push(e)
+
+
+## A bot instead of hands, from now on, at so many times the speed.
+func let_play(fast := 30.0, skill: Bot.Skill = Bot.EXPERT) -> void:
+	app.switches.fast = fast
+	app.mode.bot = Bot.new(app.mode.night, skill, Rng.new(5))

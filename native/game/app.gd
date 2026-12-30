@@ -1,0 +1,368 @@
+class_name App
+extends Node
+## The running game. Holds what every part of it needs, knows which mode is on, and carries the picture from
+## one to the next. What happens in a mode is in modes/, what a night looks and sounds like in director.gd.
+
+## A mode has been entered, or something a picture may wait for: receipt, reveal, card, note.
+signal came(what: String)
+
+## Dark and back, as long as in the browser version.
+const DARK := 0.28
+const LIGHT := 0.45
+
+var switches: Switches
+var settings := GameSettings.new()
+var controls := Controls.new()
+var world := World.new()
+var ui := UiRoot.new()
+var director := Director.new(self)
+var pace := Pace.new()
+## Somebody other than the player has something to do here, or null.
+var auto: Autoplay
+var mode: GameMode
+
+## The game being played, the place it is kept in (0: nowhere), and the minutes spent on it (-1: nobody counted).
+var save: Save
+var slot := 0
+var minutes := 0.0
+## There was so little in the till this morning that Odete had to help. Until she has said so.
+var poor := false
+## Between two modes: nothing pressed counts, and nobody may ask for a third.
+var changing := false
+
+## Something in the save is not on the disk yet, and for how long.
+var _unsaved := -1.0
+var _bright := 1.0
+var _told := ""
+var _away := false
+## What a yes to the question on the screen does.
+var _then := Callable()
+
+
+func _init(s := Switches.new()) -> void:
+	switches = s
+	name = "App"
+	process_mode = PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	# In this order: the picture knows where the camera is before anything is written on it.
+	add_child(world)
+	add_child(ui)
+	add_child(controls)
+	settings.no_window = switches.quiet or switches.size != Vector2i.ZERO
+	if switches.apart():
+		settings.path = ""
+	elif switches.saves:
+		settings.path = switches.saves.path_join("settings.cfg")
+		SaveIo.dir = switches.saves
+	settings.read()
+	for k: String in switches.set_to:
+		if GameSettings.fits(k, switches.set_to[k]):
+			settings.values[k] = switches.set_to[k]
+	settings.changed.connect(_settled)
+	pace.slower.connect(func(level: int) -> void: world.stage.quality(level))
+	settings.apply()
+	if switches.device:
+		UiKeys.device = switches.device
+	Ui.bus.cue.connect(Sound.play)
+	Ui.bus.changed.connect(func() -> void: director.touch(UiKeys.device == "touch"))
+	Sound.where = world.on_screen
+	ui.covered.connect(_covered)
+	ui.action_pressed.connect(_heard)
+	ui.layer.rescaled.connect(func() -> void: controls.grain = ui.layer.factor)
+	controls.grain = ui.layer.factor
+	controls.tapped.connect(func(at: Vector2) -> void: mode.tapped(at))
+	controls.pointed.connect(func(what: String, at: Vector2) -> void: mode.pointed(what, at))
+	controls.asked.connect(func(what: String) -> void: mode.asked(what))
+	world.tube_out.connect(director.tube_out)
+	get_window().files_dropped.connect(_dropped)
+	world.stage.cover(Color.BLACK)
+	if Autoplay.wanted(switches):
+		auto = Autoplay.new(self)
+	_first()
+	_light()
+
+
+## The title, unless the program was started with something else in mind.
+func _first() -> void:
+	var s := switches
+	if s.title or not (s.night or s.day or s.fresh or (s.bot and not s.saves)):
+		_enter(TitleMode.new(self))
+		return
+	begin(0)
+	save = Shop.new_save(7)
+	if s.night or s.day:
+		save = Autoplay.catch_up(save, s.day if s.day else s.night, s.skill, not s.day)
+	_enter(DayMode.new(self) if s.day else NightMode.new(self))
+
+
+# ------------------------------------------------------------- games
+
+## A new game, in this place. Nothing is written down before the first night is over.
+func begin(where: int) -> void:
+	save = Shop.new_save(randi() & 0xffff)
+	slot = where
+	minutes = 0.0
+	poor = false
+
+
+## The game kept in this place, or false if it cannot be read.
+func take_up(where: int) -> bool:
+	var s := SaveIo.read(where)
+	if not s:
+		return false
+	save = s
+	slot = where
+	minutes = maxf(0.0, SaveIo.card(where).minutes)
+	poor = false
+	return true
+
+
+## The save has changed. It is on the disk within a second or so, and at once when it matters.
+func keep(now := false) -> void:
+	if now:
+		_write()
+	elif _unsaved < 0.0:
+		_unsaved = 0.0
+
+
+func _write() -> void:
+	_unsaved = -1.0
+	if not slot or not save or (switches.apart() and not switches.saves):
+		return
+	if not SaveIo.write(slot, save, minutes):
+		push_warning("not saved: " + SaveIo.problem)
+		if _told != SaveIo.problem:
+			_told = SaveIo.problem
+			ask(SaveIo.problem, "Try again", func() -> void:
+				_told = ""
+				_write(), false, "Go on without")
+	else:
+		_told = ""
+
+
+# ------------------------------------------------------------- from one mode to the next
+
+func _enter(m: GameMode) -> void:
+	if mode:
+		mode.on = false
+		mode.leave()
+	controls.release()
+	controls.mop_on = false
+	mode = m
+	mode.on = true
+	_bright = 1.0
+	mode.enter()
+	director.frame(true)
+	pace.rest()
+	_listen()
+	came.emit(m.name)
+
+
+## The night runs on into its ending: nothing in between.
+func finale(m: EndingMode) -> void:
+	_enter(m)
+
+
+## Dark, the next mode behind it, and light again.
+func go(m: GameMode) -> void:
+	cut(_enter.bind(m))
+
+
+## Dark, then this, then light again. Asked for in the middle of another one, it does not happen.
+func cut(what: Callable) -> void:
+	if changing:
+		return
+	_close_hands(true)
+	var t := create_tween()
+	t.tween_property(ui.layer.root, "modulate:a", 0.0, 0.16)
+	world.stage.cover(Color.BLACK, DARK)
+	await wait(DARK)
+	what.call()
+	_close_hands(false)
+	t.kill()
+	ui.layer.root.modulate.a = 1.0
+	await _drawn()
+	_light()
+
+
+## The shop's shutter instead of the dark: between a night and the day after it.
+func shut(word: String, m: GameMode) -> void:
+	if changing:
+		return
+	_close_hands(true)
+	await ui.shutter.down(word)
+	_enter(m)
+	await _drawn()
+	_close_hands(false)
+	await ui.shutter.up()
+
+
+## Something large has been put up: the pictures that took so long are not the ones to begin a movement with.
+func _drawn() -> void:
+	for i in 3:
+		await get_tree().process_frame
+
+
+## How bright the picture is meant to be, 0 to 1.
+func light(k: float) -> void:
+	_bright = k
+	if not changing:
+		_light()
+
+
+func _light() -> void:
+	world.stage.cover(Color(0, 0, 0, 1.0 - _bright), LIGHT)
+
+
+func _close_hands(yes: bool) -> void:
+	changing = yes
+	ui.stack.set_process_input(not yes)
+	ui.layer.root.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED if yes else Control.MOUSE_BEHAVIOR_INHERITED
+	_listen()
+
+
+## Real seconds, whatever the clock of the shop does.
+func wait(secs: float) -> void:
+	await get_tree().create_timer(secs, true, false, true).timeout
+
+
+# ------------------------------------------------------------- every picture
+
+func _process(gap: float) -> void:
+	var real := minf(0.1, gap)
+	pace.feed(gap)
+	if save and mode and mode.name != "title" and not _away:
+		minutes += real / 60.0
+	mode.tick(real)
+	director.tick(real)
+	Sound.follow(mode.night if mode is NightMode and mode.running() else null, world.air())
+	if auto:
+		auto.tick(real)
+	if _unsaved >= 0.0:
+		_unsaved += real
+		if _unsaved > 1.2:
+			_write()
+
+
+# ------------------------------------------------------------- what the player does
+
+## The shop hears nothing during a change, and nothing under a sheet. By day the panel is open all the time, and
+## what it has no use for goes to the shop.
+func _listen() -> void:
+	controls.open = not changing and mode != null and (ui.stack.depth() == 0 or (ui.stack.depth() == 1 and ui.is_open("day")))
+
+
+func _covered(_yes: bool) -> void:
+	_listen()
+	Sound.pause(mode is NightMode and mode.running() and ui.stack.depth() > 0)
+
+
+func _heard(screen: String, what: String, d: Dictionary) -> void:
+	if changing:
+		return
+	match screen + " " + what:
+		"settings set":
+			settings.change(d.what, d.value)
+		"settings keys":
+			settings.change_keys()
+		"settings notes":
+			ui.open("manual", {"save": save})
+		"settings leave":
+			keep(true)
+			go(TitleMode.new(self))
+		"ask yes":
+			var f := _then
+			_then = Callable()
+			if f.is_valid():
+				f.call()
+	mode.heard(screen, what, d)
+
+
+## Are you sure? `then` is what a yes does. Red: it cannot be undone.
+func ask(text: String, yes: String, then: Callable, red := false, no := "Never mind") -> void:
+	_then = then
+	ui.open("ask", {"text": text, "yes": yes, "no": no, "red": red})
+
+
+func open_settings() -> void:
+	if changing or ui.is_open("settings"):
+		return
+	var without: Array[String] = []
+	if switches.quiet:
+		without.append_array(["window", "size"])
+	ui.open("settings", {
+		"values": UiSettings.USUAL.merged(settings.values, true), "where": mode.name, "sizes": settings.sizes(), "without": without,
+		"start_over": mode is TitleMode and slot > 0,
+	})
+
+
+func open_notes() -> void:
+	if not changing and not ui.is_open("who"):
+		ui.open("who", {"save": save})
+
+
+func _settled(what: String) -> void:
+	match what:
+		"detail":
+			world.stage.pixels = GameSettings.LINES[settings.value("detail")]
+		"quality":
+			var q: Variant = settings.value("quality")
+			pace.on = q is String and not switches.quiet
+			pace.level = 2 if q is String else q
+			world.stage.quality(pace.level)
+		"flicker":
+			world.calm = not settings.value("flicker")
+		"motion":
+			world.confetti = 1.0 if settings.value("motion") else 0.4
+		"smaller":
+			ui.layer.smaller = settings.value("smaller")
+		"mop":
+			controls.toggles = settings.value("mop") == "toggle"
+			controls.mop_on = false
+		"need_icons", "hints", "keys":
+			ui.hud.refresh({"settings": hud_settings()})
+
+
+func hud_settings() -> Dictionary:
+	return {"need_icons": settings.value("need_icons"), "hints": settings.value("hints"), "keys": settings.value("keys")}
+
+
+## A save from the browser version, let go of over the window: into the first free place.
+func _dropped(files: PackedStringArray) -> void:
+	if mode is TitleMode and not changing:
+		mode.dropped(files)
+
+
+# ------------------------------------------------------------- the window
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_gone(true)
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			_gone(false)
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			quit()
+
+
+## Somebody looked away. The night waits for them, and there is nothing to hear.
+func _gone(yes: bool) -> void:
+	if switches.quiet or not mode or yes == _away:
+		return
+	_away = yes
+	Sound.hush(yes)
+	if yes:
+		if _unsaved >= 0.0:
+			_write()
+		if mode is NightMode and mode.running() and ui.stack.depth() == 0:
+			open_settings()
+
+
+func quit(code := 0) -> void:
+	if _unsaved >= 0.0:
+		_write()
+	Sound.silence()
+	get_tree().quit(code)

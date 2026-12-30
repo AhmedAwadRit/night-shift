@@ -1,0 +1,143 @@
+class_name TitleMode
+extends GameMode
+## The shop from across the road, in the rain, and the board at the stop. The game played last is the one standing
+## behind it, with its own floor and sign.
+
+## What the rack of cards was opened for.
+var _cards_for := "load"
+
+
+func _init(a: App) -> void:
+	super(a)
+	name = "title"
+
+
+func enter() -> void:
+	var at := 0 if app.switches.apart() else SaveIo.latest()
+	if not at or not app.take_up(at):
+		app.begin(0)
+	app.ui.clear()
+	app.ui.hud.visible = false
+	app.director.reset()
+	var w := app.world
+	w.end_night()
+	w.set_save(app.save)
+	w.start_day(0.0)
+	w.front(true)
+	app.ui.open("title", _board())
+	Sound.scene("title")
+
+
+func leave() -> void:
+	app.ui.clear()
+
+
+func tick(real: float) -> void:
+	app.world.update(real, real)
+
+
+func _board() -> Dictionary:
+	var taken := 0
+	if not app.switches.apart():
+		for c in SaveIo.list():
+			if c.state != "empty":
+				taken += 1
+	var d := {
+		"night": app.save.night if app.slot else 0, "money": app.save.money, "saves": taken, "records": app.slot > 0 and not app.save.history.is_empty(),
+		"version": ProjectSettings.get_setting("application/config/version", ""),
+	}
+	if ResourceLoader.exists("res://assets/ui/logo.png"):
+		d.logo = load("res://assets/ui/logo.png")
+	return d
+
+
+func heard(screen: String, what: String, d: Dictionary) -> void:
+	match screen + " " + what:
+		"title continue":
+			if app.slot:
+				_go_in(DayMode.new(app))
+		"title new":
+			if (app.ui.screen("title").data as Dictionary).saves:
+				_rack("new")
+			else:
+				_start(1)
+		"title load":
+			_rack("load")
+		"title records":
+			app.ui.open("records", {"save": app.save})
+		"title settings":
+			app.open_settings()
+		"title credits":
+			app.ui.open("credits")
+		"title quit":
+			_quit()
+		"saves take":
+			_take(d.slot, d.state)
+		"saves erase":
+			app.ask("This clears the shop you have. It can’t be put back together.", "Tear it up", _erase.bind(int(d.slot)), true)
+		"settings start_over":
+			SaveIo.erase(app.slot)
+			app.go(TitleMode.new(app))
+
+
+func _rack(why: String) -> void:
+	_cards_for = why
+	app.ui.open("saves", {"cards": SaveIo.list(), "mode": why, "now": app.slot if why == "load" else 0})
+
+
+func _take(where: int, state: String) -> void:
+	if _cards_for == "new":
+		if state == "empty":
+			_start(where)
+		else:
+			app.ask("This clears the shop you have. It can’t be put back together.", "Tear it up", func() -> void:
+				SaveIo.erase(where)
+				_start(where), true)
+	elif app.take_up(where):
+		_go_in(DayMode.new(app))
+	else:
+		Ui.cue("ui_no")
+		app.ui.screen("saves").refresh({"cards": SaveIo.list()})
+
+
+func _erase(where: int) -> void:
+	SaveIo.erase(where)
+	if where == app.slot:
+		# The shop across the road was that one.
+		app.go(TitleMode.new(app))
+		return
+	app.ui.screen("saves").refresh({"cards": SaveIo.list()})
+	app.ui.screen("title").refresh(_board())
+
+
+## The first night of a new game: no day before it, only Odete's note.
+func _start(where: int) -> void:
+	app.begin(where)
+	_go_in(NightMode.new(app))
+
+
+func _go_in(m: GameMode) -> void:
+	Sound.play("start")
+	app.go(m)
+
+
+func _quit() -> void:
+	app.cut(app.quit)
+
+
+## A game from the browser version, let go of over the window.
+func dropped(files: PackedStringArray) -> void:
+	for f in files:
+		var s := SaveIo.from_browser(FileAccess.get_file_as_string(f))
+		if not s:
+			app.ask(SaveIo.problem, "Got it", Callable())
+			return
+		for c in SaveIo.list():
+			if c.state == "empty":
+				if SaveIo.write(c.slot, s):
+					app.go(TitleMode.new(app))
+				else:
+					app.ask(SaveIo.problem, "Got it", Callable())
+				return
+		app.ask("Every card is taken. Tear one up first.", "Got it", Callable())
+		return

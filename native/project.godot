@@ -13,6 +13,10 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0.0275, 0.0627, 0.0667, 1)
 boot_splash/show_image=false
 
+[autoload]
+
+Sound="*res://audio/sound.gd"
+
 [debug]
 
 gdscript/warnings/untyped_declaration=0
