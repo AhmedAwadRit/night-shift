@@ -18,7 +18,10 @@ function sorry(e: unknown): void {
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('look')) {
   void import('./dev/lookdev').then((m) => m.runLookdev());
 } else {
-  import('./game').then(({ Game }) => {
+  // The lettering first, so nothing is measured or shown in the wrong face. Not for ever, though.
+  const faces = Promise.all(['10px "Jersey 10"', '20px "Jersey 20"', '11px "Departure Mono"'].map((f) => document.fonts.load(f))).catch(() => {});
+  const enough = new Promise((r) => setTimeout(r, 3000));
+  Promise.all([import('./game'), Promise.race([faces, enough])]).then(([{ Game }]) => {
     const g = new Game();
     if (import.meta.env.DEV) Object.assign(window, { game: g });
     g.begin();

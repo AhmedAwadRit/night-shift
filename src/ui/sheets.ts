@@ -153,7 +153,7 @@ export function openSettings(stack: Stack, s: Settings, touch: boolean, a: Pause
     stack.close(sheet);
     a.wipe!();
   });
-  const quit = a.quit ? h('button', { type: 'button', class: 'plain', text: 'Leave for the title screen. Tonight starts again next time' }) : null;
+  const quit = a.quit ? h('button', { type: 'button', class: 'plain', text: a.inNight ? 'Leave for the title screen. Tonight starts again next time' : 'Leave for the title screen' }) : null;
   quit?.addEventListener('click', () => {
     stack.close(sheet);
     a.quit!();

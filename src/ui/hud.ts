@@ -75,6 +75,9 @@ export class Hud {
   private dpr = 1;
   private W = 0;
   private H = 0;
+  /** What a notch takes off either side. */
+  private L = 0;
+  private R = 0;
   /** Set when a click on the label should count as the button. */
   onTag: () => void = () => {};
   onHand: (i: number) => void = () => {};
@@ -113,8 +116,11 @@ export class Hud {
     this.dpr = dpr;
     this.W = W;
     this.H = H;
+    const s = getComputedStyle(this.host);
+    this.L = parseFloat(s.paddingLeft) || 0;
+    this.R = parseFloat(s.paddingRight) || 0;
     let pitch = Math.max(2, Math.round(u * dpr * 1.5));
-    while (pitch > 2 && ((161 * pitch) / dpr) > W - u * 20) pitch--;
+    while (pitch > 2 && ((161 * pitch) / dpr) > W - this.L - this.R - u * 20) pitch--;
     this.led.size(pitch, dpr);
     for (const b of this.bubbles.values()) b.w = 0;
     this.wasBoard = '';
@@ -148,7 +154,12 @@ export class Hud {
   say(html: string): void {
     if (html === this.slipText) return;
     this.slipText = html;
-    if (html) this.slip.innerHTML = html;
+    if (html) {
+      const words = h('span');
+      words.innerHTML = html;
+      this.slip.replaceChildren(words);
+      hug(words);
+    }
     this.slip.classList.toggle('gone', !html);
   }
 
@@ -427,7 +438,7 @@ export class Hud {
     const gap = 3 * this.u;
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
-      a.x = Math.max(gap, Math.min(this.W - a.b.w - gap, a.x));
+      a.x = Math.max(gap + this.L, Math.min(this.W - this.R - a.b.w - gap, a.x));
       for (let j = 0; j < i; j++) {
         const o = list[j];
         if (a.x < o.x + o.b.w + gap && a.x + a.b.w + gap > o.x && a.y + a.b.h + gap > o.y && a.y < o.y + o.b.h) a.y = o.y - a.b.h - gap;
