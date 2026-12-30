@@ -1,0 +1,1115 @@
+{
+ "buy": {
+  "bus": "effects",
+  "db": -7.7,
+  "files": [
+   "till/buy_1.wav",
+   "till/buy_2.wav"
+  ],
+  "gap": 0.1,
+  "limit": 3,
+  "secs": 0.79,
+  "vary": [
+   0,
+   1
+  ],
+  "weight": 2
+ },
+ "card_ok": {
+  "bus": "effects",
+  "db": -24.5,
+  "files": [
+   "till/card_ok.wav"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.42,
+  "vary": [
+   0,
+   0.5
+  ],
+  "weight": 2
+ },
+ "card_tap": {
+  "bus": "effects",
+  "db": -8.2,
+  "files": [
+   "till/card_tap_1.wav",
+   "till/card_tap_2.wav",
+   "till/card_tap_3.wav"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.184,
+  "vary": [
+   0.6,
+   1.5
+  ],
+  "weight": 1
+ },
+ "coin": {
+  "bus": "effects",
+  "db": -13.8,
+  "files": [
+   "till/coin_1.wav",
+   "till/coin_2.wav",
+   "till/coin_3.wav"
+  ],
+  "gap": 0.05,
+  "limit": 3,
+  "secs": 0.6,
+  "vary": [
+   0.3,
+   1
+  ],
+  "weight": 2
+ },
+ "coin_counter": {
+  "bus": "effects",
+  "db": -4.5,
+  "files": [
+   "till/coin_counter_1.wav",
+   "till/coin_counter_2.wav",
+   "till/coin_counter_3.wav",
+   "till/coin_counter_4.wav",
+   "till/coin_counter_5.wav",
+   "till/coin_counter_6.wav",
+   "till/coin_counter_7.wav",
+   "till/coin_counter_8.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.8,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "coin_hand": {
+  "bus": "effects",
+  "db": -13.5,
+  "files": [
+   "till/coin_hand_1.wav",
+   "till/coin_hand_2.wav",
+   "till/coin_hand_3.wav"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.5,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "coins_in": {
+  "bus": "effects",
+  "db": -5.5,
+  "files": [
+   "till/coins_in_1.wav",
+   "till/coins_in_2.wav",
+   "till/coins_in_3.wav"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.405,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "give_bottle": {
+  "bus": "effects",
+  "db": -12.0,
+  "files": [
+   "goods/give_bottle_1.wav",
+   "goods/give_bottle_2.wav",
+   "goods/give_bottle_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.464,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_box": {
+  "bus": "effects",
+  "db": -15.5,
+  "files": [
+   "goods/give_box_1.wav",
+   "goods/give_box_2.wav",
+   "goods/give_box_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.274,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_can": {
+  "bus": "effects",
+  "db": -14.8,
+  "files": [
+   "goods/give_can_1.wav",
+   "goods/give_can_2.wav",
+   "goods/give_can_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.364,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_cup": {
+  "bus": "effects",
+  "db": -14.6,
+  "files": [
+   "goods/give_cup_1.wav",
+   "goods/give_cup_2.wav",
+   "goods/give_cup_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.364,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_foil": {
+  "bus": "effects",
+  "db": -12.8,
+  "files": [
+   "goods/give_foil_1.wav",
+   "goods/give_foil_2.wav",
+   "goods/give_foil_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.34,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_ice": {
+  "bus": "effects",
+  "db": -13.9,
+  "files": [
+   "goods/give_ice_1.wav",
+   "goods/give_ice_2.wav",
+   "goods/give_ice_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.418,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_jar": {
+  "bus": "effects",
+  "db": -13.8,
+  "files": [
+   "goods/give_jar_1.wav",
+   "goods/give_jar_2.wav",
+   "goods/give_jar_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.414,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_packet": {
+  "bus": "effects",
+  "db": -8.2,
+  "files": [
+   "goods/give_packet_1.wav",
+   "goods/give_packet_2.wav",
+   "goods/give_packet_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.34,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_paper": {
+  "bus": "effects",
+  "db": -14.2,
+  "files": [
+   "goods/give_paper_1.wav",
+   "goods/give_paper_2.wav",
+   "goods/give_paper_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.377,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_peas": {
+  "bus": "effects",
+  "db": -10.7,
+  "files": [
+   "goods/give_peas_1.wav",
+   "goods/give_peas_2.wav",
+   "goods/give_peas_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.34,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_pills": {
+  "bus": "effects",
+  "db": -17.8,
+  "files": [
+   "goods/give_pills_1.wav",
+   "goods/give_pills_2.wav",
+   "goods/give_pills_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.264,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_salt": {
+  "bus": "effects",
+  "db": -18.6,
+  "files": [
+   "goods/give_salt_1.wav",
+   "goods/give_salt_2.wav",
+   "goods/give_salt_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.264,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_seeds": {
+  "bus": "effects",
+  "db": -15.3,
+  "files": [
+   "goods/give_seeds_1.wav",
+   "goods/give_seeds_2.wav",
+   "goods/give_seeds_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.583,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_small": {
+  "bus": "effects",
+  "db": -10.7,
+  "files": [
+   "goods/give_small_1.wav",
+   "goods/give_small_2.wav",
+   "goods/give_small_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.258,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_soft": {
+  "bus": "effects",
+  "db": -13.7,
+  "files": [
+   "goods/give_soft_1.wav",
+   "goods/give_soft_2.wav",
+   "goods/give_soft_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.34,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "give_wrap": {
+  "bus": "effects",
+  "db": -9.1,
+  "files": [
+   "goods/give_wrap_1.wav",
+   "goods/give_wrap_2.wav",
+   "goods/give_wrap_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.311,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_bottle": {
+  "bus": "effects",
+  "db": -11.3,
+  "files": [
+   "goods/pick_bottle_1.wav",
+   "goods/pick_bottle_2.wav",
+   "goods/pick_bottle_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.454,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_box": {
+  "bus": "effects",
+  "db": -13.0,
+  "files": [
+   "goods/pick_box_1.wav",
+   "goods/pick_box_2.wav",
+   "goods/pick_box_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.146,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_can": {
+  "bus": "effects",
+  "db": -12.1,
+  "files": [
+   "goods/pick_can_1.wav",
+   "goods/pick_can_2.wav",
+   "goods/pick_can_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.354,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_cup": {
+  "bus": "effects",
+  "db": -11.6,
+  "files": [
+   "goods/pick_cup_1.wav",
+   "goods/pick_cup_2.wav",
+   "goods/pick_cup_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.354,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_foil": {
+  "bus": "effects",
+  "db": -13.1,
+  "files": [
+   "goods/pick_foil_1.wav",
+   "goods/pick_foil_2.wav",
+   "goods/pick_foil_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.216,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_ice": {
+  "bus": "effects",
+  "db": -15.4,
+  "files": [
+   "goods/pick_ice_1.wav",
+   "goods/pick_ice_2.wav",
+   "goods/pick_ice_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.408,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_jar": {
+  "bus": "effects",
+  "db": -12.6,
+  "files": [
+   "goods/pick_jar_1.wav",
+   "goods/pick_jar_2.wav",
+   "goods/pick_jar_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.404,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_packet": {
+  "bus": "effects",
+  "db": -9.2,
+  "files": [
+   "goods/pick_packet_1.wav",
+   "goods/pick_packet_2.wav",
+   "goods/pick_packet_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.216,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_paper": {
+  "bus": "effects",
+  "db": -7.8,
+  "files": [
+   "goods/pick_paper_1.wav",
+   "goods/pick_paper_2.wav",
+   "goods/pick_paper_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.256,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_peas": {
+  "bus": "effects",
+  "db": -14.4,
+  "files": [
+   "goods/pick_peas_1.wav",
+   "goods/pick_peas_2.wav",
+   "goods/pick_peas_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.226,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_pills": {
+  "bus": "effects",
+  "db": -16.1,
+  "files": [
+   "goods/pick_pills_1.wav",
+   "goods/pick_pills_2.wav",
+   "goods/pick_pills_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.224,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_salt": {
+  "bus": "effects",
+  "db": -13.5,
+  "files": [
+   "goods/pick_salt_1.wav",
+   "goods/pick_salt_2.wav",
+   "goods/pick_salt_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.254,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_seeds": {
+  "bus": "effects",
+  "db": -16.6,
+  "files": [
+   "goods/pick_seeds_1.wav",
+   "goods/pick_seeds_2.wav",
+   "goods/pick_seeds_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.573,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_small": {
+  "bus": "effects",
+  "db": -9.5,
+  "files": [
+   "goods/pick_small_1.wav",
+   "goods/pick_small_2.wav",
+   "goods/pick_small_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.12,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_soft": {
+  "bus": "effects",
+  "db": -13.5,
+  "files": [
+   "goods/pick_soft_1.wav",
+   "goods/pick_soft_2.wav",
+   "goods/pick_soft_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.216,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "pick_wrap": {
+  "bus": "effects",
+  "db": -6.2,
+  "files": [
+   "goods/pick_wrap_1.wav",
+   "goods/pick_wrap_2.wav",
+   "goods/pick_wrap_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.186,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "print_line": {
+  "bus": "effects",
+  "db": -14.3,
+  "files": [
+   "till/print_line_1.wav",
+   "till/print_line_2.wav",
+   "till/print_line_3.wav",
+   "till/print_line_4.wav",
+   "till/print_line_5.wav",
+   "till/print_line_6.wav"
+  ],
+  "gap": 0.03,
+  "limit": 2,
+  "secs": 0.085,
+  "vary": [
+   0.4,
+   1.5
+  ],
+  "weight": 1
+ },
+ "put_bottle": {
+  "bus": "effects",
+  "db": -13.2,
+  "files": [
+   "goods/put_bottle_1.wav",
+   "goods/put_bottle_2.wav",
+   "goods/put_bottle_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.464,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_box": {
+  "bus": "effects",
+  "db": -11.9,
+  "files": [
+   "goods/put_box_1.wav",
+   "goods/put_box_2.wav",
+   "goods/put_box_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_can": {
+  "bus": "effects",
+  "db": -12.4,
+  "files": [
+   "goods/put_can_1.wav",
+   "goods/put_can_2.wav",
+   "goods/put_can_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.364,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_cup": {
+  "bus": "effects",
+  "db": -11.4,
+  "files": [
+   "goods/put_cup_1.wav",
+   "goods/put_cup_2.wav",
+   "goods/put_cup_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.364,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_foil": {
+  "bus": "effects",
+  "db": -12.6,
+  "files": [
+   "goods/put_foil_1.wav",
+   "goods/put_foil_2.wav",
+   "goods/put_foil_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_ice": {
+  "bus": "effects",
+  "db": -13.1,
+  "files": [
+   "goods/put_ice_1.wav",
+   "goods/put_ice_2.wav",
+   "goods/put_ice_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.418,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_jar": {
+  "bus": "effects",
+  "db": -11.4,
+  "files": [
+   "goods/put_jar_1.wav",
+   "goods/put_jar_2.wav",
+   "goods/put_jar_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.414,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_packet": {
+  "bus": "effects",
+  "db": -12.7,
+  "files": [
+   "goods/put_packet_1.wav",
+   "goods/put_packet_2.wav",
+   "goods/put_packet_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_paper": {
+  "bus": "effects",
+  "db": -13.6,
+  "files": [
+   "goods/put_paper_1.wav",
+   "goods/put_paper_2.wav",
+   "goods/put_paper_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_peas": {
+  "bus": "effects",
+  "db": -12.4,
+  "files": [
+   "goods/put_peas_1.wav",
+   "goods/put_peas_2.wav",
+   "goods/put_peas_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_pills": {
+  "bus": "effects",
+  "db": -12.0,
+  "files": [
+   "goods/put_pills_1.wav",
+   "goods/put_pills_2.wav",
+   "goods/put_pills_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_salt": {
+  "bus": "effects",
+  "db": -13.3,
+  "files": [
+   "goods/put_salt_1.wav",
+   "goods/put_salt_2.wav",
+   "goods/put_salt_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_seeds": {
+  "bus": "effects",
+  "db": -13.0,
+  "files": [
+   "goods/put_seeds_1.wav",
+   "goods/put_seeds_2.wav",
+   "goods/put_seeds_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.583,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_small": {
+  "bus": "effects",
+  "db": -9.3,
+  "files": [
+   "goods/put_small_1.wav",
+   "goods/put_small_2.wav",
+   "goods/put_small_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_soft": {
+  "bus": "effects",
+  "db": -12.2,
+  "files": [
+   "goods/put_soft_1.wav",
+   "goods/put_soft_2.wav",
+   "goods/put_soft_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "put_wrap": {
+  "bus": "effects",
+  "db": -12.3,
+  "files": [
+   "goods/put_wrap_1.wav",
+   "goods/put_wrap_2.wav",
+   "goods/put_wrap_3.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.27,
+  "vary": [
+   0.9,
+   2
+  ],
+  "weight": 1
+ },
+ "receipt_print": {
+  "bus": "effects",
+  "db": -15.3,
+  "files": [
+   "till/receipt_print_1.wav",
+   "till/receipt_print_2.wav",
+   "till/receipt_print_3.wav",
+   "till/receipt_print_4.wav"
+  ],
+  "gap": 0.3,
+  "limit": 1,
+  "secs": 1.66,
+  "vary": [
+   0.3,
+   1
+  ],
+  "weight": 2
+ },
+ "receipt_tear": {
+  "bus": "effects",
+  "db": -7.8,
+  "files": [
+   "till/receipt_tear_1.wav",
+   "till/receipt_tear_2.wav",
+   "till/receipt_tear_3.wav",
+   "till/receipt_tear_4.wav"
+  ],
+  "gap": 0.1,
+  "limit": 2,
+  "secs": 0.456,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
+ "scan": {
+  "bus": "effects",
+  "db": -24.5,
+  "files": [
+   "till/scan.wav"
+  ],
+  "gap": 0.08,
+  "limit": 3,
+  "secs": 0.35,
+  "vary": [
+   0,
+   0.5
+  ],
+  "weight": 2
+ },
+ "sell": {
+  "bus": "effects",
+  "db": -3.3,
+  "files": [
+   "till/sell_1.wav",
+   "till/sell_2.wav"
+  ],
+  "gap": 0.1,
+  "limit": 3,
+  "secs": 0.686,
+  "vary": [
+   0.2,
+   1
+  ],
+  "weight": 2
+ },
+ "till": {
+  "bus": "effects",
+  "db": -7.7,
+  "files": [
+   "till/till_1.wav",
+   "till/till_2.wav",
+   "till/till_3.wav"
+  ],
+  "gap": 0.08,
+  "limit": 3,
+  "secs": 0.525,
+  "vary": [
+   0.3,
+   1
+  ],
+  "weight": 3
+ },
+ "till_bell": {
+  "bus": "effects",
+  "db": -12.0,
+  "files": [
+   "till/till_bell_1.wav",
+   "till/till_bell_2.wav"
+  ],
+  "gap": 0.05,
+  "limit": 3,
+  "secs": 1.0,
+  "vary": [
+   0,
+   1
+  ],
+  "weight": 3
+ },
+ "till_key": {
+  "bus": "effects",
+  "db": -5.4,
+  "files": [
+   "till/till_key_1.wav",
+   "till/till_key_2.wav",
+   "till/till_key_3.wav",
+   "till/till_key_4.wav",
+   "till/till_key_5.wav",
+   "till/till_key_6.wav",
+   "till/till_key_7.wav",
+   "till/till_key_8.wav"
+  ],
+  "gap": 0.03,
+  "limit": 3,
+  "secs": 0.18,
+  "vary": [
+   0.7,
+   2
+  ],
+  "weight": 1
+ },
+ "till_open": {
+  "bus": "effects",
+  "db": -5.7,
+  "files": [
+   "till/till_open_1.wav",
+   "till/till_open_2.wav",
+   "till/till_open_3.wav"
+  ],
+  "gap": 0.15,
+  "limit": 3,
+  "secs": 0.73,
+  "vary": [
+   0.4,
+   1
+  ],
+  "weight": 2
+ },
+ "till_shut": {
+  "bus": "effects",
+  "db": -6.1,
+  "files": [
+   "till/till_shut_1.wav",
+   "till/till_shut_2.wav",
+   "till/till_shut_3.wav"
+  ],
+  "gap": 0.15,
+  "limit": 3,
+  "secs": 0.52,
+  "vary": [
+   0.4,
+   1
+  ],
+  "weight": 2
+ }
+}

@@ -69,9 +69,21 @@ function every(ctx: OfflineAudioContext, step: number, secs: number, f: (t: numb
   go(1);
 }
 
-/** Offline, notes are reported finished late, and the limit on voices would drop some. */
+/**
+ * Offline, notes are reported finished late, and the limit on voices would drop some.
+ *
+ * The other half mends a fault. A note may begin a fraction of a sample before its volume
+ * curve does, and until then its volume is 1: one sample of tick at the front of some hits,
+ * louder than the hit. Its volume starts at nothing here.
+ */
 function steady(s: Synth): void {
-  (s as unknown as { busy: () => boolean }).busy = () => false;
+  const open = s as unknown as { busy: () => boolean; env: (p: AudioParam, ...rest: unknown[]) => number };
+  open.busy = () => false;
+  const env = open.env.bind(s);
+  open.env = (p, ...rest) => {
+    p.value = 0;
+    return env(p, ...rest);
+  };
 }
 
 // ------------------------------------------------------------- the band, one part at a time

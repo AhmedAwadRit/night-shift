@@ -1,0 +1,668 @@
+{
+ "181257": {
+  "by": "CapsLok",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/181257/",
+  "sha256": "80e482d0b1fcc1d334c096d3156e8397fa237e7f7f99522152d4998a3ac22f6e",
+  "title": "buttons_calculator.wav",
+  "used_in": [
+   "buy",
+   "card_tap",
+   "till",
+   "till_key",
+   "till_open"
+  ]
+ },
+ "235561": {
+  "by": "simosco",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/235561/",
+  "sha256": "eed877ef260270bc5b405b397952018cb9b8692796e1b1bb5e32f4a3bef3e1e9",
+  "title": "salt shaking.wav",
+  "used_in": [
+   "pick_salt",
+   "pick_seeds"
+  ]
+ },
+ "235625": {
+  "by": "vmgraw",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/235625/",
+  "sha256": "fa7cfe7cf5581a843170c6812fd0aaa6979e23d92e4cf3549c65fd3162b2b431",
+  "title": "Water Sloshing",
+  "used_in": [
+   "pick_bottle",
+   "pick_can",
+   "pick_jar"
+  ]
+ },
+ "236294": {
+  "by": "mffm",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/236294/",
+  "sha256": "09b2ddfda49803db9e62ecaba8381bea32265e9a6e4812b0cab728f1868842a0",
+  "title": "pill bottle shaking.wav",
+  "used_in": [
+   "pick_pills"
+  ]
+ },
+ "32903": {
+  "by": "ToddBradley",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/32903/",
+  "sha256": "d69fb7668dbabe3eb71a08a5025859f278fe1bd9223dc58db6bcffafcd1e0e6c",
+  "title": "cash register 1.wav",
+  "used_in": [
+   "till_shut"
+  ]
+ },
+ "332112": {
+  "by": "rambler52",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/332112/",
+  "sha256": "1baec1c310b23ae74cac5f4c80a5a96ce3254c2b811044e537f29430fe349df3",
+  "title": "newspaper_open_point.wav",
+  "used_in": [
+   "pick_cup",
+   "pick_paper",
+   "pick_soft"
+  ]
+ },
+ "334214": {
+  "by": "Sethroph",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/334214/",
+  "sha256": "9f74935abcdf662716d71b49dfdfa4f953670fb59201b146fa43a4acfbf0af19",
+  "title": "Cardboard Box with Tape",
+  "used_in": [
+   "pick_box",
+   "pick_pills",
+   "pick_salt",
+   "pick_small"
+  ]
+ },
+ "336572": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/336572/",
+  "sha256": "7df60e436df7f180c47a587e29afab3f5b17b57a09b20dad3a8779a78aa973a1",
+  "title": "coins - in cloth 04.wav",
+  "used_in": [
+   "coin_hand",
+   "till_open",
+   "till_shut"
+  ]
+ },
+ "336575": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/336575/",
+  "sha256": "447e85fae763cd981ca1a891b165b16bbdf3b03771dc551925a349422e208b47",
+  "title": "coins - in cloth 01.wav",
+  "used_in": [
+   "coin_hand",
+   "till_open",
+   "till_shut"
+  ]
+ },
+ "336577": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/336577/",
+  "sha256": "faf3de7965d51cb81df7dcfbbbecbf72e436742a89fb0af47c83bc0d440cc01a",
+  "title": "coins - in cloth 07.wav",
+  "used_in": [
+   "coin_hand",
+   "till_open",
+   "till_shut"
+  ]
+ },
+ "337520": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/337520/",
+  "sha256": "3a3f96d506e1c4b2308d6b3da445fba5870972025162d9cffea3ec219b406abd",
+  "title": "tinfoil 04.wav",
+  "used_in": [
+   "pick_foil"
+  ]
+ },
+ "337521": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/337521/",
+  "sha256": "8f4003201fcf6d0c3299df6e85de661bd3aed4a77c433c02cb5f08d347f2f906",
+  "title": "tinfoil 03.wav",
+  "used_in": [
+   "pick_foil"
+  ]
+ },
+ "337523": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/337523/",
+  "sha256": "cb650ca1e42375b09a6d1ef0442317ce16ef2e341dcba5538c9bc0186b0d65ab",
+  "title": "tinfoil 01.wav",
+  "used_in": [
+   "pick_foil"
+  ]
+ },
+ "345053": {
+  "by": "azumarill",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/345053/",
+  "sha256": "cb2e0f6a54652e1fec472775384e291c0a488515ad899ccc18d2ac4fc334893d",
+  "title": "epson receipt printer6",
+  "used_in": [
+   "print_line",
+   "receipt_print"
+  ]
+ },
+ "345054": {
+  "by": "azumarill",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/345054/",
+  "sha256": "83330f99497eb4bdb20b7006b06f6f13a4b6aec71adeeb90ecb3151ff23858a6",
+  "title": "epson receipt printer5",
+  "used_in": [
+   "print_line",
+   "receipt_print"
+  ]
+ },
+ "345055": {
+  "by": "azumarill",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/345055/",
+  "sha256": "5cf63f9aa624be4eda56efca220fb252b48e811f3d33990b94d6400c6a9b212b",
+  "title": "epson receipt printer4",
+  "used_in": [
+   "receipt_print"
+  ]
+ },
+ "345056": {
+  "by": "azumarill",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/345056/",
+  "sha256": "854809841539a5cf6252a738c2f4242c2414af68e22ce4b23e099c5cf5409b44",
+  "title": "epson receipt printer3",
+  "used_in": [
+   "receipt_print"
+  ]
+ },
+ "345057": {
+  "by": "azumarill",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/345057/",
+  "sha256": "82d212bc56cea926dbf7859854d5aabfc54e2a3cbd98d4494fabb08f3cce31b2",
+  "title": "epson receipt printer7",
+  "used_in": [
+   "receipt_print"
+  ]
+ },
+ "349277": {
+  "by": "Adam_N",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/349277/",
+  "sha256": "87475743dbd979f1d7c1ab72b5c4d9983d6dde042053d7bdd0d9649bbc72a00a",
+  "title": "Coin on coins_01.wav",
+  "used_in": [
+   "coins_in"
+  ]
+ },
+ "364734": {
+  "by": "newagesoup",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/364734/",
+  "sha256": "74d041ad8d30c72e5f9dc4219a7fb52bd0d593cd2fe8a498be433c2567daffa1",
+  "title": "handle-tear-cardboard-box.wav",
+  "used_in": [
+   "pick_box",
+   "pick_pills",
+   "pick_salt"
+  ]
+ },
+ "378269": {
+  "by": "13GPanska_Jirova_Tereza",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/378269/",
+  "sha256": "5f198a34bf40a5be1f876e907f97f4c39f009a20e6d3970dc45f3583ec22d64e",
+  "title": "16. Cash-register_closing.wav",
+  "used_in": [
+   "till_shut"
+  ]
+ },
+ "378272": {
+  "by": "13GPanska_Jirova_Tereza",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/378272/",
+  "sha256": "e06e1d7bf4e6460cd7024988ca203fc14b4e877ce012117ef69baf407746334a",
+  "title": "13. Cash-register.wav",
+  "used_in": [
+   "buy",
+   "till",
+   "till_open"
+  ]
+ },
+ "387992": {
+  "by": "monotraum",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/387992/",
+  "sha256": "cd03f3f574f6bffacf13453de2bd5eef34937217a0ec4cded15d0d289dd9526d",
+  "title": "cash register.wav",
+  "used_in": [
+   "buy",
+   "till",
+   "till_open"
+  ]
+ },
+ "388572": {
+  "by": "totalcult",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/388572/",
+  "sha256": "9b6a4ac03f772699f2ea573f72b525915ca7c79390783e7f293711f44d488ef1",
+  "title": "Crinkly Bag.wav",
+  "used_in": [
+   "pick_packet"
+  ]
+ },
+ "389548": {
+  "by": "J0hnLang",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/389548/",
+  "sha256": "8ae14324942fe77e9c12fa232b8fbfe883003bdad75bf5e386056bd1046dfc6b",
+  "title": "Plastic_bag_bread_crinkle_1.wav",
+  "used_in": [
+   "pick_ice",
+   "pick_seeds"
+  ]
+ },
+ "389667": {
+  "by": "TylerAM",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/389667/",
+  "sha256": "69cec92a315a1154e803470192d152f75ac26899fa69d3aa037b7257571d42e1",
+  "title": "Plastic bag crinkle; medium distant.wav",
+  "used_in": [
+   "pick_ice",
+   "pick_seeds"
+  ]
+ },
+ "390171": {
+  "by": "megashroom",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/390171/",
+  "sha256": "355c50aa426897b5af4058dc070ea60f7f606c6ab1dda6076711c66d0f549f31",
+  "title": "Plastic Bottle Scrunch 170427_1460.wav",
+  "used_in": [
+   "pick_bottle",
+   "pick_wrap"
+  ]
+ },
+ "390175": {
+  "by": "megashroom",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/390175/",
+  "sha256": "eb9b05fc505ca606d77b67cf18ec4804c5a64d9f03fa39e37419fd72204206bb",
+  "title": "Plastic Bottle Scrunch 170427_1461.wav",
+  "used_in": [
+   "pick_bottle",
+   "pick_wrap"
+  ]
+ },
+ "391128": {
+  "by": "Voicebox",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/391128/",
+  "sha256": "8412ed0ca7889ae6c0e3b4ef47900cbd180a65662722949695e8eb971b38b66a",
+  "title": "Candy bag crinkle.wav",
+  "used_in": [
+   "pick_packet",
+   "pick_wrap"
+  ]
+ },
+ "391500": {
+  "by": "megashroom",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/391500/",
+  "sha256": "430489bffe056a4b55c36e25a5f99d1f240ddf530e429f943656c4f9b213f28d",
+  "title": "Plastic Bottle Scrunch 170504_1502.wav",
+  "used_in": [
+   "pick_bottle",
+   "pick_small"
+  ]
+ },
+ "394784": {
+  "by": "galoomayeepos",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/394784/",
+  "sha256": "8ae3d083faab40f2e1fd8bb9e623878d93d202dd8a43d93cfb2e28a8277d81c3",
+  "title": "Shaking Pill Bottles.mp3",
+  "used_in": [
+   "pick_pills"
+  ]
+ },
+ "397449": {
+  "by": "yotamorimoto",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/397449/",
+  "sha256": "91208855c670aca6d7c551c74666b69924e187caef4c4cfdd1b413ba4bb42db8",
+  "title": "tear3.bi.wav",
+  "used_in": [
+   "receipt_tear"
+  ]
+ },
+ "397450": {
+  "by": "yotamorimoto",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/397450/",
+  "sha256": "e93c3cd966cebbe721d7492c01af5967ed6c61977b4b845eab7e8185c1895d76",
+  "title": "tear2.bi.wav",
+  "used_in": [
+   "receipt_tear"
+  ]
+ },
+ "397451": {
+  "by": "yotamorimoto",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/397451/",
+  "sha256": "9a2301e90f822dab9d059c9ba6e2d70f6e7af7279b1ad9bd266f8640a226f255",
+  "title": "tear1.bi.wav",
+  "used_in": [
+   "receipt_tear"
+  ]
+ },
+ "398894": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/398894/",
+  "sha256": "61e6dde6e8b9136aeef33907ab7ced4c9948cc068f4bf6d867ebf65749f1b26b",
+  "title": "sweetarts 02.wav",
+  "used_in": [
+   "pick_box",
+   "pick_pills",
+   "pick_salt"
+  ]
+ },
+ "398981": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/398981/",
+  "sha256": "89609a3a62e91a2bb9dd7adbf1905cf66beade1483fa26c8a3d690141401495d",
+  "title": "soda - can - crunch 04.wav",
+  "used_in": [
+   "pick_can"
+  ]
+ },
+ "398984": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/398984/",
+  "sha256": "9a66f9d31e6b2990e4840643560cb8cf6d41e0232a8f7a8d5a58c16814565a6d",
+  "title": "soda - can - crunch 01.wav",
+  "used_in": [
+   "pick_can"
+  ]
+ },
+ "400112": {
+  "by": "shnur_",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/400112/",
+  "sha256": "cca766e81e4c7e939226d3bd3d4444421822dbd1ba75f4b474d0032d48f5dce7",
+  "title": "Natural Metal Coin Sound 4.wav",
+  "used_in": [
+   "coins_in"
+  ]
+ },
+ "400113": {
+  "by": "shnur_",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/400113/",
+  "sha256": "304d454ce117ecb803e5fe0b554e8d43ea5e5eb310f7f06a1102b41dbc3a968e",
+  "title": "Natural Metal Coin Sound 3.wav",
+  "used_in": [
+   "coins_in"
+  ]
+ },
+ "403542": {
+  "by": "LamaMakesMusic",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/403542/",
+  "sha256": "a9a4ed4e658d4fbed8321d138777ca9f3cf5a43da095c19fbecc0977a907e3be",
+  "title": "Drawer_Metallic_Open_Close.wav",
+  "used_in": [
+   "till",
+   "till_open",
+   "till_shut"
+  ]
+ },
+ "405646": {
+  "by": "apinasaundi",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/405646/",
+  "sha256": "5f39cf25d54ad798be12c5d78b6bf04d62547ad7e07d94db973070e3fabc5abc",
+  "title": "found can crush 3.wav",
+  "used_in": [
+   "pick_can"
+  ]
+ },
+ "406248": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/406248/",
+  "sha256": "1d1091b5424c28074c087cf0697ba3b95a14c7f716bed7af2385c6eba18a21c3",
+  "title": "water - ice - glass cup - shaking ice (low cut at 196hz) 04.wav",
+  "used_in": [
+   "pick_ice",
+   "pick_peas"
+  ]
+ },
+ "406250": {
+  "by": "Anthousai",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/406250/",
+  "sha256": "80239a1c4334a85e66ac86a8a04d6b81e01989daeaa62613ad012c81d15a2234",
+  "title": "water - ice - glass cup - shaking ice (low cut at 196hz) 02.wav",
+  "used_in": [
+   "pick_ice",
+   "pick_peas"
+  ]
+ },
+ "406399": {
+  "by": "kretopi",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/406399/",
+  "sha256": "d464db9145db8f6d4963e0d756d174eeed741ece07378e8bf9a3a41cfc3694f1",
+  "title": "PaperWariations-002.wav",
+  "used_in": [
+   "receipt_tear"
+  ]
+ },
+ "416285": {
+  "by": "Fugeni",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/416285/",
+  "sha256": "c16998304f59cc72feb0c9108640145e4f7237daa668c4ef04cab41fabf5291f",
+  "title": "empty bottles bumping together",
+  "used_in": [
+   "pick_jar"
+  ]
+ },
+ "419471": {
+  "by": "14G_Panska_Vagnerova_Adela",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/419471/",
+  "sha256": "a3fd06c55503aa5ab1dbf78d0cbcf33b1fdf85d59653b1ce8b2656909ca1faa3",
+  "title": "15 - glass bottles.wav",
+  "used_in": [
+   "pick_jar"
+  ]
+ },
+ "423331": {
+  "by": "greenvwbeetle",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/423331/",
+  "sha256": "de45e8ed194af6e6cd866b3fc4576db606c01d2c755d4ad2854a584f39a95c6b",
+  "title": "Clad Quarter 4",
+  "used_in": [
+   "coin",
+   "coin_counter"
+  ]
+ },
+ "423332": {
+  "by": "greenvwbeetle",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/423332/",
+  "sha256": "de5f4794544399df29178b09f8575ec0cd4486584e69176679af1455de6995ea",
+  "title": "Clad Quarter 3",
+  "used_in": [
+   "coin_counter",
+   "sell"
+  ]
+ },
+ "423333": {
+  "by": "greenvwbeetle",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/423333/",
+  "sha256": "2c29c2d925bf2113efd9daf6165300131e2e22c7326960615f9f267b2eac15ca",
+  "title": "Clad Quarter 2",
+  "used_in": [
+   "coin",
+   "coin_counter",
+   "sell"
+  ]
+ },
+ "423334": {
+  "by": "greenvwbeetle",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/423334/",
+  "sha256": "0f50132df2718ab6cc9114767a444ee88fe175e70e03a8177279c7b96edd6110",
+  "title": "Clad Quarter 1",
+  "used_in": [
+   "coin_counter"
+  ]
+ },
+ "423336": {
+  "by": "greenvwbeetle",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/423336/",
+  "sha256": "2d524310a23855d27aaed7809c05160209050470f889be0cc8e073fdc58cbeb1",
+  "title": "Clad Quarter 7",
+  "used_in": [
+   "coin_counter",
+   "sell"
+  ]
+ },
+ "423337": {
+  "by": "greenvwbeetle",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/423337/",
+  "sha256": "eeb252e82095ad2d07c444f6334bbeccca4b89297c05805a54614aeba613b960",
+  "title": "Clad Quarter 6",
+  "used_in": [
+   "coin",
+   "coin_counter",
+   "sell"
+  ]
+ },
+ "423339": {
+  "by": "greenvwbeetle",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/423339/",
+  "sha256": "d17ec27e379a71c4f22a655881a211a6bbc5d752a3c387a423077cb392da39b0",
+  "title": "Silver Quarter 3",
+  "used_in": [
+   "coin_counter",
+   "sell"
+  ]
+ },
+ "423344": {
+  "by": "greenvwbeetle",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/423344/",
+  "sha256": "582158fa3a7b58a213980e99b5344af818ff450b9538b80a152ec399e197da59",
+  "title": "Silver Quarter 7",
+  "used_in": [
+   "coin_counter"
+  ]
+ },
+ "429508": {
+  "by": "settings",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/429508/",
+  "sha256": "707c8d460beca559d1e812a79d17fa19f291cafdb65bbb9ea7fd428b2e5198e5",
+  "title": "Crumpling Newspaper.aif",
+  "used_in": [
+   "pick_cup",
+   "pick_paper",
+   "pick_soft"
+  ]
+ },
+ "429509": {
+  "by": "settings",
+  "got_from": "FSD50K, https://zenodo.org/records/4060432",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/429509/",
+  "sha256": "fcc1d91551215b7113b306f46ce204c4ee48843d3ed4685839070afa425e3034",
+  "title": "Crumbling Newspaper2.aif",
+  "used_in": [
+   "pick_cup",
+   "pick_paper",
+   "pick_soft"
+  ]
+ }
+}

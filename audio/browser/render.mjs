@@ -59,8 +59,8 @@ const server = createServer((q, r) => {
   });
 }).listen(port, '127.0.0.1');
 
-const profile = join(scratch, `edge-${port}`);
-rmSync(profile, { recursive: true, force: true });
+// A profile of its own for every run: the last one can stay locked for a moment after its browser has gone.
+const profile = join(scratch, `edge-${port}-${process.pid}`);
 mkdirSync(profile, { recursive: true });
 const exe = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 if (!existsSync(exe)) throw new Error('Edge is not where it usually is');
@@ -70,7 +70,10 @@ process.on('SIGINT', () => { stop(); process.exit(1); });
 const limit = setTimeout(() => { console.log(`gave up at ${at}/${jobs.length}`); stop(); process.exit(1); }, 1000 * Number(process.env.NS_LIMIT ?? 1500));
 await done;
 clearTimeout(limit);
+const gone = new Promise((r) => edge.once('exit', r));
 stop();
+await Promise.race([gone, new Promise((r) => setTimeout(r, 5000))]);
 server.close();
+try { rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 300 }); } catch { console.log(`left behind: ${profile}`); }
 console.log(`${jobs.length} asked for, ${failed} failed, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 process.exit(failed ? 1 : 0);

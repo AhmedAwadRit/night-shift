@@ -1,0 +1,403 @@
+{
+ "bayFour": {
+  "song": "bayFour",
+  "bpm": 126,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 63.3524,
+    "parts": [
+     "bass",
+     "comp",
+     "lead",
+     "under",
+     "fills",
+     "drums",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "keys": {
+    "secs": 63.3524,
+    "parts": [
+     "lead",
+     "under",
+     "comp"
+    ]
+   },
+   "whistle": {
+    "secs": 63.3524,
+    "parts": [
+     "lead",
+     "under"
+    ]
+   },
+   "slow": {
+    "secs": 73.2749,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "box": {
+    "secs": 67.9402,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   }
+  }
+ },
+ "lampWorks": {
+  "song": "lampWorks",
+  "bpm": 138,
+  "bar": 6,
+  "sets": {
+   "plain": {
+    "secs": 44.1391,
+    "parts": [
+     "bass",
+     "comp",
+     "lead",
+     "under",
+     "drums",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "keys": {
+    "secs": 44.1391,
+    "parts": [
+     "lead",
+     "under",
+     "comp"
+    ]
+   },
+   "whistle": {
+    "secs": 44.1391,
+    "parts": [
+     "lead",
+     "under"
+    ]
+   },
+   "slow": {
+    "secs": 50.9339,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "box": {
+    "secs": 47.2808,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   }
+  }
+ },
+ "reservoir": {
+  "song": "reservoir",
+  "bpm": 84,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 93.8286,
+    "parts": [
+     "bass",
+     "comp",
+     "lead",
+     "under",
+     "drums",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "keys": {
+    "secs": 93.8286,
+    "parts": [
+     "lead",
+     "under",
+     "comp"
+    ]
+   },
+   "whistle": {
+    "secs": 93.8286,
+    "parts": [
+     "lead",
+     "under"
+    ]
+   },
+   "slow": {
+    "secs": 108.7123,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "box": {
+    "secs": 100.7103,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   }
+  }
+ },
+ "allotments": {
+  "song": "allotments",
+  "bpm": 116,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 68.6069,
+    "parts": [
+     "bass",
+     "comp",
+     "lead",
+     "under",
+     "fills",
+     "drums",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "keys": {
+    "secs": 68.6069,
+    "parts": [
+     "lead",
+     "under",
+     "comp"
+    ]
+   },
+   "whistle": {
+    "secs": 68.6069,
+    "parts": [
+     "lead",
+     "under"
+    ]
+   },
+   "slow": {
+    "secs": 79.3848,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "box": {
+    "secs": 73.5902,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   }
+  }
+ },
+ "twentyTwo": {
+  "song": "twentyTwo",
+  "bpm": 118,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 67.4847,
+    "parts": [
+     "bass",
+     "comp",
+     "lead",
+     "under",
+     "fills",
+     "drums",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "keys": {
+    "secs": 67.4847,
+    "parts": [
+     "lead",
+     "under",
+     "comp"
+    ]
+   },
+   "whistle": {
+    "secs": 67.4847,
+    "parts": [
+     "lead",
+     "under"
+    ]
+   },
+   "slow": {
+    "secs": 78.0799,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "box": {
+    "secs": 72.3836,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   }
+  }
+ },
+ "coldStores": {
+  "song": "coldStores",
+  "bpm": 78,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 100.8615,
+    "parts": [
+     "bass",
+     "comp",
+     "lead",
+     "under",
+     "drums",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "keys": {
+    "secs": 100.8615,
+    "parts": [
+     "lead",
+     "under",
+     "comp"
+    ]
+   },
+   "whistle": {
+    "secs": 100.8615,
+    "parts": [
+     "lead",
+     "under"
+    ]
+   },
+   "slow": {
+    "secs": 116.8902,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   },
+   "box": {
+    "secs": 108.2726,
+    "parts": [
+     "all",
+     "warm",
+     "tamb",
+     "hurry"
+    ]
+   }
+  }
+ },
+ "title": {
+  "song": "bayFour",
+  "bpm": 126,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 53.1937,
+    "parts": [
+     "pad",
+     "ground",
+     "tune"
+    ]
+   }
+  }
+ },
+ "dawn": {
+  "song": "allotments",
+  "bpm": 116,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 99.7631,
+    "parts": [
+     "all"
+    ]
+   }
+  }
+ },
+ "day_allotments": {
+  "song": "allotments",
+  "bpm": 116,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 72.0915,
+    "parts": [
+     "all"
+    ]
+   }
+  }
+ },
+ "day_lampWorks": {
+  "song": "lampWorks",
+  "bpm": 138,
+  "bar": 6,
+  "sets": {
+   "plain": {
+    "secs": 46.3359,
+    "parts": [
+     "all"
+    ]
+   }
+  }
+ },
+ "day_twentyTwo": {
+  "song": "twentyTwo",
+  "bpm": 118,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 70.9102,
+    "parts": [
+     "all"
+    ]
+   }
+  }
+ },
+ "ending": {
+  "song": "bayFour",
+  "bpm": 126,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 103.9873,
+    "parts": [
+     "all"
+    ]
+   }
+  }
+ }
+}
