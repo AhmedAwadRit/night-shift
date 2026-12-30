@@ -26,6 +26,11 @@ extends Node3D
 signal tube_out(i: int)
 ## A foot has come down where it can be heard: [species, place]. Only if somebody asks for them.
 signal stepped(species: String, at: Vector3)
+## A moment inside what somebody is doing, for the ears: step_l, step_r, shuffle, touch, beep, drawer …
+## as in docs/native/ANIMATION_LIBRARY.md. `who` is the Guest or the Clerk of the rules.
+signal marked(mark: String, who: RefCounted)
+## A car comes along the far lane and will be in front of the shop in so many seconds.
+signal car_coming(car: Node3D, in_front: float)
 
 ## The picture: camera, fades, shake, screen places. Use it directly for all of those.
 var stage: Stage
@@ -49,101 +54,568 @@ var sky := -1.0
 ## 0 to 1: how far the floor gives itself over to being a mirror, for close-ups. Eases there.
 var deep := 0.0
 
+const Shell := preload("res://view/room/shell.gd")
+const Fittings := preload("res://view/room/fittings.gd")
+const Marks := preload("res://view/room/marks.gd")
+const Models := preload("res://view/room/models.gd")
+const Street := preload("res://view/street/street.gd")
+const Ice := preload("res://view/room/ice.gd")
+
+const MONEY := ["#ffe14a", "#fff6c8", "#ffb21e"]
+const BULB := ["#ffffff", "#ffe9b8", "#ffd34d"]
+const SALT := ["#ffffff", "#e8f4f8"]
+## Where the clerk waits while the shop is shut, and what the clock says then.
+const IDLE_AT := Vector2(0.55, 3.2)
+const SHUT_AT := 21 * 60 + 45
+## Drawn pixels brackets breathe by, and how fast.
+const BREATH := 0.035
+
+var _save: Save
+var _shell: Shell
+var _shell_key := ""
+var _floor_key := ""
+var _fittings: Fittings
+var _marks: Marks
+var _street: Street
+var _ice: Ice
+var _people := Node3D.new()
+var _views: Dictionary[int, GuestView] = {}
+var _idle: Clerk
+var _grime: Grime
+var _machines: Array[SlotRef] = []
+var _front := false
+var _held_open := false
+var _door := 0.0
+var _clock := float(SHUT_AT)
+var _light := 0.0
+var _deep := 0.0
+var _t := 0.0
+var _seen_t := 0.0
+var _locking := 0.0
+var _glow := PackedFloat32Array()
+var _flick := PackedFloat32Array()
+var _dead := PackedByteArray()
+var _standing: Array = []
+## Those the rules have let go of, on their way up into the bus.
+var _boarding: Array[GuestView] = []
+## Things to do a moment later: [seconds left, what].
+var _later: Array = []
+
+
+func _init() -> void:
+	name = "World"
+	stage = Stage.new()
+	add_child(stage)
+	fx = WorldFx.new()
+	_fittings = Fittings.new(stage, fx)
+	_marks = Marks.new()
+	_ice = Ice.new()
+	_street = Street.new(stage)
+	_street.car_coming.connect(car_coming.emit)
+	_people.name = "People"
+	for n: Node in [_street, _fittings, _people, _ice, fx, _marks]:
+		stage.world.add_child(n)
+
+
+func _ready() -> void:
+	Body.get_ready()
+
 
 # ------------------------------------------------------------------ the shop
 
 ## Show this shop: room size, walls, floor, sign, counter, every fitting and all goods. Rebuilds
 ## only what is different from last time. Call it whenever anything in the save has changed.
 func set_save(save: Save) -> void:
-	pass
+	var known := _save == save
+	_save = save
+	var dm := Shop.dims(save)
+	var st := save.style
+	var key := "%dx%d %s %d %s %s %d" % [dm.w, dm.d, st.wall, st.wall_pal, st.sign, st.sign_color, save.backbar.size()]
+	var built := key != _shell_key
+	if built:
+		_shell_key = key
+		_build(dm)
+	_lay_floor()
+	# Whatever is new since the last time this same shop was shown has just been put there.
+	if _fittings.set_out(save, known) or built:
+		stage.furnish(_fittings.solids())
+	_fittings.till(save.money)
+	stock()
+
+
+func _build(dm: Shop.Dims) -> void:
+	if _shell:
+		_shell.queue_free()
+		stage.world.remove_child(_shell)
+	stage.room(dm.w, dm.d)
+	_shell = Shell.new(dm.w, dm.d, _save)
+	stage.world.add_child(_shell)
+	_shell.front.visible = _front
+	_shell.clock(_clock)
+	_shell.open(_door)
+	var pal := Shell.pal_of(_save)
+	stage.walls(Color(pal[0]).lerp(Color(pal[1]), 0.45))
+	stage.still(_shell.still() + [_street.stop])
+	var n := Stage.tube_spots(dm.w, dm.d).size()
+	_glow.resize(n)
+	_glow.fill(1.0)
+	_flick.resize(n)
+	_flick.fill(0.0)
+	_dead.resize(n)
+	_dead.fill(0)
+
+
+func _lay_floor() -> void:
+	var st := _save.style
+	var tier: int = _save.up.get("floor", 0)
+	var key := "%s %d %d" % [st.floor, st.floor_pal, tier]
+	if key == _floor_key:
+		return
+	_floor_key = key
+	var f: Data.FloorStyle = Data.FLOORS[0]
+	for q in Data.FLOORS:
+		if q.kind == st.floor:
+			f = q
+	stage.floor_look(f.kind, f.pals[st.floor_pal if st.floor_pal < f.pals.size() else 0], tier)
 
 
 ## A tidy shop between nights, the clerk behind the counter. `light` is how light it is outside.
 func start_day(light := 0.24) -> void:
-	pass
+	end_night()
+	planned = true
+	daylight = light
+	_light = light
+	_deep = 0.0
+	stock()
+	# Swept, not mopped.
+	var dm := Shop.dims(_save)
+	var g := Grime.new(dm.w, dm.d)
+	var r := Rng.new(3)
+	for i in 4:
+		g.splash(r.range(2, dm.w), r.range(1, dm.d), 0.8, 0.08, 0.0, r)
+	_show_floor(g)
+	_idle = Clerk.new()
+	_idle.x = IDLE_AT.x
+	_idle.z = IDLE_AT.y
+	_idle.heading = PI / 2.0
+	_dress()
+	_clock = SHUT_AT
+	_shell.clock(_clock)
 
 
 ## Show this night from here on: its goods, its floor, its people as they come, its bus.
 func start_night(n: Night) -> void:
-	pass
+	end_night()
+	_deep = 0.0
+	_light = 0.0
+	night = n
+	stock()
+	_show_floor(n.grime)
+	for s in n.slots:
+		if Shop.is_machine(s.kind):
+			_machines.append(s)
+	_dress()
+	_clock = n.clock
+	_shell.clock(_clock)
+	_get_models_in()
 
 
 ## Everybody goes, the street is empty, nothing flies. start_night() and start_day() do it first.
 func end_night() -> void:
-	pass
+	for v: GuestView in _views.values() + _boarding:
+		v.queue_free()
+	_views.clear()
+	_boarding.clear()
+	_later.clear()
+	if clerk:
+		clerk.queue_free()
+		clerk = null
+	night = null
+	_idle = null
+	planned = false
+	sky = -1.0
+	deep = 0.0
+	_locking = 0.0
+	_dead.fill(0)
+	_machines.clear()
+	_ice.clear()
+	fx.clear()
+	_street.clear()
+	stage.power(1.0)
+	stage.set_people([])
+	_marks.ring(Vector2(), Vector2())
+	_marks.unplan()
+
+
+## Read the models of everybody who is on tonight's buses, in the background, so that nothing
+## stands still when they get off.
+func _get_models_in() -> void:
+	var want := {}
+	for b in night.plan:
+		for p in b.pax:
+			want[p.species] = true
+	for sp: String in want:
+		for path: String in GuestView.files(sp):
+			if not Body.from_disk and ResourceLoader.exists(path):
+				ResourceLoader.load_threaded_request(path)
 
 
 ## Locking up: the tubes go out one by one, the first after 0.9 s. `tube_out` says when.
 func lights_out() -> void:
-	pass
+	_locking = 0.01
 
 
 ## The clerk again, in what the save has them wearing. For a new apron.
 func redress() -> void:
-	pass
+	if clerk:
+		_dress()
+		clerk.cheer()
+
+
+## Whoever took over from the last one is nobody yet: nothing in the floor but the apron.
+func _dress() -> void:
+	if clerk:
+		clerk.queue_free()
+	clerk = ClerkView.new()
+	_people.add_child(clerk)
+	clerk.dress(self, _save.style.apron, _save.found if _save.ended != "left" else [])
 
 
 ## The street in front: roof, sign and the walls the play view leaves out. For the title and the
 ## leaving ending.
 func front(on: bool) -> void:
-	pass
+	if _front == on:
+		return
+	_front = on
+	if _shell:
+		_shell.front.visible = on
+		stage.still(_shell.still() + [_street.stop])
 
 
 ## Hold the shop's doors open, for the title and the endings.
 func hold_door(on: bool) -> void:
-	pass
+	_held_open = on
 
 
 ## The till on the counter shows this many euros. set_save() does it as well.
 func till(money: float) -> void:
-	pass
+	_fittings.till(money)
 
 
 # ------------------------------------------------------------------ every frame
 
 ## Before every step of the rules: remembers where everybody is.
 func keep() -> void:
-	pass
+	if not night:
+		return
+	_street.keep(night)
+	if clerk:
+		clerk.was = Vector2(night.clerk.x, night.clerk.z)
+	for id: int in _views:
+		var v := _views[id]
+		v.was = Vector2(v.guest.x, v.guest.z)
 
 
 ## Once a frame. `dt` is how much time passed in the shop, 0 when it stands still. `shown` is how
 ## much passed for the picture, the usual if left out. `between` is how far the picture is from the
 ## step before the last towards the last one, 0 to 1.
 func update(dt: float, shown := -1.0, between := 1.0) -> void:
-	pass
+	if shown < 0.0:
+		shown = dt
+	_t += dt
+	_seen_t += shown
+	if not _shell:
+		return
+	_due(dt)
+	if night:
+		_guests(dt, between)
+		if clerk:
+			clerk.tick(night.clerk, dt, between)
+		_things()
+	elif clerk and _idle:
+		clerk.was = IDLE_AT
+		clerk.tick(_idle, dt, 1.0)
+	_outside(dt, between)
+	_tubes(dt)
+	_shell.tick(dt)
+	var power := night.power if night else 1.0
+	stage.power(power)
+	_fittings.tick(_t, dt, power)
+	if _grime and _grime.changed:
+		_grime.changed = false
+		stage.set_grime(_grime.data, _grime.w, _grime.h)
+	if _deep != deep:
+		_deep = lerpf(_deep, deep, 1.0 - exp(-3.0 * shown)) if absf(_deep - deep) > 0.002 else deep
+	stage.close_up(_deep)
+	_stand()
+	fx.tick(dt)
+
+
+## Do this in so many seconds of the shop's time.
+func later(secs: float, what: Callable) -> void:
+	_later.append([secs, what])
+
+
+func _due(dt: float) -> void:
+	if _later.is_empty() or dt <= 0.0:
+		return
+	var now := []
+	for l: Array in _later:
+		l[0] -= dt
+		if l[0] <= 0.0:
+			now.append(l)
+	for l: Array in now:
+		_later.erase(l)
+		l[1].call()
+
+
+func _outside(dt: float, between: float) -> void:
+	var want := daylight
+	if sky >= 0.0:
+		want = sky
+	elif night:
+		# The last hour of the night gets light by itself. Early evening is only half dark.
+		want = 0.45 if night.phase == "last" else clampf((night.clock - 1715.0) / 85.0, 0.0, 1.0)
+	_light = lerpf(_light, want, 1.0 - exp(-1.5 * dt))
+	stage.dawn(_light)
+	# From above it falls in front of everything, so it thins out for the day view.
+	stage.rain(maxf(0.0, 1.0 - _light * 1.4) * (0.5 if _idle and not _front else 1.0))
+	_street.tick(night, _t, dt, between)
+	var near := _held_open
+	if night:
+		for g in night.guests:
+			if g.state != "riding" and absf(g.x - Night.DOOR_X) < 1.2 and absf(g.z) < 1.25:
+				near = true
+		var c := night.clerk
+		near = near or c.outside and absf(c.z) < 1.3 and absf(c.x - Night.DOOR_X) < 1.4
+	var to := 1.0 if near else 0.0
+	if _door != to:
+		_door = lerpf(_door, to, 1.0 - exp(-(11.0 if near else 5.0) * dt)) if absf(_door - to) > 0.002 else to
+		_shell.open(_door)
+
+
+func _tubes(dt: float) -> void:
+	if _locking > 0.0:
+		_locking += dt
+	for i in _glow.size():
+		var out := _locking > 0.9 + i * 0.34
+		if out and not _dead[i]:
+			_dead[i] = 1
+			tube_out.emit(i)
+		var want := 0.0 if out else night.tubes[i] if night and i < night.tubes.size() else 1.0
+		_glow[i] = lerpf(_glow[i], want, 1.0 - exp(-(26.0 if out else 9.0) * dt))
+		_flick[i] = maxf(0.0, _flick[i] - dt * 2.6)
+		var buzz := 0.35 if _flick[i] > 0.0 and sin(_t * 71.0 + i * 9.0) + sin(_t * 43.0) > 0.1 else 1.0
+		stage.tube(i, _glow[i] * buzz)
+
+
+## Machines at work, ice on the floor, the flap in the counter, the clock.
+func _things() -> void:
+	for s in _machines:
+		var o := _fittings.one(s.uid)
+		if o:
+			o.busy = night.brewing(s)
+			o.ready = s.state.qty
+	_ice.show_zones(night.zones)
+	if clerk:
+		var c := night.clerk
+		_fittings.counter.lifted = 1.0 if absf(c.x - 1.5) < 0.95 and absf(c.z - 1.5) < 0.62 else 0.0
+	if _clock != night.clock:
+		_clock = night.clock
+		_shell.clock(_clock)
+
+
+func _guests(dt: float, between: float) -> void:
+	var made := false
+	for g in night.guests:
+		var v: GuestView = _views.get(g.id)
+		if not v:
+			# Those still on the bus are got ready one at a time.
+			if g.state == "riding" and made:
+				continue
+			v = GuestView.new()
+			_people.add_child(v)
+			v.meet(g, self)
+			_views[g.id] = v
+			made = true
+		v.tick(dt, between)
+	if _views.size() != night.guests.size():
+		for id: int in _views.keys():
+			if not _views[id].guest in night.guests:
+				_boarding.append(_views[id])
+				_views.erase(id)
+	for i in range(_boarding.size() - 1, -1, -1):
+		if _boarding[i].board(dt):
+			_boarding[i].queue_free()
+			_boarding.remove_at(i)
+
+
+## Everyone on the tiles gets a clear patch to be seen in, whatever the pattern.
+func _stand() -> void:
+	_standing.clear()
+	for id: int in _views:
+		var v := _views[id]
+		if v.visible and v.place.z > -0.4:
+			_standing.append(Vector4(v.place.x, v.place.z, v.high, v.half))
+	if clerk and clerk.visible:
+		_standing.append(Vector4(clerk.place.x, clerk.place.z, clerk.tall(), 0.26))
+	stage.set_people(_standing)
+
+
+func _show_floor(g: Grime) -> void:
+	_grime = g
+	g.changed = false
+	stage.set_grime(g.data, g.w, g.h)
 
 
 ## What an event of the rules looks like in the shop: counts, things flying, coins, the till drawer,
 ## the pickled things on the floor. Call it for every event, before asking for any place below.
 ## Sound, words and camera are not in here.
 func hear(e: Dictionary) -> void:
-	pass
+	var v: GuestView = _views.get(e.g.id) if e.has("g") else null
+	match e.e:
+		"take":
+			# The shelf is one short at once: the thing itself goes with the hand.
+			var from := slot_place(e.ref)
+			count(e.id)
+			_fittings.use(e.ref.uid, e.ref.index)
+			if clerk:
+				clerk.take(e.id, from)
+		"putback":
+			if clerk:
+				clerk.put(e.id, slot_place(e.ref) if e.ref else Vector3(0.35, 0.3, night.clerk.z), count.bind(e.id))
+			elif e.ref:
+				count(e.id)
+		"restock":
+			_restock(e.ref)
+		"ready":
+			count(e.ref.state.product)
+		"impulse":
+			var from := slot_place(e.ref)
+			count(e.id)
+			_fittings.use(e.ref.uid, e.ref.index)
+			if v:
+				v.pick(e.id, from)
+		"coin":
+			_fittings.use(_nearest(e.x, e.z))
+			if v:
+				v.act("pay", Vector3(e.x, 1.0, e.z))
+				fx.coins(v.hands_at(), Vector3(e.x, 0.95, e.z), 1)
+		"serve":
+			_serve(e, v)
+		"knock":
+			var from := slot_place(e.ref)
+			count(e.id)
+			fx.fly(e.id, from, Vector3(from.x + randf_range(-0.7, 0.7), 0.05, from.z + 0.5 + randf() * 0.4), 0.5, 0.5)
+		"tube":
+			flicker(e.i)
+			var at := Vector3(night.tube_at[e.i][0], 2.7, night.tube_at[e.i][1])
+			if e.on:
+				if clerk:
+					clerk.body.act("tube", Vector3(at.x, 1.7, at.z))
+				fx.burst(at - Vector3(0, 0.9, 0), {n = 10, colours = BULB, speed = 0.7, up = 0.5, gravity = 1.0, life = 0.7, size = 0.045, glows = true})
+			else:
+				fx.burst(at, {n = 16, colours = BULB, speed = 0.9, up = -0.2, gravity = 5.0, life = 0.9, size = 0.045, glows = true, spread = 0.3})
+		"salted":
+			if clerk:
+				clerk.body.act("salt")
+				fx.burst(clerk.hands_at(), {n = 22, colours = SALT, speed = 1.3, up = 1.0, life = 0.7, size = 0.04, spread = 0.1})
+		"crate":
+			_shell.brush()
+		"alight":
+			if v:
+				v.act("alight")
+		"ask", "talk":
+			if v:
+				v.act("ask")
+				if e.e == "talk" and clerk:
+					clerk.body.say(0.7)
+		"refuse":
+			if v:
+				v.act("reject")
+		"strand", "walkout":
+			if v:
+				v.act("upset")
+		"keepsake":
+			if v:
+				v.act("give")
+
+
+## The hand-over: the thing goes from hand to hand, coins go the other way, the drawer opens.
+func _serve(e: Dictionary, v: GuestView) -> void:
+	var till_ := till_place()
+	if not v:
+		return
+	var at_till: bool = v.place.x < 3.2 and v.place.x > 2.0 and night.clerk.x < 1.4
+	var over := (clerk.hands_at() + v.hands_at()) * 0.5 if clerk else v.hands_at()
+	if clerk:
+		clerk.give(e.id, v)
+	else:
+		v.receive(e.id)
+	fx.burst(Vector3(1.7, 1.15, v.place.z) if at_till else over, {n = 14 if e.perfect else 6, colours = MONEY, speed = 1.1, up = 2.6, life = 0.6, size = 0.045, glows = true})
+	var n := clampi(2 + int(e.price / 2.0), 2, 5)
+	v.pay(till_ if at_till else (clerk.hands_at if clerk else till_), n)
+	if at_till:
+		_fittings.counter.used = 1.0
+
+
+## From the crate, or out of a helper's hands.
+func _restock(ref: SlotRef) -> void:
+	var id := ref.state.product
+	var to := slot_place(ref)
+	var who: GuestView
+	for i: int in _views:
+		var v := _views[i]
+		if v.guest.state == "helping" and v.carries(id) and Vector2(v.place.x - ref.x, v.place.z - ref.z).length() < 1.7:
+			who = v
+	if who:
+		who.put(id, to, count.bind(id))
+	elif clerk:
+		clerk.fill(id, to, count.bind(id))
+	else:
+		count(id)
+
+
+## Which fitting stands at this place.
+func _nearest(x: float, z: float) -> int:
+	var best := -99
+	var bd := 1.3
+	for p in _save.fixtures:
+		var f := Shop.footprint(p.kind, p.rot)
+		var d := Vector2(p.x + f.w / 2.0 - x, p.z + f.d / 2.0 - z).length()
+		if d < bd:
+			bd = d
+			best = p.uid
+	return best
 
 
 # ------------------------------------------------------------------ people
 
 ## How a guest of the rules looks at present, or null if not on the scene (still on the bus).
 func guest(g: Guest) -> GuestView:
-	return null
+	return _views.get(g.id) if g.state != "riding" else null
 
 
 # ------------------------------------------------------------------ goods
 
 ## Set out everything on every shelf again, from the save.
 func stock() -> void:
-	pass
+	if _save:
+		_fittings.stock(_save, planned)
 
 
 ## Put as many of this product on its shelves as the rules say there are.
 func count(product: String) -> void:
-	pass
+	if _save:
+		_fittings.count(product, _save, planned)
 
 
 # ------------------------------------------------------------------ light
 
 ## Make a tube flicker for a moment. Nothing if calm.
 func flicker(i: int, how_much := 1.0) -> void:
-	pass
+	if not calm and i >= 0 and i < _flick.size():
+		_flick[i] = maxf(_flick[i], how_much)
 
 
 # ------------------------------------------------------------------ pointing
@@ -151,48 +623,97 @@ func flicker(i: int, how_much := 1.0) -> void:
 ## What stands under a point of the screen: {uid, index} for a product place, a uid of -1 for the
 ## shelves behind the till, or {uid, index = 0} for a fitting without places. Empty for nothing.
 func at(screen: Vector2) -> Dictionary:
-	return {}
+	if not _save:
+		return {}
+	var ray := stage.ray(screen)
+	var out := {}
+	var bd := INF
+	for p in _save.fixtures:
+		var f := Shop.footprint(p.kind, p.rot)
+		var hit: Variant = AABB(Vector3(p.x + 0.06, 0, p.z + 0.06), Vector3(f.w - 0.12, Data.FIXTURES[p.kind].height, f.d - 0.12)).intersects_ray(ray[0], ray[1])
+		if hit == null or ray[0].distance_to(hit) >= bd:
+			continue
+		bd = ray[0].distance_to(hit)
+		var index := 0
+		var near := INF
+		var tiles := Shop.slot_tiles(p)
+		for i in tiles.size():
+			var d := Vector2(tiles[i].x + 0.5 - hit.x, tiles[i].y + 0.5 - hit.z).length()
+			if d < near:
+				near = d
+				index = i
+		out = {"uid": p.uid, "index": index}
+	for i in _save.backbar.size():
+		var hit: Variant = AABB(Vector3(-0.05, 1.15, Shop.backbar_z(i) - 0.52), Vector3(0.45, 1.15, 1.04)).intersects_ray(ray[0], ray[1])
+		if hit != null and ray[0].distance_to(hit) < bd:
+			bd = ray[0].distance_to(hit)
+			out = {"uid": -1, "index": i}
+	return out
 
 
 ## Brackets round the thing the button would act on, as the night has it. Null for none.
 func mark(n: Night) -> void:
-	pass
+	var t: Variant = n.clerk.target if n else null
+	var where := Vector2()
+	var size := 0.0
+	if t != null:
+		match t.kind:
+			"slot":
+				if t.ref.uid >= 0:
+					where = Vector2(t.ref.x, t.ref.z)
+					size = 1.04
+			"guest":
+				var v: GuestView = _views.get(t.guest.id)
+				where = Vector2(v.place.x, v.place.z) if v else Vector2(t.guest.x, t.guest.z)
+				size = 0.72
+			"tube":
+				where = Vector2(n.tube_at[t.i][0], n.tube_at[t.i][1])
+				size = 1.3
+	_marks.ring(where, Vector2.ONE * size * (1.0 + sin(_seen_t * 6.0) * BREATH))
 
 
 ## Brackets round a piece of floor: {x, z, w, d} in tiles. Empty for none.
 func outline(patch: Dictionary) -> void:
-	pass
+	if patch.is_empty():
+		_marks.ring(Vector2(), Vector2())
+		return
+	var k := 0.08 + sin(_seen_t * 5.0) * 0.04
+	_marks.ring(Vector2(patch.x + patch.w / 2.0, patch.z + patch.d / 2.0), Vector2(patch.w + k, patch.d + k))
 
 
 ## The node of a fitting that stands in the shop.
 func fixture(uid: int) -> Node3D:
-	return null
+	var o := _fittings.one(uid)
+	return o.node if o else null
 
 
 ## A fitting hops, as when it has just been put down. set_save() does it for new ones.
 func pop_fixture(uid: int) -> void:
-	pass
+	_fittings.hop(uid)
 
 
 ## A fitting that is not in the shop yet, for placing by hand. Move it with put(). Yours to free.
 func ghost(kind: String) -> Node3D:
-	return null
+	var n := Models.get_one("fixtures", kind)
+	Stage.show_only(n, Stage.ABOVE)
+	stage.world.add_child(n)
+	return n
 
 
 ## Stand a fitting at a tile, turned by quarters.
 func put(node: Node3D, kind: String, x: float, z: float, rot: int) -> void:
-	pass
+	Fittings.put(node, kind, x, z, rot)
 
 
 ## While something is being placed: the tiles it covers, green if it fits and red if not, and
 ## which tiles have to stay free.
 func plan(save: Save, kind: String, x: int, z: int, rot: int, fits: bool) -> void:
-	pass
+	_marks.plan(save, kind, x, z, rot, fits)
 
 
 ## Done placing.
 func unplan() -> void:
-	pass
+	_marks.unplan()
 
 
 # ------------------------------------------------------------------ places for the interface
@@ -200,60 +721,127 @@ func unplan() -> void:
 
 ## Where a place in the world is on the screen, in pixels. Hand this to the interface.
 func on_screen(place: Vector3) -> Vector2:
-	return Vector2()
+	return stage.to_screen(place)
 
 
 ## Just over the head of a guest, coat or no coat, for a speech bubble.
 func bubble_place(g: Guest) -> Vector3:
-	return Vector3()
+	var v: GuestView = _views.get(g.id)
+	return v.anchor() if v else Vector3(g.x, 1.7, g.z)
 
 
 ## How high a guest is from the floor, coat or no coat.
 func tall(g: Guest) -> float:
-	return 1.6
+	var v: GuestView = _views.get(g.id)
+	return v.tall() if v else 1.6
 
 
 ## Where what somebody paid or was paid should rise from.
 func pay_place(g: Guest) -> Vector3:
-	return Vector3()
+	if night and g.spot >= 0:
+		return Vector3(1.7, 1.25, Shop.spot_z(g.spot, night.dm))
+	var v: GuestView = _views.get(g.id)
+	var at_counter: bool = v != null and v.place.x < 3.0 and v.place.x > 2.1
+	return Vector3(1.7 if at_counter else g.x, 1.25, g.z)
 
 
 ## Where a product place's front thing stands. For prices, prompts and things that fly.
 func slot_place(ref: SlotRef) -> Vector3:
-	return Vector3()
+	return _fittings.front_of(ref)
 
 
 ## Where the prompt for whatever the button would act on belongs.
 func prompt_place(target: Dictionary) -> Vector3:
-	return Vector3()
+	match target.get("kind", ""):
+		"guest":
+			var g: Guest = target.guest
+			return Vector3(1.5 if g.state == "waiting" else g.x, 0.95, g.z)
+		"slot":
+			var r: SlotRef = target.ref
+			if r.uid < 0:
+				return Vector3(0.3, 1.2, r.z)
+			return Vector3(r.x, 0.55 if r.kind == "fridge" else 0.6 if Shop.is_machine(r.kind) else 0.2, r.z + 0.5)
+		"stock":
+			return Vector3(Shop.STOCK_X, 1.1, Shop.stock_z(Shop.dims(_save).d))
+		"tube":
+			return Vector3(night.tube_at[target.i][0], 1.0, night.tube_at[target.i][1])
+		"ice":
+			return Vector3(target.zone.x, 0.1, target.zone.z)
+		"board":
+			return Vector3(target.x, 1.2, Night.BUS.side)
+		"stay":
+			return Vector3(1.4, 1.2, 1.42)
+	return hands_place()
 
 
 ## Between the clerk's hands.
 func hands_place() -> Vector3:
-	return Vector3()
+	return clerk.hands_at() if clerk else Vector3(IDLE_AT.x, 0.95, IDLE_AT.y)
 
 
 ## The till.
 func till_place() -> Vector3:
-	return Vector3()
+	return Vector3(1.45, 1.05, 1.42)
 
 
 ## The middle of the best open stretch of floor for somebody to stand on and be seen in twice:
 ## {x, z, yaw}, for the staying ending.
 func clearing() -> Dictionary:
-	return {}
+	var best := {"x": 2.6, "z": 1.8, "yaw": 0.0}
+	if not night:
+		return best
+	var dm := night.dm
+	var top := -1.0
+	var z := 1.4
+	while z < dm.d - 1.8:
+		var x := 2.5
+		while x < dm.w - 0.5:
+			if night.nav.open(floori(x), floori(z), true):
+				for yaw: float in [0.0, 14.0, 28.0, -14.0]:
+					var s := _open_floor(x, z, deg_to_rad(yaw)) - Vector2(x - 4.2, z - 3.0).length() * 1.2
+					if s > top:
+						top = s
+						best = {"x": x, "z": z, "yaw": yaw}
+			x += 0.5
+		z += 0.4
+	return best
+
+
+## From the feet towards the camera: first the floor the reflection lies on, then whatever might
+## stand in front of it.
+func _open_floor(x: float, z: float, yaw: float) -> float:
+	var s := 0.0
+	for i in 10:
+		var t := i * 0.4
+		for o: float in [-0.7, -0.35, 0.0, 0.35, 0.7]:
+			var px := x + sin(yaw) * t + cos(yaw) * o
+			var pz := z + cos(yaw) * t - sin(yaw) * o
+			var inside := pz < night.dm.d and px < night.dm.w
+			if night.nav.open(floori(px), floori(pz), true) if inside else t > 2.2:
+				s += (4.0 if t <= 2.2 else 1.0) * (2.0 if absf(o) < 0.5 else 1.0)
+	return s
 
 
 # ------------------------------------------------------------------ for the ears
 
 ## What it is like outside and at the door, for Sound.follow(): {dawn, door}, both 0 to 1.
 func air() -> Dictionary:
-	return {"dawn": 0.0, "door": 0.0}
+	return {"dawn": _light, "door": _door}
 
 
 func _set_calm(v: bool) -> void:
 	calm = v
+	if v:
+		_flick.fill(0.0)
 
 
 func _set_confetti(v: float) -> void:
 	confetti = v
+	fx.amount = clampf(v, 0.0, 1.0)
+
+
+# ------------------------------------------------------------------ for the tests
+
+## What is on the scene now: guests with a body, things on the shelves, things in the air.
+func tally() -> Dictionary:
+	return {"guests": _views.size(), "goods": _fittings.shown(), "flying": fx.busy(), "ice": _ice.get_child_count()}

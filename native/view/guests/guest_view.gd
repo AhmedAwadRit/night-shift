@@ -3,6 +3,20 @@ extends Node3D
 ## Somebody from the bus as the player sees them: the coat above the floor, what they are in it, in
 ## the same place and in step. World makes and moves them; read from here, do not write.
 
+const Looks := preload("res://view/guests/looks.gd")
+const Scenes := preload("res://view/guests/scenes.gd")
+const Tells := preload("res://view/guests/tells.gd")
+const Cloth := preload("res://view/guests/cloth.gd")
+const Models := preload("res://view/room/models.gd")
+
+## Seconds from the step of the bus to the pavement, and back up.
+const DOWN := 0.42
+const UP := 0.4
+## How far inside the bus they start and end, and how high its floor is.
+const INSIDE := 0.85
+const STEP_UP := 0.3
+const NOBODY := Vector3(0, -99, 0)
+
 ## The guest of the rules.
 var guest: Guest
 ## Their body above the floor, a person or a coat.
@@ -10,12 +24,400 @@ var coat: Body
 ## What the floor shows. The same as `coat` for a person.
 var truth: Body
 
+# The rest is for World and the files beside this one.
+var world: World
+var look: Looks.Look
+## Where the rules had them before their last step, and where they are drawn.
+var was := Vector2()
+var place := Vector3()
+## How high and half how wide what the floor shows of them is.
+var high := 1.6
+var half := 0.3
+## No coat on: a scene, or somebody who no longer bothers.
+var bare := false
+## What a scene does to the whole of them: how far from their place, and turned or squeezed how.
+var lift := Vector3()
+var shape := Basis()
+## Seconds since they were first seen, for whatever they do by themselves.
+var age := 0.0
+var next := 0.0
+var fired := 0
+
+var _coat_high := 1.6
+var _said: Guest.Says
+var _loop := ""
+var _mood := ""
+var _got := ""
+var _coming := 0.0
+var _things: Array[Node3D] = []
+var _mop: Array[Node3D] = []
+var _glance := 0.0
+var _cloth: Cloth
+var _on_board := -1.0
+var _was_acting := false
+var _thanked := false
+
+
+static func files(species: String) -> PackedStringArray:
+	return Looks.files(species)
+
+
+## World calls this once, with the view in its tree.
+func meet(g: Guest, w: World) -> void:
+	guest = g
+	world = w
+	name = "%s_%d" % [g.species.to_pascal_case(), g.id]
+	was = Vector2(g.x, g.z)
+	var there: Array[int] = []
+	for v: GuestView in w._views.values():
+		if v.guest.species == g.species:
+			there.append(v.look.face)
+	look = Looks.of(g, there)
+	coat = _body(look.coat, false)
+	Looks.dress(coat, look.coat_paint, look.tint)
+	_coat_high = Stage.bounds(coat).end.y
+	truth = coat
+	if look.truth:
+		truth = _body(look.truth, true)
+		Looks.dress(truth, look.truth_paint, Color.WHITE)
+		_keep_step()
+	var b := Stage.bounds(truth)
+	high = b.end.y
+	half = minf(0.62, maxf(b.size.x, b.size.z) * 0.44)
+	bare = g.open and truth != coat
+	coat.get_parent_node_3d().visible = not bare or truth == coat
+	coat.mark.connect(_marked.bind(coat))
+	if truth != coat:
+		truth.mark.connect(_marked.bind(truth))
+	_see()
+	visible = false
+
+
+func _body(id: String, below: bool) -> Body:
+	var holder := Node3D.new()
+	add_child(holder)
+	var b := Body.make(id, below)
+	holder.add_child(b)
+	b.set_process(false)
+	return b
+
+
+## Who sees which of the two.
+func _see() -> void:
+	if truth == coat:
+		Stage.show_only(coat, Stage.BOTH, true)
+		return
+	Stage.show_only(coat, Stage.ABOVE, true)
+	Stage.show_only(truth, Stage.BOTH if bare else Stage.BELOW, true)
+
 
 ## Just over their head, for a speech bubble.
 func anchor() -> Vector3:
-	return Vector3()
+	return place + lift + Vector3(0, tall() * 1.02, 0)
 
 
 ## How high they are from the floor, coat or no coat.
 func tall() -> float:
-	return 1.6
+	return high if bare or truth == coat else _coat_high
+
+
+## Between their hands.
+func hands_at() -> Vector3:
+	if _things and is_instance_valid(_things[0]) and _things[0].is_inside_tree():
+		return _things[0].global_position
+	var a := guest.heading
+	return place + Vector3(sin(a) * 0.36, 0.98, cos(a) * 0.36)
+
+
+func carries(id: String) -> bool:
+	return _got == id
+
+
+# ------------------------------------------------------------------ every frame
+
+func tick(dt: float, between: float) -> void:
+	var g := guest
+	if g.state == "riding" or g.state == "gone":
+		visible = false
+		return
+	if not visible:
+		visible = true
+		was = Vector2(g.x, g.z)
+		for b in _bodies():
+			b.turn_to(g.heading, true)
+	var acting := g.state == "acting" and g.act != null
+	place = Vector3(lerpf(was.x, g.x, between), 0.0, lerpf(was.y, g.z, between))
+	if g.state == "entering" and g.z < -1.6 and g.t < DOWN:
+		_step_of_the_bus(1.0 - g.t / DOWN)
+	var sits := g.seat and g.state == "stranded" and not g.path
+	if sits:
+		place.y = 0.02
+	age += dt
+	_coat(acting)
+	if acting:
+		Scenes.play(self, world, dt)
+	elif _was_acting:
+		lift = Vector3()
+		shape = Basis()
+		fired = 0
+	_was_acting = acting
+	_doing(g, sits, acting)
+	_carry(g, dt)
+	_eyes(g, dt)
+	_move(g.heading, g.speed, dt)
+	if _cloth:
+		_cloth.tick(dt)
+	if not bare and truth != coat:
+		Tells.tick(self, world, dt)
+
+
+func _bodies() -> Array[Body]:
+	return [coat] if truth == coat else [coat, truth]
+
+
+## In the doorway of the bus: 1 is inside.
+func _step_of_the_bus(k: float) -> void:
+	place.z -= INSIDE * k
+	place.y += STEP_UP * minf(1.0, k * 1.6)
+
+
+func _move(heading: float, speed: float, dt: float) -> void:
+	_put(coat, look.size, heading, speed, dt)
+	if truth != coat:
+		_in_step()
+		_put(truth, 1.0, heading, speed, dt)
+
+
+func _put(b: Body, size: float, heading: float, speed: float, dt: float) -> void:
+	if b == coat and bare and truth != coat:
+		b.position = place / size
+		return
+	var h := b.get_parent_node_3d()
+	b.position = place / size
+	# Turned and squeezed about the place they stand on; a coat is only ever on or off.
+	h.transform = Transform3D(shape * size, place + lift - shape * place) if b == truth and (lift or shape != Basis()) else Transform3D(Basis() * size, Vector3())
+	b.turn_to(heading)
+	b.move(speed / size)
+	b.advance(dt)
+
+
+## A coat and what is in it put their feet down together: the longer legs take what steps the
+## shorter ones take. Body keeps its own time, so the one below is given the other's.
+func _keep_step() -> void:
+	truth._beat = coat._beat
+	truth._time = coat._time
+	if not coat.actions.has("walk") or not truth.actions.has("walk"):
+		return
+	var a := coat.actions.clip("walk")
+	var b := truth.actions.clip("walk")
+	var ca := coat.size * look.size
+	if a.stride <= 0.0 or b.stride <= 0.0:
+		return
+	truth.manner.stride = clampf(coat.manner.stride * (a.stride * ca) / (b.stride * truth.size) * pow((b.pace * truth.size) / (a.pace * ca), 0.36), 0.6, 1.5)
+
+
+func _in_step() -> void:
+	if bare or not coat._going or not truth._going or not coat._base or not truth._base:
+		return
+	if coat._base.stride > 0.0 and truth._base.stride > 0.0:
+		truth._base_t = coat._base_t / coat._base.seconds * truth._base.seconds
+
+
+# ------------------------------------------------------------------ what they are doing
+
+func _doing(g: Guest, sits: bool, acting: bool) -> void:
+	var l := "idle"
+	if sits:
+		l = "sit"
+	elif acting:
+		l = "wait"
+	elif g.state == "waiting" or g.state == "stranded":
+		l = "wait"
+	elif g.state == "browsing" and g.speed < 0.1:
+		l = "browse"
+	elif _mops(g):
+		l = "mop"
+	if l != _loop:
+		_loop = l
+		for b in _bodies():
+			b.loop(l)
+	var m := g.mood
+	if m != _mood:
+		_mood = m
+		for b in _bodies():
+			b.mood(m)
+	if g.says != _said:
+		_said = g.says
+		if g.says and g.says.tone != "note":
+			for b in _bodies():
+				b.say(1.3)
+	if g.state == "leaving" and g.mood == "happy" and not _thanked and not coat.busy():
+		_thanked = true
+		act("happy")
+
+
+func _mops(g: Guest) -> bool:
+	return g.state == "helping" and g.chore != null and g.chore.step == "do" and g.chore.ref == null
+
+
+## Do something once, coat and all.
+func act(what: String, at := NOBODY) -> void:
+	for b in _bodies():
+		if b == coat and bare and truth != coat:
+			continue
+		var size := look.size if b == coat else 1.0
+		if at == NOBODY:
+			b.act(what)
+		else:
+			b.act(what, at / size)
+
+
+## Where they look. At whoever serves them, and up from the shelf when the clerk goes by.
+func _eyes(g: Guest, dt: float) -> void:
+	_glance -= dt
+	if _glance > 0.0 or not world.clerk or g.state == "acting":
+		return
+	_glance = 0.4
+	var c := world.clerk.place
+	var near := Vector2(c.x - place.x, c.z - place.z).length()
+	var at := NOBODY
+	if g.state == "waiting" and (g.look > -0.2 or near < 1.9) or g.state == "thanking":
+		at = c + Vector3(0, 1.4, 0)
+	elif g.state == "stranded" and near < 2.2:
+		at = c + Vector3(0, 1.4, 0)
+	elif g.speed > 0.4 and near < 1.5 and g.state != "leaving" and int(age * 0.4) % 3 == 0:
+		at = c + Vector3(0, 1.35, 0)
+	if at != NOBODY:
+		for b in _bodies():
+			b.look(at / (look.size if b == coat else 1.0), 0.7)
+
+
+# ------------------------------------------------------------------ the coat
+
+## When it all gets too much, the coat comes off by itself. It is back on when it is over.
+func _coat(acting: bool) -> void:
+	if truth == coat:
+		return
+	var off := guest.open or acting
+	if off == bare:
+		return
+	bare = off
+	coat.get_parent_node_3d().visible = not off
+	_see()
+	var cloth: Array = Looks.CLOTH.get(guest.species, ["#6f7a80", "#c9ced0"])
+	if not _cloth:
+		_cloth = Cloth.new(cloth[0], cloth[1])
+		add_child(_cloth)
+	if off:
+		# Away from the counter, and never on top of whoever stands next to them.
+		_cloth.throw(place, guest.heading, 2.5 if guest.id % 2 else -2.5)
+		world.fx.burst(place + Vector3(0, 1.0, 0), {n = 7, colours = [cloth[1], "#cfd2cc"], speed = 1.1, up = 1.4, gravity = 5.0, life = 0.55, size = 0.045, spread = 0.25})
+	else:
+		_cloth.fetch(place, guest.heading)
+		coat.turn_to(guest.heading, true)
+
+
+# ------------------------------------------------------------------ what they carry
+
+func _carry(g: Guest, dt: float) -> void:
+	var mops := _mops(g)
+	if mops != not _mop.is_empty():
+		if mops:
+			for b in _bodies():
+				# The shop's spare: an old one. The good one stays with the clerk.
+				var m := Models.get_one("fixtures" if Models.real("fixtures", "mop") else "people", "mop")
+				for i: GeometryInstance3D in m.find_children("*", "GeometryInstance3D", true, false):
+					i.set_instance_shader_parameter("tint", Color(0.72, 0.7, 0.66))
+				b.hold(m, "mop")
+				_mop.append(m)
+			_see()
+		else:
+			for i in _mop.size():
+				_bodies()[i].release(null, _mop[i])
+				_mop[i].queue_free()
+			_mop.clear()
+	if _coming > 0.0:
+		_coming -= dt
+		if _coming > 0.0:
+			return
+	if g.got != _got:
+		_give(g.got)
+
+
+## Put this in their hands, or take away what is in them.
+func _give(id: String) -> void:
+	_got = id
+	for i in _things.size():
+		_bodies()[i].release(null, _things[i])
+		_things[i].queue_free()
+	_things.clear()
+	if id == "":
+		return
+	for b in _bodies():
+		var n := thing(id)
+		b.hold(n)
+		_things.append(n)
+	_see()
+
+
+static func thing(id: String) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = Models.whole("products", id)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+
+## Something is on its way to them: the hands stay empty until it is there.
+func expect() -> void:
+	_coming = 1.4
+
+
+func receive(id: String) -> void:
+	_coming = 0.0
+	if guest.got == id:
+		_give(id)
+
+
+## Coins out of their pocket, to a place or to whoever a Callable finds.
+func pay(to: Variant, n: int) -> void:
+	world.later(0.62, func() -> void: world.fx.coins(hands_at(), to, n))
+
+
+## Something off a shelf, bought in passing.
+func pick(id: String, from: Vector3) -> void:
+	act("pick", from)
+	world.later(0.2, func() -> void: world.fx.fly(id, from, hands_at, 0.22, 0.1))
+
+
+## Out of their hands onto a shelf.
+func put(id: String, to: Vector3, done: Callable) -> void:
+	act("put", to)
+	_coming = 0.2
+	world.later(0.2, func() -> void:
+		var from := hands_at()
+		_give("")
+		world.fx.fly(id, from, to, 0.2, 0.18, done))
+
+
+# ------------------------------------------------------------------ on and off the bus
+
+## The rules are done with them: they go up into the bus by themselves. True once they are gone.
+func board(dt: float) -> bool:
+	if _on_board < 0.0:
+		if guest.z > -2.6 or absf(guest.x - Night.BUS.on) > 0.9:
+			return true
+		_on_board = 0.0
+		_loop = ""
+	_on_board += dt / UP
+	place = Vector3(guest.x, 0.0, guest.z)
+	_step_of_the_bus(minf(1.0, _on_board))
+	_move(PI, 1.6, dt)
+	return _on_board >= 1.0
+
+
+func _marked(m: String, b: Body) -> void:
+	if not visible or (b == coat) == (bare and truth != coat):
+		return
+	world.marked.emit(m, guest)
+	if m == "step_l" or m == "step_r":
+		world.stepped.emit(guest.species, place)

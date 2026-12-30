@@ -1,0 +1,320 @@
+extends Node3D
+# Outside: the stop, the bus on the rules' own times, and now and then a car on the far lane.
+# Road, pavement, street lamps and rain are the stage's.
+#
+# The bus is street/bus.glb. Names that mean something in the artists' own (the browser version's
+# nameless one is known by its order):
+#   body                        everything that kneels and sways; all below hangs in it
+#   wheel_0 … wheel_3           turn about their own z
+#   door_off_0, door_off_1      leaves of the middle door, hinged at their origins, swing about y
+#   door_on_0, door_on_1        of the front door
+#   board_side, board_front     get the route written on them, 110 by 11 and 76 by 11 dots
+#   windows*, inside*           brighter while it stands with its doors open
+#   tail_0, tail_1              brake lights
+# Cars are street/car_0.glb, car_1.glb … if there are any, driving towards their own +x, else plain
+# ones built here. They have wheel_* too.
+
+const Models := preload("res://view/room/models.gd")
+const Doings := preload("res://view/room/doings.gd")
+const Kit := preload("res://view/room/kit.gd")
+const Dots := preload("res://view/room/dots.gd")
+
+const STOP := Vector3(4.1, 0, -4.55)
+const FAR_OFF := -28.0
+const WHEEL := 0.48
+const SWING := 1.42
+const KNEEL := 0.05
+const LAMPS := Color("#ffb21e")
+## Cars: which lane, where from and to, and how long between two.
+const LANE := -7.75
+const CAR_FROM := 27.0
+const CAR_TO := -22.0
+const CAR_WAIT := [11.0, 38.0]
+
+## A car comes into sight. Its node, and how many seconds until it is in front of the shop.
+signal car_coming(car: Node3D, in_front: float)
+
+## Everything that never moves, for Stage.still().
+var stop: Node3D
+var bus := Node3D.new()
+var stage: Stage
+## Where the bus is, and how far its doors are open, 0 to 1.
+var doors := 0.0
+
+var _body: Node3D
+var _wheels: Array[Node3D] = []
+var _leaves: Array[Node3D] = []
+var _tails: Array[GeometryInstance3D] = []
+var _lit: Array[GeometryInstance3D] = []
+var _boards: Array = []           # [picture, texture]
+var _sign := ""
+var _was_t := 0.0
+var _was_phase := ""
+var _bright := Vector2(-1, -1)
+var _upside_down := false
+var _cars: Array[Dictionary] = []
+var _next := 9.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(stage_: Stage) -> void:
+	name = "Street"
+	stage = stage_
+	_rng.seed = 23
+	stop = Models.get_one("street", "stop")
+	add_child(stop)
+	_take_apart(Models.get_one("street", "bus"), Models.real("street", "bus"))
+	bus.name = "Bus"
+	bus.position = Vector3(FAR_OFF, 0, STOP.z)
+	bus.visible = false
+	add_child(bus)
+
+
+func _take_apart(m: Node3D, real: bool) -> void:
+	bus.add_child(m)
+	var side: Node3D
+	var ahead: Node3D
+	if real:
+		_body = Models.part(m, "body")
+		for n: Node3D in m.find_children("wheel_*", "Node3D", true, false):
+			_wheels.append(n)
+		for id in ["door_off_0", "door_off_1", "door_on_0", "door_on_1"]:
+			var leaf := Models.part(m, id)
+			if leaf:
+				_leaves.append(leaf)
+		side = Models.part(m, "board_side")
+		ahead = Models.part(m, "board_front")
+		_glowing(m.find_children("tail_*", "Node3D", true, false), _tails)
+		_glowing(m.find_children("windows*", "Node3D", true, false) + m.find_children("inside*", "Node3D", true, false), _lit)
+	else:
+		var row := Doings.row(m)
+		if row.size() >= 28:
+			_body = row[0].get_parent()
+			for i in [4, 6, 8, 10]:
+				_wheels.append(row[i])
+			for i in [14, 15, 18, 19]:
+				_leaves.append(row[i])
+			side = row[21]
+			ahead = row[23]
+			_glowing([row[25], row[27]], _tails)
+			_glowing([row[1], row[2], row[12], row[16]], _lit)
+			_upside_down = true
+			# Plain white in there, far brighter than the windows beside it.
+			for i in [12, 14, 15, 16, 18, 19]:
+				for g: Node in [row[i]] + row[i].find_children("*", "GeometryInstance3D", true, false):
+					if g is GeometryInstance3D:
+						g.set_instance_shader_parameter("tint", Color(0.86, 0.66, 0.4))
+	if not _body:
+		_body = m
+	for b: Array in [[side, 110], [ahead, 76]]:
+		if b[0]:
+			_boards.append(_board(b[0], b[1]))
+	for g: GeometryInstance3D in _tails + _lit:
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+static func _glowing(from: Array, into: Array[GeometryInstance3D]) -> void:
+	for n: Node in from:
+		for g in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+			if g is GeometryInstance3D and not g in into:
+				into.append(g)
+
+
+func _board(n: Node3D, wide: int) -> Array:
+	var im := Image.create_empty(wide, 11, false, Image.FORMAT_RGBA8)
+	var t := ImageTexture.create_from_image(im)
+	var m := HouseMaterial.plain(Color.BLACK)
+	m.set_shader_parameter("emission_texture", t)
+	m.set_shader_parameter("emission", Color.WHITE)
+	m.set_shader_parameter("emission_energy", 1.15)
+	for g: Node in [n] + n.find_children("*", "MeshInstance3D", true, false):
+		if g is MeshInstance3D:
+			g.material_override = m
+	return [im, t]
+
+
+## What it says on the front and along the side.
+func route(no: String, name_: String) -> void:
+	var said := "%s %s" % [no, name_]
+	if said == _sign:
+		return
+	_sign = said
+	for i in _boards.size():
+		var im: Image = _boards[i][0]
+		im.fill(Color("#0c0a06"))
+		Dots.centre(im, said.strip_edges() if i == 0 else said.strip_edges().left(13).strip_edges(), 2, LAMPS)
+		if _upside_down:
+			im.flip_y()
+		_boards[i][1].update(im)
+
+
+# ------------------------------------------------------------------ every frame
+
+func keep(n: Night) -> void:
+	_was_t = n.bus.t
+	_was_phase = n.bus.phase
+
+
+## Nothing on the road but, sooner or later, a car.
+func clear() -> void:
+	bus.visible = false
+	doors = 0.0
+	_was_phase = ""
+	_light(0.0, 0.0)
+	for c in _cars:
+		c.on = false
+		c.node.visible = false
+
+
+func tick(n: Night, t: float, dt: float, between: float) -> void:
+	if n:
+		_drive(n, t, dt, between)
+	elif bus.visible:
+		bus.visible = false
+		_light(0.0, 0.0)
+	_traffic(dt)
+
+
+func _drive(n: Night, t: float, dt: float, between: float) -> void:
+	var b := n.bus
+	var here := b.phase in ["coming", "open", "shut", "leaving"]
+	if here != bus.visible:
+		bus.visible = here
+		if not here:
+			_light(0.0, 0.0)
+	if not here:
+		return
+	var at := lerpf(_was_t, b.t, between) if b.phase == _was_phase else b.t
+	var x := STOP.x
+	var tilt := 0.0
+	var brakes := 1.0
+	match b.phase:
+		"coming":
+			if n.phase == "last":
+				route("", "NOT IN SERVICE")
+			else:
+				route(n.planned_bus.route.no, n.planned_bus.route.name)
+			var k := minf(1.0, at / Night.BUS.coming)
+			x = FAR_OFF + (STOP.x - FAR_OFF) * (1.0 - pow(1.0 - k, 2.6))
+			brakes = 1.0 if k > 0.45 else 0.0
+			tilt = sin((k - 0.9) * 10.0 * PI) * 0.012 if k > 0.9 else 0.0
+			doors = 0.0
+		"open":
+			doors = lerpf(doors, 1.0, 1.0 - exp(-7.0 * dt))
+		"shut":
+			doors = lerpf(doors, 0.0, 1.0 - exp(-9.0 * dt))
+		"leaving":
+			var k := at / Night.BUS.leaving
+			x = STOP.x + k * k * 34.0
+			brakes = 0.0
+			doors = 0.0
+			tilt = sin(minf(1.0, k * 4.0) * PI) * -0.01
+	var gone := x - bus.position.x
+	bus.position.x = x
+	for w in _wheels:
+		w.rotation.z -= gone / WHEEL
+	# It kneels for whoever gets on or off, and the engine shakes it all the while.
+	_body.position.y = sin(t * 26.0) * 0.004 - doors * KNEEL
+	_body.rotation.z = tilt
+	for i in _leaves.size():
+		_leaves[i].rotation.y = (SWING if i % 2 else -SWING) * doors
+	_light(brakes, 1.0)
+
+
+func _light(brakes: float, on: float) -> void:
+	stage.bus(bus.position.x, (0.75 + 0.35 * doors) * on, 0.9 * on)
+	var now := Vector2(brakes, on)
+	if now == _bright:
+		return
+	_bright = now
+	for g in _tails:
+		g.set_instance_shader_parameter("glow", 0.35 + 0.65 * brakes)
+
+
+# ------------------------------------------------------------------ cars
+
+func _traffic(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	_next -= dt
+	if _next <= 0.0:
+		_next = _rng.randf_range(CAR_WAIT[0], CAR_WAIT[1])
+		_send()
+	for c in _cars:
+		if not c.on:
+			continue
+		c.node.position.x -= c.speed * dt
+		for w: Node3D in c.wheels:
+			w.rotation.z -= c.speed * dt / 0.3
+		if c.node.position.x < CAR_TO:
+			c.on = false
+			c.node.visible = false
+
+
+func _send() -> void:
+	var c: Dictionary
+	var free := _cars.filter(func(k): return not k.on)
+	if free.size() < 2 and _cars.size() < 4:
+		c = _car(_cars.size())
+		_cars.append(c)
+	else:
+		c = free[_rng.randi() % free.size()]
+	c.on = true
+	c.speed = _rng.randf_range(8.5, 13.0)
+	c.node.position = Vector3(CAR_FROM, -0.12, LANE + _rng.randf_range(-0.25, 0.25))
+	c.node.visible = true
+	car_coming.emit(c.node, (CAR_FROM - STOP.x) / c.speed)
+
+
+func _car(i: int) -> Dictionary:
+	var top := Node3D.new()
+	top.name = "Car_%d" % i
+	var wheels: Array[Node3D] = []
+	if Models.real("street", "car_%d" % i):
+		var m := Models.get_one("street", "car_%d" % i)
+		m.rotation.y = PI
+		top.add_child(m)
+		for w: Node3D in m.find_children("wheel_*", "Node3D", true, false):
+			wheels.append(w)
+	else:
+		_plain_car(top, wheels, i)
+	for g: GeometryInstance3D in top.find_children("*", "GeometryInstance3D", true, false):
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	top.visible = false
+	add_child(top)
+	return {node = top, wheels = wheels, on = false, speed = 0.0}
+
+
+## Somebody's small car, a van, a taxi. Heading west.
+func _plain_car(top: Node3D, wheels: Array[Node3D], i: int) -> void:
+	var paint: String = ["#4a5a66", "#8c8a80", "#3f5a4a", "#6e3d34"][i % 4]
+	var van := i % 4 == 1
+	var long := 4.1 if van else 3.7
+	var k := Kit.new()
+	k.box(Vector3(long, 0.46, 1.6), paint, Vector3(0, 0.26, 0))
+	k.box(Vector3(long, 0.1, 1.64), "#1a1f20", Vector3(0, 0.24, 0))
+	if van:
+		k.box(Vector3(2.9, 0.86, 1.52), paint, Vector3(0.5, 0.72, 0))
+		k.box(Vector3(0.5, 0.5, 1.4), "#151d20", Vector3(-1.05, 0.72, 0))
+	else:
+		k.box(Vector3(1.9, 0.46, 1.36), "#151d20", Vector3(0.25, 0.72, 0))
+		k.box(Vector3(1.66, 0.07, 1.4), paint, Vector3(0.28, 1.18, 0))
+		for x: float in [-0.66, 0.3, 1.14]:
+			k.box(Vector3(0.07, 0.48, 1.4), paint, Vector3(x, 0.72, 0))
+	if i % 4 == 2:
+		k.box(Vector3(0.2, 0.14, 0.5), "#b9b39a", Vector3(0.2, 1.25, 0))
+	top.add_child(k.done())
+	var glow := Kit.new()
+	for z: float in [-0.58, 0.58]:
+		glow.box(Vector3(0.05, 0.15, 0.3), "#ffe9b8", Vector3(-long / 2.0 - 0.02, 0.46, z))
+		glow.box(Vector3(0.05, 0.15, 0.22), "#c4200f", Vector3(long / 2.0 + 0.02, 0.5, z))
+	top.add_child(glow.done(false))
+	for x: float in [-long * 0.31, long * 0.31]:
+		for z: float in [-0.76, 0.76]:
+			var w := Kit.new()
+			w.round_([[-0.09, 0.3], [0.09, 0.3]], "#101314", Vector3.ZERO, Vector3(PI / 2.0, 0, 0), 10)
+			w.round_([[-0.1, 0.15], [0.1, 0.15]], "#6d7675", Vector3.ZERO, Vector3(PI / 2.0, 0, 0), 6)
+			var n := w.done()
+			n.position = Vector3(x, 0.3, z)
+			top.add_child(n)
+			wheels.append(n)

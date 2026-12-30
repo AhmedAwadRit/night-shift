@@ -2,37 +2,338 @@ class_name ClerkView
 extends Node3D
 ## The clerk: whole above the floor, an empty apron below it, with what has been handed back.
 
+const Keepsakes := preload("res://view/guests/keepsakes.gd")
+const Models := preload("res://view/room/models.gd")
+
+## When the hand has reached the shelf, and when it lets go of what it gives or puts down: the
+## actions' own marks (docs/native/ANIMATION_LIBRARY.md), for when no mark comes.
+const TOUCH := 0.2
+const GIVES := 0.37
+const PUTS := 0.2
+
 ## Above the floor.
 var body: Body
-## In it: the apron and whatever has been handed back.
+## In it: the apron and whatever has been handed back. The same figure, drawn in part, until they
+## part company in the staying ending (split).
 var truth: Body
+## In the staying ending: the one in the floor waves by themselves, and smiles.
+var waving := false : set = _set_waving
+
+# The rest is for World.
+var world: World
+var was := Vector2()
+var place := Vector3()
+
+var _whole := false
+var _have: Array[String] = []
+var _loop := ""
+## What is in the hands, in the rules' order, and the things themselves.
+var _names: Array[String] = []
+var _things: Array[Node3D] = []
+## Taken but not yet reached: [thing, seconds left].
+var _reaching: Array = []
+var _mop: Node3D
+var _crate: Node3D
+var _smile := 0.0
+var _glance := 0.0
+var _wave := 0.0
+var _rules: Clerk
+
+
+## World calls this once, with the view in its tree.
+func dress(w: World, apron: String, found: Array) -> void:
+	world = w
+	name = "Clerk"
+	body = Body.make("clerk")
+	add_child(body)
+	body.set_process(false)
+	_colour(body, apron)
+	truth = body
+	for sp: String in found:
+		_wear(body, sp)
+	_whole = "signal" in found
+	_see()
+	body.mark.connect(_marked)
+
+
+static func _colour(b: Body, apron: String) -> void:
+	for m: MeshInstance3D in b.model.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var was_ := m.get_active_material(i) as ShaderMaterial
+			if was_ and was_.resource_name.begins_with("tint_apron"):
+				var own: ShaderMaterial = was_.duplicate()
+				own.set_shader_parameter("albedo", Color(apron))
+				m.set_surface_override_material(i, own)
+
+
+## The floor admits to the apron, to what the clerk carries and to what has been handed back.
+## Once their name is back it admits to all of them.
+func _see() -> void:
+	var alone := truth == body
+	Stage.show_only(body, Stage.BOTH, true)
+	for m: MeshInstance3D in body.model.find_children("*", "MeshInstance3D", true, false):
+		if not alone or not _whole and not m.name.begins_with("apron"):
+			Stage.show_only(m, Stage.ABOVE, true)
+	for k in Keepsakes.worn(body):
+		Stage.show_only(k, Stage.BELOW if alone else Stage.ABOVE, true)
+	if not alone:
+		Stage.show_only(truth, Stage.BELOW, true)
+	world.stage.hero(body)
+
+
+func _wear(b: Body, species: String) -> void:
+	if b == body:
+		_have.append(species)
+	Keepsakes.hang(b, species)
 
 
 ## A little flourish when something good happens.
 func cheer() -> void:
-	pass
+	_smile = 1.3
+	body.mood("happy")
+	if not body.busy() and _things.is_empty() and not _mop and not _crate:
+		body.act("happy")
 
 
 ## Something handed back, worn by the reflection from now on. The badge makes the reflection whole.
 func add_keepsake(species: String) -> void:
-	pass
+	if species in _have:
+		return
+	_wear(body, species)
+	_whole = _whole or species == "signal"
+	_see()
 
 
 ## Between their hands.
 func hands_at() -> Vector3:
-	return Vector3()
+	if _crate:
+		return _crate.global_position + Vector3(0, 0.22, 0)
+	if _things and is_instance_valid(_things[-1]):
+		return _things[-1].global_position
+	return place + Basis(Vector3.UP, body.rotation.y) * Vector3(0, 0.95, 0.36)
 
 
 ## How high they are.
 func tall() -> float:
-	return 1.6
+	return 1.62
 
 
 ## For the staying ending only: what the floor shows no longer copies what stands on it. In the
 ## apron given and everything handed back.
 func split(apron: String, found: Array) -> void:
-	pass
+	if truth != body:
+		return
+	truth = Body.make("clerk")
+	add_child(truth)
+	truth.set_process(false)
+	truth.position = place
+	truth.turn_to(body.rotation.y, true)
+	_colour(truth, apron)
+	for sp: String in found:
+		_wear(truth, sp)
+	_see()
 
 
-## In the staying ending: the one in the floor waves by themselves, and smiles.
-var waving := false
+func _set_waving(on: bool) -> void:
+	waving = on
+	if truth and truth != body:
+		truth.mood("happy" if on else "neutral")
+		_wave = 0.0
+
+
+# ------------------------------------------------------------------ every frame
+
+func tick(c: Clerk, dt: float, between: float) -> void:
+	_rules = c
+	place = Vector3(lerpf(was.x, c.x, between), 0.0, lerpf(was.y, c.z, between))
+	_hands(c, dt)
+	var l := "mop" if c.mopping else "idle"
+	if l != _loop:
+		_loop = l
+		body.loop(l)
+		_take_mop(c.mopping)
+	if (c.crate > 0) != (_crate != null):
+		_take_crate(c.crate > 0)
+	body.slip(c.slide > 0.0)
+	body.position = place
+	body.turn_to(c.heading)
+	body.move(c.speed)
+	_eyes(c, dt)
+	if _smile > 0.0:
+		_smile -= dt
+		if _smile <= 0.0:
+			body.mood("neutral")
+	body.advance(dt)
+	if c.mopping and dt > 0.0:
+		world.stage.mop(body.mop_head(), c.heading)
+	if truth != body:
+		truth.position = place
+		truth.turn_to(c.heading)
+		truth.move(0.0)
+		if waving:
+			_wave -= dt
+			if _wave <= 0.0:
+				_wave = maxf(1.2, truth.act("wave"))
+				truth.face("happy", "smile")
+		truth.advance(dt)
+
+
+## Up from the floor to whoever is being served, or at whatever the button would do.
+func _eyes(c: Clerk, dt: float) -> void:
+	_glance -= dt
+	if _glance > 0.0:
+		return
+	_glance = 0.35
+	var t: Variant = c.target
+	if t == null or c.mopping:
+		return
+	match t.kind:
+		"guest":
+			var v := world.guest(t.guest)
+			if v:
+				body.look(v.place + Vector3(0, v.tall() * 0.88, 0), 0.7)
+		"slot":
+			body.look(world.slot_place(t.ref), 0.6)
+		"tube":
+			body.look(Vector3(world.night.tube_at[t.i][0], 2.9, world.night.tube_at[t.i][1]), 0.7)
+
+
+# ------------------------------------------------------------------ mop and crate
+
+func _take_mop(on: bool) -> void:
+	if on == (_mop != null):
+		return
+	if on:
+		_mop = Models.get_one("fixtures" if Models.real("fixtures", "mop") else "people", "mop")
+		body.hold(_mop, "mop")
+		Stage.show_only(_mop, Stage.BOTH)
+	else:
+		body.release(null, _mop)
+		_mop.queue_free()
+		_mop = null
+
+
+func _take_crate(on: bool) -> void:
+	if on:
+		_crate = Models.get_one("fixtures", "crate")
+		body.hold(_crate, "crate")
+		Stage.show_only(_crate, Stage.BOTH)
+	else:
+		body.release(null, _crate)
+		_crate.queue_free()
+		_crate = null
+
+
+# ------------------------------------------------------------------ what is in the hands
+
+## The hands as the rules have them. Most changes were told of beforehand (take, give, put), and
+## then there is nothing left to do.
+func _hands(c: Clerk, dt: float) -> void:
+	for r: Array in _reaching:
+		r[1] -= dt
+	while _reaching and _reaching[0][1] <= 0.0:
+		_reach()
+	if c.hands == _names:
+		return
+	var old := _things
+	var ids := _names
+	_names = c.hands.duplicate()
+	_things = []
+	for id in _names:
+		var i := ids.find(id)
+		if i >= 0:
+			_things.append(old[i])
+			old.remove_at(i)
+			ids.remove_at(i)
+		else:
+			var n := GuestView.thing(id)
+			_things.append(n)
+	for n in old:
+		_let_go(n)
+	# The one offered next is the last in the hands, so all are taken up again in order.
+	for n in _things:
+		if n.get_parent() == body:
+			body.release(null, n)
+		body.hold(n)
+		Stage.show_only(n, Stage.BOTH)
+	_reaching.clear()
+
+
+func _let_go(n: Node3D) -> void:
+	_reaching = _reaching.filter(func(r: Array) -> bool: return r[0] != n)
+	if n.get_parent() == body:
+		body.release(null, n)
+	n.queue_free()
+
+
+## The first thing reached for is in the hand now.
+func _reach() -> void:
+	var r: Array = _reaching.pop_front()
+	if is_instance_valid(r[0]):
+		body.hold(r[0])
+
+
+## Off a shelf: the thing waits where it stood until the hand is there, and then comes along.
+func take(id: String, from: Vector3) -> void:
+	var n := GuestView.thing(id)
+	add_child(n)
+	n.position = from
+	Stage.show_only(n, Stage.BOTH)
+	_names.append(id)
+	_things.append(n)
+	while _reaching:
+		_reach()
+	body.act("take", from)
+	_reaching.append([n, TOUCH])
+
+
+## Hands over the last thing of this kind; it goes from hand to hand.
+func give(id: String, v: GuestView) -> void:
+	v.expect()
+	var i := _names.rfind(id)
+	var n: Node3D = _things[i] if i >= 0 else null
+	if i >= 0:
+		_names.remove_at(i)
+		_things.remove_at(i)
+	while _reaching:
+		_reach()
+	var mid := (hands_at() + v.hands_at()) * 0.5
+	body.act("give", Vector3(mid.x, 1.03, mid.z), n)
+	v.act("accept", Vector3(mid.x, 1.0, mid.z).lerp(v.place + Vector3(0, 1.0, 0), 0.25))
+	world.later(GIVES, func() -> void:
+		var from := n.global_position if n and is_instance_valid(n) else hands_at()
+		if n and is_instance_valid(n):
+			_let_go(n)
+		world.fx.fly(id, from, v.hands_at, 0.18, 0.12, v.receive.bind(id)))
+
+
+## Back onto a shelf, or into the bin.
+func put(id: String, to: Vector3, done: Callable) -> void:
+	var i := _names.rfind(id)
+	var n: Node3D = _things[i] if i >= 0 else null
+	if i >= 0:
+		_names.remove_at(i)
+		_things.remove_at(i)
+	body.act("put", to, n)
+	world.later(PUTS, func() -> void:
+		var from := n.global_position if n and is_instance_valid(n) else hands_at()
+		if n and is_instance_valid(n):
+			_let_go(n)
+		world.fx.fly(id, from, to, 0.18, 0.2, done))
+
+
+## Out of the crate, an armful at a time.
+func fill(id: String, to: Vector3, done: Callable) -> void:
+	body.act("put", to)
+	for i in 3:
+		var last := i == 2
+		world.later(0.08 + i * 0.07, func() -> void: world.fx.fly(id, hands_at(), to + Vector3((i - 1) * 0.12, 0, 0), 0.2, 0.34, done if last else Callable()))
+
+
+func _marked(m: String) -> void:
+	if m == "touch" and _reaching:
+		_reach()
+	if _rules:
+		world.marked.emit(m, _rules)
+		if m == "step_l" or m == "step_r":
+			world.stepped.emit("person", place)
