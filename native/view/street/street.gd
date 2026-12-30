@@ -99,11 +99,11 @@ func _take_apart(m: Node3D, real: bool) -> void:
 			_glowing([row[25], row[27]], _tails)
 			_glowing([row[1], row[2], row[12], row[16]], _lit)
 			_upside_down = true
-			# Plain white in there, far brighter than the windows beside it.
-			for i in [12, 14, 15, 16, 18, 19]:
-				for g: Node in [row[i]] + row[i].find_children("*", "GeometryInstance3D", true, false):
-					if g is GeometryInstance3D:
-						g.set_instance_shader_parameter("tint", Color(0.86, 0.66, 0.4))
+			# Lamps so bright would outshine the shop. A bus at night is a dim yellow place.
+			for i in [1, 2]:
+				_dim(row[i], Color.WHITE, 0.26)
+			for i in [3, 12, 14, 15, 16, 18, 19]:
+				_dim(row[i], Color("#c08a4a"), 0.34)
 	if not _body:
 		_body = m
 	for b: Array in [[side, 110], [ahead, 76]]:
@@ -111,6 +111,21 @@ func _take_apart(m: Node3D, real: bool) -> void:
 			_boards.append(_board(b[0], b[1]))
 	for g: GeometryInstance3D in _tails + _lit:
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A stand-in's lit surfaces in another colour and this bright.
+static func _dim(n: Node3D, colour: Color, k: float) -> void:
+	for m: Node in [n] + n.find_children("*", "MeshInstance3D", true, false):
+		if not m is MeshInstance3D:
+			continue
+		for i in m.mesh.get_surface_count():
+			var was := m.get_active_material(i) as ShaderMaterial
+			if was and was.get_shader_parameter("emission") != null:
+				var now: ShaderMaterial = was.duplicate()
+				now.set_shader_parameter("emission", (was.get_shader_parameter("emission") as Color) * colour)
+				now.set_shader_parameter("emission_energy", k)
+				now.set_shader_parameter("albedo", Color("#7a5a34"))
+				m.set_surface_override_material(i, now)
 
 
 static func _glowing(from: Array, into: Array[GeometryInstance3D]) -> void:

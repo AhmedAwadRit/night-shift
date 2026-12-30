@@ -224,7 +224,7 @@ func _run(p: Pile, dt: float) -> void:
 ## Send one of a product through the air. `to` is a place, or a Callable that gives one, asked every
 ## frame, for hands that move. `arc` is how high over the straight line. `done` is called when it lands.
 func fly(product: String, from: Vector3, to: Variant, seconds := 0.28, arc := 0.5, done := Callable()) -> void:
-	_send(Models.whole("products", product), from, to, seconds, arc, 5.0, done)
+	_send(Models.goods(product), from, to, seconds, arc, 5.0, done)
 
 
 ## So many coins from one place to another, one after the other.

@@ -16,12 +16,14 @@ extends Node
 #   --day          between nights, the shop shut. --front looks at it from across the road
 #   --view NAME    night (the play camera), close, title, or the people: guest (whoever came last),
 #                  clerk, mirror (only what the floor shows, right way up)
+#   --look X,Z,V   the camera on this place, V tiles high (4)
 #   --give A,B     have these handed back already (moth,reservoir… or all)
 #   --only SPECIES --who   everybody who comes is one of these
 #   --out FILE     .png or .jpg. {at} becomes the moment, or else a number is added
 #   --size WxH     the window (1920x1080)
 #   --drawn        save the drawing itself, one pixel to a pixel
 #   --strip N      N pictures from each moment on, a tenth of a second apart, side by side
+#   --goods X      goods lit this much by themselves (1 as the game has it)
 #   --hud          the names and states of everybody written over them
 #   --perf         play the whole night in real time and write down how long frames take
 #   --cost         at the fullest moment: what each kind of thing costs
@@ -31,7 +33,7 @@ const STEP := 1.0 / 60.0
 
 var world := World.new()
 var screen := SubViewport.new()
-var opt := {night = 1, seed = 4, bot = "good", save = "", out = "", size = "1920x1080", view = "night", give = "", only = "", strip = 1, day = false, front = false, drawn = false, hud = false, perf = false, cost = false}
+var opt := {night = 1, seed = 4, bot = "good", save = "", out = "", size = "1920x1080", view = "night", look = "", give = "", only = "", goods = -1.0, strip = 1, day = false, front = false, drawn = false, hud = false, perf = false, cost = false}
 var moments: Array[String] = []
 var save: Save
 var night: Night
@@ -76,6 +78,10 @@ func _ready() -> void:
 		bot = Bot.new(night, {"novice": Bot.NOVICE, "good": Bot.DECENT, "decent": Bot.DECENT, "expert": Bot.EXPERT}[opt.bot], Rng.new(5))
 		world.start_night(night)
 	world.stage.settle()
+	if opt.goods >= 0.0:
+		world.update(0.0)
+		for n: MultiMeshInstance3D in world.find_children("*", "MultiMeshInstance3D", true, false):
+			n.set_instance_shader_parameter("lift", opt.goods)
 	print("world: the shop took %d ms" % (Time.get_ticks_msec() - t0))
 	var dm := Shop.dims(save)
 	world.stage.go(Stage.TITLE if opt.front or opt.view == "title" else Stage.play(dm.w, dm.d))
@@ -108,7 +114,7 @@ func _read(a: PackedStringArray) -> void:
 			opt[k] = true
 		elif opt.has(k) and i + 1 < a.size():
 			i += 1
-			opt[k] = int(a[i]) if opt[k] is int else a[i]
+			opt[k] = int(a[i]) if opt[k] is int else float(a[i]) if opt[k] is float else a[i]
 		else:
 			push_error("world: what is %s?" % a[i])
 		i += 1
@@ -120,7 +126,11 @@ func _read(a: PackedStringArray) -> void:
 func _prepare() -> void:
 	if opt.save:
 		save = SaveIo.from_browser(FileAccess.get_file_as_string(opt.save))
-	else:
+		return
+	var kept := OS.get_temp_dir().path_join("night_shift_evening_%d_%d_%d.json" % [opt.night, opt.seed, FileAccess.get_modified_time("res://sim/night.gd") % 1000000])
+	if FileAccess.file_exists(kept):
+		save = SaveIo.from_browser(FileAccess.get_file_as_string(kept))
+	if not save:
 		save = Shop.new_save(opt.seed)
 		for w: String in ["basics", "late", "empty", "wrong"]:
 			save.taught.append(w)
@@ -134,6 +144,9 @@ func _prepare() -> void:
 			n.finish()
 		if opt.night > 1:
 			Bot.day_shift(save)
+		var f := FileAccess.open(kept, FileAccess.WRITE)
+		if f:
+			f.store_string(JSON.stringify(save.to_data()))
 	for sp: String in (Data.SPECIES_IDS if opt.give == "all" else opt.give.split(",", false)):
 		if sp != "person" and not save.found.has(sp):
 			save.found.append(sp)
@@ -187,6 +200,9 @@ func _run_to(moment: String) -> bool:
 
 func _picture(moment: String, i: int) -> void:
 	var s := world.stage
+	if opt.look:
+		var to: PackedStringArray = opt.look.split(",")
+		s.go({target = Vector3(float(to[0]), 0.35, float(to[1])), view = float(to[2]) if to.size() > 2 else 4.0})
 	match opt.view:
 		"close":
 			s.go({view = 4.4})

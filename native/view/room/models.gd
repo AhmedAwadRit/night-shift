@@ -4,6 +4,7 @@ extends RefCounted
 #
 #   Models.get_one("fixtures", "rack")       a new copy, dressed for the house
 #   Models.whole("products", "socks")        everything in it as one mesh, for drawing many
+#   Models.goods("socks")                    the same for something on sale, which no shadow falls on
 #   Models.part(node, "till")                a part by its name, wherever it is in there
 #   Models.has("shop", "shell_9x8")          is there one, real or not
 #   Models.real("fixtures", "rack")          is it the artists' own
@@ -11,6 +12,12 @@ extends RefCounted
 const ROOT := "res://assets/models/"
 ## How big a box to put where there is nothing: width, height, depth.
 const BOXES := {"people": Vector3(0.45, 1.6, 0.35), "creatures": Vector3(0.6, 1.6, 0.6), "fixtures": Vector3(0.86, 0.9, 0.86), "products": Vector3(0.14, 0.2, 0.12)}
+
+## The house's surfaces, and what they are on goods.
+const NO_SHADOW := {
+	HouseMaterial.PLAIN: preload("res://view/room/goods.gdshader"), HouseMaterial.TWO: preload("res://view/room/goods_two.gdshader"),
+	HouseMaterial.CUT: preload("res://view/room/goods_cut.gdshader"), HouseMaterial.CUT_TWO: preload("res://view/room/goods_cut_two.gdshader"),
+}
 
 static var _scenes := {}
 static var _meshes := {}
@@ -50,6 +57,21 @@ static func whole(group: String, id: String) -> Mesh:
 		var n := get_one(group, id)
 		_meshes[key] = merge(n)
 		n.free()
+	return _meshes[key]
+
+
+## A product as one mesh, wherever it is: on a shelf, in a hand, in the air.
+static func goods(id: String) -> Mesh:
+	var key := "goods/" + id
+	if not _meshes.has(key):
+		var m := whole("products", id)
+		for i in m.get_surface_count():
+			var was := m.surface_get_material(i) as ShaderMaterial
+			if was and NO_SHADOW.has(was.shader):
+				var own: ShaderMaterial = was.duplicate()
+				own.shader = NO_SHADOW[was.shader]
+				m.surface_set_material(i, own)
+		_meshes[key] = m
 	return _meshes[key]
 
 

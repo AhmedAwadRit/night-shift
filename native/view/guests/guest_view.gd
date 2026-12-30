@@ -83,7 +83,7 @@ func meet(g: Guest, w: World) -> void:
 		_keep_step()
 	var b := Stage.bounds(truth)
 	high = b.end.y
-	half = minf(0.62, maxf(b.size.x, b.size.z) * 0.44)
+	half = minf(1.05, maxf(b.size.x, b.size.z) * 0.44)
 	bare = g.open and truth != coat
 	coat.get_parent_node_3d().visible = not bare or truth == coat
 	coat.mark.connect(_marked.bind(coat))
@@ -99,6 +99,13 @@ func _body(id: String, below: bool) -> Body:
 	var b := Body.make(id, below)
 	holder.add_child(b)
 	b.set_process(false)
+	if not b.skeleton:
+		# The floor spares whoever is somebody, and knows them by their bones. This one has none.
+		for m: MeshInstance3D in b.model.find_children("*", "MeshInstance3D", true, false):
+			for i in m.mesh.get_surface_count():
+				var mat := m.get_active_material(i) as ShaderMaterial
+				if mat:
+					mat.set_shader_parameter("body", 1.0)
 	return b
 
 
@@ -362,8 +369,9 @@ func _give(id: String) -> void:
 
 static func thing(id: String) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
-	n.mesh = Models.whole("products", id)
+	n.mesh = Models.goods(id)
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.set_instance_shader_parameter("lift", 0.6)
 	return n
 
 

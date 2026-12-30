@@ -6,6 +6,14 @@ extends Node3D
 const Models := preload("res://view/room/models.gd")
 const Doings := preload("res://view/room/doings.gd")
 const HOP := 3.4
+## Goods give a little light of their own: so much of their colour, and they take in more of what
+## the room throws back. What is for sale has to be told apart from the door. Not in a power cut.
+const SHOWN := 1.0
+## And they stand this much nearer to the front of a rack than its middle.
+const NEARER := 0.045
+## Fittings with one shelf over another. What is left stands where it can be seen from the door:
+## in front before behind, up before down. In the others things lie on top of each other.
+const SHELVED := ["rack", "fridge"]
 const FIGURES := {"0": 0x7B6F, "1": 0x2C97, "2": 0x73E7, "3": 0x73CF, "4": 0x5BC9, "5": 0x79CF, "6": 0x79EF, "7": 0x7252, "8": 0x7BEF, "9": 0x7BCF, "-": 0x01C0, ".": 0x0001}
 
 
@@ -36,7 +44,12 @@ class Shelf:
 	var id := ""
 	var goods := MultiMesh.new()
 	var node := MultiMeshInstance3D.new()
+	## Every third one is the product's second model, if it has one.
+	var other: MultiMesh
+	var other_node: MultiMeshInstance3D
+	## Where they stand, the last to go first.
 	var spots: Array[Transform3D] = []
+	var rot := 0
 	## What a sold-out place looks like, if the model has it.
 	var gone: Node3D
 
@@ -53,6 +66,7 @@ var _shown := ""
 var _solids: Array = []
 ## A place with nothing to sell still has a mesh, or the engine complains.
 var _nothing := ArrayMesh.new()
+var _lit := -1.0
 
 
 func _init(stage_: Stage, fx_: WorldFx) -> void:
@@ -304,43 +318,75 @@ func stock(save: Save, planned: bool) -> void:
 		var key := Vector2i(ref.uid, ref.index)
 		var s: Shelf = _shelves.get(key)
 		if not s:
-			s = _shelf(o, place, ref)
+			s = _shelf(o, place)
 			_shelves[key] = s
 		s.ref = ref
-		if s.id != ref.state.product:
+		if s.id != ref.state.product or s.spots.is_empty() or s.rot != o.at.z:
 			s.id = ref.state.product
-			s.goods.mesh = Models.whole("products", s.id) if s.id else _nothing
+			s.rot = o.at.z
+			_lay(s, o.places[place])
 		_fill(s, save, planned)
 
 
-func _shelf(o: One, place: int, ref: SlotRef) -> Shelf:
+func _shelf(o: One, place: int) -> Shelf:
 	var s := Shelf.new()
 	s.one = o
 	s.gone = Models.part(o.model, "empty_%d" % place)
-	var list: Array = o.places[place]
-	s.goods.transform_format = MultiMesh.TRANSFORM_3D
-	s.goods.mesh = _nothing
-	s.goods.instance_count = list.size()
-	s.goods.visible_instance_count = 0
-	for i in list.size():
-		# Set down by hand: nothing stands quite square.
-		var turn := (((i * 13 + ref.uid * 5) % 7) - 3) * 0.05 if ref.uid >= 0 else PI / 2.0 + (i * 7 % 5) * 0.06 - 0.12
-		var t := (list[i] as Transform3D) * Transform3D(Basis(Vector3.UP, turn), Vector3())
-		s.spots.append(t)
-		s.goods.set_instance_transform(i, t)
-	s.node.multimesh = s.goods
 	s.node.name = "Goods_%d" % place
-	# The shelf they stand on throws the shadow. Theirs would be drawn again for every tube
-	# whenever anybody moves, and nobody would see the difference.
-	s.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	o.node.add_child(s.node)
+	_many(s.goods, s.node, o)
 	o.shelves.append(s)
 	return s
 
 
+func _many(m: MultiMesh, n: MultiMeshInstance3D, o: One) -> void:
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.mesh = _nothing
+	n.multimesh = m
+	# The shelf they stand on throws the shadow. Theirs would be drawn again for every tube
+	# whenever anybody moves, and nobody would see the difference.
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.set_instance_shader_parameter("lift", maxf(0.0, _lit))
+	o.node.add_child(n)
+
+
+## Stand this shelf's product in its places.
+func _lay(s: Shelf, places: Array) -> void:
+	var o := s.one
+	var list := places.duplicate()
+	if o.kind in SHELVED:
+		# A rack has two sides, and the one that counts is the one towards us.
+		var us := Vector3(0.4, 0.5, 0.9).rotated(Vector3.UP, -s.rot * PI / 2.0) if o.kind == "rack" else Vector3(0, 0.5, 0.9)
+		us.x *= 0.1
+		list.sort_custom(func(a: Transform3D, b: Transform3D) -> bool: return a.origin.dot(us) > b.origin.dot(us))
+	s.spots.clear()
+	for i in list.size():
+		# Set down by hand: nothing stands quite square.
+		var turn := (((i * 13 + s.ref.uid * 5) % 7) - 3) * 0.05 if s.ref.uid >= 0 else PI / 2.0 + (i * 7 % 5) * 0.06 - 0.12
+		s.spots.append((list[i] as Transform3D) * Transform3D(Basis(Vector3.UP, turn), Vector3(0, 0, NEARER if o.kind == "rack" else 0.0)))
+	var two := s.id != "" and Models.has("products", s.id + "_b")
+	if two and not s.other:
+		s.other = MultiMesh.new()
+		s.other_node = MultiMeshInstance3D.new()
+		s.other_node.name = "Others"
+		_many(s.other, s.other_node, o)
+	for k in 2 if s.other else 1:
+		var m: MultiMesh = s.other if k else s.goods
+		var mine := range(list.size()).filter(func(i: int) -> bool: return (i % 3 == 1) == (k == 1)) if two else range(list.size()) if k == 0 else []
+		m.instance_count = 0
+		m.mesh = Models.goods(s.id + "_b" if k else s.id) if s.id and mine else _nothing
+		m.instance_count = mine.size()
+		m.visible_instance_count = 0
+		for i in mine.size():
+			m.set_instance_transform(i, s.spots[mine[i]])
+
+
 func _fill(s: Shelf, save: Save, planned: bool) -> void:
 	var n := Shop.cap_of(save, s.ref.kind) if planned else s.ref.state.qty
-	s.goods.visible_instance_count = mini(n, s.spots.size()) if s.id else 0
+	var there := mini(n, s.spots.size()) if s.id else 0
+	var others := (there + 1) / 3 if s.other and s.other.instance_count else 0
+	s.goods.visible_instance_count = there - others
+	if s.other:
+		s.other.visible_instance_count = others
 	if s.gone:
 		s.gone.visible = s.id != "" and n <= 0
 
@@ -366,12 +412,20 @@ func shown() -> int:
 	var n := 0
 	for key in _shelves:
 		n += _shelves[key].goods.visible_instance_count
+		if _shelves[key].other:
+			n += _shelves[key].other.visible_instance_count
 	return n
 
 
 # ------------------------------------------------------------------ every frame
 
 func tick(t: float, dt: float, power: float) -> void:
+	if _lit != SHOWN * power:
+		_lit = SHOWN * power
+		for key in _shelves:
+			_shelves[key].node.set_instance_shader_parameter("lift", _lit)
+			if _shelves[key].other_node:
+				_shelves[key].other_node.set_instance_shader_parameter("lift", _lit)
 	for uid in _all:
 		var o := _all[uid]
 		if o.hop > 0.0:
