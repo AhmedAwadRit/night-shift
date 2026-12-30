@@ -12,6 +12,9 @@ const DAWN := 16.0
 const CLEAN_GOAL := 0.75
 ## How long each kind of trouble takes.
 const _TROUBLE := {"person": 1.0, "moth": 3.6, "reservoir": 4.6, "beetroot": 5.2, "pigeons": 6.4, "frost": 3.2, "statue": 15.0, "fossil": 2.6, "signal": 3.0}
+## How far a drying fan reaches, and how much dirt it takes off twice a second.
+const _FAN_REACH := 1.9
+const _FAN_TAKES := 0.012
 const _SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 
 
@@ -118,10 +121,19 @@ var _fans: Array[PackedFloat64Array] = []
 var _seats: Array[Seat] = []
 var _coins: Array[Coin] = []
 var _mud_in: float
+## The machines, whatever people pick up in passing, and the pickles.
+var _makers: Array[SlotRef] = []
+var _tempting: Array[SlotRef] = []
+var _sour: Array[SlotRef] = []
+## Product places a clerk standing on each tile could reach, in the usual order.
+var _in_reach: Array[Array] = []
 ## How good the best thing to press the button on is so far, and which way the clerk faces.
 var _score: float
 var _fx: float
 var _fz: float
+var _facing := NAN
+## Shares of the way to somewhere, by how much time has been spent on it.
+var _eased: Dictionary[float, float] = {}
 
 
 func _init(save_: Save, seed_: int, patient := false) -> void:
@@ -135,6 +147,18 @@ func _init(save_: Save, seed_: int, patient := false) -> void:
 		for b in plan:
 			b.dwell = JsMath.round(b.dwell * 1.5)
 	slots = Shop.all_slots(save)
+	for i in dm.w * dm.d:
+		_in_reach.append([])
+	for s in slots:
+		if Shop.is_machine(s.kind):
+			_makers.append(s)
+		if Data.IMPULSE.has(s.state.product):
+			_tempting.append(s)
+		if s.state.product == "pickles":
+			_sour.append(s)
+		for z in range(maxi(0, floori(s.z - 1.3)), mini(dm.d - 1, floori(s.z + 1.3)) + 1):
+			for x in range(maxi(0, floori(s.x - 1.3)), mini(dm.w - 1, floori(s.x + 1.3)) + 1):
+				_in_reach[z * dm.w + x].append(s)
 	spots.resize(dm.spots)
 	tube_at = Shop.tube_spots(dm.w, dm.d)
 	tubes.resize(tube_at.size())
@@ -145,6 +169,7 @@ func _init(save_: Save, seed_: int, patient := false) -> void:
 	for f in save.fixtures:
 		if f.kind == "heater":
 			_fans.append(PackedFloat64Array([f.x + 0.5, f.z + 0.5]))
+			grime.expect_fade(f.x + 0.5, f.z + 0.5, _FAN_REACH, _FAN_TAKES)
 		elif f.kind == "umbrellas" and JsMath.hypot(f.x + 0.5 - DOOR_X, f.z + 0.5) < 3.0:
 			by_door = true
 		var fp := Shop.footprint(f.kind, f.rot)
@@ -195,8 +220,25 @@ func _emit(e: Dictionary) -> void:
 	events.append(e)
 
 
-static func _damp(a: float, b: float, k: float, dt: float) -> float:
-	return a if a == b else a + (b - a) * (1.0 - JsMath.exp(-k * dt))
+func _damp(a: float, b: float, k: float, dt: float) -> float:
+	return a if a == b else a + (b - a) * _ease(k * dt)
+
+
+## The same few come up on every step, and an exponential is dear.
+func _ease(x: float) -> float:
+	if not _eased.has(x):
+		if _eased.size() > 60:
+			_eased.clear()
+		_eased[x] = 1.0 - JsMath.exp(-x)
+	return _eased[x]
+
+
+## Which way the clerk faces, as a direction.
+func _look_ahead() -> void:
+	if _facing != clerk.heading:
+		_facing = clerk.heading
+		_fx = JsMath.sin(_facing)
+		_fz = JsMath.cos(_facing)
 
 
 ## To the nearest fifty cents.
@@ -279,7 +321,7 @@ func update(dt: float, inp: NightInput) -> void:
 	grime.dry(dt, Data.MOP[save.up.get("mop", 0)].shine)
 	if _fans and floori(t * 2.0) != floori((t - dt) * 2.0):
 		for f in _fans:
-			grime.fade(f[0], f[1], 1.9, 0.012)
+			grime.fade(f[0], f[1], _FAN_REACH, _FAN_TAKES)
 
 	_machines(dt)
 	_run_bus(dt, inp.skip)
@@ -327,8 +369,8 @@ func _brew_time(kind: String) -> float:
 
 
 func _machines(dt: float) -> void:
-	for s in slots:
-		if not Shop.is_machine(s.kind) or s.state.qty >= Shop.cap_of(save, s.kind):
+	for s in _makers:
+		if s.state.qty >= Shop.cap_of(save, s.kind):
 			continue
 		var v: float = _brew.get(s, 0.0) + dt * power
 		if v >= _brew_time(s.kind):
@@ -673,12 +715,14 @@ func _browse_buys(g: Guest) -> void:
 		_flinch(g, 1.4)
 	if g.state == "acting":
 		return
-	for s in slots:
-		var p := s.state.product
-		if g.bought >= 2 or not s.state.qty or not p or not Data.IMPULSE.has(p):
+	for s in _tempting:
+		if g.bought >= 2:
+			break
+		if not s.state.qty or absf(s.x - g.x) > 1.55 or absf(s.z - g.z) > 1.55:
 			continue
 		if JsMath.hypot(s.x - g.x, s.z - g.z) > 1.55 or seen.has(s):
 			continue
+		var p := s.state.product
 		seen[s] = true
 		if _upsets(p, g.species):
 			continue
@@ -712,8 +756,8 @@ static func _upsets(product: String, species: String) -> bool:
 func _flinch(g: Guest, r: float) -> void:
 	if not Data.SPECIES[g.species].harm.has("sour"):
 		return
-	for s in slots:
-		if s.state.product != "pickles" or not s.state.qty or JsMath.hypot(s.x - g.x, s.z - g.z) > r:
+	for s in _sour:
+		if not s.state.qty or JsMath.hypot(s.x - g.x, s.z - g.z) > r:
 			continue
 		g.flinched = true
 		_harm(g, "pickles", false)
@@ -1150,14 +1194,14 @@ func _shuffle(dt: float) -> void:
 	var shove := minf(1.0, dt * 8.0)
 	for i in guests.size():
 		var a := guests[i]
-		if a.state == "riding" or a.z < 0.2:
+		if a.z < 0.2 or a.state == "riding":
 			continue
 		for j in range(i + 1, guests.size()):
 			var b := guests[j]
-			if b.state == "riding" or a.z < 0.2 or b.z < 0.2:
-				continue
 			var dx := b.x - a.x
 			var dz := b.z - a.z
+			if dx > 0.5 or dx < -0.5 or dz > 0.5 or dz < -0.5 or b.state == "riding" or a.z < 0.2 or b.z < 0.2:
+				continue
 			var d := JsMath.hypot(dx, dz)
 			if d > 0.5 or d < 1e-4:
 				continue
@@ -1172,11 +1216,16 @@ func _nudge(g: Guest, dx: float, dz: float) -> void:
 		g.z += dz
 
 
+## Is the stick far enough over to mean it?
+static func _pushed(mx: float, mz: float) -> bool:
+	return (mx or mz) and JsMath.hypot(mx, mz) > 0.15
+
+
 func _move_clerk(dt: float, inp: NightInput) -> void:
 	var c := clerk
 	var mx := inp.mx
 	var mz := inp.mz
-	if JsMath.hypot(mx, mz) > 0.15:
+	if _pushed(mx, mz):
 		c.path = []
 		c.then = null
 	elif c.path:
@@ -1213,10 +1262,9 @@ func _move_clerk(dt: float, inp: NightInput) -> void:
 	var moved := JsMath.hypot(c.x - px, c.z - pz)
 	c.speed = _damp(c.speed, moved / maxf(dt, 1e-4), 18.0, dt)
 	c.dist += moved
-	if JsMath.hypot(mx, mz) > 0.15:
+	if _pushed(mx, mz):
 		c.heading = _turn(c.heading, JsMath.atan2(mx, mz), dt * 15.0)
-	_fx = JsMath.sin(c.heading)
-	_fz = JsMath.cos(c.heading)
+	_look_ahead()
 
 	if c.mopping:
 		var s := JsMath.sin(t * 9.0) * 0.22
@@ -1247,15 +1295,7 @@ func _solid(x: float, z: float) -> bool:
 		return z < -3.0 or x < -3.0 or x > 13.0
 	if x < 0.24 or x > dm.w - 0.2 or z > dm.d - 0.2:
 		return true
-	var x0 := floori(x + -0.25 * 0.9)
-	var x1 := floori(x + 0.25 * 0.9)
-	var z0 := floori(z + -0.25 * 0.9)
-	var z1 := floori(z + 0.25 * 0.9)
-	return _wall(x1, z1) or _wall(x0, z1) or _wall(x1, z0) or _wall(x0, z0)
-
-
-func _wall(tx: int, tz: int) -> bool:
-	return tx >= 0 and tz >= 0 and tx < dm.w and tz < dm.d and not nav.open(tx, tz, true)
+	return nav.touches_wall(x + -0.25 * 0.9, z + -0.25 * 0.9, x + 0.25 * 0.9, z + 0.25 * 0.9)
 
 
 func _collide(dx: float, dz: float) -> void:
@@ -1323,8 +1363,7 @@ func _nearer(x: float, z: float, reach: float, bias: float) -> bool:
 ## What pressing the button would do right now.
 func _pick_target() -> Variant:
 	var c := clerk
-	_fx = JsMath.sin(c.heading)
-	_fz = JsMath.cos(c.heading)
+	_look_ahead()
 	_score = 1e9
 	var best: Variant = null
 	var staff := _staff_side()
@@ -1336,7 +1375,8 @@ func _pick_target() -> Variant:
 			elif g.state == "stranded" and _nearer(g.x, g.z, 1.3, -0.6 if c.hands else 0.9):
 				best = {"kind": "guest", "guest": g}
 	var slot: SlotRef = null
-	for s in slots:
+	var at := floori(c.z) * dm.w + floori(c.x)
+	for s: SlotRef in _in_reach[at] if c.z >= 0.0 and at < _in_reach.size() else slots:
 		if s.uid < 0:
 			if staff and _nearer(0.1, s.z, 0.95, -0.4 if c.crate else 0.1):
 				slot = s

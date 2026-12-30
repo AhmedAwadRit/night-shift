@@ -30,9 +30,13 @@ var g: Grid
 ## looking at a neighbour never needs a check for the edge.
 var _anyone := PackedByteArray()
 var _staff := PackedByteArray()
+## Where nobody may, not counting outside the shop.
+var _walls := PackedByteArray()
 var _wide: int
 ## The eight ways to step, in reading order.
 var _steps: PackedInt32Array
+## Routes already worked out, by where from and where to. Nothing on the floor moves at night.
+var _known: Dictionary[int, PackedInt32Array] = {}
 
 
 static func _static_init() -> void:
@@ -46,11 +50,13 @@ func _init(grid: Grid) -> void:
 	_wide = g.w + 2
 	_anyone.resize(_wide * (g.d + 2))
 	_staff.resize(_anyone.size())
+	_walls.resize(_anyone.size())
 	for z in g.d:
 		for x in g.w:
 			var c := g.cells[z * g.w + x]
 			_anyone[(z + 1) * _wide + x + 1] = int(c == 0)
 			_staff[(z + 1) * _wide + x + 1] = int(c == 0 or c == 2)
+			_walls[(z + 1) * _wide + x + 1] = int(c == 1)
 	_steps = [-_wide - 1, -_wide, -_wide + 1, -1, 1, _wide - 1, _wide, _wide + 1]
 
 
@@ -58,6 +64,15 @@ func open(x: int, z: int, staff: bool) -> bool:
 	if x < 0 or z < 0 or x >= g.w or z >= g.d:
 		return false
 	return (_staff if staff else _anyone)[(z + 1) * _wide + x + 1] == 1
+
+
+## Is any corner of this box over something solid? It has to be in the shop, or within a tile of it.
+func touches_wall(x0: float, z0: float, x1: float, z1: float) -> bool:
+	var near := (floori(z0) + 1) * _wide + 1
+	var far := (floori(z1) + 1) * _wide + 1
+	var left := floori(x0)
+	var right := floori(x1)
+	return _walls[far + right] or _walls[far + left] or _walls[near + right] or _walls[near + left]
 
 
 ## Closest open tile to a point.
@@ -84,9 +99,19 @@ func nearest(x: float, z: float, staff: bool) -> Vector2i:
 ## Can someone of radius r walk in a straight line?
 func clear(ax: float, az: float, bx: float, bz: float, staff: bool, r := 0.27) -> bool:
 	var can := _staff if staff else _anyone
-	var n := maxi(1, ceili(JsMath.hypot(bx - ax, bz - az) / 0.12))
 	var right := g.w - 0.001
 	var low := g.d - 0.001
+	# Nothing in the way anywhere near is the usual answer, and the quickest to find.
+	var about := r + 1e-9
+	var from_x := int(maxf(0.001, minf(right, minf(ax, bx) - about))) + 1
+	var to_x := int(maxf(0.001, minf(right, maxf(ax, bx) + about))) + 2
+	var from_z := int(maxf(0.001, minf(low, minf(az, bz) - about))) + 1
+	var to_z := int(maxf(0.001, minf(low, maxf(az, bz) + about))) + 2
+	while from_z < to_z and not can.slice(from_z * _wide + from_x, from_z * _wide + to_x).has(0):
+		from_z += 1
+	if from_z == to_z:
+		return true
+	var n := maxi(1, ceili(JsMath.hypot(bx - ax, bz - az) / 0.12))
 	var was := -1
 	for i in n + 1:
 		var x := ax + ((bx - ax) * i) / n
@@ -107,9 +132,42 @@ func clear(ax: float, az: float, bx: float, bz: float, staff: bool, r := 0.27) -
 
 ## Way from A to B as an array of points, not including A. Null if there is none.
 func find(ax: float, az: float, bx: float, bz: float, staff := false) -> Variant:
-	var can := _staff if staff else _anyone
 	var s := nearest(ax, az, staff)
 	var e := nearest(bx, bz, staff)
+	var key := (((s.y + 1) * _wide + s.x + 1) << 20 | ((e.y + 1) * _wide + e.x + 1)) * 2 + int(staff)
+	if not _known.has(key):
+		_known[key] = _route(s, e, staff)
+	var route := _known[key]
+	if not route:
+		return null
+	# The first is where we are.
+	var tiles: Array[PackedFloat64Array] = []
+	for i in range(1, route.size()):
+		tiles.append(PackedFloat64Array([route[i] % _wide - 0.5, route[i] / _wide - 0.5]))
+	if floori(bx) == e.x and floori(bz) == e.y:
+		if tiles:
+			tiles[-1] = PackedFloat64Array([bx, bz])
+		else:
+			tiles.append(PackedFloat64Array([bx, bz]))
+	# Pull the string tight.
+	var out: Array[PackedFloat64Array] = []
+	var px := ax
+	var pz := az
+	var i := 0
+	while i < tiles.size():
+		var j := tiles.size() - 1
+		while j > i and not clear(px, pz, tiles[j][0], tiles[j][1], staff):
+			j -= 1
+		out.append(tiles[j])
+		px = tiles[j][0]
+		pz = tiles[j][1]
+		i = j + 1
+	return out
+
+
+## Every tile on the way, both ends included, or none if there is no way.
+func _route(s: Vector2i, e: Vector2i, staff: bool) -> PackedInt32Array:
+	var can := _staff if staff else _anyone
 	var start := (s.y + 1) * _wide + s.x + 1
 	var goal := (e.y + 1) * _wide + e.x + 1
 	# Kept in 32 bits because the browser did, and ties between routes hang on it.
@@ -158,30 +216,13 @@ func find(ax: float, az: float, bx: float, bz: float, staff := false) -> Variant
 				from[ni] = cur
 				total[ni] = cost[ni] + _far[absi(ni / _wide - 1 - e.y) * 16 + absi(ni % _wide - 1 - e.x)]
 				todo.append(ni)
+	var route := PackedInt32Array()
 	if start != goal and from[goal] < 0:
-		return null
-	var tiles: Array[PackedFloat64Array] = []
+		return route
 	var at := goal
-	while at != start and at >= 0:
-		tiles.append(PackedFloat64Array([at % _wide - 0.5, at / _wide - 0.5]))
+	while at != start:
+		route.append(at)
 		at = from[at]
-	tiles.reverse()
-	if floori(bx) == e.x and floori(bz) == e.y:
-		if tiles:
-			tiles[-1] = PackedFloat64Array([bx, bz])
-		else:
-			tiles.append(PackedFloat64Array([bx, bz]))
-	# Pull the string tight.
-	var out: Array[PackedFloat64Array] = []
-	var px := ax
-	var pz := az
-	var i := 0
-	while i < tiles.size():
-		var j := tiles.size() - 1
-		while j > i and not clear(px, pz, tiles[j][0], tiles[j][1], staff):
-			j -= 1
-		out.append(tiles[j])
-		px = tiles[j][0]
-		pz = tiles[j][1]
-		i = j + 1
-	return out
+	route.append(start)
+	route.reverse()
+	return route

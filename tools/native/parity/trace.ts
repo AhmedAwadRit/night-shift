@@ -352,6 +352,9 @@ function emporium(): Save {
   return s;
 }
 
+/** Found by trying four hundred. */
+const LATE = [57, 86, 296];
+
 const RUNS: Record<string, [string, (t: Tape) => void]> = {};
 const run = (name: string, about: string, f: (t: Tape) => void) => void (RUNS[name] = [about, f]);
 
@@ -506,6 +509,57 @@ for (const i of [1, 2, 3, 4]) run(`shopkeeper-${i}`, 'a day of buying, moving, s
     t.act('questions');
     t.act('day_shift');
     t.night({ seed: nightSeed(t.s), bot: [DECENT, EXPERT, NOVICE, DECENT][day], botSeed: day, jitter: day === 3 ? 5 : 0 });
+  }
+});
+
+for (const i of [1, 2, 3]) run(`builders-${i}`, 'a shop so full that things have to go when the walls move, machines emptied and set again, umbrellas by the door', (t) => {
+  const rng = new Rng(i * 13);
+  t.start(50 + i);
+  t.act('put', 'money', 90000);
+  t.act('put', 'night', 20);
+  for (const [k, x, z] of [['umbrellas', 6, 0], ['umbrellas', 5, 1], ['coffee', 3, 2], ['grill', 7, 5], ['coffee', 7, 6]] as const) t.act('place', k, x, z, 0);
+  t.save();
+  for (let k = 0; k < 60 * i; k++) t.act('place', rng.pick(ALL), rng.int(9), rng.int(8), rng.int(4));
+  t.save();
+  for (const r of allSlots(t.s)) if (r.kind === 'coffee' || r.kind === 'grill') {
+    const id = r.state.product;
+    t.act('assign', r.uid, r.index, '');
+    t.act('assign', r.uid, r.index, r.kind === 'coffee' ? 'coffee' : 'hotdog');
+    t.act('assign', r.uid, r.index, id ?? '');
+  }
+  t.save();
+  const work: UpgradeId[] = [...rng.shuffle(['flap', 'room'] as UpgradeId[]), 'room', 'mat', 'brew'];
+  for (const id of work) {
+    t.act('upgrade', id);
+    t.act('questions');
+    t.save();
+    for (let k = 0; k < 25; k++) t.act('place', rng.pick(ALL), rng.int(12), rng.int(11), rng.int(4));
+  }
+  t.act('settle');
+  t.act('put', 'money', 700);
+  t.act('day_shift');
+  t.night({ seed: 60 + i, bot: [EXPERT, DECENT, NOVICE][i - 1], botSeed: i });
+});
+run('bare', 'nothing in the shop at all, then only a kettle', (t) => {
+  t.start(9);
+  t.act('put', 'night', 13);
+  t.act('put', 'money', 500);
+  for (const f of [...t.s.fixtures]) t.act('sell', f.uid);
+  t.night({ seed: 70, player: idle, coach: 'keys' });
+  t.act('place', 'coffee', 4, 4, 0);
+  t.night({ seed: 71, bot: DECENT, botSeed: 2 });
+});
+run('too-late', 'people who upset themselves just as the bus gives up on them', (t) => {
+  for (const seed of LATE) {
+    const s = newSave(8);
+    s.night = 16;
+    s.money = 2000;
+    const f = place(s, 'stand', 6, 5, 0)!;
+    assign(s, slotAt(s, f.uid, 0), 'pickles');
+    for (const p of PRODUCT_IDS) if (p !== 'pickles' && PRODUCTS[p].night <= 16) putOut(s, p);
+    deliver(s);
+    t.set(s);
+    t.night({ seed, player: idle });
   }
 });
 

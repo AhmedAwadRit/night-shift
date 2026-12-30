@@ -38,11 +38,14 @@ func test_the_wrong_thing_gives_a_hint_and_not_a_sale() -> void:
 func test_upsets_exactly_the_people_it_should() -> void:
 	for sp in Data.SPECIES_IDS:
 		for need in Data.SPECIES[sp].wants:
+			var v: Visit = null
 			for id in Data.PRODUCT_IDS:
 				if id == Data.SPECIES[sp].wants[need].item:
 					continue
+				# Whoever is only puzzled can be handed the next thing. Whoever is upset is no use any more.
+				if not v or v.g.state != "waiting":
+					v = visit(sp, need)
 				var bad := Data.PRODUCTS[id].tags.any(func(t: String) -> bool: return Data.SPECIES[sp].harm.has(t))
-				var v := visit(sp, need)
 				var got := names(hand(v.n, v.g, id))
 				var what := "%s to a %s who is %s" % [id, sp, need]
 				same(got.has("harm"), bad, what + ": harm")
@@ -266,3 +269,19 @@ func test_it_takes_a_few_good_visits_before_somebody_gives_something_back() -> v
 	same(Shop.trust_level(s, "moth"), 3, "trust")
 	over(visits, 4, "visits")
 	under(visits, 12, "visits")
+
+
+# ------------------------------------------------------------- not in the browser version's tests
+
+
+func test_a_machine_shows_how_far_along_it_is() -> void:
+	var n := Night.new(Shop.new_save(3), 11)
+	var cup: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.kind == "coffee")[0]
+	same(n.brewing(cup), 0.0, "with a cup standing ready")
+	cup.state.qty = 0
+	var was := 0.0
+	until(n, func() -> bool:
+		check(n.brewing(cup) >= was or cup.state.qty == 1, "went backwards")
+		was = n.brewing(cup)
+		return cup.state.qty == 1, 6.0)
+	same(n.brewing(cup), 0.0, "once it is poured")

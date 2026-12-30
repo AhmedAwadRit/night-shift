@@ -46,6 +46,7 @@ func _init() -> void:
 		failures.append_array(t.failures)
 	print("\n%d tests, %d checks, %d s" % [tests, checks, (Time.get_ticks_msec() - began) / 1000])
 	for f in failures:
-		print("  WRONG ", f)
+		# Not every place this gets printed to knows every letter.
+		print("  WRONG ", RegEx.create_from_string("[^ -~\\n]").sub(f, "?", true))
 	print("all right" if not failures and tests else "%d wrong" % failures.size() if tests else "no such tests")
 	quit(1 if failures or not tests else 0)

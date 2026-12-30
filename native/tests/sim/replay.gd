@@ -330,7 +330,8 @@ func _play_night(o: Dictionary) -> bool:
 		return false
 	var dt := read(o.dt)
 	var jitter: Rng = Rng.new(o.jitter) if o.jitter else null
-	var inp := NightInput.new()
+	# Whoever takes over from the bot for the last bus starts with nothing pressed.
+	var keys := NightInput.new()
 	var words := ""
 	var step := 0
 	var sum := HashingContext.new()
@@ -345,10 +346,10 @@ func _play_night(o: Dictionary) -> bool:
 		var bit := jitter.range(0.004, 0.034) if jitter else dt
 		var was := Time.get_ticks_usec()
 		if bot and n.phase != "last":
-			inp = bot.step(bit)
+			n.update(bit, bot.step(bit))
 		else:
-			_press(n, inp, step)
-		n.update(bit, inp)
+			_press(n, keys, step)
+			n.update(bit, keys)
 		was = Time.get_ticks_usec() - was
 		spent += was
 		worst = maxi(worst, was)

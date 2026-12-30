@@ -118,11 +118,11 @@ static func _turned(x: float, quarter: int) -> float:
 		var r := a - n * _H1
 		var w := n * _H1_TAIL
 		y = r - w
-		var top := _top(a)
-		if n >= 32 or top == _NEAR[n - 1]:
-			# Close to a whole number of quarter turns most of the digits cancel, so bring in more of pi.
+		# Close to a whole number of quarter turns most of the digits cancel, so bring in more of pi.
+		if absf(y) < a * 0.000030517578125:
+			var top := _top(a)
 			var e := top >> 20
-			if e - (_top(y) >> 20) > 16:
+			if (n >= 32 or top == _NEAR[n - 1]) and e - (_top(y) >> 20) > 16:
 				var t := r
 				w = n * _H2
 				r = t - w

@@ -117,31 +117,49 @@ func mop(x: float, z: float, r: float, dt: float, shine := 1.0) -> float:
 		var half := sqrt(reach - zz)
 		var i0 := maxi(x0, ceili(cx - 0.5 - half))
 		var i1 := mini(x1, floori(cx - 0.5 + half))
-		var at := (j * w + i0) * 2
-		for i in range(i0, i1 + 1):
-			var dx := absf(i + 0.5 - cx)
+		# Nothing inside, unless this row crosses it.
+		var in0 := i1 + 1
+		var in1 := i1
+		if zz < inside:
+			half = sqrt(inside - zz)
+			var a := maxi(x0, ceili(cx - 0.5 - half))
+			var b := mini(x1, floori(cx - 0.5 + half))
+			if a <= b:
+				in0 = a
+				in1 = b
+		var row := j * w
+		for at in range((row + in0) * 2, (row + in1 + 1) * 2, 2):
 			var was := data[at]
-			if dx * dx + zz < inside:
+			if was:
+				var left := int(was * keep)
+				up += was - left
+				data[at] = left
+			if data[at + 1] < wet:
+				data[at + 1] = wet
+		var i := i0
+		while i <= i1:
+			if i == in0:
+				i = in1 + 1
+				continue
+			var at := (row + i) * 2
+			var was := data[at]
+			if not was and data[at + 1] >= wet:
+				i += 1
+				continue
+			var dx := absf(i + 0.5 - cx)
+			var q := dx / dz if dx < dz else dz / dx
+			var d := sqrt(1.0 + q * q) * (dz if dx < dz else dx) / cr
+			if d <= 1.0:
+				var t := maxf(0.0, (d - _RIM) / (1.0 - _RIM))
+				var e := 1.0 - t * t * (3.0 - 2.0 * t)
 				if was:
-					var left := int(was * keep)
+					var left := int(was * (1.0 - k * e))
 					up += was - left
 					data[at] = left
-				if data[at + 1] < wet:
-					data[at + 1] = wet
-			else:
-				var q := dx / dz if dx < dz else dz / dx
-				var d := sqrt(1.0 + q * q) * (dz if dx < dz else dx) / cr
-				if d <= 1.0:
-					var t := maxf(0.0, (d - _RIM) / (1.0 - _RIM))
-					var e := 1.0 - t * t * (3.0 - 2.0 * t)
-					if was:
-						var left := int(was * (1.0 - k * e))
-						up += was - left
-						data[at] = left
-					var v := int(255.0 * e * shine)
-					if data[at + 1] < v:
-						data[at + 1] = v
-			at += 2
+				var v := int(255.0 * e * shine)
+				if data[at + 1] < v:
+					data[at + 1] = v
+			i += 1
 	changed = true
 	return up / 255.0 / (CELLS * CELLS)
 
@@ -182,12 +200,11 @@ func splash(x: float, z: float, r: float, dirt: float, wet: float, rng: Rng) -> 
 	changed = true
 
 
-## Slow fade of dirt in a circle, for drying fans.
+## Slow fade of dirt in a circle, for drying fans. Working out the circle takes a few
+## milliseconds, so do that beforehand with expect_fade().
 func fade(x: float, z: float, r: float, amount: float) -> void:
-	var key := [x, z, r, amount]
-	if not _fades.has(key):
-		_fades[key] = _fade_of(x, z, r, amount)
-	var runs := _fades[key]
+	expect_fade(x, z, r, amount)
+	var runs := _fades[[x, z, r, amount]]
 	for n in range(0, runs.size(), 3):
 		var less := runs[n + 2]
 		for at in range(runs[n], runs[n + 1], 2):
@@ -195,6 +212,12 @@ func fade(x: float, z: float, r: float, amount: float) -> void:
 			if v:
 				data[at] = v - less if v > less else 0
 	changed = true
+
+
+func expect_fade(x: float, z: float, r: float, amount: float) -> void:
+	var key := [x, z, r, amount]
+	if not _fades.has(key):
+		_fades[key] = _fade_of(x, z, r, amount)
 
 
 ## A fan never moves and always takes the same off each cell, so that is worked out once:
@@ -244,15 +267,21 @@ func _settle(t: int) -> void:
 	if not n:
 		return
 	_had[t] = _dried
-	if not _wettest[t]:
+	var most := _wettest[t]
+	if not most:
 		return
-	_wettest[t] = maxi(0, _wettest[t] - n)
-	var row := (t / tw * w + t % tw) * CELLS * 2 + 1
+	_wettest[t] = maxi(0, most - n)
+	# Four cells at a time: their wet bytes spread out with room between them, one more bit set
+	# above each so that nothing borrows from its neighbour, and those that lose it have dried.
+	n = mini(n, 256) * 0x0001000100010001
+	var row := (t / tw * w + t % tw) * CELLS * 2
 	for j in CELLS:
-		for i in range(row, row + CELLS * 2, 2):
-			var v := data[i]
-			if v:
-				data[i] = v - n if v > n else 0
+		for i in range(row, row + CELLS * 2, 8):
+			var v := data.decode_s64(i)
+			var wet := (v >> 8) & 0x00FF00FF00FF00FF
+			if wet:
+				wet = (wet | 0x0100010001000100) - n
+				data.encode_s64(i, (v & 0x00FF00FF00FF00FF) | ((wet & (((wet >> 8) & 0x0001000100010001) * 255)) << 8))
 		row += w * 2
 
 
@@ -285,8 +314,13 @@ func wet_at(x: float, z: float) -> float:
 func dirt_near(x: float, z: float, r: float) -> float:
 	var s := 0.0
 	for a in range(-2, 3):
+		var i := floori((x + (a / 2.0) * r) * CELLS)
+		if i < 0 or i >= w:
+			continue
 		for b in range(-2, 3):
-			s += dirt_at(x + (a / 2.0) * r, z + (b / 2.0) * r)
+			var j := floori((z + (b / 2.0) * r) * CELLS)
+			if j >= 0 and j < h:
+				s += data[(j * w + i) * 2] / 255.0
 	return s / 25
 
 
@@ -319,22 +353,33 @@ func day_traffic(rng: Rng, amount: float, targets: Array[PackedFloat64Array], do
 	var across := PackedFloat64Array()
 	for i in w:
 		across.append(JsMath.sin(float(i) / CELLS * 1.1 + 2.0) * 1.4)
+	# The generator is written out here, being asked for a number for every cell of the floor.
+	var seed_ := rng.s
+	var at := 0
 	for j in h:
 		var z := float(j) / CELLS
 		var down := JsMath.sin(z * 1.3) * 1.7
 		var dz := (z - door[1]) * 0.8
+		var zz := dz * dz
+		var zb := z * 2.3
 		for i in w:
 			var x := float(i) / CELLS
+			seed_ = (seed_ + Rng.STEP) & 0xFFFFFFFF
+			var r := ((seed_ ^ (seed_ >> 15)) * (1 | seed_)) & 0xFFFFFFFF
+			r = ((r + (r ^ (r >> 7)) * (61 | r)) & 0xFFFFFFFF) ^ r
+			var luck := 0.75 + ((r ^ (r >> 14)) / 4294967296.0) * 0.5
 			var near := 0.0
-			if dz * dz + (x - door[0]) * (x - door[0]) < 16.0001:
-				near = 0.3 * maxf(0.0, 1.0 - JsMath.hypot(x - door[0], dz) / 4.0)
-			var luck := 0.75 + rng.next() * 0.5
-			# Godot's own sine is a hair different from the browser's but ten times as quick, and
-			# a hair only matters where the byte is about to turn over.
-			var v := most * (0.1 + 0.34 * (0.5 + 0.25 * sin(x * 1.9 + down) + 0.25 * sin(z * 2.3 + across[i])) + near) * luck
+			var dx := x - door[0]
+			if zz + dx * dx < 16.0001:
+				near = 0.3 * maxf(0.0, 1.0 - JsMath.hypot(dx, dz) / 4.0)
+			# Godot's own sine is a hair different from the browser's but far quicker, and a hair
+			# only matters where the byte is about to turn over.
+			var v := most * (0.1 + 0.34 * (0.5 + 0.25 * sin(x * 1.9 + down) + 0.25 * sin(zb + across[i])) + near) * luck
 			if absf(v - roundf(v)) < 1e-6:
-				v = most * (0.1 + 0.34 * (0.5 + 0.25 * JsMath.sin(x * 1.9 + down) + 0.25 * JsMath.sin(z * 2.3 + across[i])) + near) * luck
-			data[(j * w + i) * 2] = int(minf(150.0, v))
+				v = most * (0.1 + 0.34 * (0.5 + 0.25 * JsMath.sin(x * 1.9 + down) + 0.25 * JsMath.sin(zb + across[i])) + near) * luck
+			data[at] = int(v) if v < 150.0 else 150
+			at += 2
+	rng.s = seed_
 	for k in int(JsMath.round(26.0 * amount)):
 		var to: PackedFloat64Array = rng.pick(targets)
 		var back := rng.chance(0.5)
