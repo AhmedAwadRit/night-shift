@@ -1,0 +1,453 @@
+"""Everything written, printed or drawn on paper in the fittings. Plain Python: run it to see
+the sheet without Blender.   python art/fixtures/prints.py out.png
+
+One texel is one pixel of the game's own picture only when a sheet is cut to suit the way it
+faces. Lettering that must be read in play uses these: SOUTH for what faces the camera side,
+EAST for what faces the customers. Everything else is for the third look."""
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+from pix import Pix
+
+SOUTH = (56.5, 52.4)        # texels a unit, across and up
+EAST = (30.0, 52.4)
+
+
+def hand(p, x, y, words, c, seed=0, gap=1):
+    """Odete's capitals: the small letters, but nobody rules lines for a till note."""
+    g = random.Random(seed)
+    j = 0
+    for k, ch in enumerate(words):
+        if ch != ' ' and k:
+            j = max(-1, min(1, j + g.choice((-1, 0, 0, 0, 1))))
+        x = p.text(x, y + j, ch, c, gap=gap) if ch != ' ' else x + 3
+    return x
+
+
+def loud(p, x, y, words, c, k=2, seed=0):
+    """The same hand with a thick marker."""
+    g = random.Random(seed)
+    for ch in words:
+        if ch != ' ':
+            q = Pix(3, 5)
+            q.text(0, 0, ch, c)
+            p.blit(q.big(k), x, y + g.choice((-1, 0, 0, 1)))
+        x += 3 * k + 1
+    return x
+
+
+def wide(words, gap=1):
+    return len(words) * (3 + gap) - gap
+
+
+def paper(w, h, ramp='cream', v=3, lip=True):
+    p = Pix(w, h, (ramp, v))
+    if lip:
+        p.rect(0, h - 1, w, 1, (ramp, v - 1)).rect(w - 1, 0, 1, h, (ramp, v - 1))
+    return p
+
+
+def notice():
+    """On the end of the counter, where the queue for the bus can see it."""
+    p = paper(39, 30, 'cream', 3)
+    ink = ('petrol', 1)
+    hand(p, 2, 3, 'NO CHANGE', ink, 4)
+    hand(p, 6, 10, 'FOR THE', ink, 2)
+    loud(p, 9, 17, 'BUS', ('red', 2), 2, 1)
+    p.rect(8, 28, 20, 1, ('red', 2)).rect(28, 27, 4, 1, ('red', 2))
+    for x, y, w in ((0, 0, 5), (34, 0, 5), (0, 27, 4)):                        # brown tape; one corner has let go
+        p.rect(x, y, w, 3, ('amber', 2)).rect(x, y, w, 1, ('amber', 3))
+    p.rect(37, 27, 2, 3, ('cream', 1)).rect(38, 26, 1, 1, ('cream', 1))
+    return p
+
+
+def prices():
+    p = paper(43, 42, 'cream', 2)
+    ink = ('navy', 2)
+    for i, (a, b) in enumerate((('COFFEE', '3.0'), ('CRISPS', '2.0'), ('SOCKS', '6.0'), ('BULB', '3.5'), ('ASKING', '0.0'))):
+        y = 3 + i * 8
+        hand(p, 2, y, a, ink if i < 4 else ('red', 2), i)
+        p.text(30, y, b, ink if i < 4 else ('red', 2))
+    return p
+
+
+def timetable():
+    p = paper(28, 38, 'bone', 3)
+    p.rect(0, 0, 28, 9, ('navy', 2))
+    p.text(2, 2, 'N12', ('amber', 3))
+    p.rect(17, 3, 8, 1, ('navy', 5)).rect(17, 5, 6, 1, ('navy', 5))
+    for j in range(8):
+        for i in range(4):
+            if (i, j) not in ((3, 6), (3, 7), (2, 7)):
+                p.rect(2 + i * 6, 12 + j * 3, 4, 1, ('slate', 1 if i else 3))
+    x, y = 13, 22                                                              # one time ringed in red
+    p.rect(x, y, 6, 1, ('red', 2)).rect(x, y + 4, 6, 1, ('red', 2)).rect(x - 1, y + 1, 1, 3, ('red', 2)).rect(x + 6, y + 1, 1, 3, ('red', 2))
+    return p
+
+
+def postcard():
+    p = paper(21, 15, 'cream', 3)
+    p.rect(1, 1, 18, 5, ('water', 4)).rect(1, 6, 18, 3, ('water', 2)).rect(1, 9, 18, 1, ('water', 5)).rect(1, 10, 18, 3, ('amber', 4))
+    p.rect(12, 2, 3, 2, ('amber', 5)).rect(4, 8, 5, 3, ('red', 3)).rect(6, 5, 1, 4, ('wood', 1)).rect(4, 5, 5, 1, ('leaf', 2)).rect(3, 6, 2, 1, ('leaf', 2)).rect(8, 6, 2, 1, ('leaf', 2))
+    return p
+
+
+def banknote(a, b):
+    p = Pix(19, 9, (a, 3))
+    p.frame(0, 0, 19, 9, (a, 4)).frame(1, 1, 17, 7, (a, 2))
+    q = Pix(7, 5)
+    q.disc(3.5, 2.5, 3.2, (b, 4), 2.6)
+    p.blit(q, 6, 2)
+    p.rect(9, 3, 1, 2, (a, 1)).text(2, 2, '5', (a, 1))
+    return p
+
+
+def drawing():
+    """The bus, by somebody who had to be kept busy for ten minutes."""
+    p = paper(26, 18, 'bone', 4)
+    o = ('orange', 3)
+    p.frame(3, 4, 19, 9, o).rect(4, 9, 17, 3, o)
+    for x in (5, 9, 13, 17):
+        p.rect(x, 6, 3, 2, ('water', 3))
+    for x in (7, 17):
+        q = Pix(5, 5)
+        q.disc(2.5, 2.5, 2.4, ('slate', 1))
+        q.px(2, 2, ('bone', 3))
+        p.blit(q, x - 2, 11)
+    p.rect(1, 16, 23, 1, ('slate', 3)).rect(23, 2, 1, 1, ('amber', 3)).rect(22, 1, 3, 1, ('amber', 3)).rect(23, 0, 1, 1, ('amber', 3))
+    return p
+
+
+def ticket_lottery():
+    p = paper(12, 17, 'cream', 2)
+    p.rect(0, 0, 12, 4, ('plum', 3))
+    for j in range(4):
+        for i in range(4):
+            p.rect(1 + i * 3, 6 + j * 3, 1, 1, ('slate', 2))
+    p.rect(4, 9, 1, 1, ('red', 3)).rect(3, 8, 3, 1, ('red', 3)).rect(3, 10, 3, 1, ('red', 3))
+    return p
+
+
+def sticky(a, b, ramp='amber', v=4):
+    """a over b, three letters each, or four."""
+    n = max(wide(a), wide(b)) + 4
+    p = Pix(n, 19, (ramp, v))
+    p.rect(0, 0, n, 2, (ramp, v - 1)).rect(0, 18, n, 1, (ramp, v - 1))
+    hand(p, 2, 4, a, ('navy', 1), 3)
+    hand(p, 2, 12, b, ('navy', 1), 8)
+    return p
+
+
+# ---------------------------------------------------------------- the sweets case
+
+SWEETS = {
+    'noor': ('navy', 'amber', 'bars'), 'tio': ('red', 'cream', 'twists'), 'lima': ('leaf', 'amber', 'rounds'), 'brisa': ('teal', 'mint', 'tubes'),
+    'fofa': ('plum', 'cream', 'rounds'), 'gema': ('amber', 'wood', 'twists'), 'polar': ('water', 'bone', 'tubes'), 'caroco': ('wood', 'orange', 'bars'),
+}
+
+
+def sweet_front(a, b, w=17, h=6):
+    p = Pix(w, h, (a, 2))
+    p.rect(0, 0, w, 1, (a, 3)).rect(0, h - 2, w, 1, (b, 3))
+    return p
+
+
+def sweet_card(k, a, b, w=17, h=10):
+    """Seen side-on at half width, so everything on it is wide and there is only one thing."""
+    p = Pix(w, h, (a, 2))
+    p.rect(0, 0, w, 1, (a, 4))
+    i = list(SWEETS).index(k)
+    if i % 4 == 0:
+        p.rect(3, 3, 11, 2, (b, 4)).rect(3, 6, 7, 2, (b, 3))
+    elif i % 4 == 1:
+        p.disc(8.5, 5.4, 5.5, (b, 3), 3.6)
+        p.rect(6, 4, 5, 3, (a, 3))
+    elif i % 4 == 2:
+        for x in range(0, w, 6):
+            p.rect(x, 1, 3, h - 1, (b, 3))
+    else:
+        p.rect(2, 7, 13, 1, (b, 3)).rect(4, 5, 9, 2, (b, 3)).rect(6, 3, 5, 2, (b, 4))
+    return p
+
+
+def sweet_top(a, b, kind, w=17, h=9):
+    p = Pix(w, h, (a, 0))
+    for j in range(3):
+        if kind == 'bars':
+            for x in range(1, w - 2, 5):
+                p.rect(x, j * 3, 4, 2, (a, 3)).rect(x, j * 3, 4, 1, (b, 3) if x % 2 else (a, 4))
+        elif kind == 'tubes':
+            p.rect(1, j * 3, w - 2, 2, (b, 3)).rect(1, j * 3 + 1, w - 2, 1, (a, 3))
+            for x in range(3, w, 5):
+                p.rect(x, j * 3, 1, 2, (a, 4))
+        elif kind == 'rounds':
+            for x in range(1 + j % 2, w - 1, 3):
+                p.rect(x, j * 3, 2, 2, (b, 3)).px(x, j * 3, (b, 4))
+        else:
+            for x in range(1 + 2 * (j % 2), w - 2, 4):
+                p.rect(x, j * 3, 3, 2, (a, 4)).px(x + 1, j * 3, (b, 4)).px(x, j * 3 + 1, (b, 2))
+    return p
+
+
+def sweets():
+    out = {}
+    for k, (a, b, kind) in SWEETS.items():
+        out[k + '_front'], out[k + '_card'], out[k + '_top'] = sweet_front(a, b), sweet_card(k, a, b), sweet_top(a, b, kind)
+        out[k + '_side'] = Pix(4, 4, (a, 1))
+    return out
+
+
+def jar(a, b, seed=0):
+    """Round the outside of a jar: glass over boiled sweets, and a lid's worth of space."""
+    p = Pix(28, 12, ('mint', 1))
+    g = random.Random(seed)
+    for j in range(3, 12):
+        for i in range(0, 28, 2):
+            c = g.choice(((a, 3), (a, 3), (b, 3), (a, 2)))
+            p.rect(i + j % 2, j, 2, 1, c)
+    for x in (3, 17):
+        p.rect(x, 1, 1, 10, ('mint', 4))
+    return p
+
+
+def dim(p, k):
+    """For things that glow by their own light in the engine: it adds the drawing to itself."""
+    p.a[..., :3] = (p.a[..., :3] * k).astype('uint8')
+    return p
+
+
+def counter_sheet():
+    a = dict(notice=notice(), prices=prices(), timetable=timetable(), postcard=postcard(), note_a=banknote('plum', 'cream'), note_b=banknote('leaf', 'bone'), drawing=drawing(), lottery=ticket_lottery(),
+             use_hip=sticky('USE', 'HIP'), ring_ana=sticky('RING', 'ANA', 'mint', 3))
+    for k, c in (('a', ('orange', 3)), ('b', ('leaf', 3)), ('c', ('cream', 3))):
+        a['fruit_' + k] = Pix(4, 3, c)
+        a['fruit_' + k].rect(1, 1, 2, 1, ('cream', 4) if k != 'c' else ('water', 2))
+    return a
+
+
+def sweets_sheet():
+    """The case has its own light, so these are painted at two thirds and glow."""
+    a = dict(jar_a=jar('red', 'cream', 1), jar_b=jar('leaf', 'amber', 2), lid=Pix(6, 6, ('red', 2)), tick=Pix(6, 3, ('amber', 3)))
+    a['lid'].rect(1, 1, 4, 4, ('red', 3)).rect(1, 1, 3, 1, ('red', 4))
+    a['tick'].rect(1, 1, 3, 1, ('slate', 1))
+    a.update(sweets())
+    return {k: dim(p, .68) for k, p in a.items()}
+
+
+# ---------------------------------------------------------------- the wire rack
+
+def ticket(seed=0, ramp='cream', v=3):
+    """Printed by the wholesaler: a bar for the name, blocks for the price."""
+    g = random.Random(seed)
+    p = Pix(18, 7, (ramp, v))
+    p.rect(1, 1, g.randint(7, 10), 1, ('slate', 2)).rect(1, 3, g.randint(5, 8), 1, ('slate', 3)).rect(12, 1, 5, 4, ('slate', 1)).rect(14, 2, 1, 2, (ramp, v)).rect(0, 6, 18, 1, (ramp, v - 1))
+    return p
+
+
+def one_each():
+    """Lettered to be read in play: SOUTH."""
+    p = paper(35, 9, 'putty', 4, lip=False)
+    p.rect(0, 8, 35, 1, ('putty', 3)).rect(0, 0, 35, 1, ('putty', 5))
+    hand(p, 2, 2, 'ONE EACH', ('red', 1), 6)
+    return p
+
+
+def scrawl():
+    p = paper(16, 11, 'amber', 4)
+    hand(p, 2, 3, 'NEW', ('navy', 1), 5)
+    return p
+
+
+def talker():
+    """The same from both sides, because it is seen from both."""
+    p = Pix(17, 17)
+    p.disc(8.5, 8.5, 8.4, ('orange', 2))
+    p.disc(8.5, 8.1, 7.4, ('orange', 3))
+    p.rect(7, 3, 3, 7, ('cream', 4)).rect(7, 12, 3, 2, ('cream', 4))
+    return p
+
+
+def liner():
+    """A carton, slit and laid flat so small things stop falling through."""
+    p = Pix(56, 47, ('putty', 3))
+    g = random.Random(8)
+    for i in range(0, 56, 2):
+        p.rect(i, 0, 1, 47, ('putty', 3)).rect(i, g.randint(0, 40), 1, g.randint(4, 14), ('putty', 2) if g.random() < .3 else ('putty', 3))
+    p.rect(0, 15, 56, 1, ('putty', 1)).rect(0, 16, 56, 1, ('putty', 4)).rect(41, 0, 1, 47, ('putty', 2))
+    for x in (8, 22):                                                          # this way up, once
+        p.rect(x + 3, 22, 2, 12, ('red', 1)).rect(x + 1, 24, 6, 2, ('red', 1)).rect(x + 2, 23, 4, 1, ('red', 1)).rect(x, 26, 8, 1, ('red', 1))
+    p.rect(6, 36, 26, 2, ('red', 1))
+    p.rect(0, 0, 56, 1, ('putty', 5)).rect(0, 46, 56, 1, ('putty', 1))
+    return p
+
+
+def gone():
+    """Hung in a place when the last one has been sold. Orange, because it needs somebody."""
+    p = Pix(21, 12, ('orange', 3))
+    p.rect(0, 0, 21, 1, ('orange', 4)).rect(0, 11, 21, 1, ('orange', 1)).rect(20, 1, 1, 10, ('orange', 2))
+    hand(p, 3, 4, 'GONE', ('petrol', 0), 11)
+    p.rect(9, 0, 3, 2, ('slate', 4))
+    return p
+
+
+def crushed():
+    """The inside of a display tray once everything has been taken out of it."""
+    p = Pix(40, 24, ('putty', 3))
+    p.rect(0, 0, 40, 2, ('putty', 1)).rect(0, 0, 2, 24, ('putty', 2)).rect(0, 22, 40, 2, ('putty', 4)).rect(26, 2, 1, 20, ('putty', 2)).rect(27, 2, 1, 20, ('putty', 4))
+    for x, y in ((5, 6), (13, 6), (5, 14), (13, 14), (31, 9)):
+        p.frame(x, y, 6, 6, ('putty', 2))
+    return p
+
+
+def rack_sheet():
+    a = {f'ticket_{i}': ticket(i, *(('cream', 3) if i != 2 else ('amber', 4))) for i in range(4)}
+    a.update(one_each=one_each(), scrawl=scrawl(), liner=liner(), gone=gone(), crushed=crushed(), card=Pix(6, 6, ('putty', 3)), card_dark=Pix(6, 6, ('putty', 1)))
+    return a
+
+
+# ---------------------------------------------------------------- the glass fridge
+
+GASPAR = {'G': ['.###', '#...', '#...', '#.##', '#..#', '#..#', '.###'], 'A': ['.##.', '#..#', '#..#', '####', '#..#', '#..#', '#..#'], 'S': ['.###', '#...', '#...', '.##.', '...#', '...#', '###.'],
+          'P': ['###.', '#..#', '#..#', '###.', '#...', '#...', '#...'], 'R': ['###.', '#..#', '#..#', '###.', '#.#.', '#..#', '#..#']}
+
+
+def gaspar(p, x, y, c, shade=None):
+    """The maker's lettering. Lemonade since before the terminus had a roof."""
+    for ch in 'GASPAR':
+        if shade:
+            p.art(x + 1, y + 1, GASPAR[ch], {'#': shade})
+        p.art(x, y, GASPAR[ch], {'#': c})
+        x += 5
+    return x
+
+
+def lemon(p, x, y):
+    return p.art(x, y, ['      gg ', '  yyyygG ', ' yYYyyyy ', 'yYYyyyyyo', 'yyyyyyyyo', ' yyyyyyo ', '  yyooo  '],
+                 {'y': ('amber', 3), 'Y': ('amber', 5), 'o': ('amber', 2), 'g': ('leaf', 3), 'G': ('leaf', 2)})
+
+
+def header():
+    """Lit from behind by two tubes, one of them tired. SOUTH."""
+    p = Pix(45, 12, ('cream', 3))
+    for x in range(45):
+        v = 3 if x < 27 else 2                                                  # the tired end
+        p.rect(x, 0, 1, 12, ('cream', v))
+        if 24 <= x < 27:
+            for y in range(12):
+                if (x + y) % 2:
+                    p.px(x, y, ('cream', 2))
+    p.rect(0, 0, 45, 1, ('cream', 1)).rect(0, 11, 45, 1, ('cream', 1)).rect(0, 10, 45, 1, ('leaf', 3))
+    lemon(p, 2, 2)
+    gaspar(p, 13, 2, ('teal', 1))
+    p.rect(38, 11, 4, 1, ('wood', 1)).px(40, 10, ('wood', 1))                    # what flies do in light boxes
+    return p
+
+
+def header_side():
+    """Only the lemon: at the width a side is seen, letters fall apart and a lemon does not."""
+    p = Pix(44, 12, ('cream', 2))
+    p.rect(0, 0, 44, 1, ('cream', 1)).rect(0, 11, 44, 1, ('cream', 1)).rect(0, 10, 44, 1, ('leaf', 3))
+    for x in (0, 28):
+        p.rect(x + 2, 4, 12, 3, ('leaf', 2)).rect(x + 2, 4, 12, 1, ('leaf', 3))
+    return lemon(p, 17, 2)
+
+
+def kick_here():
+    """The arrow points at the place."""
+    p = paper(20, 13, 'cream', 3)
+    hand(p, 2, 1, 'KICK', ('petrol', 1), 3)
+    p.rect(4, 9, 12, 1, ('red', 2)).rect(13, 8, 1, 3, ('red', 2)).rect(12, 7, 1, 1, ('red', 2)).rect(12, 11, 1, 1, ('red', 2))
+    p.rect(6, 0, 7, 1, ('amber', 2))
+    return p
+
+
+def warning():
+    p = Pix(9, 8, ('amber', 3))
+    p.art(0, 0, ['    #    ', '   #.#   ', '   #.#   ', '  #.#.#  ', '  #.#.#  ', ' #.....# ', ' #..#..# ', '#########'], {'#': ('slate', 0), '.': ('amber', 3)})
+    p.rect(0, 0, 3, 3, ('cream', 3)).rect(6, 0, 3, 3, ('cream', 3)).rect(0, 3, 2, 2, ('cream', 3)).rect(7, 3, 2, 2, ('cream', 3)).px(0, 5, ('cream', 3)).px(8, 5, ('cream', 3)).px(0, 6, ('cream', 3)).px(8, 6, ('cream', 3))
+    return p
+
+
+def plate():
+    p = Pix(9, 6, ('slate', 4))
+    p.rect(0, 0, 9, 1, ('slate', 5)).rect(1, 2, 6, 1, ('slate', 1)).rect(1, 4, 4, 1, ('slate', 2)).px(8, 5, ('slate', 2))
+    return p
+
+
+def dial():
+    p = Pix(9, 9)
+    p.disc(4.5, 4.5, 4.5, ('slate', 1))
+    p.disc(4.5, 4.5, 3.6, ('cream', 3))
+    p.rect(2, 2, 1, 1, ('water', 3)).rect(1, 4, 1, 1, ('water', 3)).rect(6, 2, 1, 1, ('red', 3)).line(4, 4, 6, 3, ('red', 2)).px(4, 4, ('slate', 0))
+    return p
+
+
+def door_glass():
+    """What is on the glass: a wipe, wet, a sticker, PULL. Stickers stay in the bottom seven
+    rows: from the play camera everything above that is in front of something for sale."""
+    w, h = 43, 50
+    p = Pix(w, h, ('mint', 3))
+    p.a[..., 3] = 18
+    g = random.Random(5)
+    c = lambda n, a: (*[int(v) for v in bytes.fromhex(('b6e4c5', 'd6f3de', 'effdf2')[n])], a)
+    for y in range(h):                                                         # the ceiling, twice
+        for x in range(w):
+            d = x + y * .62
+            if 26 <= d < 33 or 36 <= d < 38:
+                p.a[y, x] = c(2, 46)
+    for i in range(16):                                                        # somebody's sleeve
+        for j in range(3):
+            y, x = int(17 + j * 2 + (i - 8) ** 2 * .05), 14 + i
+            p.a[y, x] = c(1, 74 if (i * 7 + j * 3) % 5 else 40)
+    top = [38 + round(3 * abs(((x * .13) % 2) - 1) + g.uniform(-1, 1)) for x in range(w)]
+    for x in range(w):                                                         # condensation, thicker lower down
+        for y in range(top[x], h):
+            p.a[y, x] = c(1, 70 + int(9 * (y - top[x])))
+    for x in (4, 9, 15, 22, 28, 37, 40):                                       # and where it has run
+        y0 = top[x] + g.randint(0, 3)
+        p.a[y0:h, x] = c(0, 26)
+        p.a[h - 1 - g.randint(0, 3), x] = c(2, 190)
+    s = Pix(19, 7, ('teal', 2))
+    s.rect(0, 0, 19, 1, ('teal', 4)).text(2, 1, 'PULL', ('cream', 4))
+    p.a[42:49, 22:41] = s.a
+    r = Pix(11, 9)
+    r.disc(5.5, 4.5, 5.4, ('cream', 4), 4.4)
+    lemon(r, 1, 1)
+    m = r.a[..., 3] > 0
+    p.a[40:49, 2:13][m] = r.a[m]
+    p.a[40:42, 9:12] = c(1, 60)                                                # a corner of it picked off
+    return p
+
+
+def side_glass():
+    w, h = 21, 50
+    p = Pix(w, h, ('mint', 3))
+    p.a[..., 3] = 18
+    for y in range(h):
+        for x in range(w):
+            if 14 <= x + y * .5 < 19 or 21 <= x + y * .5 < 22:
+                p.a[y, x] = (*bytes.fromhex('effdf2'), 40)
+            if y > 44:
+                p.a[y, x] = (*bytes.fromhex('d6f3de'), 60 + 8 * (y - 44))
+    return p
+
+
+def fridge_sheet():
+    a = {f'ticket_{i}': ticket(i + 7) for i in range(3)}
+    a.update(kick=kick_here(), warning=warning(), plate=plate(), dial=dial(), gone=gone(), crushed=crushed(), card=Pix(6, 6, ('putty', 3)), card_dark=Pix(6, 6, ('putty', 1)))
+    return a
+
+
+if __name__ == '__main__':
+    art = {**counter_sheet(), **sweets_sheet(), **rack_sheet(), 'talker': talker(), **fridge_sheet(), 'header': header(), 'header_side': header_side(), 'door': door_glass(), 'side': side_glass()}
+    W, x, y, row = 300, 2, 2, 0
+    sheet = Pix(W, 200, ('petrol', 1))
+    for k in sorted(art, key=lambda k: -art[k].h):
+        p = art[k]
+        if x + p.w > W:
+            x, y, row = 2, y + row + 2, 0
+        sheet.blit(p, x, y)
+        x, row = x + p.w + 2, max(row, p.h)
+    sheet.big(4).save(sys.argv[1])
