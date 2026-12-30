@@ -393,7 +393,7 @@ Drawn side by side in `docs/native/evidence/tools/fonts.jpg`.
 
 | Letters | Exact | Good to know |
 | --- | --- | --- |
-| **Departure Mono**, in the game | 11 | Every alphabet I tried, Greek and Cyrillic too |
+| **Departure Mono**, in `native/assets/fonts` but not used yet | 11 | Every alphabet I tried, Greek and Cyrillic too |
 | **Galmuri 7, 9, 11, 14**, in the game | 8, 10, 12, 15 | As trimmed for us, no Greek or Cyrillic. The bold one also lacks Polish, Czech and Turkish letters |
 | [Tiny5](https://fonts.google.com/specimen/Tiny5) | 8 | Capitals 5 pixels high. The smallest that still reads. Every alphabet |
 | [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) | 8 | Wide and loud. Every alphabet |

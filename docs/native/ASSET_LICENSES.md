@@ -23,9 +23,9 @@ These travel inside `NightShift.exe`, so their terms apply to the game we hand o
 
 **What the credits screen owes.** The OFL wants its text and the copyright line to go wherever the letters go, where a
 player can read them. The texts are whole, in `native/assets/fonts/licences/`, and the export takes `*.txt` along. So
-the screen has to let a player read those five texts and Godot's own, not only the names. When I looked (30 December,
-`native/ui/screens/credits.json`, still being made) it named four of the five families, without Departure Mono,
-and showed no licence text. If a family is not used after all, take its file out of the game and its line out of here.
+the screen has to let a player read those texts and Godot's own, not only the names. When I looked (30 December,
+`native/ui/screens/credits.json`, still being made) it named four families and showed no licence text. The fifth,
+Departure Mono, is in the folder but no script or scene uses it: take the file out of the game and its line out of here, or name it.
 
 ## Used to make it
 
