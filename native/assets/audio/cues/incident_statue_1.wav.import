@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bf4w5jjtdyr73"
+path="res://.godot/imported/incident_statue_1.wav-3616bf107dfcc65c11082290953b775a.sample"
 
 [deps]
 
 source_file="res://assets/audio/cues/incident_statue_1.wav"
+dest_files=["res://.godot/imported/incident_statue_1.wav-3616bf107dfcc65c11082290953b775a.sample"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://csgnyyjofx5fl"
+path="res://.godot/imported/incident_fossil_1.wav-58e6f8590e5de3bad7cf3d90cdd0a7aa.sample"
 
 [deps]
 
 source_file="res://assets/audio/cues/incident_fossil_1.wav"
+dest_files=["res://.godot/imported/incident_fossil_1.wav-58e6f8590e5de3bad7cf3d90cdd0a7aa.sample"]
 
 [params]
 

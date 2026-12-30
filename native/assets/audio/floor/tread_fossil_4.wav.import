@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://efv64abkh6wa"
+path="res://.godot/imported/tread_fossil_4.wav-48f1d093f0ceb54747e28488a01bbacf.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_fossil_4.wav"
+dest_files=["res://.godot/imported/tread_fossil_4.wav-48f1d093f0ceb54747e28488a01bbacf.sample"]
 
 [params]
 

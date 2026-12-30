@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bwtx84ldn7idk"
+path="res://.godot/imported/incident_beetroot_2.wav-20c17872378e07e2e84e1bf63a892fff.sample"
 
 [deps]
 
 source_file="res://assets/audio/cues/incident_beetroot_2.wav"
+dest_files=["res://.godot/imported/incident_beetroot_2.wav-20c17872378e07e2e84e1bf63a892fff.sample"]
 
 [params]
 

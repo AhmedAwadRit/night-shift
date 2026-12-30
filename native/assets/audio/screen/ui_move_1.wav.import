@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://br3k52qanfowh"
+path="res://.godot/imported/ui_move_1.wav-a5be8f41aacee600ea576e10da9d6e9d.sample"
 
 [deps]
 
 source_file="res://assets/audio/screen/ui_move_1.wav"
+dest_files=["res://.godot/imported/ui_move_1.wav-a5be8f41aacee600ea576e10da9d6e9d.sample"]
 
 [params]
 

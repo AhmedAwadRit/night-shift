@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dpyf7j3aohu2n"
+path="res://.godot/imported/throat_1.wav-ee59fa9864fada92565c9853fc9dfd6b.sample"
 
 [deps]
 
 source_file="res://assets/audio/guests/throat_1.wav"
+dest_files=["res://.godot/imported/throat_1.wav-ee59fa9864fada92565c9853fc9dfd6b.sample"]
 
 [params]
 

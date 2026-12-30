@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://blrim4hpbc05k"
+path="res://.godot/imported/under_statue_1.wav-6838611550c30e8edecc8f4593a7bac3.sample"
 
 [deps]
 
 source_file="res://assets/audio/guests/under_statue_1.wav"
+dest_files=["res://.godot/imported/under_statue_1.wav-6838611550c30e8edecc8f4593a7bac3.sample"]
 
 [params]
 

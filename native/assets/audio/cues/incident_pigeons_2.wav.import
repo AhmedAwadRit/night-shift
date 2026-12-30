@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://rkm18xu8uwqq"
+path="res://.godot/imported/incident_pigeons_2.wav-adfbb2cacdac16558f905fc9e251c029.sample"
 
 [deps]
 
 source_file="res://assets/audio/cues/incident_pigeons_2.wav"
+dest_files=["res://.godot/imported/incident_pigeons_2.wav-adfbb2cacdac16558f905fc9e251c029.sample"]
 
 [params]
 

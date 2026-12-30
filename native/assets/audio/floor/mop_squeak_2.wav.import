@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://r3jrqmugo54v"
+path="res://.godot/imported/mop_squeak_2.wav-1bd921bd1475c653178fbeb6d563a350.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/mop_squeak_2.wav"
+dest_files=["res://.godot/imported/mop_squeak_2.wav-1bd921bd1475c653178fbeb6d563a350.sample"]
 
 [params]
 

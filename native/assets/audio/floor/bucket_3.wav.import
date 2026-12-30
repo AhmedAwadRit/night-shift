@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dfento22kbd6k"
+path="res://.godot/imported/bucket_3.wav-c07ca5feedbab014ce2bbd6ff332a306.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/bucket_3.wav"
+dest_files=["res://.godot/imported/bucket_3.wav-c07ca5feedbab014ce2bbd6ff332a306.sample"]
 
 [params]
 

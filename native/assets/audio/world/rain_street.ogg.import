@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bwid6lo3tfcg1"
+path="res://.godot/imported/rain_street.ogg-764869e9057c283349ec26be77dcb190.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/world/rain_street.ogg"
+dest_files=["res://.godot/imported/rain_street.ogg-764869e9057c283349ec26be77dcb190.oggvorbisstr"]
 
 [params]
 

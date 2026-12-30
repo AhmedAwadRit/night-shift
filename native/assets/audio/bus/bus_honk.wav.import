@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://db0ltgxj80tca"
+path="res://.godot/imported/bus_honk.wav-6bbe4da0d20d0362693ee4436fc74286.sample"
 
 [deps]
 
 source_file="res://assets/audio/bus/bus_honk.wav"
+dest_files=["res://.godot/imported/bus_honk.wav-6bbe4da0d20d0362693ee4436fc74286.sample"]
 
 [params]
 

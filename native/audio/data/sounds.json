@@ -15,7 +15,8 @@
    0.4,
    1
   ],
-  "weight": 0
+  "weight": 0,
+  "wide": true
  },
  "box_open": {
   "bus": "effects",
@@ -335,7 +336,8 @@
    0,
    0.5
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "claw": {
   "bus": "effects",
@@ -581,7 +583,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "dawn_birds": {
   "bus": "ambience",
@@ -597,7 +600,8 @@
    0,
    0
   ],
-  "weight": 1
+  "weight": 1,
+  "wide": true
  },
  "door_open": {
   "bus": "effects",
@@ -1170,7 +1174,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "incident_beetroot": {
   "bus": "effects",
@@ -1330,7 +1335,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "learned": {
   "bus": "effects",
@@ -1346,7 +1352,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "lift": {
   "bus": "effects",
@@ -1463,7 +1470,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "nudge": {
   "bus": "effects",
@@ -1526,7 +1534,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "photo_flash": {
   "bus": "effects",
@@ -2206,7 +2215,8 @@
    0,
    0
   ],
-  "weight": 1
+  "weight": 1,
+  "wide": true
  },
  "rain_gutter": {
   "bus": "ambience",
@@ -2238,7 +2248,8 @@
    0,
    0
   ],
-  "weight": 1
+  "weight": 1,
+  "wide": true
  },
  "rain_street": {
   "bus": "ambience",
@@ -2254,7 +2265,8 @@
    0,
    0
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "ready": {
   "bus": "effects",
@@ -2269,7 +2281,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "receipt_print": {
   "bus": "effects",
@@ -2336,7 +2349,8 @@
    0,
    0.3
   ],
-  "weight": 2
+  "weight": 2,
+  "wide": true
  },
  "restock": {
   "bus": "effects",
@@ -2371,7 +2385,8 @@
    0,
    0
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "salt": {
   "bus": "effects",
@@ -2576,7 +2591,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "step_ice": {
   "bus": "effects",
@@ -2708,7 +2724,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "streak": {
   "bus": "effects",
@@ -2723,7 +2740,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "streak_lost": {
   "bus": "effects",
@@ -2739,7 +2757,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "switch": {
   "bus": "effects",
@@ -2818,7 +2837,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "till": {
   "bus": "effects",
@@ -2923,7 +2943,8 @@
    0,
    0
   ],
-  "weight": 1
+  "weight": 1,
+  "wide": true
  },
  "traffic": {
   "bus": "ambience",
@@ -2939,7 +2960,8 @@
    0,
    0
   ],
-  "weight": 0
+  "weight": 0,
+  "wide": true
  },
  "tread_beetroot": {
   "bus": "effects",
@@ -3153,7 +3175,8 @@
    0,
    0.3
   ],
-  "weight": 3
+  "weight": 3,
+  "wide": true
  },
  "tube_flicker": {
   "bus": "ambience",
@@ -3660,7 +3683,8 @@
    0,
    0
   ],
-  "weight": 0
+  "weight": 0,
+  "wide": true
  },
  "wind": {
   "bus": "ambience",
@@ -3676,6 +3700,7 @@
    0,
    0
   ],
-  "weight": 0
+  "weight": 0,
+  "wide": true
  }
 }

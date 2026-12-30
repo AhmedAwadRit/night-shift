@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://cvjndqdlti3kx"
+path="res://.godot/imported/streak.ogg-738f7f4aaf673cb8cfa3ad100fc2103f.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/cues/streak.ogg"
+dest_files=["res://.godot/imported/streak.ogg-738f7f4aaf673cb8cfa3ad100fc2103f.oggvorbisstr"]
 
 [params]
 

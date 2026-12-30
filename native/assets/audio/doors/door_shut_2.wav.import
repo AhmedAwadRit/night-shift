@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dteq88kgkkxfy"
+path="res://.godot/imported/door_shut_2.wav-30137fe14f493ba77ac7b3221d526e53.sample"
 
 [deps]
 
 source_file="res://assets/audio/doors/door_shut_2.wav"
+dest_files=["res://.godot/imported/door_shut_2.wav-30137fe14f493ba77ac7b3221d526e53.sample"]
 
 [params]
 

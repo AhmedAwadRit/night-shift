@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ck0dydlb8807t"
+path="res://.godot/imported/bus_stop_1.wav-e162dacc6b591f6dd569e68531ac8365.sample"
 
 [deps]
 
 source_file="res://assets/audio/bus/bus_stop_1.wav"
+dest_files=["res://.godot/imported/bus_stop_1.wav-e162dacc6b591f6dd569e68531ac8365.sample"]
 
 [params]
 

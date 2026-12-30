@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bsv7jg5h3l4r5"
+path="res://.godot/imported/tick.ogg-eb25238af3b704ccfb9eacd2f73a5719.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/cues/tick.ogg"
+dest_files=["res://.godot/imported/tick.ogg-eb25238af3b704ccfb9eacd2f73a5719.oggvorbisstr"]
 
 [params]
 

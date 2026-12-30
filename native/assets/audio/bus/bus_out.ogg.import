@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://b8gwco5xkq2ud"
+path="res://.godot/imported/bus_out.ogg-16c9a0ed1eb8dd91e35628b8a204bb67.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/bus/bus_out.ogg"
+dest_files=["res://.godot/imported/bus_out.ogg-16c9a0ed1eb8dd91e35628b8a204bb67.oggvorbisstr"]
 
 [params]
 

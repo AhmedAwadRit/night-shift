@@ -108,6 +108,32 @@ def save_json(p, d):
         f.write('\n')
 
 
+def entry(d, files, got, secs):
+    """What the game needs to know. `got` is how loud the files are by themselves."""
+    e = {'bus': d['bus'], 'files': files, 'db': round(float(d['loud'] - got), 1), 'vary': list(d['vary']), 'limit': d['limit'], 'gap': d['gap'], 'weight': d['weight'], 'secs': round(secs, 3)}
+    e.update({k: True for k, v in (('loop', d['loop']), ('near', d['near']), ('wide', d['stereo'])) if v})
+    return e
+
+
+def table(names):
+    """Write the table again without making any sound again: for a new loudness, limit or bus."""
+    lib = read_json(f'{DATA}/sounds.json', {})
+    info = read_json(f'{ROOT}/audio/made.json', {})
+    for n in names:
+        if n not in lib:
+            continue
+        d, i = LIB[n], info[n]
+        was = lib[n]
+        lib[n] = entry(d, was['files'], i['loud'] - was['db'], was['secs'])
+        if lib[n] != was:
+            print(n, {k: (was.get(k), v) for k, v in lib[n].items() if was.get(k) != v})
+        i.update({'loud': d['loud'], 'when': d['when'], 'made': d['made']})
+    for n in [n for n in lib if n not in LIB]:
+        print('no longer made:', n)
+    save_json(f'{DATA}/sounds.json', lib)
+    save_json(f'{ROOT}/audio/made.json', info)
+
+
 def make(names, keep_for_sheet=None):
     lib = read_json(f'{DATA}/sounds.json', {})
     info = read_json(f'{ROOT}/audio/made.json', {})
@@ -145,7 +171,7 @@ def make(names, keep_for_sheet=None):
                 for p in (f'{OUT}/{old}', f'{OUT}/{old}.import'):
                     if os.path.exists(p):
                         os.remove(p)
-        lib[name] = {'bus': d['bus'], 'files': files, 'db': round(float(d['loud'] - got), 1), 'vary': list(d['vary']), 'limit': d['limit'], 'gap': d['gap'], 'weight': d['weight'], 'secs': round(max(len(x) for x in takes) / S.SR, 3), **({'loop': True} if d['loop'] else {}), **({'near': True} if d['near'] else {})}
+        lib[name] = entry(d, files, got, max(len(x) for x in takes) / S.SR)
         how = ('original' if _now['orig'] else '') + ('+' if _now['orig'] and _now['clips'] else '') + ('recorded' if _now['clips'] else '')
         info[name] = {'family': d['family'], 'when': d['when'], 'made': d['made'], 'from': how or 'synthesised', 'clips': sorted(_now['clips'], key=int), 'loud': d['loud'], 'takes': d['takes'], 'secs': lib[name]['secs'], 'peak': round(float(S.db(top * g)), 1), 'seam': round(max(S.seam(x) for x in takes), 2) if d['loop'] else None}
         if keep_for_sheet is not None:

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bxa2n0y3del10"
+path="res://.godot/imported/harm_1.wav-99924b7564952e45a2b8352f0ea2a0fc.sample"
 
 [deps]
 
 source_file="res://assets/audio/cues/harm_1.wav"
+dest_files=["res://.godot/imported/harm_1.wav-99924b7564952e45a2b8352f0ea2a0fc.sample"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ct833fgsenij7"
+path="res://.godot/imported/under_signal_2.wav-814d60f789147428c5670bc3a824e1d6.sample"
 
 [deps]
 
 source_file="res://assets/audio/guests/under_signal_2.wav"
+dest_files=["res://.godot/imported/under_signal_2.wav-814d60f789147428c5670bc3a824e1d6.sample"]
 
 [params]
 

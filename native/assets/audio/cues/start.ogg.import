@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bg3dvksian843"
+path="res://.godot/imported/start.ogg-b7dc8487b35a791c2b9a2be193dd091e.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/cues/start.ogg"
+dest_files=["res://.godot/imported/start.ogg-b7dc8487b35a791c2b9a2be193dd091e.oggvorbisstr"]
 
 [params]
 

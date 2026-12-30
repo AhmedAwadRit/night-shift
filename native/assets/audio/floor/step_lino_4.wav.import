@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cs4r2om5btt2h"
+path="res://.godot/imported/step_lino_4.wav-d0816f8f1250222a7202cd5eb4ce7268.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/step_lino_4.wav"
+dest_files=["res://.godot/imported/step_lino_4.wav-d0816f8f1250222a7202cd5eb4ce7268.sample"]
 
 [params]
 

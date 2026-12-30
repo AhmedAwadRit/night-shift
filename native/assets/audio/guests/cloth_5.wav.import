@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://st6owks4urfh"
+path="res://.godot/imported/cloth_5.wav-daf7d2fb751940243a05ea1573ebf62d.sample"
 
 [deps]
 
 source_file="res://assets/audio/guests/cloth_5.wav"
+dest_files=["res://.godot/imported/cloth_5.wav-daf7d2fb751940243a05ea1573ebf62d.sample"]
 
 [params]
 

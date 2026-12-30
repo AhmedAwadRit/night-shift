@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://btuowy4rd2ptl"
+path="res://.godot/imported/tread_person_5.wav-5e55e4dc1096c3a1465aa985abafc467.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_person_5.wav"
+dest_files=["res://.godot/imported/tread_person_5.wav-5e55e4dc1096c3a1465aa985abafc467.sample"]
 
 [params]
 

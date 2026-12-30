@@ -1,0 +1,232 @@
+extends Node
+# What each of the rules' events sounds like.
+#
+# Everything the browser version played it still plays, at the same moment and the same height.
+# Round it, more quietly, is what is really happening: the tin leaves the shelf, the drawer
+# comes out, the coins go in.
+
+const Shelf := preload("res://audio/shelf.gd")
+const Players := preload("res://audio/players.gd")
+const Throats := preload("res://audio/throats.gd")
+
+const COUNTER := Vector3(1.6, 1.1, 0.0)
+const TILL := Vector3(1.3, 1.1, 0.0)
+const TERMINAL := Vector3(1.7, 1.1, 0.0)
+const DOOR := Vector3(4.2, 1.0, 0.0)
+const STOP := Vector3(4.4, 1.0, -3.2)
+const BUS := Vector3(5.6, 1.0, -4.5)
+
+## What each thing for sale is, in the hand.
+const GOODS := {
+	"sandwich": "wrap", "water": "bottle", "newspaper": "paper", "painkillers": "pills",
+	"socks": "soft", "bulb": "box", "coffee": "cup", "crisps": "packet", "candles": "box",
+	"fizz": "can", "fishflakes": "pills", "salt": "salt", "plantfood": "bottle",
+	"pickles": "jar", "birdseed": "seeds", "biscuits": "packet", "ice": "ice", "peas": "peas",
+	"lolly": "wrap", "chocolate": "foil", "glue": "small", "milk": "bottle", "hotdog": "paper",
+	"batteries": "small", "foil": "box",
+}
+
+var _players: Players
+var _shelf: Shelf
+var _throats: Throats
+var _queue: Array = []
+var _now := 0.0
+var _sales := 0
+
+## Something was asked for by this name and started.
+signal played(name_: String)
+
+
+func _init(players: Players, shelf: Shelf, throats: Throats) -> void:
+	name = "Answers"
+	_players = players
+	_shelf = shelf
+	_throats = throats
+
+
+func play(name_: String, at: Variant = null, o := {}) -> int:
+	var wait: float = o.get("delay", 0.0)
+	if wait > 0.0:
+		var later := o.duplicate()
+		later.erase("delay")
+		_queue.append([_now + wait, name_, weakref(at) if at is Object else at, later])
+		return 0
+	var k := _shelf.find(name_)
+	if k == null:
+		push_warning("no sound called " + name_)
+		return 0
+	var id := _players.start(k, _shelf.pick(k, int(o.get("step", -1))), at, o)
+	if id:
+		played.emit(k.name)
+	return id
+
+
+func change() -> void:
+	_queue.clear()
+
+
+func tick(now: float) -> void:
+	_now = now
+	for i in range(_queue.size() - 1, -1, -1):
+		var q: Array = _queue[i]
+		if now >= q[0]:
+			_queue.remove_at(i)
+			var at: Variant = q[2]
+			if at is WeakRef:
+				at = (at as WeakRef).get_ref()
+				if at == null:
+					continue
+			play(q[1], at, q[3])
+
+
+## A product leaving its shelf, being put down, or changing hands.
+func handle(what: String, product: String, at: Variant, o := {}) -> int:
+	return play("%s_%s" % [what, GOODS.get(product, "box")], at, o)
+
+
+static func field(e: Variant, key: String, other: Variant = null) -> Variant:
+	if e is Dictionary:
+		return (e as Dictionary).get(key, other)
+	var v: Variant = (e as Object).get(key)
+	return other if v == null else v
+
+
+static func _spot(o: Variant, y := 1.0) -> Variant:
+	if o == null:
+		return null
+	return Vector3(field(o, "x", 0.0), y, field(o, "z", 0.0))
+
+
+func _say(g: Variant, mood := "plain", wait := 0.0) -> void:
+	var says: Variant = field(g, "says")
+	if says == null:
+		return
+	_throats.say(field(g, "species", "person"), field(says, "text", ""), g if g is Object else _spot(g), mood, wait, int(field(g, "seed", 1)))
+
+
+## One event of the rules, a dictionary or anything with the same fields.
+func event(e: Variant) -> void:
+	var g: Variant = field(e, "g")
+	var ref: Variant = field(e, "ref")
+	var at: Variant = _spot(ref)
+	match String(field(e, "e", "")).replace("_", "-"):
+		"bus-coming", "last-bus":
+			play("bus_in", BUS)
+		"bus-stop":
+			play("bus_stop", STOP)
+		"bus-honk":
+			play("bus_honk", BUS)
+		"bus-shut":
+			play("bus_shut", STOP)
+		"bus-gone":
+			play("bus_out", BUS)
+		"alight":
+			play("chime", null, {"gain": 0.8})
+		"ask", "talk":
+			_say(g)
+		"take":
+			_from_shelf(ref, at)
+			handle("pick", field(e, "id", ""), at)
+		"putback":
+			handle("put", field(e, "id", ""), at if at != null else COUNTER)
+		"empty", "full", "broke":
+			play("no")
+		"crate":
+			if field(e, "on", false):
+				play("cardboard", null, {"gain": 0.8})
+				play("crate_lift", null, {"delay": 0.09})
+			else:
+				play("crate_set")
+		"restock":
+			play("restock", at)
+			handle("put", field(field(ref, "state"), "product", ""), at, {"delay": 0.16, "gain": 0.8})
+		"ready":
+			play("ready", at)
+		"serve":
+			_serve(e, g)
+		"refuse":
+			play("refuse")
+			_say(g, "upset")
+		"impulse":
+			handle("pick", field(e, "id", ""), at)
+			play("coin", at, {"delay": 0.12})
+		"coin":
+			var p: Variant = _spot(e)
+			play("coin", p)
+			var machine: String = {100: "gumball", 200: "claw", 350: "photo_flash"}.get(roundi(float(field(e, "amount", 0.0)) * 100.0), "")
+			if machine != "":
+				play(machine, p, {"delay": 0.35})
+		"streak-lost":
+			play("streak_lost")
+		"harm":
+			play("harm")
+			_say(g, "upset")
+		"incident":
+			play("incident_" + String(field(e, "species", "person")), _spot(e))
+		"tube":
+			var lamp: Variant = field(e, "at")
+			play("tube_on" if field(e, "on", false) else "tube_off", lamp)
+		"knock":
+			play("fall", at, {"delay": 0.42})
+			handle("put", field(e, "id", ""), at, {"delay": 0.45})
+		"power":
+			play("power_on" if field(e, "on", false) else "power_off")
+		"salted":
+			play("salt", field(e, "at"))
+		"strand":
+			play("strand")
+		"help":
+			play("help")
+		"walkout":
+			play("no")
+		"learned":
+			play("learned")
+		"trust":
+			if int(field(e, "level", 1)) <= 2:
+				play("trust")
+		"keepsake":
+			play("keepsake")
+		"dawn":
+			play("dawn")
+
+
+## A glass door or a lid comes first, if there is one.
+func _from_shelf(ref: Variant, at: Variant) -> void:
+	match field(ref, "kind", ""):
+		"fridge":
+			play("fridge_open", at)
+			play("fridge_shut", at, {"delay": 1.05})
+		"freezer":
+			play("freezer_open", at)
+			play("freezer_shut", at, {"delay": 1.1})
+		"rack", "stand":
+			play("shelf_wire", at, {"gain": 0.7})
+
+
+func _serve(e: Variant, g: Variant) -> void:
+	var z: float = field(g, "z", 3.0)
+	var here := Vector3(COUNTER.x, 1.1, z)
+	var till := Vector3(TILL.x, 1.1, z)
+	var streak := int(field(e, "streak", 0))
+	_sales += 1
+	handle("give", field(e, "id", ""), here)
+	play("till", till)
+	play("till_bell", till, {"pitch": 1.0 + minf(8.0, streak) * 0.04})
+	if field(e, "perfect", false):
+		play("perfect", null, {"step": mini(12, streak)})
+		if streak and streak % 5 == 0:
+			play("streak")
+	_say(g, "happy", 0.18)
+	# How they pay is their own business. Some of it goes on after they have turned to leave.
+	if _sales % 3 == 1:
+		play("card_tap", Vector3(TERMINAL.x, 1.1, z), {"delay": 0.3})
+		play("card_ok", Vector3(TERMINAL.x, 1.1, z), {"delay": 0.55, "gain": 0.7})
+	else:
+		play("coin_counter", here, {"delay": 0.26})
+		play("coins_in", till, {"delay": 0.62, "gain": 0.8})
+	play("till_shut", till, {"delay": 0.95})
+	if _sales % 2:
+		play("receipt_print", till, {"delay": 0.8, "gain": 0.7})
+		play("receipt_tear", till, {"delay": 2.5, "gain": 0.7})
+	if float(field(e, "tip", 0.0)) > 0.0:
+		play("coin_counter", here, {"delay": 1.25})

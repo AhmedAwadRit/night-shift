@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://cffstkvk4mtfy"
+path="res://.godot/imported/reveal.ogg-b73f5a769437b854e5fa2e91f8394142.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/cues/reveal.ogg"
+dest_files=["res://.godot/imported/reveal.ogg-b73f5a769437b854e5fa2e91f8394142.oggvorbisstr"]
 
 [params]
 

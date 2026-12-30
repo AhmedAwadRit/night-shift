@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bjm3vhcmr07v1"
+path="res://.godot/imported/tube_hum.ogg-52a85c6a4f115332853388a43f95ae93.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/doors/tube_hum.ogg"
+dest_files=["res://.godot/imported/tube_hum.ogg-52a85c6a4f115332853388a43f95ae93.oggvorbisstr"]
 
 [params]
 

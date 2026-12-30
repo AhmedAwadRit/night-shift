@@ -1,6 +1,7 @@
 """Make the game's sounds.
 
     python audio/build.py [family or sound ...] [--look picture.png]
+    python audio/build.py --table [family or sound ...]     only loudness, limits and buses
 
 With no names, everything. The families are the scripts in audio/make. Needs numpy, scipy,
 soundfile and matplotlib. Two settings, both only for work on the sounds themselves:
@@ -24,6 +25,8 @@ def main():
         i = args.index('--look')
         pic = args[i + 1]
         del args[i:i + 2]
+    only_table = '--table' in args
+    args = [a for a in args if a != '--table']
     for f in FAMILIES:
         p = f'{HERE}/make/{f}.py'
         if os.path.exists(p):
@@ -33,6 +36,8 @@ def main():
     names = [n for n, d in shelf.LIB.items() if not args or d['family'] in args or n in args or any(a.endswith('*') and n.startswith(a[:-1]) for a in args)]
     if not names:
         sys.exit('nothing by that name')
+    if only_table:
+        return shelf.table(names)
     seen = [] if pic else None
     shelf.make(names, seen)
     if pic:

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dyhv1sqmiknwi"
+path="res://.godot/imported/step_street_5.wav-126a2563cf56fcd224e49bd872bdc352.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/step_street_5.wav"
+dest_files=["res://.godot/imported/step_street_5.wav-126a2563cf56fcd224e49bd872bdc352.sample"]
 
 [params]
 

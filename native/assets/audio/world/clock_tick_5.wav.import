@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://hos6rmlxo6u5"
+path="res://.godot/imported/clock_tick_5.wav-dba19156d4722b0e9c472a1e0235ade6.sample"
 
 [deps]
 
 source_file="res://assets/audio/world/clock_tick_5.wav"
+dest_files=["res://.godot/imported/clock_tick_5.wav-dba19156d4722b0e9c472a1e0235ade6.sample"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://ckpoe8shnmkhs"
+path="res://.godot/imported/rain_glass.ogg-b66f199f20f418fc25c0860573d1257f.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/world/rain_glass.ogg"
+dest_files=["res://.godot/imported/rain_glass.ogg-b66f199f20f418fc25c0860573d1257f.oggvorbisstr"]
 
 [params]
 

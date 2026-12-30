@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://d0qbfk0xgjtms"
+path="res://.godot/imported/tread_beetroot_1.wav-5809490dd8f5111fe79630cdaec89391.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_beetroot_1.wav"
+dest_files=["res://.godot/imported/tread_beetroot_1.wav-5809490dd8f5111fe79630cdaec89391.sample"]
 
 [params]
 

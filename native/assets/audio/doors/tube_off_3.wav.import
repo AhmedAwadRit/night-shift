@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://c5xdtv83wnfri"
+path="res://.godot/imported/tube_off_3.wav-1c1723e488cc4d3614ff1a555e79bc69.sample"
 
 [deps]
 
 source_file="res://assets/audio/doors/tube_off_3.wav"
+dest_files=["res://.godot/imported/tube_off_3.wav-1c1723e488cc4d3614ff1a555e79bc69.sample"]
 
 [params]
 

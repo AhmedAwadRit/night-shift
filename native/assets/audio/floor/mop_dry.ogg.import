@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bguipb8o4ciae"
+path="res://.godot/imported/mop_dry.ogg-8b63f53c08620cd96b813b9d20597f17.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/floor/mop_dry.ogg"
+dest_files=["res://.godot/imported/mop_dry.ogg-8b63f53c08620cd96b813b9d20597f17.oggvorbisstr"]
 
 [params]
 

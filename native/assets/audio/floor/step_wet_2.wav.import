@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cjrqgqmir000o"
+path="res://.godot/imported/step_wet_2.wav-b785a4e5e7cffe60cb8ac7bf5505a600.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/step_wet_2.wav"
+dest_files=["res://.godot/imported/step_wet_2.wav-b785a4e5e7cffe60cb8ac7bf5505a600.sample"]
 
 [params]
 

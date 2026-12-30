@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://qgtvwambtkn6"
+path="res://.godot/imported/tread_signal_3.wav-80c3addc48b66d61fc125c62e933a5a8.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_signal_3.wav"
+dest_files=["res://.godot/imported/tread_signal_3.wav-80c3addc48b66d61fc125c62e933a5a8.sample"]
 
 [params]
 

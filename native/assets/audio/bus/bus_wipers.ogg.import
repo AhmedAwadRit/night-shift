@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://d4ipdvxopwi8s"
+path="res://.godot/imported/bus_wipers.ogg-437f921c50c11034ee75458ac973c42e.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/bus/bus_wipers.ogg"
+dest_files=["res://.godot/imported/bus_wipers.ogg-437f921c50c11034ee75458ac973c42e.oggvorbisstr"]
 
 [params]
 

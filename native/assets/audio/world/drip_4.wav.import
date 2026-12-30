@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ravme8vwpotp"
+path="res://.godot/imported/drip_4.wav-8485cf448bf10b21468f2296688365aa.sample"
 
 [deps]
 
 source_file="res://assets/audio/world/drip_4.wav"
+dest_files=["res://.godot/imported/drip_4.wav-8485cf448bf10b21468f2296688365aa.sample"]
 
 [params]
 

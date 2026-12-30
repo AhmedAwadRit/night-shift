@@ -1,0 +1,283 @@
+extends Node
+# The radio on the counter, and whatever plays when there is no radio.
+#
+# A tune is a handful of files of exactly the same length, one for each player, all started
+# together: the bass, the chords, the tune, the drums, and three who only join in when there is
+# reason to. What a scene plays, how reception goes wrong after the sixth night and how the
+# tape behaves are the browser version's own numbers.
+
+const Desk := preload("res://audio/desk.gd")
+const FILES := "res://assets/audio/music/"
+const TABLE := "res://audio/data/music.json"
+
+## One tune a night, in this order, and then on through the others.
+const SHOP := ["bayFour", "lampWorks", "reservoir", "allotments", "twentyTwo", "coldStores"]
+const JUKEBOX := ["reservoir", "coldStores", "lampWorks"]
+const DAY := ["day_allotments", "day_lampWorks", "day_twentyTwo"]
+## What can be wrong once the tunes are familiar: nothing, an organ, slow and flat, somebody
+## whistling, a musical box.
+const RECEPTION := ["plain", "keys", "slow", "whistle", "box"]
+## The files were written at this level so that no player ever clips alone.
+const WRITTEN := 0.7
+## Files begin this long before the first beat, which falls a second and a half after the start.
+const FIRST := 1.48
+## The tape goes round this often, and is never quite even.
+const TURN := 0.63
+const EVEN := 0.00035
+
+## Raised in the last seconds of a bus with somebody still unserved: a shaker.
+var hurry := 0.0
+## Raised while everybody is getting what they need: a vibraphone, later a tambourine.
+var warm := 0.0
+## Somebody is speaking, 0 to 1. The radio steps back a little.
+var talk := 0.0
+## What is on now: "bayFour", or "" for silence.
+var tune := ""
+## plain, keys, slow, whistle or box.
+var form := ""
+
+var _table: Dictionary
+var _desk: Desk
+var _p := AudioStreamPlayer.new()
+var _s: AudioStreamSynchronized
+var _parts: Array[String] = []
+var _gains: Array[float] = []
+var _list: Array = []
+var _form := "plain"
+var _track := 0
+var _asked: Array[String] = []
+var _tin := 0.0
+var _level := 0.0
+var _starts := -1.0
+var _now := 0.0
+var _fade := 0.0
+var _fade_to := 0.0
+var _fade_k := 0.3
+var _depth := EVEN
+var _depth_to := EVEN
+var _depth_k := 0.5
+var _drag_ends := -1.0
+var _hold := 1.0
+var _hold_to := 1.0
+var _hold_ends := -1.0
+var _on := true
+var _since := 100.0
+
+
+func _init(desk: Desk) -> void:
+	name = "Radio"
+	_desk = desk
+	_table = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
+	_p.bus = "Radio"
+	add_child(_p)
+	_p.finished.connect(_ended)
+
+
+## What a scene plays. `scene` is title, night, dawn, day or ending, or "" for silence.
+func scene(which: String, night := 1, jukebox := false) -> void:
+	match which:
+		"title":
+			play(["title"], "plain", 0.2, 0.85)
+		"night":
+			var at := (night - 1) % SHOP.size()
+			var list: Array = JUKEBOX if jukebox else SHOP.slice(at) + SHOP.slice(0, at)
+			var odd: String = RECEPTION[(night * 3) % RECEPTION.size()] if night > SHOP.size() else "plain"
+			play(list, odd, 0.35 if jukebox else 0.92, 0.72 if jukebox else 0.62)
+		"dawn":
+			play(["dawn"], "plain", 0.1, 0.75)
+		"day":
+			var d := night % DAY.size()
+			play(DAY.slice(d) + DAY.slice(0, d), "plain", 0.45, 0.5)
+		"ending":
+			play(["ending"], "plain", 0.0, 0.95)
+		_:
+			play([], "plain", _tin, _level)
+
+
+## Start a set, letting whatever was on fade first. An empty list is silence.
+func play(list: Array, how := "plain", tin := 0.92, level := 0.62) -> void:
+	_list = list
+	_form = how
+	_track = 0
+	_fade_to = 0.0
+	_fade_k = 0.3 if _p.playing else 0.01
+	_starts = _now + FIRST if list else -1.0
+	_tin = tin
+	_level = level
+	hurry = 0.0
+	warm = 0.0
+	if not _on:
+		_on = true
+		_since = 100.0
+	if list:
+		_ask(list[0])
+	else:
+		tune = ""
+
+
+## The tape drags: how badly (0 to 1) and for how long.
+func drag(k: float, secs: float) -> void:
+	_depth_to = 0.0055 * k
+	_depth_k = 0.08
+	_drag_ends = _now + secs
+
+
+## Keep quiet for a moment.
+func dip(to: float, secs: float) -> void:
+	_hold_to = to
+	_hold_ends = _now + secs
+
+
+## Power cut: it winds down to nothing. Power back: it winds up again.
+func power(on: bool) -> void:
+	if on == _on:
+		return
+	_on = on
+	_since = 0.0
+	if on:
+		_p.stream_paused = false
+
+
+func freeze(on: bool) -> void:
+	_p.stream_paused = on or (not _on and _since > 1.6)
+
+
+## On to the next tune in the list.
+func skip() -> void:
+	_ended()
+
+
+## Seconds into the tune, for anything that wants to nod along. The first beat is at 0.
+func position() -> float:
+	return _p.get_playback_position() + AudioServer.get_time_since_last_mix() - (1.5 - FIRST) if _p.playing else 0.0
+
+
+func beats_a_minute() -> float:
+	return _table[tune].bpm if tune else 0.0
+
+
+## Which files a tune needs in a given state, and what each does.
+func files(which: String, how: String) -> Dictionary:
+	var sets: Dictionary = _table[which].sets
+	if not sets.has(how):
+		how = "plain"
+	var out := {}
+	if how in ["keys", "whistle"]:
+		# Only some of the band has changed.
+		for part: String in sets.plain.parts:
+			out[part] = "%s/%s.ogg" % [which, part]
+		for part: String in sets[how].parts:
+			out[part] = "%s/%s_%s.ogg" % [which, how, part]
+	else:
+		var pre := "" if how == "plain" else how + "_"
+		for part: String in sets[how].parts:
+			out[part] = "%s/%s%s.ogg" % [which, pre, part]
+	return out
+
+
+## Have a tune fetched in the background, so that it is there when it is wanted.
+func _ask(which: String) -> void:
+	for f: String in files(which, _form).values():
+		if not f in _asked:
+			_asked.append(f)
+			ResourceLoader.load_threaded_request(FILES + f)
+
+
+func _put_on(which: String) -> void:
+	var f := files(which, _form)
+	var s := AudioStreamSynchronized.new()
+	s.stream_count = f.size()
+	_parts.clear()
+	_gains.clear()
+	for part: String in f:
+		var i := _parts.size()
+		_parts.append(part)
+		_gains.append(_gain(part))
+		var path: String = FILES + f[part]
+		var ogg: AudioStream = ResourceLoader.load_threaded_get(path) if f[part] in _asked else load(path)
+		_asked.erase(f[part])
+		# One tune by itself goes round for ever; in a list each makes room for the next.
+		(ogg as AudioStreamOggVorbis).loop = _list.size() == 1
+		s.set_sync_stream(i, ogg)
+		s.set_sync_stream_volume(i, _db(_gains[i]))
+	_s = s
+	_p.stream = s
+	_p.pitch_scale = 1.0
+	_p.play()
+	tune = which
+	form = _form
+	if _list.size() > 1:
+		_ask(_list[(_track + 1) % _list.size()])
+
+
+func _ended() -> void:
+	if _list.is_empty() or _starts >= 0.0:
+		return
+	_track = (_track + 1) % _list.size()
+	_put_on(_list[_track])
+
+
+func _gain(part: String) -> float:
+	match part:
+		"warm":
+			return warm if warm > 0.12 else 0.0
+		"tamb":
+			return warm if warm > 0.6 else 0.0
+		"hurry":
+			return hurry if hurry > 0.02 else 0.0
+		"drums":
+			return 0.7 if _form == "whistle" else 1.0
+	return 1.0
+
+
+static func _db(v: float) -> float:
+	return linear_to_db(v) if v > 0.0005 else -80.0
+
+
+func tick(now: float, dt: float) -> void:
+	_now = now
+	if _starts >= 0.0 and now >= _starts:
+		_starts = -1.0
+		_p.stop()
+		_desk.tin(_tin)
+		_fade = 1.0
+		_fade_to = 1.0
+		_put_on(_list[0])
+	_fade = lerpf(_fade_to, _fade, exp(-dt / _fade_k))
+	if _list.is_empty() and _p.playing and _fade < 0.002:
+		_p.stop()
+
+	if _drag_ends >= 0.0 and now >= _drag_ends:
+		_drag_ends = -1.0
+		_depth_to = EVEN
+		_depth_k = 0.5
+	_depth = lerpf(_depth_to, _depth, exp(-dt / _depth_k))
+
+	if _hold_ends >= 0.0 and now >= _hold_ends:
+		_hold_ends = -1.0
+		_hold_to = 1.0
+	_hold = lerpf(_hold_to, _hold, exp(-dt / (0.12 if _hold_to < _hold else 0.7)))
+	_desk.level("Radio", _hold * (1.0 - 0.33 * talk))
+
+	if not _p.playing:
+		return
+	# Slightly worn tape, pushed hard when something in the shop goes wrong.
+	var pace := 1.0 - _depth * TAU * TURN * cos(TAU * TURN * now)
+	var loud := _level * _fade / WRITTEN
+	_since += dt
+	if not _on:
+		var k := _since / 1.25
+		pace *= maxf(0.02, 1.0 - k)
+		loud *= exp(-maxf(0.0, _since - 0.75) / 0.16)
+		if _since > 1.6:
+			_p.stream_paused = true
+	elif _since < 1.4:
+		pace *= clampf(_since / 1.25, 0.02, 1.0)
+		loud *= clampf(_since / 0.5, 0.0, 1.0)
+	_p.pitch_scale = maxf(0.02, pace)
+	_p.volume_db = _db(loud)
+	for i in _parts.size():
+		var g := _gain(_parts[i])
+		if absf(g - _gains[i]) > 0.0005:
+			_gains[i] = lerpf(g, _gains[i], exp(-dt / 0.12))
+			_s.set_sync_stream_volume(i, _db(_gains[i]))

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://blwwser4ndmhp"
+path="res://.godot/imported/shutter_up.wav-2892980da716f625a5f019cc4954c6d9.sample"
 
 [deps]
 
 source_file="res://assets/audio/doors/shutter_up.wav"
+dest_files=["res://.godot/imported/shutter_up.wav-2892980da716f625a5f019cc4954c6d9.sample"]
 
 [params]
 

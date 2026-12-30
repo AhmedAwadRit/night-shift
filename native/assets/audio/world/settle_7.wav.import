@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://c6rot2ppxf4mg"
+path="res://.godot/imported/settle_7.wav-9221a2ace38e5b32d20fcbddbbf938a0.sample"
 
 [deps]
 
 source_file="res://assets/audio/world/settle_7.wav"
+dest_files=["res://.godot/imported/settle_7.wav-9221a2ace38e5b32d20fcbddbbf938a0.sample"]
 
 [params]
 

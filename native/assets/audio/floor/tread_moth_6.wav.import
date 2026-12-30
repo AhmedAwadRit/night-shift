@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ccxu1nxpklkb2"
+path="res://.godot/imported/tread_moth_6.wav-f83a58f730a2b44a5e78ff1081b875c2.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_moth_6.wav"
+dest_files=["res://.godot/imported/tread_moth_6.wav-f83a58f730a2b44a5e78ff1081b875c2.sample"]
 
 [params]
 

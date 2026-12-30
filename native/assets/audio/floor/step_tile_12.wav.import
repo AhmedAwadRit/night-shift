@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://clix71ay2uqev"
+path="res://.godot/imported/step_tile_12.wav-3d98e52c953fe7366f7483b349dc242c.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/step_tile_12.wav"
+dest_files=["res://.godot/imported/step_tile_12.wav-3d98e52c953fe7366f7483b349dc242c.sample"]
 
 [params]
 

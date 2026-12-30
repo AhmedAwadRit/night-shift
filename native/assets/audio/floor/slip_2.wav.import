@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cu7ct2lk3qp7d"
+path="res://.godot/imported/slip_2.wav-bc4cb82877775279f9f3ec09e21aa257.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/slip_2.wav"
+dest_files=["res://.godot/imported/slip_2.wav-bc4cb82877775279f9f3ec09e21aa257.sample"]
 
 [params]
 

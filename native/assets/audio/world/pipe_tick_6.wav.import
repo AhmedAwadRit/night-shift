@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bbp3yfngrgfij"
+path="res://.godot/imported/pipe_tick_6.wav-87f302caa6a8c73e69697ecdf0850204.sample"
 
 [deps]
 
 source_file="res://assets/audio/world/pipe_tick_6.wav"
+dest_files=["res://.godot/imported/pipe_tick_6.wav-87f302caa6a8c73e69697ecdf0850204.sample"]
 
 [params]
 

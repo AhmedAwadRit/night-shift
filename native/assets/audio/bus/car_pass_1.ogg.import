@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://dmxj110qe3gph"
+path="res://.godot/imported/car_pass_1.ogg-076e0b67558ea579740660fe48d7959b.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/bus/car_pass_1.ogg"
+dest_files=["res://.godot/imported/car_pass_1.ogg-076e0b67558ea579740660fe48d7959b.oggvorbisstr"]
 
 [params]
 

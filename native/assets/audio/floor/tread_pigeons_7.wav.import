@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://rcs7c43ino11"
+path="res://.godot/imported/tread_pigeons_7.wav-b8f03fb6208aa105269897ce89718871.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_pigeons_7.wav"
+dest_files=["res://.godot/imported/tread_pigeons_7.wav-b8f03fb6208aa105269897ce89718871.sample"]
 
 [params]
 

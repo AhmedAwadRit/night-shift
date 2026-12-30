@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ci18bdyhb06rq"
+path="res://.godot/imported/mop_down_2.wav-348b904aa68149bb85a5ce96fdbd6236.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/mop_down_2.wav"
+dest_files=["res://.godot/imported/mop_down_2.wav-348b904aa68149bb85a5ce96fdbd6236.sample"]
 
 [params]
 

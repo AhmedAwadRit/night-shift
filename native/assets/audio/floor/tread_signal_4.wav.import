@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bmwcl7vefws63"
+path="res://.godot/imported/tread_signal_4.wav-9e94e771b0e1efb35db565786f8393ee.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_signal_4.wav"
+dest_files=["res://.godot/imported/tread_signal_4.wav-9e94e771b0e1efb35db565786f8393ee.sample"]
 
 [params]
 

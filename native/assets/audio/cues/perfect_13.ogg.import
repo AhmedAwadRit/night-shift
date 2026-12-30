@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bexcvvnuueptt"
+path="res://.godot/imported/perfect_13.ogg-79e27590a737b71d4adf2d2b0da10206.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/cues/perfect_13.ogg"
+dest_files=["res://.godot/imported/perfect_13.ogg-79e27590a737b71d4adf2d2b0da10206.oggvorbisstr"]
 
 [params]
 

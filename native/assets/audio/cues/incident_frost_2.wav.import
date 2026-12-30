@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://pywjm4ovd7qg"
+path="res://.godot/imported/incident_frost_2.wav-848f870c398116abff48be37449150ab.sample"
 
 [deps]
 
 source_file="res://assets/audio/cues/incident_frost_2.wav"
+dest_files=["res://.godot/imported/incident_frost_2.wav-848f870c398116abff48be37449150ab.sample"]
 
 [params]
 

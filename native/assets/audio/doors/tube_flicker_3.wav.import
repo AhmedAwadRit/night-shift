@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://b6fykp1f0pbgn"
+path="res://.godot/imported/tube_flicker_3.wav-fb46bff4b6bbbd078b6abe4085d5bbcd.sample"
 
 [deps]
 
 source_file="res://assets/audio/doors/tube_flicker_3.wav"
+dest_files=["res://.godot/imported/tube_flicker_3.wav-fb46bff4b6bbbd078b6abe4085d5bbcd.sample"]
 
 [params]
 

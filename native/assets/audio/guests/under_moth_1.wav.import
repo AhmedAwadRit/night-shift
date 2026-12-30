@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bc687r5mcgdl5"
+path="res://.godot/imported/under_moth_1.wav-ba766d3deaabf6632e5dc68eecca1540.sample"
 
 [deps]
 
 source_file="res://assets/audio/guests/under_moth_1.wav"
+dest_files=["res://.godot/imported/under_moth_1.wav-ba766d3deaabf6632e5dc68eecca1540.sample"]
 
 [params]
 

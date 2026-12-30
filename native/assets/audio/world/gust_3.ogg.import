@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://btiybc1ubwruf"
+path="res://.godot/imported/gust_3.ogg-b0ee794c78146222e4e6216541aa6484.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/world/gust_3.ogg"
+dest_files=["res://.godot/imported/gust_3.ogg-b0ee794c78146222e4e6216541aa6484.oggvorbisstr"]
 
 [params]
 

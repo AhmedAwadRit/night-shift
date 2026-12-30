@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cy2wtnujhub0f"
+path="res://.godot/imported/tread_statue_8.wav-3a5f79aeb30300d60510fdabf76ac2ad.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_statue_8.wav"
+dest_files=["res://.godot/imported/tread_statue_8.wav-3a5f79aeb30300d60510fdabf76ac2ad.sample"]
 
 [params]
 

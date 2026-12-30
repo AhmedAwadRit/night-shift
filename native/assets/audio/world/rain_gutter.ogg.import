@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://dcmb1b3qdt6d1"
+path="res://.godot/imported/rain_gutter.ogg-11af0c71724aecd5a9052eff39759d27.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/world/rain_gutter.ogg"
+dest_files=["res://.godot/imported/rain_gutter.ogg-11af0c71724aecd5a9052eff39759d27.oggvorbisstr"]
 
 [params]
 

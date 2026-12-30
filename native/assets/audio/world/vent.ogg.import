@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bcgqyelgkn5hi"
+path="res://.godot/imported/vent.ogg-e39e236cf2cd317f0cc042d020f3d181.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/world/vent.ogg"
+dest_files=["res://.godot/imported/vent.ogg-e39e236cf2cd317f0cc042d020f3d181.oggvorbisstr"]
 
 [params]
 

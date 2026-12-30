@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://dwqcteawhopo"
+path="res://.godot/imported/chime.ogg-d6b4ead3ba011c095e111c09fc773e4b.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/doors/chime.ogg"
+dest_files=["res://.godot/imported/chime.ogg-d6b4ead3ba011c095e111c09fc773e4b.oggvorbisstr"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://df8x1i0t5shsm"
+path="res://.godot/imported/tread_reservoir_5.wav-cd8cd2ed8796ee5949ffd69c1348878b.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_reservoir_5.wav"
+dest_files=["res://.godot/imported/tread_reservoir_5.wav-cd8cd2ed8796ee5949ffd69c1348878b.sample"]
 
 [params]
 

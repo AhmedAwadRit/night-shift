@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dn71r1qu2qmrh"
+path="res://.godot/imported/switch_2.wav-d7240d13dfa396075f371a2af8e00ff3.sample"
 
 [deps]
 
 source_file="res://assets/audio/doors/switch_2.wav"
+dest_files=["res://.godot/imported/switch_2.wav-d7240d13dfa396075f371a2af8e00ff3.sample"]
 
 [params]
 

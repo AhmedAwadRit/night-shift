@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bwc47mkp7d3x2"
+path="res://.godot/imported/tread_frost_4.wav-1b76bea89cef1866768c2e692aa1180e.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/tread_frost_4.wav"
+dest_files=["res://.godot/imported/tread_frost_4.wav-1b76bea89cef1866768c2e692aa1180e.sample"]
 
 [params]
 

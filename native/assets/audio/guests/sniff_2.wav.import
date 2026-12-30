@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dvv1s3ekeapxl"
+path="res://.godot/imported/sniff_2.wav-1cca60940eb7a564effe0f44c452897e.sample"
 
 [deps]
 
 source_file="res://assets/audio/guests/sniff_2.wav"
+dest_files=["res://.godot/imported/sniff_2.wav-1cca60940eb7a564effe0f44c452897e.sample"]
 
 [params]
 

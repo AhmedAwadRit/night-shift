@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dkux5uyhmgcra"
+path="res://.godot/imported/fall_3.wav-68cdac9e427b21ff8b1d4360e179b0ef.sample"
 
 [deps]
 
 source_file="res://assets/audio/floor/fall_3.wav"
+dest_files=["res://.godot/imported/fall_3.wav-68cdac9e427b21ff8b1d4360e179b0ef.sample"]
 
 [params]
 

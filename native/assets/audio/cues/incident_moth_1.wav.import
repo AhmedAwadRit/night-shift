@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cayrre5ccloks"
+path="res://.godot/imported/incident_moth_1.wav-912b48a4bf4c739bd60519894d34a72c.sample"
 
 [deps]
 
 source_file="res://assets/audio/cues/incident_moth_1.wav"
+dest_files=["res://.godot/imported/incident_moth_1.wav-912b48a4bf4c739bd60519894d34a72c.sample"]
 
 [params]
 

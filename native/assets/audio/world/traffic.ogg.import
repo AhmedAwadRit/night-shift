@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://davwbuqkelyvb"
+path="res://.godot/imported/traffic.ogg-fc975b4aaada2ad2bc959d4dc7031600.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/world/traffic.ogg"
+dest_files=["res://.godot/imported/traffic.ogg-fc975b4aaada2ad2bc959d4dc7031600.oggvorbisstr"]
 
 [params]
 

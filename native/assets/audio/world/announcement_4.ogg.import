@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://djfmicijhclhs"
+path="res://.godot/imported/announcement_4.ogg-03bb6daa47da274a4a17e89af5c1e3b1.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/world/announcement_4.ogg"
+dest_files=["res://.godot/imported/announcement_4.ogg-03bb6daa47da274a4a17e89af5c1e3b1.oggvorbisstr"]
 
 [params]
 

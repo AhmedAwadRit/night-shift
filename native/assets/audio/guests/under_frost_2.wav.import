@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://4v81ekn21q0e"
+path="res://.godot/imported/under_frost_2.wav-8477a774fb511b2a4aa60878e91a478b.sample"
 
 [deps]
 
 source_file="res://assets/audio/guests/under_frost_2.wav"
+dest_files=["res://.godot/imported/under_frost_2.wav-8477a774fb511b2a4aa60878e91a478b.sample"]
 
 [params]
 
