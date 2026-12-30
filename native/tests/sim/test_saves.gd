@@ -231,6 +231,17 @@ func test_brings_every_kind_of_browser_save_across_intact() -> void:
 			same(Replay._differs(want, SaveIo.read(4).to_data(), "save"), "", "save %d, by way of the disk" % i)
 
 
+func test_takes_what_a_real_browser_kept() -> void:
+	for text: String in JSON.parse_string(FileAccess.get_file_as_string("res://tests/sim/browser_saves.json")).saves:
+		var s := SaveIo.from_browser(text)
+		if not s:
+			check(false, "a real save was turned away: " + SaveIo.problem)
+			continue
+		var was: Dictionary = JSON.parse_string(text)
+		var now: Dictionary = JSON.parse_string(JSON.stringify(s.to_data(), "", false, true))
+		check(was.recursive_equal(now, 9), "something was lost from a real save")
+
+
 func test_does_not_mind_how_it_was_copied() -> void:
 	var s := _some_save()
 	# Not in alphabetical order, which is what Godot likes best.

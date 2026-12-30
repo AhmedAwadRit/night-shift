@@ -31,6 +31,9 @@ every shelf, the money, the night, who trusts you, what you have learned, what h
 back, the name on the badge, the notes you have had, how it ended, and the record of every night.
 The browser's copy is only read, so it is still there afterwards.
 
+Tried with two real games from the finished browser version, played in Edge. Both came over
+whole, and the next two nights went exactly as they did in the browser version.
+
 Settings, such as loudness, are not part of a saved game and do not come over.
 
 The text is checked before it is used. If something in it makes no sense, the game says what,
