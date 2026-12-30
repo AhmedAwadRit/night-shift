@@ -21,5 +21,5 @@ These help build the game. What they produce is ours. Their code is not in the g
 | What | Who made it | Licence | Version | Used for | Credit |
 | --- | --- | --- | --- | --- | --- |
 | [Blender](https://www.blender.org/about/license/) | Blender Foundation | GPL-3.0-or-later. Work made with it is ours | 5.2.2 LTS | All models and animation | None owed |
-| [MPFB](https://extensions.blender.org/add-ons/mpfb/) | Joel Palmius | GPL-3.0-or-later for the add-on. Its data and what it makes are CC0 | 2.0.18 | Bodies, skeletons, skin weights | None owed |
+| [MPFB](https://extensions.blender.org/add-ons/mpfb/) | Joel Palmius | GPLv3 for the add-on's code, CC0 for its data. Its licence says what you make with it is yours | 2.0.18 | Bodies, skeletons, skin weights | None owed |
 | [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0. Every file says "explicitly released as CC0 in september 2020" | 14 April 2024 | Low bodies, clothes, shoes, hair to build people from. If a shape reaches the game, list it above too | None owed |

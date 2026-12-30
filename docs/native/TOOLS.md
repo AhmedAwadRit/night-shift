@@ -47,18 +47,18 @@ Give each part a house material (`o.data.materials.append(H.mat(...))`), then `H
 
 | Piece | Triangles | What it is |
 | --- | --- | --- |
-| **Low bodies** `male1591` `female1605` `proxy741` | 3,140 / 3,168 / 1,460 | Use these. About 2,300 are left once clothes hide the rest. The full body is 16,768 |
-| `male_casualsuit01` | 16,672 | Shirt, belt, trousers. Heavy: nearly all of it is folds |
-| `male_casualsuit02`, `04` | 4,120, 3,240 | Long and short sleeved T-shirt with jeans |
+| **Low bodies** `male1591` `female1605` `proxy741` | 3,140 / 3,168 / 1,460 | Use these. 2,256 to 2,652 are left once clothes hide the rest. The full-detail body still leaves 16,768 under dungarees |
+| `male_casualsuit01` | 16,672 | Creased shirt tucked into belted jeans. Three times the triangles of the others |
+| `male_casualsuit02`, `04` | 4,120, 3,240 | T-shirt and jeans, long sleeves and short |
 | `male_casualsuit03` | 4,800 | Striped shirt and jeans |
 | `male_casualsuit05` | 5,996 | **Field jacket** over a shirt, jeans. The nearest thing to a coat |
-| `male_casualsuit06` | 7,168 | Loose T-shirt and jeans |
+| `male_casualsuit06` | 7,168 | Short sleeved T-shirt and jeans |
 | `male_elegantsuit01` | 14,956 | Two-piece suit and tie |
 | `male_worksuit01` | 6,986 | Dungarees over a T-shirt |
 | `female_casualsuit01`, `02` | 4,236, 5,488 | T-shirt with jeans, and with shorts |
 | `female_elegantsuit01` | 4,192 | Blouse and knee-length skirt |
 | `female_sportsuit01` | 3,436 | Crop top and leggings |
-| `shoes01` to `shoes06` | 3,064 to 4,128 | Lace-ups and brogues, all with socks |
+| `shoes01` to `shoes06` | 3,064 to 4,128 | `01` `03` `04` leather lace-ups, `02` `05` `06` trainers. All with socks |
 | `fedora01`, `fedora_cocked` | 1,244 | The same hat, straight and tilted |
 | Hair `short01` to `04` | 3,678, 3,344, 1,922, 1,050 | |
 | Hair `bob01` `bob02` `long01` `ponytail01` `braid01` `afro01` | 8,474, 2,248, 4,108, 5,352, 5,518, 2,192 | |
@@ -66,22 +66,95 @@ Give each part a house material (`o.data.materials.append(H.mat(...))`), then `H
 | `eyebrow001` to `012`, `eyelashes01` to `04` | 192, 368 | Flat cards. Our faces paint these instead |
 | Teeth, tongue | 7,120, 448 | Not worth it at our size |
 
-**There is no raincoat, long coat, scarf, bag or umbrella.** Those have to be modelled.
-Fit them on the same body and copy its weights (`transfer` below).
+Pictures of all of it: `docs/native/evidence/tools/wardrobe.jpg`.
+
+**There is no raincoat, long coat, scarf, bag or umbrella.** Those have to be modelled:
+see the next part.
+
+### A coat we model ourselves
+
+Model it around the low body in its rest pose, then call these two. `follow` copies the
+body's skin weights and makes a long skirt swing in one piece. `cut_under` deletes what the
+coat hides, or legs come through it in a stride.
+
+```python
+import bmesh
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+
+def follow(garment, body, rig, skirt=0, limit=4):
+    H.only([body, garment], body)                                 # copies from the active one to the other
+    bpy.ops.object.data_transfer(data_type='VGROUP_WEIGHTS', use_create=True, vert_mapping='POLYINTERP_NEAREST',
+                                 layers_select_src='ALL', layers_select_dst='NAME')
+    H.only([garment])
+    bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=limit)
+    bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+    if skirt:                                                     # below the waist both legs share the pull
+        joint = lambda n: (rig.matrix_world @ rig.data.bones[n].head_local).z
+        waist, hip, knee = joint('spine_02'), joint('thigh_l'), joint('calf_l')
+        g = {n: garment.vertex_groups.get(n) or garment.vertex_groups.new(name=n) for n in ('pelvis', 'thigh_l', 'thigh_r')}
+        for v in garment.data.vertices:
+            p = garment.matrix_world @ v.co
+            if p.z < waist and abs(p.x) < skirt:                  # skirt: half its width, so sleeves are left alone
+                pull = 0.7 * min(1, max(0, (hip - p.z) / (hip - knee)))
+                left = min(1, max(0, 0.5 + p.x / 0.3))            # +x is the figure's left
+                for x in list(v.groups):
+                    garment.vertex_groups[x.group].remove([v.index])
+                for n, w in (('pelvis', 1 - pull), ('thigh_l', pull * left), ('thigh_r', pull * (1 - left))):
+                    g[n].add([v.index], w, 'REPLACE')
+    garment.modifiers.new('rig', 'ARMATURE').object = rig
+    garment.parent = rig
+
+
+def cut_under(hidden, cover, reach=0.12, keep=0.04):              # keep: this much still shows at hems and cuffs
+    M = cover.matrix_world
+    tree = BVHTree.FromPolygons([M @ v.co for v in cover.data.vertices], [tuple(p.vertices) for p in cover.data.polygons])
+    uses = {}
+    for p in cover.data.polygons:
+        for e in p.edge_keys:
+            uses[e] = uses.get(e, 0) + 1
+    hem = [M @ ((cover.data.vertices[a].co + cover.data.vertices[b].co) / 2) for (a, b), n in uses.items() if n == 1]
+    near = KDTree(len(hem))
+    for i, p in enumerate(hem):
+        near.insert(p, i)
+    near.balance()
+    bm = bmesh.new()
+    bm.from_mesh(hidden.data)
+    gone = set()
+    for v in bm.verts:
+        w = hidden.matrix_world @ v.co
+        far = tree.find_nearest(w)[3]
+        if far is not None and far < reach and (not hem or near.find(w)[2] > keep):
+            gone.add(v)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v in gone for v in f.verts)], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.to_mesh(hidden.data)
+    bm.free()
+
+
+# follow(coat, low, rig, skirt=0.35)
+# for under in (low, worn[0]): cut_under(under, coat)             # the skin and the outfit, not shoes or hair
+```
+
+Proven in Godot, mid-stride: `docs/native/evidence/tools/coat-in-godot.jpg`. The coat there is a
+rough stand-in made to test the weights. Its spiky shoulders and dark chest are mine, not the method's.
 
 ### Things that will catch you out
 
 - **Each outfit is one mesh.** Shirt and trousers come together. Separate by loose parts
   if you want only one.
 - **Never ship MPFB's own materials.** `material_type='GAMEENGINE'` marks everything
-  see-through (`BLEND`), shoes included, which draws in the wrong order in Godot. Its
-  pictures are up to 4096 square and filtered. Use `material_type='NONE'` and house materials.
+  see-through (`BLEND`), shoes included, and its pictures are up to 4096 square and filtered.
+  Use `material_type='NONE'` and house materials.
+- **Never use the pack's own pictures.** The T-shirts carry the MakeHuman logo and `shoes05`
+  has side stripes much like a sports brand's.
 - **Hair is cards** with up to half its edges open. Its material needs `_cut_two`, and in a
   grey clay view it can look bald because it lies on the scalp.
 - **Shoes push through the floor** by about 0.017. Lift the figure by its lowest point
   before you apply transforms.
-- **Exporting with animation does not cut the skin** unless the `bake_modifiers_remove_helpers`
-  line has run. It must come after the last garment.
+- `bake_modifiers_remove_helpers` must come after the last garment. Clothes added later do
+  not cut the skin beneath them.
 - "More than 4 joint influences" on export is only a note. The strongest four are kept.
 
 ### Getting the pack again
