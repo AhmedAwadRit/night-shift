@@ -409,9 +409,12 @@ def door_glass():
         y0 = top[x] + g.randint(0, 3)
         p.a[y0:h, x] = c(0, 26)
         p.a[h - 1 - g.randint(0, 3), x] = c(2, 190)
-    s = Pix(19, 7, ('teal', 2))
-    s.rect(0, 0, 19, 1, ('teal', 4)).text(2, 1, 'PULL', ('cream', 4))
-    p.a[42:49, 22:41] = s.a
+    s = Pix(21, 7, ('teal', 2))
+    s.rect(0, 0, 21, 1, ('teal', 4))
+    for i, ch in enumerate(('####', '#..#', '####', '#...', '#...'), 1):        # a square P: a round one is read as F
+        s.art(2, i, [ch.replace('.', ' ')], {'#': ('cream', 4)})
+    s.text(7, 1, 'ULL', ('cream', 4))
+    p.a[42:49, 21:42] = s.a
     r = Pix(11, 9)
     r.disc(5.5, 4.5, 5.4, ('cream', 4), 4.4)
     lemon(r, 1, 1)

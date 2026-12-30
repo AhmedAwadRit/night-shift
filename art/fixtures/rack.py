@@ -1,4 +1,4 @@
-"""The wire rack.   python tools/native/bl.py art/fixtures/rack.py [bare] [ship]
+"""The wire rack.   python tools/native/bl.py art/fixtures/rack.py [ship]
 
 A shop fitter's gondola in plastic-coated wire: three slotted posts on sledges, two decks that
 click into them, a grid down the middle. The grid is in the middle, not at the back, so that
@@ -46,8 +46,9 @@ def coat(o):
     wires = [k for k in o if k.split('_')[0] in ('rib', 'long', 'stem', 'gate')]
     w = s.of(*wires)
     f = fine('bone', 4)
-    s.paint(f, 11.2, w, form=2.4, edge=0, dither=0)
-    s.line(f, 7.5, w & (s.blotch(.06, 6) > .8))
+    # Two steps under white: goods have to win against the thing they stand on.
+    s.paint(f, 9.4, w, form=3.0, edge=0, dither=0)
+    s.line(f, 6.5, w & (s.blotch(.06, 6) > .8))
     for k, sd in (('b', 11), ('c', 23)):
         m = s.of('rib_0' + k, 'rib_1' + k, 'long_' + k)
         s.rust(m, .16, .035, sd)
@@ -56,7 +57,7 @@ def coat(o):
         bend |= s.of(*[f'rib_{k}{v}' for v in 'abc']) & (np.hypot(np.abs(s.y) - d, s.z - h + R) < .03)
     s.line('wood', 2.6, bend & (s.blotch(.02, 3) > .45))
     p = s.of('post')
-    s.paint(f, 9.5, p, form=2.6, contact=1, edge=2.6, dither=0)
+    s.paint(f, 8.6, p, form=2.6, contact=1, edge=2.6, dither=0)
     slot = p & (np.abs(np.where(np.abs(s.ny) > .7, s.x, s.y)) < .0075) & (np.mod(np.floor(s.px(s.z)), 5) < 3) & (s.z > .1)
     s.line('slate', 1.6, slot)
     s.line('wood', 2.4, p & (s.z < .12) & (s.blotch(.03, 5) > .5))
@@ -182,7 +183,6 @@ def build():
 if __name__ == '__main__':
     fixed, gone, marks = build()
     bpy.context.view_layer.update()
-    lit = tubes_ = None
     print(H.stats(fixed + gone + marks))
     full = stock('rack', [('crisps', 8), ('candles', 5)])
     near = Shot('corner', (.6, -.35, .35), 28, 35, .9, 6, 64)

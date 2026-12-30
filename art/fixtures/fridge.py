@@ -75,8 +75,8 @@ def small():
         out.setdefault('fluff', []).append(o)
     # shelves
     for h in (.45, .94):
-        for i in range(9):
-            x = -.34 + .085 * i
+        for i in range(8):
+            x = -.336 + .096 * i
             out.setdefault('wire', []).append(run('wire', [T.at(x, h - .0095, -.37), T.at(x, h - .0095, .27)], .0095))
         for z in (-.33, -.05, .27):
             out.setdefault('wire', []).append(run('wire', [T.at(-.375, h - .0265, z), T.at(.375, h - .0265, z)], .0095))
@@ -176,7 +176,7 @@ def coat_small(parts, door_parts):
     s.paint('slate', 1.5, s.of('tray'), form=.8, contact=.5, edge=1.2, dither=0)
     s.paint('putty', 2.5, s.of('fluff'), form=1.3, contact=1.2, edge=0, dither=.8)
     w = s.of('wire')
-    s.paint('bone', 2.5, w, form=.9, edge=0, dither=0)
+    s.paint('bone', 2.1, w, form=.9, edge=0, dither=0)
     s.line('wood', 2.4, w & (s.blotch(.04, 5) > .85))
     s.paint('bone', 3.1, s.of('strip'), form=.5, edge=.7, dither=0)
     s.paint('slate', 1.5, s.of('pipe'), form=1.6, edge=0, dither=0)
@@ -241,7 +241,7 @@ def build():
     ps.append(paper.upright('plate', 'plate', T.at(X + .002, .1, .16), face=90, w=.15, h=.09))
     ps.append(paper.upright('dial', 'dial', T.at(-.29, CEIL - .075, .3), w=.1, h=.1))
     # things that light up
-    front = Papers('header_emit', {'header': prints.dim(prints.header(), .62)})
+    front = Papers('header_emit', {'header': prints.dim(prints.header(), .7)})
     side = Papers('header_side_emit', {'side': prints.dim(prints.header_side(), .5)})
     y = (CEIL + ROOF) / 2
     sign = front.upright('header', 'header', T.at(0, y, FRONT + DOOR - .012), w=2 * X - .044, h=ROOF - CEIL - .06)
