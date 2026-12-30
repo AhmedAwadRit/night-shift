@@ -91,7 +91,10 @@ def crate(paper, name='crate'):
 
 # ---------------------------------------------------------------- the trolley
 
-DECK = .205                     # high enough for the wheels to show: with small ones it looked like a chair
+# High enough for the wheels to show, and open between the bars: with small wheels and a solid
+# ribbed deck it was a chair with a notice on its back.
+DECK = .205
+TRAY = .515
 BACK = (.355, .5), (.415, .9)                   # the uprights lean away from the load: (y, z) low and high
 
 
@@ -105,7 +108,19 @@ def trolley_parts():
     add('tube', H.tube('tube', path + [(-a, b, c) for a, b, c in path[::-1]], .0145, seg=6))
     add('tube', H.tube('tube', [(-x, .16, g - .01), (x, .16, g - .01)], .012, seg=5), H.tube('tube', [(-x, y1 + .004, z1 - .02), (x, y1 + .004, z1 - .02)], .011, seg=5))
     add('sleeve', H.tube('sleeve', [(-.17, y2 + .012, z2 + .05), (.17, y2 + .012, z2 + .05)], .0205, seg=8))
-    add('deck', H.box('deck', .5, .745, .02, at=(0, -.055, DECK - .02), bevel=.004))
+    for i in range(5):
+        add('deck', H.box('deck', .05, .74, .022, at=((i - 2) * .109, -.055, DECK - .022)))
+    for y in (-.34, .23):
+        add('under', H.box('under', .5, .036, .014, at=(0, y, DECK - .036)))
+    add('floor', H.box('floor', .5, .146, .01, at=(0, .27, TRAY)))
+    for y in (.2, .34):
+        add('tray', H.box('tray', .5, .01, .052, at=(0, y, TRAY)))
+    for q in (-.245, .245):
+        add('tray', H.box('tray', .01, .13, .052, at=(q, .27, TRAY)))
+    gun = [(-.062, -.03), (.03, -.036), (.066, -.02), (.066, .006), (.0, .018), (-.012, .062), (-.044, .064), (-.036, .014), (-.062, .008)]
+    add('gun', H.prism('gun', gun, .034, at=(-.12, .262, TRAY + .034), face='top', bevel=.004))
+    add('roll', H.lathe('roll', [(0, 0), (.042, 0), (.042, .034), (0, .034)], 9, at=(.05, .275, TRAY + .01)))
+    add('pen', H.box('pen', .1, .014, .014, at=(.16, .25, TRAY + .01)))
     add('lip', H.box('lip', .5, .018, .04, at=(0, -.42, DECK - .004), bevel=.004))
     add('buffer', H.prism('buffer', [(-.3, -.02), (-.27, -.035), (.27, -.035), (.3, -.02), (.3, .022), (-.3, .022)], .058, at=(0, -.452, g), face='top', bevel=.009))
     add('plate', H.box('plate', .57, .008, .27, at=(0, 0, -.135)))
@@ -139,11 +154,17 @@ def coat_trolley(o, wh, legs):
     h = s.of('sleeve') & (np.abs(np.abs(s.x) - .1) < .04)
     s.paint('orange', 3.9, h & (s.blotch(.02, 3) > .3), form=.8, edge=0, dither=0)       # two hands wide
     d = s.of('deck')
-    s.paint(f, 10.5, d, form=2, contact=4, edge=3, dither=0)
-    t = d & (s.nz > .8)
-    s.line('slate', .9, t & (np.mod(np.floor(s.px(s.x + .235)), 10) < 6) & (np.abs(s.x) < .235) & (np.abs(s.y + .055) < .34))   # rubber strips
-    s.line('slate', 1.7, t & (np.mod(np.floor(s.px(s.x + .235)), 10) == 0) & (np.abs(s.x) < .235) & (np.abs(s.y + .055) < .34))
-    s.line(f, 15, t & (np.mod(np.floor(s.px(s.x + .235)), 10) >= 6) & (s.blotch(.06, 5) > .5))
+    s.paint(f, 12.5, d, form=3, contact=2, edge=3, dither=0)
+    s.line(f, 16, d & (s.nz > .8) & (s.blotch(.09, 5) > .5))                     # where crates are slid on
+    s.line('wood', 2, d & (s.nz > .8) & (s.blotch(.03, 12) > .84))
+    s.paint(f, 6, s.of('under'), form=2, edge=2, dither=0)
+    s.paint('mint', 1.9, s.of('tray'), form=.9, contact=.8, edge=1.3, dither=0)
+    s.paint('teal', 2.4, s.of('floor'), form=.5, contact=1, edge=0, dither=0)
+    s.paint('orange', 2.8, s.of('gun'), form=.8, edge=1.2, dither=0)              # the price gun
+    s.line('slate', 1, s.of('gun') & (s.x > -.075))
+    s.paint('amber', 3, s.of('roll'), form=.8, edge=1, dither=0)
+    s.line('wood', 1.5, s.of('roll') & (np.hypot(s.x - .05, s.y - .275) < .02))
+    s.paint('navy', 1.4, s.of('pen'), form=.6, edge=1, dither=0)
     s.paint(f, 12, s.of('lip'), form=3, edge=4, dither=0)
     b = s.of('buffer')
     s.paint('slate', 1.0, b, form=.9, contact=.5, edge=1.2, dither=0)
@@ -169,15 +190,12 @@ def trolley():
     o, k = trolley_parts()
     wh, legs = wheels()
     coat_trolley(o, wh, legs)
-    paper = Papers('trolley_papers_two', {'lug': prints.luggage(), 'shop': prints.shop_only(), 'tag': prints.bagtag(), 'string': Pix(2, 2, ('bone', 3))})
+    paper = Papers('trolley_papers_two', {'lug': prints.luggage(), 'shop': prints.stock_only(), 'tag': prints.bagtag(), 'string': Pix(2, 2, ('bone', 3))})
     m = o['plate'][0].data
     mid = sum((v.co for v in m.vertices), Vector()) / 8
     n = Vector((0, -math.cos(k), math.sin(k)))
     signs = [paper.upright('sign', 'lug', mid + n * .0055, face=0, lean=math.degrees(k), w=.55, h=.262), paper.upright('sign', 'shop', mid - n * .0055, face=180, lean=-math.degrees(k), w=.55, h=.254)]
-    # a bungee, for when it is stacked
-    e = [(-.262, .372, .56), (-.24, .33, .53), (-.1, .335, .49), (.09, .335, .485), (.24, .33, .52), (.262, .372, .55)]
-    cd = cord('bungee', [Vector(p) for p in e], .009, 4, ('leaf', 1), ('amber', 3))
-    body = weld([q for v in o.values() for q in v] + signs + [cd], 'trolley', origin=(0, 0, 0))
+    body = weld([q for v in o.values() for q in v] + signs, 'trolley', origin=(0, 0, 0))
     out = []
     for (name, a, b, at), leg in zip(wh, legs + [None, None]):
         a = weld([a, b], name, origin=at)
@@ -205,6 +223,9 @@ if __name__ == '__main__':
     peek('crate', [c], [Shot('play', yaw=28, k=8), Shot('back', yaw=28 + 180, k=8), Shot('side', yaw=28 + 90, k=8), Shot('near', None, 24, 24, .5, 4, 256), Shot('under', (0, 0, .1), 24, -30, .5, 4, 256)])
     if 'ship' in ARGS:
         ship('crate', [c])
+    for q in H.tree([c]):                                      # the trolley wants these names
+        if q.name.startswith('hand_'):
+            q.name = 'crate_' + q.name
     t = trolley()
     bpy.context.view_layer.update()
     print('TROLLEY', H.stats([t]))

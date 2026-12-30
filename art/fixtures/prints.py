@@ -536,12 +536,12 @@ def luggage():
     return p
 
 
-def shop_only():
+def stock_only():
     """On the clerk's side somebody has put that right with two strips of tape. This side
     leans towards the camera, so it has room for twelve rows and no more."""
     p = Pix(31, 12, ('petrol', 1))
     p.rect(1, 0, 28, 7, ('amber', 4)).rect(1, 6, 28, 1, ('amber', 2)).rect(0, 1, 1, 4, ('amber', 4)).rect(29, 2, 1, 4, ('amber', 4))
-    p.text(8, 1, 'SHOP', ('navy', 1))
+    p.text(6, 1, 'STOCK', ('navy', 1))                                       # SHOP came out as SHOA
     p.text(8, 7, 'ONLY', ('cream', 3))
     return p
 
@@ -635,7 +635,7 @@ def backbar_sheet():
 
 
 if __name__ == '__main__':
-    art = {**counter_sheet(), **sweets_sheet(), **rack_sheet(), 'talker': talker(), **fridge_sheet(), 'header': header(), 'header_side': header_side(), 'door': door_glass(), 'side': side_glass(), **crate_sheet(), 'lug': luggage(), 'lug_shop': shop_only(), 'bagtag': bagtag(), **backbar_sheet(), 'cctv': cctv(), 'grille': grille()}
+    art = {**counter_sheet(), **sweets_sheet(), **rack_sheet(), 'talker': talker(), **fridge_sheet(), 'header': header(), 'header_side': header_side(), 'door': door_glass(), 'side': side_glass(), **crate_sheet(), 'lug': luggage(), 'lug_shop': stock_only(), 'bagtag': bagtag(), **backbar_sheet(), 'cctv': cctv(), 'grille': grille()}
     W, x, y, row = 300, 2, 2, 0
     sheet = Pix(W, 200, ('petrol', 1))
     for k in sorted(art, key=lambda k: -art[k].h):

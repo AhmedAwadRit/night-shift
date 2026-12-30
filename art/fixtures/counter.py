@@ -343,7 +343,7 @@ def furnish():
     g1 = (SPOTS[1] + SPOTS[2]) / 2                             # the long gap between two customers
     e = Z1 - .38                                               # beyond the last one
     if FLAP:                                                   # the same company, pushed up closer to the till
-        pl = dict(till=(1.41, 2.36, -48), pole=(1.73, 2.13, 36), printer=(1.2, 3.04, -62), scanner=(1.46, 2.76, 22), reader=(1.79, 2.56, 76), mat=(1.73, 2.87, 86), spike=(1.15, g1 + .55, 20))
+        pl = dict(till=(1.41, 2.4, -48), pole=(1.75, 2.6, 36), printer=(1.2, 3.02, -62), scanner=(1.47, 2.88, 22), reader=(1.8, 2.82, 76), mat=(1.73, 3.07, 86), spike=(1.15, g1 + .55, 20))
     else:
         pl = dict(till=(1.41, 1.43, -48), pole=(1.73, 1.2, 36), printer=(1.2, 2.42, -58), scanner=(1.37, 2.12, 24), reader=(1.78, 2.2, 74), mat=(1.72, 2.52, 86), spike=(1.17, 2.76, 20))
     pl.update(mug=(1.17, g1 + .2, 70), pens=(1.2, g1 + .38, 10), gum=(1.73, g1 + .38, 58), bell=(1.7, e + .06, 40), dogs=(1.76, e - .16 if LONG == 5 else e - .1, 48), cloth=(1.26, e + .02, 24))
@@ -459,7 +459,8 @@ def build():
         out.append(weld(f + hinge, 'flap', origin=T.at(1.5, TOP, 1.995)))
     e = lambda n, x, h, z: out.append(H.empty(n, T.at(x, h, z)))
     for i, z in enumerate(SPOTS):
-        e(f'serve_{i}', 1.69, TOP, z)
+        # the first customer stands at the flap: their things go on what stays put when it is up
+        e(f'serve_{i}', *((1.74, TOP, 2.15) if FLAP and i == 0 else (1.69, TOP, z)))
     m = T.back(kit_['mat'][0].location)
     e('money', m[0], TOP + .016, m[2])
     sc = T.back(kit_['scanner'][0].location)

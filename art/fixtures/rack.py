@@ -16,6 +16,9 @@ W = .945                       # half the width, to the middle of the end posts
 DECKS = ((.23, .395), (.66, .335))              # where goods stand, and half the depth of the deck
 R = .0105
 FENCE = .078
+# The coat is a grey with some of the shop's mint in it, half way down. In cream the rack was
+# the brightest thing in the room and its goods came second.
+WIRE = ['#1f2b2a', '#364744', '#526660', '#72867e', '#98aa9f', '#c8d3c8']
 
 
 def pieces():
@@ -27,6 +30,7 @@ def pieces():
             o[f'rib_{k}{v}'] = run(f'rib_{k}{v}', [(0, -d, h + FENCE), (0, -d, h), (0, d, h), (0, d, h + FENCE)], R)
     for v in 'abc':
         o['long_' + v] = run('long_' + v, [(-W, 0, 0), (0, 0, 0), (W, 0, 0)], R)
+    o['lip'] = run('lip', [(-W, 0, 0), (0, 0, 0), (W, 0, 0)], R)   # the front edges alone are light
     o['stem'] = run('stem', [(0, 0, .24), (0, 0, .62)], .009)
     o['stem_top'] = run('stem_top', [(0, 0, .67), (0, 0, 1.03)], .009)
     o['post'] = H.box('post', .036, .05, .98, at=(0, 0, .06), bevel=.006)
@@ -45,10 +49,10 @@ def coat(o):
     s = Coat(list(o.values()), SMALL, rays=0)
     wires = [k for k in o if k.split('_')[0] in ('rib', 'long', 'stem', 'gate')]
     w = s.of(*wires)
-    f = fine('bone', 4)
-    # Two steps under white: goods have to win against the thing they stand on.
-    s.paint(f, 9.4, w, form=3.0, edge=0, dither=0)
-    s.line(f, 6.5, w & (s.blotch(.06, 6) > .8))
+    f = fine(WIRE, 4)
+    s.paint(f, 11, w, form=3.6, edge=0, dither=0)
+    s.line(f, 7, w & (s.blotch(.06, 6) > .8))
+    s.paint(f, 16.6, s.of('lip'), form=3, edge=0, dither=0)
     for k, sd in (('b', 11), ('c', 23)):
         m = s.of('rib_0' + k, 'rib_1' + k, 'long_' + k)
         s.rust(m, .16, .035, sd)
@@ -57,15 +61,15 @@ def coat(o):
         bend |= s.of(*[f'rib_{k}{v}' for v in 'abc']) & (np.hypot(np.abs(s.y) - d, s.z - h + R) < .03)
     s.line('wood', 2.6, bend & (s.blotch(.02, 3) > .45))
     p = s.of('post')
-    s.paint(f, 8.6, p, form=2.6, contact=1, edge=2.6, dither=0)
+    s.paint(f, 12, p, form=3, contact=1, edge=4, dither=0)
     slot = p & (np.abs(np.where(np.abs(s.ny) > .7, s.x, s.y)) < .0075) & (np.mod(np.floor(s.px(s.z)), 5) < 3) & (s.z > .1)
-    s.line('slate', 1.6, slot)
+    s.line(f, 3.5, slot)
     s.line('wood', 2.4, p & (s.z < .12) & (s.blotch(.03, 5) > .5))
     s.paint('teal', 2, s.of('cap'), form=.8, edge=1, dither=0)
-    s.paint(f, 8.6, s.of('sledge'), form=2.6, edge=2.4, dither=0)
+    s.paint(f, 10.5, s.of('sledge'), form=3, edge=4, dither=0)
     s.line('wood', 2.2, s.of('sledge') & (s.blotch(.05, 8) > .66))
     s.paint('slate', .8, s.of('foot'), form=.6, edge=.4, dither=0)
-    s.paint(f, 9.2, s.of('arm_0', 'arm_1'), form=2.2, edge=2, dither=0)
+    s.paint(f, 12, s.of('arm_0', 'arm_1'), form=2.6, edge=3, dither=0)
     r = s.of('rail', 'stub')
     s.paint('teal', 2.3, r, form=.7, edge=1.2, dither=0)
     s.line('teal', 4.2, r & (s.z > .0215) & (s.ny < -.5))
@@ -81,8 +85,10 @@ def assemble(o):
     for k, (h, d) in enumerate(DECKS):
         for i in range(n):
             put(f'rib_{k}' + g.choice('aaaabc'), -.9 + 1.8 * i / (n - 1))
-        for y, z in ((-d, h + FENCE - R), (d, h + FENCE - R), (-d, h - R), (d, h - R), (-.12, h - 3 * R), (.12, h - 3 * R)):
+        for y, z in ((-d, h - R), (d, h - R), (-.12, h - 3 * R), (.12, h - 3 * R)):
             put('long_' + g.choice('aabc'), 0, y, z)
+        for y in (-d, d):
+            put('lip', 0, y, h + FENCE - R)
         for x in (-W, 0, W):
             put(f'arm_{k}', x)
             put(f'arm_{k}', x, turn=180)
