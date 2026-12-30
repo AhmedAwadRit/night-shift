@@ -325,3 +325,18 @@ def hand_flat(P, F, side='l'):
         for m in _pieces(G, z == k):
             uv[m] = C.flatten(P, G[m])[G[m]]
     return uv
+
+
+def chest(build='plain'):
+    """What shows in an open collar: the bottom of the neck and the top of the chest."""
+    return part_of(build, ['neck_01', 'spine_03', 'clavicle_l', 'clavicle_r'], lambda co, k: (co[:, 2] > 1.085) & (co[:, 2] < 1.27) & (np.abs(co[:, 0]) < .085) & (co[:, 1] < .035))
+
+
+def one_piece(P, F):
+    import cloth as C
+    q = np.where(F[:, 3:] >= 0, F[:, 3:], F[:, :1])
+    G = np.hstack([F[:, :3], q])
+    uv = np.zeros((len(F), 4, 2))
+    for m in _pieces(G, np.ones(len(F), bool)):
+        uv[m] = C.flatten(P, G[m])[G[m]]
+    return uv

@@ -140,67 +140,79 @@ def comb(name, sk, rows, seed=1, mat='', bone='head', steps=4):
     return Part(name, P, np.vstack(Fs), W, np.concatenate(Us), mat, 70)
 
 
-def fur(name, path, r, weights, around=7, tufts=90, size=.034, wide=.020, down=.35, seed=2, lumps=.16, mat='', out=None):
-    """A fat furry roll along a closed path: a lumpy tube with tufts standing out of it.
-    down: how far the tufts droop. out(point): how strongly tufts stand there, 0..1."""
+def fur(name, path, r, weights, up=None, rows=((125, .8), (85, 1.0), (45, 1.1), (5, 1.1), (-35, 1.0)), around=22, long=.058, wide=.052, thick=.020, lie=.75, core=.80, seed=2, mat='', sides=7):
+    """A fat roll of fur along a closed path: clumps combed from its inner top over the outside and
+    down, each lying on the next, over a plain core so that no gap shows.
+
+    path: middle of the roll. r: its radius, one or one each. rows: (degrees round the roll: 0
+    outwards, 90 up; how long). lie: how flat they lie. Shaded as the roll is, not as clumps are."""
     rng = np.random.default_rng(seed)
     P = np.asarray(path, float)
     n = len(P)
-    r = np.broadcast_to(r, n)
+    r = np.broadcast_to(np.asarray(r, float), n)
+    W = np.asarray(weights, float)
     d = unit(np.roll(P, -1, 0) - np.roll(P, 1, 0))
-    c = P.mean(0)
-    s = unit((P - c) * [1, 1, .2])
+    s = (P - P.mean(0)) * [1, 1, 0]
     s = unit(s - d * (s * d).sum(1, keepdims=True))
     t = np.cross(d, s)
-    a = np.arange(around) * 2 * np.pi / around
-    R = r[:, None] * (1 + rng.uniform(-lumps, lumps, (n, around)))
+    if t[:, 2].mean() < 0:
+        t = -t
+
+    def on(u, f):
+        """Middle, outward and upward at place u along the path (0..n), and the radius and weights there."""
+        i = np.floor(u).astype(int) % n
+        k, w = (i + 1) % n, (u - np.floor(u))[:, None]
+        mix = lambda a: a[i] * (1 - w) + a[k] * w
+        return mix(P), unit(mix(s)), unit(mix(t)), unit(mix(d)), mix(r[:, None])[:, 0], mix(W)
+    # the core
+    a = np.arange(sides) * 2 * np.pi / sides
     dirs = np.cos(a)[None, :, None] * s[:, None] + np.sin(a)[None, :, None] * t[:, None]
-    V = P[:, None] + dirs * R[..., None]
-    ids = np.arange(n * around).reshape(n, around)
-    j, k = np.roll(np.arange(n), -1), np.roll(np.arange(around), -1)
+    V = (P[:, None] + dirs * (r * core)[:, None, None]).reshape(-1, 3)
+    ids = np.arange(n * sides).reshape(n, sides)
+    j, k = np.roll(np.arange(n), -1), np.roll(np.arange(sides), -1)
     F = np.stack([ids, ids[j], ids[j][:, k], ids[:, k]], -1).reshape(-1, 4)
     L = np.r_[0, np.cumsum(np.linalg.norm(np.roll(P, -1, 0) - P, axis=1))]
-    per = 2 * np.pi * r.mean() / around
-    I, K = np.divmod(np.arange(n * around), around)
+    per = 2 * np.pi * r.mean() * core / sides
+    I, K = np.divmod(np.arange(n * sides), sides)
     uv = np.stack([np.stack([L[I], -K * per], 1), np.stack([L[I + 1], -K * per], 1), np.stack([L[I + 1], -(K + 1) * per], 1), np.stack([L[I], -(K + 1) * per], 1)], 1)
-    V = V.reshape(-1, 3)
-    q = F[0]
-    if np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]]) @ dirs[0, 0] < 0:
+    if np.cross(V[F[0, 1]] - V[F[0, 0]], V[F[0, 2]] - V[F[0, 0]]) @ dirs[0, 0] < 0:
         F, uv = F[:, ::-1], uv[:, ::-1]
-    W = np.repeat(np.asarray(weights, float), around, 0)
-    Vs, Fs, Us, Ws, m, x = [V], [F], [uv], [W], len(V), 0.0
-    for i in range(tufts):
-        u = (i + rng.uniform(.1, .9)) / tufts * n
-        i0, w = int(u) % n, u % 1
-        i1 = (i0 + 1) % n
-        th = rng.uniform(0, 2 * np.pi)
-        o = unit(np.cos(th) * (s[i0] * (1 - w) + s[i1] * w) + np.sin(th) * (t[i0] * (1 - w) + t[i1] * w))
-        p = P[i0] * (1 - w) + P[i1] * w + o * r[i0] * .82
-        k = 1.0 if out is None else float(out(p, o))
-        if k < .15:
-            continue
-        g = unit(o * .75 + d[i0] * rng.uniform(-.9, .9) - np.array([0, 0, 1.0]) * down * rng.uniform(.5, 1.5))
-        sd = unit(np.cross(g, o) + 1e-6)
-        ln, wd = size * rng.uniform(.75, 1.3) * k, wide * rng.uniform(.8, 1.25)
-        A, B, Cc = p - sd * wd / 2, p + sd * wd / 2, p + o * wd * .55
-        T = p + g * ln + o * ln * .25
-        tri = np.array([[0, 1, 3, -1], [1, 2, 3, -1], [2, 0, 3, -1]])
-        v = np.stack([A, B, Cc, T])
-        mid = v[:3].mean(0)
-        for z in tri:
-            a_, b_, c_ = v[z[:3]]
-            if np.cross(b_ - a_, c_ - a_) @ ((a_ + b_ + c_) / 3 - (mid * .7 + T * .3)) < 0:
-                z[0], z[1] = z[1], z[0]
-        Vs.append(v), Fs.append(np.where(tri >= 0, tri + m, -1)), Ws.append(np.repeat((W[i0 * around] * (1 - w) + W[i1 * around] * w)[None], 4, 0))
-        for z in tri:
-            tip = [z[:3].tolist().index(3)]
-            q = np.zeros((4, 2))
-            base = [k_ for k_ in range(3) if k_ not in tip]
-            q[base[0]], q[base[1]], q[tip[0]] = (x, 0), (x + wd, 0), (x + wd / 2, ln)
-            q[3] = q[2]
-            Us.append((q + [0, .4])[None])
-            x += wd + .016
-        m += 4
-        if x > .9:
-            x = 0.0
-    return Part(name, np.vstack(Vs), np.vstack(Fs), np.vstack(Ws), np.concatenate(Us), mat, 70)
+    Vs, Fs, Us, Ws, Ns, T, m, x = [V], [F], [uv], [np.repeat(W, sides, 0)], [dirs.reshape(-1, 3)], [np.zeros(len(V))], len(V), 0
+    for q, (deg, ln) in enumerate(rows):
+        u = ((np.arange(around) + (q % 2) * .5 + rng.uniform(-.22, .22, around)) / around * n) % n
+        c, o, z, g, rad, w = on(u, None)
+        f = np.radians(deg + rng.uniform(-9, 9, around))
+        for i in range(around):
+            size = ln * rng.uniform(.82, 1.22)
+            turn = rng.uniform(-.30, .30)
+            wd, hi = wide * rng.uniform(.85, 1.2), thick * rng.uniform(.8, 1.25)
+            # follow the roll round, letting go of it towards the tip
+            pts, nor = [], []
+            for e in (0, .5, 1.0):
+                b = f[i] - e * size * long * lie / rad[i]
+                ra = np.cos(b) * o[i] + np.sin(b) * z[i]
+                fl = np.sin(b) * o[i] - np.cos(b) * z[i]
+                h = rad[i] * (.86 + .10 * e) + size * long * (1 - lie) * e ** 1.5 * 1.4
+                pts.append(c[i] + ra * h + g[i] * turn * size * long * e + fl * 0)
+                nor.append(ra)
+            pts, nor = np.array(pts), np.array(nor)
+            dr = unit(np.gradient(pts, axis=0))
+            sd = unit(np.cross(dr, nor))
+            ww = np.array([.62, .95])[:, None] * wd / 2
+            A, B, C_ = pts[:2] - sd[:2] * ww, pts[:2] + nor[:2] * hi * np.array([[.7], [.9]]), pts[:2] + sd[:2] * ww
+            v = np.vstack([np.stack([A, B, C_], 1).reshape(-1, 3), pts[2:] + nor[2:] * hi * .2])
+            nn = np.vstack([np.stack([unit(nor[:2] - sd[:2] * .45), nor[:2], unit(nor[:2] + sd[:2] * .45)], 1).reshape(-1, 3), unit(nor[2:] + dr[2:] * .5)])
+            fc = np.array([[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 6, -1], [4, 5, 6, -1]])
+            l1, l2 = np.linalg.norm(pts[1] - pts[0]), np.linalg.norm(pts[2] - pts[1])
+            sp = np.hypot(ww[:, 0], hi)
+            U = np.array([[-sp[0], 0], [0, 0], [sp[0], 0], [-sp[1], -l1], [0, -l1], [sp[1], -l1], [0, -l1 - l2]]) + [x % 12 * (wide * 1.7), -.5 - x // 12 * .09]
+            if np.cross(v[1] - v[0], v[4] - v[0]) @ nor[0] < 0:
+                fc = np.array([[3, 4, 1, 0], [4, 5, 2, 1], [6, 4, 3, -1], [6, 5, 4, -1]])
+            Vs.append(v), Ns.append(nn), Fs.append(np.where(fc >= 0, fc + m, -1)), Us.append(U[np.where(fc >= 0, fc, fc[:, :1])]), Ws.append(np.repeat(w[i:i + 1], 7, 0))
+            T.append(np.array([0, .1, 0, .5, .6, .5, 1.0]))
+            m += 7
+            x += 1
+    p = Part(name, np.vstack(Vs), np.vstack(Fs), np.vstack(Ws), np.concatenate(Us), mat, 180)
+    p.nor = unit(np.vstack(Ns))
+    p.fine = (p.P, p.nor, np.concatenate(T) * 2 - 1)            # the painter reads -1 at the root, 1 at the tip
+    return p

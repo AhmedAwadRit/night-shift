@@ -33,6 +33,8 @@ class Wardrobe:
             mt = str(d['mats'][i]) or n
             o = H.mesh(n, Pt, faces, flat, H.mat(mt, color='#8a8856'))
             H.smoothed(o, float(d['angles'][i]))
+            if f'{i}_nor' in d:
+                o.data.normals_split_custom_set_from_vertices([tuple(v) for v in d[f'{i}_nor']])
             self.objs.append(o)
             o['part'] = i
             self.rest[i], self.w[i] = d[f'{i}_R'], d[f'{i}_W']
@@ -80,13 +82,46 @@ class Wardrobe:
         return out
 
 
+ABOVE = np.array([0, -.40, .92])               # people turn round, so their painted light comes from above
+
+
 class Cloth(P.Skin):
     """The house painter with a tailor's eye."""
 
-    def __init__(self, wardrobe, objs=None, **kw):
+    def __init__(self, wardrobe, objs=None, calm=5, **kw):
         self.wd = wardrobe
         super().__init__(objs or wardrobe.objs, **kw)
+        self.open = self.soft(self.open, calm)
         self._folds()
+
+    def soft(self, a, rounds=3):
+        """Spread values over neighbouring pixels of the same piece: a few rays make a few hard spots."""
+        far = 2.6 / self.density
+        a = a.copy()
+        links = []
+        for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            ok = self.on & (np.roll(self.ob, st, ax) == self.ob) & (np.linalg.norm(np.roll(self.p, st, ax) - self.p, axis=-1) < far)
+            links.append((ax, st, ok))
+        for _ in range(rounds):
+            t, n = a.copy(), np.ones_like(a)
+            for ax, st, ok in links:
+                t += np.where(ok, np.roll(a, st, ax), 0)
+                n += ok
+            a = t / n
+        return a
+
+    def paint(self, ramp, value, where=None, form=.55, contact=1.3, edge=.8, dither=.3, band=None):
+        """As the house painter's, but lit from above."""
+        m = self.on if where is None else self.on & where
+        v = np.zeros((self.h, self.w)) + value
+        v = v + form * (self.n @ ABOVE - .30) - contact * (1 - self.open) ** 1.2
+        if band:
+            a, lo, hi, d = band
+            v = v + d * np.clip((a - lo) / (hi - lo), 0, 1)
+        v = np.where(self.hi < .95, v + edge * .5, v)
+        v = np.where(self.lo < .95, v - edge, v)
+        self.pix.shade(0, 0, ramp, v, dither, m)
+        return self
 
     def _unwrap(self, angle):
         pass                                          # the pattern is the layout
@@ -108,8 +143,9 @@ class Cloth(P.Skin):
                 w = np.array([1 / (q[2] + 1e-4) for q in s])
                 j = [q[1] for q in s]
                 n = w @ fn[j]
-                self.n[y, x] = n / (np.linalg.norm(n) + 1e-9)
-                self.fold[y, x] = w @ fc[j] / w.sum()
+                f = 1.0 if n @ self.n[y, x] > 0 else -1.0            # the inside of a sheet folds the other way
+                self.n[y, x] = n * f / (np.linalg.norm(n) + 1e-9)
+                self.fold[y, x] = f * (w @ fc[j]) / w.sum()
 
     def run(self, lines, step=.003, within=None):
         """Distance to the nearest of some runs of points, and how far along it that is. Metres."""
@@ -155,6 +191,13 @@ class Cloth(P.Skin):
         self.pix.a[m, :3] = cols[j].astype(np.uint8)
         return self
 
+    def tinge(self, colour, much, where):
+        """What is there, some way towards a colour."""
+        m = self.on & where
+        a = self.pix.a[m][:, :3].astype(float)
+        self.pix.a[m, :3] = np.round(a + (np.array(P.rgb(colour), float) - a) * much).astype(np.uint8)
+        return self
+
     def seam(self, ramp, d, where, dark=-1.0, light=.6):
         """A sunk line and the swell beside it. d from run()."""
         px = 1 / self.density
@@ -186,8 +229,8 @@ def skin(s, ramp, hair, blush='#d08a6a', value=2.45, line=HAIRLINE, bags=.6, stu
     v = v - .7 * g(0, 1.323, .022, .006) - .5 * g(.074, 1.362, .014, .024)
     v = v + .55 * g(0, 1.415, .008, .030) + .45 * g(.066, 1.402, .020, .012) + .3 * g(0, 1.51, .06, .018) + .35 * g(0, 1.297, .018, .009)
     s.paint(ramp, v, m, form=.95, contact=1.0, edge=.25, dither=0)
-    warm = np.maximum(g(.062, 1.395, .020, .013), np.maximum(.9 * g(0, 1.394, .013, .010), .9 * (np.abs(x) > .125) * np.exp(-((z - 1.43) / .05) ** 2)))
-    s.flat(blush, hd & (warm > .62) & (s.n @ P.LIGHT > -.25))
+    warm = np.maximum(g(.064, 1.395, .021, .017), np.maximum(.9 * g(0, 1.394, .013, .010), .9 * (np.abs(x) > .125) * np.exp(-((z - 1.43) / .05) ** 2)))
+    s.tinge(blush, .55, hd & (warm > .5) & (s.ny < .3))
     a = np.degrees(np.arctan2(np.abs(x), -(y - .005)))
     e = np.degrees(np.arctan2(z - 1.465, np.hypot(x, y - .005)))
     up = e - np.interp(a, [p[0] for p in line], [p[1] for p in line])
@@ -200,13 +243,34 @@ def skin(s, ramp, hair, blush='#d08a6a', value=2.45, line=HAIRLINE, bags=.6, stu
     return s
 
 
-def face(w, ramp, brow, iris=('#2a1c18', '#5a3a26'), lip='#a85a48', big=0, thick=2, lash='#33201a'):
+def dyed(path, **colours):
+    """Give materials of a finished .glb a colour that multiplies their paint: dyed(path, apron='#e4572e').
+    The game changes it with material.set_shader_parameter("albedo", Color)."""
+    import json
+    import struct
+    p = H.ROOT / path
+    b = p.read_bytes()
+    n = struct.unpack('<I', b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    for m in j['materials']:
+        if m['name'] in colours:
+            m.setdefault('pbrMetallicRoughness', {})['baseColorFactor'] = [*H.lin(colours[m['name']])[:3], 1]
+    t = json.dumps(j, separators=(',', ':')).encode()
+    t += b' ' * (-len(t) % 4)
+    rest = b[20 + n:]
+    p.write_bytes(b[:8] + struct.pack('<I', 20 + len(t) + len(rest)) + struct.pack('<I', len(t)) + b[16:20] + t + rest)
+
+
+def face(w, ramp, brow, iris=('#2a1c18', '#5a3a26'), lip='#a85a48', big=0, thick=2, lash='#33201a', white='#e9e4d4'):
     """The eyes and the mouth: their own pictures, showing the first cell."""
     import faces
-    for name, art, grid in (('eyes_cut', faces.eyes(ramp, brow, iris, big=big, thick=thick, lash=lash), faces.EYE_GRID), ('mouth_cut', faces.mouth(ramp, lip), faces.MOUTH_GRID)):
+    for name, art, grid in (('eyes_cut', faces.eyes(ramp, brow, iris, white=white, big=big, thick=thick, lash=lash), faces.EYE_GRID), ('mouth_cut', faces.mouth(ramp, lip), faces.MOUTH_GRID)):
         # see-through pixels take the colour of the skin, so that no dark edge creeps in when small
         a = art.a
         a[a[..., 3] == 0, :3] = P.rgb(ramp[2])
+        old = bpy.data.materials.get(name)
+        if old:
+            old.name = name + ' as cut'                          # or the new one would be called eyes_cut.001
         for o in w.of(name):
             m = H.mat(name + '_', H.image(name, art))
             m.name = name

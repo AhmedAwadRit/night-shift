@@ -27,11 +27,11 @@ def rgb(c):
     return np.asarray(c, float)
 
 
-def part(v, f, color='#b5b1a2', uv=None, tex=None, smooth=48, two=False):
+def part(v, f, color='#b5b1a2', uv=None, tex=None, smooth=48, two=False, nor=None):
     f = np.asarray(f, int)
     if f.ndim == 2 and f.shape[1] == 3:
         f = np.hstack([f, -np.ones((len(f), 1), int)])
-    return dict(v=np.asarray(v, float), f=f, color=color, uv=uv, tex=tex, smooth=smooth, two=two)
+    return dict(v=np.asarray(v, float), f=f, color=color, uv=uv, tex=tex, smooth=smooth, two=two, nor=nor)
 
 
 def tris(f):
@@ -133,7 +133,7 @@ def view(parts, d, at, span, px, ss=2, wire=False, bg='#1f4b49', lights=(KEY, FI
     T, Nn, col, src_part, uvs, wires = [], [], [], [], [], []
     for pi, p in enumerate(parts):
         t, src, cor, real = tris(p['f'])
-        nn = normals(p['v'], p['f'], p['smooth'])
+        nn = normals(p['v'], p['f'], p['smooth']) if p.get('nor') is None else p['nor'][t]
         P = p['v'][t]
         g = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) @ d
         front = g > 0

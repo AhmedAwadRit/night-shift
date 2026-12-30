@@ -214,10 +214,33 @@ def load(name):
     return np.load(HERE / 'builds' / f'{name}.npz')
 
 
-def body(name='plain', part='full', girth=None, face=FACE):
+def slope(co, trap=.030, tip=.014, cap=.012):
+    """MakeHuman's shoulders are a shelf. Ours run down from the neck and round off into the arm."""
+    co = co.copy()
+    x, y, z = np.abs(co[:, 0]), co[:, 1], co[:, 2]
+    up = np.clip((z - 1.14) / .07, 0, 1) * (z < 1.31)
+    near = np.exp(-((y - .015) / .075) ** 2)
+    co[:, 2] += up * near * (trap * np.exp(-((x - .082) / .040) ** 2) - tip * np.exp(-((x - .190) / .040) ** 2))
+    # the outer top of the arm, which becomes the corner of the shoulder when the arm hangs
+    d = np.exp(-(((x - .232) / .040) ** 2 + ((z - 1.185) / .040) ** 2)) * near
+    co[:, 0] -= np.sign(co[:, 0]) * cap * d * .8
+    co[:, 2] -= cap * d * .6
+    return co
+
+
+# How far from the plain body each build is taken: MakeHuman's own differences are too polite for us.
+MORE = {'slight': 1.5, 'heavy': 2.2, 'broad': 1.6, 'old': 1.3}
+
+
+def body(name='plain', part='full', girth=None, face=FACE, more=None):
     d = load(name)
     co, w = carry(d, part, girth, face)
-    return Flesh(co, d[f'{part}_quad'].astype(int), w)
+    k = MORE.get(name, 1) if more is None else more
+    if k != 1:
+        base, _ = carry(load('plain'), part, girth, face)
+        head = w[:, INDEX['head']] > .5
+        co = np.where(head[:, None], base + (co - base) * min(k, 1.35), base + (co - base) * k)
+    return Flesh(slope(co), d[f'{part}_quad'].astype(int), w)
 
 
 # ---------------------------------------------------------------- moving it, outside Blender

@@ -22,7 +22,25 @@ class Part:
         self.name, self.P, self.F, self.W, self.mat, self.angle = name, np.asarray(P, float), F, np.asarray(W, float), mat, angle
         self.uv = uv
         self.lines = lines or {}
-        self.fine = None
+        self.fine = None                    # (points, normals, creases) of the full drape, for the painter
+        self.nor = None                     # how each point is shaded, if not by its faces (fur)
+
+    def drop(self, gone):
+        """Leave out faces nobody can see."""
+        gone = np.asarray(gone)
+        self.F, self.uv = self.F[~gone], self.uv[~gone]
+        use = np.zeros(len(self.P), bool)
+        use[self.F[self.F >= 0]] = True
+        new = np.cumsum(use) - 1
+        self.F = np.where(self.F >= 0, new[np.maximum(self.F, 0)], -1)
+        self.P, self.W = self.P[use], self.W[use]
+        if self.nor is not None:
+            self.nor = self.nor[use]
+        return self
+
+    def middle(self):
+        q = self.F >= 0
+        return (np.where(q[..., None], self.P[np.maximum(self.F, 0)], 0)).sum(1) / q.sum(1, keepdims=True)
 
     def tris(self):
         return len(self.F) + int((self.F[:, 3] >= 0).sum())
@@ -98,11 +116,16 @@ class Chart:
         x, y = a * np.cos(t) - b * np.sin(t), a * np.sin(t) + b * np.cos(t)
         return r + x * u[0] + y * v[0], c + x * u[1] + y * v[1]
 
-    def near(self, p):
-        """The row and column nearest a place in space."""
+    def near(self, p, face=None):
+        """The row and column nearest a place in space. face: 'front' or 'back' looks straight
+        through from there, so only how far across and how high count."""
         g = np.stack(np.meshgrid(np.arange(0, self.rows + .01, .25), np.arange(0, self.cols + .01, .25), indexing='ij'), -1).reshape(-1, 2)
         ok = np.array([self.ids[int(min(a, self.rows)), int(min(b, self.cols))] >= 0 for a, b in g])
-        d = np.linalg.norm(self.at(g[:, 0], g[:, 1] + self.c0) - np.asarray(p), axis=1) + np.where(ok, 0, 9)
+        q = self.at(g[:, 0], g[:, 1] + self.c0) - np.asarray(p, float)
+        if face:
+            ok &= self.normal(g[:, 0], g[:, 1] + self.c0)[:, 1] * (-1 if face == 'front' else 1) > .1
+            q[:, 1] = 0
+        d = np.linalg.norm(q, axis=1) + np.where(ok, 0, 9)
         r, c = g[d.argmin()]
         return r, c + self.c0
 
@@ -426,9 +449,71 @@ def save(path, parts, M, **extra):
     for i, p in enumerate(parts):
         out[f'{i}_P'], out[f'{i}_F'], out[f'{i}_W'], out[f'{i}_uv'] = p.P, p.F, p.W, p.uv
         out[f'{i}_R'] = flesh.move(p.P, p.W, M, back=True)
+        if p.nor is not None:
+            out[f'{i}_nor'] = p.nor
         if p.fine is not None:
             out[f'{i}_fp'], out[f'{i}_fn'], out[f'{i}_fc'] = p.fine
         for k, v in p.lines.items():
             for j, q in enumerate(v):
                 out[f'{i}_l_{k}_{j}'] = q
     np.savez_compressed(path, **out)
+
+
+def snug(P, field, gap=.004, rounds=14, hold=(0, -1), smooth=.35):
+    """Let a line of points settle on whatever is beneath it, as a strap does under a little pull."""
+    P = np.array(P, float)
+    n = len(P)
+    hold = {i % n for i in hold}
+    for _ in range(rounds):
+        Q = P.copy()
+        for i in range(1, n - 1):
+            if i not in hold:
+                Q[i] += ((P[i - 1] + P[i + 1]) / 2 - P[i]) * smooth
+        d, g = field(Q, True)
+        far = np.clip(d - gap, -.05, .012)
+        for i in range(n):
+            if i not in hold:
+                Q[i] -= g[i] * far[i]
+        P = Q
+    return P, field(P, True)[1]
+
+
+def finer_line(P, n):
+    """The same line in n even pieces, rounded."""
+    from scipy.interpolate import PchipInterpolator
+    P = np.asarray(P, float)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    return PchipInterpolator(s, P)(np.linspace(0, s[-1], n + 1))
+
+
+def bow(name, at, out, up, W, w=.020, thick=.004, loops=(.058, .052), ends=(.135, .110), mat='', drop=.35):
+    """A bow: a knot, two loops that sag and two ends of different lengths. Gives a list of Parts."""
+    at, out, up = np.asarray(at, float), unit(out), unit(up)
+    side = np.cross(up, out)
+    W = np.asarray(W, float)
+    parts = []
+    g = lambda a, b, c: at + side * a + up * b + out * c
+    for s, ln in ((1, loops[0]), (-1, loops[1])):
+        q = [g(0, 0, .006), g(s * ln * .45, ln * .24, .013), g(s * ln * .92, ln * (.10 - drop * .3), .015), g(s * ln, -ln * (.10 + drop * .5), .012), g(s * ln * .60, -ln * (.12 + drop * .4), .008), g(0, -.003, .004)]
+        q = finer_line(q, 7)
+        nn = np.tile(out, (len(q), 1)) + up * np.linspace(.5, -.5, len(q))[:, None]
+        parts.append(ribbon(name, q, nn, w, thick, np.tile(W, (len(q), 1)), mat))
+    for s, ln in ((1, ends[0]), (-1, ends[1])):
+        q = finer_line([g(0, 0, .004), g(s * .012, -ln * .3, .010), g(s * .022, -ln * .7, .009), g(s * .020, -ln, .010)], 4)
+        parts.append(ribbon(name, q, np.tile(out, (len(q), 1)) + side * s * .15, w, thick, np.tile(W, (len(q), 1)), mat))
+    P, F = block(.026, .024, .018, .72)
+    P = at + P[:, :1] * side + P[:, 1:2] * up + P[:, 2:] * out
+    parts.append(Part(name, P, F, np.tile(W, (len(P), 1)), flat_uv(P, F), mat, 60))
+    return parts
+
+
+def merge(name, parts):
+    """Several parts under one name, their patterns laid side by side."""
+    k, x, P, F, W, U = 0, 0.0, [], [], [], []
+    for p in parts:
+        P.append(p.P), W.append(p.W), F.append(np.where(p.F >= 0, p.F + k, -1))
+        u = p.uv - p.uv.reshape(-1, 2).min(0)
+        U.append(u + [x, 0])
+        x += u[..., 0].max() + .03
+        k += len(p.P)
+    return Part(name, np.vstack(P), np.vstack(F), np.vstack(W), np.concatenate(U), parts[0].mat, parts[0].angle)

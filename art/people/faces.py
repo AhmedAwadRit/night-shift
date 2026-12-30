@@ -8,7 +8,11 @@ for the eyes and (column / 4, row / 2) for the mouth. The model is made showing 
 
 At play a texture pixel is half a screen pixel, so anything that tells one mood from another
 moves by two."""
-from pix import Pix
+import pathlib
+import sys
+
+sys.path.append(str(pathlib.Path(__file__).resolve().parents[1] / 'lib'))
+from pix import Pix  # noqa: E402
 
 EYES = ['open', 'half', 'shut', 'wide', 'left', 'right', 'up', 'down', 'sad', 'cross', 'happy', 'tired']
 MOUTHS = ['shut', 'small_smile', 'smile', 'frown', 'talk_a', 'talk_b', 'o', 'wobble']
@@ -99,3 +103,36 @@ def mouth(skin, lip='#a85a48', inside='#4a1a1a', teeth='#e6dcc6', line='#5c2a22'
     for i, name in enumerate(MOUTHS):
         p.art(i % MOUTH_GRID[0] * w, i // MOUTH_GRID[0] * h, A[name], key)
     return p
+
+
+MOODS = {'calm': ('open', 'shut'), 'tired': ('tired', 'shut'), 'worried': ('sad', 'wobble'), 'pleased': ('happy', 'smile'), 'upset': ('cross', 'frown'), 'surprised': ('wide', 'o'), 'kind': ('open', 'small_smile')}
+
+
+def wear(src, out, eyes='open', mouth='shut'):
+    """A copy of a finished .glb with another face on, for looking at. The game does the same thing by
+    sliding the picture: (column / 4, row / 3) for the eyes, (column / 4, row / 2) for the mouth."""
+    import json
+    import struct
+    import numpy as np
+    b = bytearray(pathlib.Path(src).read_bytes())
+    n = struct.unpack('<I', b[12:16])[0]
+    j, at, done = json.loads(bytes(b[20:20 + n])), 28 + n, set()
+    for m in j['meshes']:
+        for p in m['primitives']:
+            name = j['materials'][p['material']]['name']
+            for key, cell, cells, (c, r) in (('eyes_cut', eyes, EYES, EYE_GRID), ('mouth_cut', mouth, MOUTHS, MOUTH_GRID)):
+                k = p['attributes']['TEXCOORD_0']
+                if name.startswith(key) and k not in done:
+                    done.add(k)
+                    a = j['accessors'][k]
+                    v = j['bufferViews'][a['bufferView']]
+                    o = at + v.get('byteOffset', 0) + a.get('byteOffset', 0)
+                    uv = np.frombuffer(b, '<f4', a['count'] * 2, o).reshape(-1, 2) + np.array([cells.index(cell) % c / c, cells.index(cell) // c / r], '<f4')
+                    b[o:o + uv.nbytes] = uv.astype('<f4').tobytes()
+    pathlib.Path(out).write_bytes(bytes(b))
+
+
+if __name__ == '__main__':
+    src, out = sys.argv[1:3]
+    for name in sys.argv[3:] or MOODS:
+        wear(src, f'{out}_{name}.glb', *MOODS[name])

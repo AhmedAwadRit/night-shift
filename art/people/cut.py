@@ -25,10 +25,11 @@ class Top:
     """points, quads, and which panel each quad is cut from: front_l front_r back sleeve_l sleeve_r."""
 
     def __init__(self, form, ease=.03, shoulder=.016, neck=(.080, .080), neck_z=(1.165, 1.208, 1.222), under=1.02, wide=.018,
-                 hem=.55, tail=0.0, rows=11, flare=.0, taper=.12, waist=None, sleeve=(.078, .070, .060), past=.05, sleeve_rows=13):
+                 hem=.55, tail=0.0, rows=11, flare=.0, taper=.12, waist=None, sleeve=(.078, .070, .060), past=.05, sleeve_rows=13, oval=(1.0, 1.0)):
         """ease: room at the chest. wide: how far the shoulder drops past the joint. under: height of
         the underarm. flare: extra room at the hem. taper: how readily the cloth falls inwards.
-        sleeve: radius at arm, elbow, cuff. past: how far beyond the wrist (less than 0: short of it). tail: longer behind (or a list,
+        sleeve: radius at arm, elbow, cuff. past: how far beyond the wrist (less than 0: short of it). oval: how much wider
+        the cuff is than round across the hand, and through it. tail: longer behind (or a list,
         front to back)."""
         self.form = form
         k = np.arange(HALF + 1)
@@ -98,7 +99,7 @@ class Top:
         A = np.vstack(P)[self.loop]
         n, m = sum(len(p) for p in P), len(loop)
         E, W = flesh.ELBOW, flesh.WRIST
-        end = W + C.unit(W - E) * past
+        end = W + (C.unit(W - E) * .4 + flesh.HAND_AXES[:, 2] * .6) * past + flesh.HAND_AXES[:, 0] * max(past, 0) * .15
         c0 = A.mean(0)
         path = np.array([c0, c0 * .35 + (S * .45 + E * .55) * .65, E + [0, .004, 0], (E + W) / 2 + [0, .002, 0], W, end])
         if past < .004:
@@ -129,7 +130,13 @@ class Top:
             w = np.clip(t[j] / .36, 0, 1)
             w = w * w * (3 - 2 * w)
             pj, rj = ph * (1 - w) + even * w, ra * (1 - w) + rad[j] * w
-            S_.append(cen[j] + rj[:, None] * (np.cos(pj)[:, None] * e1[j] + np.sin(pj)[:, None] * e2[j]) + d[j] * (off * (1 - w))[:, None])
+            k = np.clip((t[j] - .62) / .26, 0, 1)
+            k = k * k * (3 - 2 * k)
+            side = C.unit(flesh.HAND_AXES[:, 0] - d[j] * (d[j] @ flesh.HAND_AXES[:, 0]))       # across the hand
+            q_ = rj[:, None] * (np.cos(pj)[:, None] * e1[j] + np.sin(pj)[:, None] * e2[j])
+            a_ = q_ @ side
+            q_ = q_ + side * (a_ * (oval[0] - 1) * k)[:, None] + (q_ - side * a_[:, None]) * (oval[1] - 1) * k
+            S_.append(cen[j] + q_ + d[j] * (off * (1 - w))[:, None])
         ids = [self.loop] + [n + m * j + np.arange(m) for j in range(sleeve_rows)]
         P.append(np.vstack(S_[1:]))
         for j in range(sleeve_rows):
@@ -329,3 +336,47 @@ class Legs:
                 uv[m] = C.flatten(part.P, self.F[m])[self.F[m]]
         part.uv = uv
         return part
+
+
+class Apron:
+    """A bib apron, one sheet: rows from the top of the bib to the hem, columns from the figure's
+    right to its left, 0 in the middle. `at_waist` is the row the ties are sewn to."""
+
+    def __init__(self, form, wide=((1.085, .076), (1.0, .084), (.945, .108), (.905, .170), (.875, .205), (.70, .225), (.47, .240)), waist=.875, up=6, down=9, cols=16, ease=.020, taper=.10):
+        """wide: half its width at each height, measured on the cloth."""
+        top, hem = wide[0][0], wide[-1][0]
+        zs = np.r_[np.linspace(top, waist, up + 1), np.linspace(waist, hem, down + 1)[1:]]
+        half = curve(np.array(wide)[::-1], zs)
+        th = np.linspace(0, np.pi, 120)
+        R = np.zeros((len(zs), 120))
+        for i, z in enumerate(zs):
+            R[i] = form.reach(np.full(120, z), th) + ease
+            if z < waist:
+                R[i] = np.maximum(R[i], R[i - 1] - taper * (zs[i - 1] - z))
+        # the bib is pulled taut from the straps to the ties, over any hollow
+        mid = form.axis(zs[:up + 1])[:, None] * np.cos(th)
+        o = R[:up + 1] - mid
+        for i in range(1, up):
+            for a in range(i):
+                for b in range(i + 1, up + 1):
+                    o[i] = np.maximum(o[i], o[a] + (o[b] - o[a]) * (zs[a] - zs[i]) / (zs[a] - zs[b]))
+        R[:up + 1] = o + mid
+        u = np.linspace(-1, 1, cols + 1)
+        P = np.zeros((len(zs), cols + 1, 3))
+        axis = form.axis(zs)
+        low = zs < waist
+        axis[low] = axis[low] * .4 + form.axis(waist) * .6
+        for i, z in enumerate(zs):
+            xy = np.stack([R[i] * np.sin(th), axis[i] - R[i] * np.cos(th)], 1)
+            s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
+            a = np.abs(u) * half[i]
+            P[i] = np.stack([np.interp(a, s, xy[:, 0]) * np.sign(u), np.interp(a, s, xy[:, 1]), np.full(cols + 1, z)], 1)
+        self.ids = np.arange(P.size // 3).reshape(P.shape[:2])
+        self.P = P.reshape(-1, 3)
+        from sew import quads
+        self.F = quads(self.ids)
+        self.at_waist, self.rows, self.cols = up, len(zs) - 1, cols
+
+    def chart(self, P, N, W):
+        from sew import Chart
+        return Chart(self.ids, P, N, W, False, -self.cols // 2)

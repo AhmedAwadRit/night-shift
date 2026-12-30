@@ -6,6 +6,10 @@
 
 A garment is a sheet of quads. Everything here works on the bare sheet; thickness, linings
 and trimmings are added afterwards (see sew.py)."""
+import hashlib
+import inspect
+import pathlib
+
 import numpy as np
 from scipy import sparse
 from scipy.ndimage import map_coordinates
@@ -63,22 +67,44 @@ def weigh(form, P, F, rounds=6, near=.03, loose=()):
     return W / W.sum(1, keepdims=True)
 
 
-def skirt(W, P, waist=.86, hip=.74, knee=.42, pull=.62, width=.13, only=None):
-    """Below the hips a coat is one piece, not two legs. It goes along with whichever leg pushes it."""
+def skirt(W, P, waist=.86, full=.68, front=.97, back=.62, width=.045, knee=0.0, only=None):
+    """Below the hips a coat is one piece, but each leg carries the part in front of it. front, back:
+    how closely the cloth goes along with the thigh there: in front the leg pushes it, behind it
+    mostly hangs. width: how far from the middle one leg gives way to the other. knee: how much of
+    the shin's turning a long coat takes on below the knee."""
     m = P[:, 2] < waist
     if only is not None:
         m &= only
-    z = P[m, 2]
-    k = pull * np.clip((hip + .04 - z) / (hip + .04 - knee), 0, 1)
-    l = np.clip(.5 + P[m, 0] / (2 * width), 0, 1)
+    I = flesh.INDEX
+    x, y, z = P[m].T
+    legs = [I[n + s] for n in ('thigh', 'calf', 'foot', 'ball') for s in ('_l', '_r')]
+    k = np.clip((waist - z) / (waist - full), 0, 1)
+    k = k * k * (3 - 2 * k)
+    f = np.clip(.5 - (y + .005) / .16, 0, 1)                         # 1 in front, 0 behind
+    k = np.maximum(k, W[m][:, legs].sum(1) * f) * (back + (front - back) * f)
+    g = width * (1 + 1.2 * (1 - f))
+    l = np.clip(.5 + x / (2 * g), 0, 1)
     l = l * l * (3 - 2 * l)
     V = np.zeros((m.sum(), W.shape[1]))
-    V[:, flesh.INDEX['pelvis']] = 1 - k
-    V[:, flesh.INDEX['thigh_l']], V[:, flesh.INDEX['thigh_r']] = k * l, k * (1 - l)
-    t = np.clip((waist - z) / .08, 0, 1)[:, None]
+    V[:, I['pelvis']] = 1 - k
+    c = knee * np.clip((flesh.KNEE[2] + .03 - z) / .10, 0, 1)
+    V[:, I['thigh_l']], V[:, I['thigh_r']] = k * l * (1 - c), k * (1 - l) * (1 - c)
+    V[:, I['calf_l']], V[:, I['calf_r']] = k * l * c, k * (1 - l) * c
+    t = np.clip((waist - z) / .06, 0, 1)[:, None]
     W = W.copy()
     W[m] = W[m] * (1 - t) + V * t
     return W
+
+
+def follow(W, P, over_P, over_W, low, high):
+    """What is under a coat moves with the coat, so it can never come through. Below `low` a point
+    keeps its own weights, above `high` it has those of the cloth over it."""
+    d, i = cKDTree(over_P).query(P, k=4)
+    k = 1 / (d + .004)
+    V = np.einsum('ik,ikb->ib', k / k.sum(1, keepdims=True), over_W[i])
+    t = np.clip((P[:, 2] - low) / (high - low), 0, 1)[:, None]
+    t = t * t * (3 - 2 * t)
+    return W * (1 - t) + V * t
 
 
 ARMS = [i for i, n in enumerate(flesh.BONES) if n[:-2] in ('upperarm', 'lowerarm', 'hand') or n[:5] in ('thumb', 'index', 'middl', 'ring_', 'pinky')]
@@ -298,7 +324,7 @@ def threads(P, F, grow=None):
         k = q / max(((s1 * s1 + s2 * s2) / 2) ** .5, 1e-9)
         diag += [(a, c), (b, d)]
         dl += [s1 * k, s2 * k]
-    bend, bl = [], []
+    tri = []
     for (a, b), (f, g) in zip(e.tolist(), side.tolist()):
         if g < 0:
             continue
@@ -310,10 +336,16 @@ def threads(P, F, grow=None):
                 x, y = r[(i + 1) % 4], r[(i - 1) % 4]
                 ends.append(y if x == q else x)
             if ends[0] != ends[1]:
-                bend.append((min(ends), max(ends)))
-                bl.append(ln(p, ends[0]) + ln(p, ends[1]))
-    bend, first = np.unique(np.array(bend), axis=0, return_index=True)
-    return (e, L), (np.array(diag), np.array(dl)), (bend, np.array(bl)[first])
+                tri.append((min(ends), max(ends), p, ln(p, min(ends)), ln(p, max(ends))))
+    tri = np.array(tri)
+    bend, first = np.unique(tri[:, :2].astype(int), axis=0, return_index=True)
+    # Cloth lies flat but keeps the curve it was cut with: a neckline stays round, a tube unrolls.
+    p, l1, l2 = tri[first, 2].astype(int), tri[first, 3], tri[first, 4]
+    nn = point_normals(P, F)[p]
+    u, v = P[p] - P[bend[:, 0]], P[bend[:, 1]] - P[p]
+    u, v = unit(u - nn * (u * nn).sum(1, keepdims=True)), unit(v - nn * (v * nn).sum(1, keepdims=True))
+    bl = np.sqrt(np.maximum(l1 ** 2 + l2 ** 2 + 2 * l1 * l2 * np.clip((u * v).sum(1), -1, 1), 1e-10))
+    return (e, L), (np.array(diag), np.array(dl)), (bend, bl)
 
 
 def hang(P, F, form, start=None, grow=None, gap=.008, steps=140, iters=12, dt=.016, g=9.0, stiff=.35, squash=.5, shear=.35, damp=.97, rub=.5,
@@ -383,11 +415,20 @@ def hang(P, F, form, start=None, grow=None, gap=.008, steps=140, iters=12, dt=.0
     return x
 
 
-def settle(fine, S, keep=.02):
-    """The coarse sheet whose smooth reading lies nearest the fine one."""
-    A = (S.T @ S + sparse.identity(S.shape[1]) * keep).tocsc()
-    start = fine[:S.shape[1]]
-    return splu(A).solve(np.asarray(S.T @ fine + start * keep))
+def settle(fine, S, keep=.02, calm=0.0, F=None):
+    """The coarse sheet whose smooth reading lies nearest the fine one. calm: how much it would
+    rather have a few broad folds than many small ones (needs the coarse faces F)."""
+    n = S.shape[1]
+    A = S.T @ S + sparse.identity(n) * keep
+    if calm:
+        e, side = edges(F)
+        B = sparse.csr_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n))
+        inner = np.ones(n)
+        inner[e[side[:, 1] < 0].ravel()] = 0
+        L = sparse.diags(inner) @ (sparse.identity(n) - sparse.diags(1 / np.maximum(np.asarray(B.sum(1)).ravel(), 1)) @ B)
+        A = A + L.T @ L * calm
+    start = fine[:n]
+    return splu(A.tocsc()).solve(np.asarray(S.T @ fine + start * keep))
 
 
 def flatten(P, F, rounds=30):
@@ -471,33 +512,67 @@ def clear(P, F, field, gap=.005, rounds=12, hold=None):
 
 
 class Hung:
-    """A garment after it has fallen: P the coarse sheet, fine for the painter."""
+    """A garment after it has fallen: P the coarse sheet, N the way it faces, fine for the painter."""
 
 
-def drape(sheet, form, M, W, pin, cords=(), gap=.010, stiff=.7, squash=.5, rub=.5, floor=None, grow=None, steps=(150, 70), near=.004, start=None, seed=1, keep=None):
+KEPT = pathlib.Path(__file__).resolve().parents[2] / 'artifacts/people/hung'
+
+
+def drape(sheet, form, M, W, pin, cords=(), gap=.010, stiff=.7, squash=.5, rub=.5, floor=None, grow=None, steps=(150, 70), near=.004, start=None, seed=1, keep=None, calm=1.5):
     """The whole of it: into the stance, fall, fall again twice as fine, and back to a coarse sheet
     that fits over what is beneath. pin: weight per point (0..1). cords: (points round, how much of
-    their own radius they may keep, axes)."""
+    their own radius they may keep, axes). The same cloth on the same form is not hung twice."""
     P1 = flesh.move(sheet.P, W, M) if start is None else start
     grow = np.ones((len(sheet.F), 2)) if grow is None else grow
-    rad = lambda P, i, ax: np.linalg.norm((P[i] - P[i].mean(0)) * ax, axis=1)
-    kw = dict(stiff=stiff, squash=squash, rub=rub, floor=floor)
     g = np.broadcast_to(np.asarray(gap, float), len(sheet.P))
-    x = hang(sheet.P, sheet.F, form, start=P1, grow=grow, gap=g, steps=steps[0], iters=12, pin=(pin, P1), seed=seed,
-             cords=[(i, rad(P1, i, ax) * k, np.asarray(ax)) for i, k, ax in cords], **kw)
+    key = hashlib.sha1()
+    for v in (sheet.P, sheet.F, P1, grow, g, pin, form.skin.v, *[np.r_[np.asarray(i, float), k, np.asarray(ax, float)] for i, k, ax in cords], np.array([stiff, squash, rub, floor or 0, *steps, seed], float)):
+        key.update(np.ascontiguousarray(np.asarray(v, float).round(6)).tobytes())
+    key.update((inspect.getsource(hang) + inspect.getsource(threads)).encode())
+    kept = KEPT / (key.hexdigest()[:16] + '.npy')
     F1, S = split(sheet.F, len(sheet.P))
-    Q1 = S @ P1
+    if kept.exists():
+        y = np.load(kept)
+    else:
+        rad = lambda P, i, ax: np.linalg.norm((P[i] - P[i].mean(0)) * ax, axis=1)
+        kw = dict(stiff=stiff, squash=squash, rub=rub, floor=floor)
+        x = hang(sheet.P, sheet.F, form, start=P1, grow=grow, gap=g, steps=steps[0], iters=12, pin=(pin, P1), seed=seed,
+                 cords=[(i, rad(P1, i, ax) * k, np.asarray(ax)) for i, k, ax in cords], **kw)
+        Q1 = S @ P1
 
-    def finer(i):
-        on = np.zeros(len(sheet.P))
-        on[i] = 1
-        return np.nonzero(S @ on > .99)[0]
-    fp = S @ pin
-    y = hang(S @ sheet.P, F1, form, start=S @ x, grow=np.repeat(grow, 4, 0), gap=S @ g, steps=steps[1], iters=10, noise=.0006, pin=(np.where(fp > .3, fp, 0), Q1), seed=seed,
-             cords=[(j, rad(Q1, j, ax) * k, np.asarray(ax)) for j, k, ax in ((finer(i), k, ax) for i, k, ax in cords)], **kw)
+        def finer(i):
+            on = np.zeros(len(sheet.P))
+            on[i] = 1
+            return np.nonzero(S @ on > .99)[0]
+        fp = S @ pin
+        y = hang(S @ sheet.P, F1, form, start=S @ x, grow=np.repeat(grow, 4, 0), gap=S @ g, steps=steps[1], iters=10, noise=.0006, pin=(np.where(fp > .3, fp, 0), Q1), seed=seed,
+                 cords=[(j, rad(Q1, j, ax) * k, np.asarray(ax)) for j, k, ax in ((finer(i), k, ax) for i, k, ax in cords)], **kw)
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        np.save(kept, y)
     h = Hung()
-    h.P = clear(settle(y, S), sheet.F, form.skin, near, hold=keep)
+    h.P = clear(settle(y, S, calm=calm, F=sheet.F), sheet.F, form.skin, near, hold=keep)
     h.N = point_normals(h.P, sheet.F)
-    h.fine = (y, point_normals(y, F1), creases(y, F1))
+    h.fine = (y, point_normals(y, F1), creases(y, F1, 3))
     h.W, h.F = W, sheet.F
     return h
+
+
+def press(P, Q, N, gap=.006, slope=.55, near=.012, reach=.05):
+    """What is under a bib, a strap or a tie gives way to it: P ends up behind the points Q (outward N),
+    less and less so beyond their edge, where it swells out again. near: how far apart the Q lie."""
+    d, i = cKDTree(Q).query(P, k=4)
+    k = 1 / (d + 1e-4) ** 2
+    k /= k.sum(1, keepdims=True)
+    q, n = np.einsum('ik,ikj->ij', k, Q[i]), unit(np.einsum('ik,ikj->ij', k, N[i]))
+    s = ((P - q) * n).sum(1)
+    r = P - Q[i[:, 0]]
+    side = np.linalg.norm(r - (r * n).sum(1, keepdims=True) * n, axis=1)
+    by = np.minimum(-gap + slope * np.maximum(side - near, 0) - s, 0)
+    return P + n * np.where((side < reach) & (np.abs(s) < .09), by, 0)[:, None]
+
+
+def borrow(P, over_P, over_W, near=4):
+    """The weights of the cloth something lies on."""
+    d, i = cKDTree(over_P).query(P, k=near)
+    k = 1 / (d + .004)
+    return np.einsum('ik,ikb->ib', k / k.sum(1, keepdims=True), over_W[i])

@@ -28,9 +28,10 @@ def weights(P, ankle=.10):
 
 
 def shoe(heel=.080, toe=-.222, wide=1.0, sole=.028, lip=.005, spring=.010, box=.066, front=.122, side=.098, back=.116, collar=(.050, .037), tread=0.0,
-         laces=4, tongue=True, loop=True, puff=.005, prefix=''):
+         laces=4, tongue=True, loop=True, puff=.005, prefix='', laced=(.50, .88)):
     """sole: its thickness. spring: how far the toe is off the floor. box: height over the toes.
-    front, side, back: heights of the opening."""
+    front, side, back: heights of the opening. laced: from where to
+    where up the instep. loop: tied in a bow."""
     A, B = np.array([.105, heel]), np.array([.124, toe])
     d = B - A
     L = np.linalg.norm(d)
@@ -145,7 +146,7 @@ def shoe(heel=.080, toe=-.222, wide=1.0, sole=.028, lip=.005, spring=.010, box=.
     if laces:
         Ps, Fs, Us, kk = [], [], [], 0
         for i in range(laces):
-            x = .50 + .38 * i / max(laces - 1, 1)
+            x = laced[0] + (laced[1] - laced[0]) * i / max(laces - 1, 1)
             c, u = at(x), unit(at(x + .05) - at(x - .05))
             nn = np.cross(u, acr)
             nn = nn if nn[2] > 0 else -nn

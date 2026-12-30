@@ -25,7 +25,7 @@ def cut_out():
     b = flesh.body('plain')
     parts = []
     # ---- shoes and trousers
-    sh = shoes.pair(shoes.shoe(sole=.022, lip=.004, wide=1.02, front=.128, side=.108, back=.118, box=.064, laces=3, puff=.007))
+    sh = shoes.pair(shoes.shoe(sole=.022, lip=.004, wide=1.02, front=.128, side=.108, back=.118, box=.064, laces=3, laced=(.44, .66), loop=False, puff=.007))
     parts += sh
     form = C.Form(b)
     stand = C.Form(flesh.posed(flesh.mitten(b), M), over=[(p.P, p.F) for p in sh if p.name in ('sole', 'upper')], barefoot=False)
@@ -36,41 +36,45 @@ def cut_out():
     h = C.drape(legs, stand, M, W, pin, gap=.012, stiff=.6, rub=.6, floor=.014, grow=legs.grow)
     t = sew.Part('trousers', h.P, h.F, W, lines=legs.seams(h.P))
     t.fine = h.fine
-    parts.append(legs.lay_flat(t))
+    legs.lay_flat(t)
     lc = legs.charts(h.P, h.N, W)
+    under = (h.P, h.F)
+    parts.append(t.drop(t.middle()[:, 2] > .73))
     for k in ('leg_l', 'leg_r'):
         parts.append(sew.lining('hem_in', lc[k], 1, thick=.006))
     # ---- the parka, over something folded away behind
     lumps = [((.050, .070, .80), (.085, .085, .36)), ((-.050, .070, .80), (.085, .085, .36))]
     form = C.Form(b, lumps)
-    stand = C.Form(flesh.posed(flesh.mitten(b), M), lumps, over=[(h.P, h.F)])
-    top = cut.Top(form, ease=.052, shoulder=.024, neck=(.090, .094), hem=.57, tail=(0, 0, .01, .05, .12, .14, .08), flare=.035, wide=.022, sleeve=(.090, .084, .070), past=.085, rows=12)
+    stand = C.Form(flesh.posed(flesh.mitten(b), M), lumps, over=[under])
+    top = cut.Top(form, ease=.052, shoulder=.024, neck=(.090, .094), hem=.57, tail=(0, 0, .01, .05, .12, .14, .08), flare=.035, wide=.018, sleeve=(.092, .082, .066), past=.075, oval=(1.18, .80), rows=12)
     body = np.ones(len(top.P), bool)
     body[np.unique(top.F[top.arm])] = False
     body[top.sleeves[:, 0].ravel()] = True
     W = C.skirt(C.weigh(form, top.P, top.F), top.P, only=body)
     grow = np.ones((len(top.F), 2))
-    grow[~top.arm], grow[top.arm] = (1.05, 1.05), (1.02, 1.15)
-    grow[top.arm & (top.at[:, 0] >= 11)] = 1
+    grow[~top.arm], grow[top.arm] = (1.05, 1.05), (1.02, 1.17)
+    grow[top.arm & (top.at[:, 0] >= 10)] = 1
     pin = np.zeros(len(top.P))
     pin[top.ring(0)], pin[top.ring(1)] = .6, .1
-    pin[top.sleeves[:, -2:].ravel()] = .35
+    for r, k in ((-1, 1.0), (-2, 1.0), (-3, .9), (-4, .25)):
+        pin[top.sleeves[:, r].ravel()] = k
     h = C.drape(top, stand, M, W, pin, cords=[(top.ring(9), .86, (1, 1, 0))], gap=.020, stiff=.8, squash=.6, grow=grow, near=.010)
+    t.W = C.follow(t.W, t.P, h.P, W, .585, .655)                     # the trousers go with the coat where it hides them
     coat = sew.Part('coat', h.P, h.F, W, lines=top.seams(h.P))
     coat.fine = h.fine
     parts.append(top.lay_flat(coat))
     ch = top.charts(h.P, h.N, W)
     tr = ch['trunk']
-    parts.append(sew.lining('lining', tr, 8, thick=.014))
+    parts.append(sew.lining('lining', tr, 8, thick=.014, step=2))
     parts.append(sew.band('storm', tr, .4, top.rows - 1.12, -1.1, 1.5, thick=.011, rows=16, cols=2))
     for s in (-1, 1):
-        r, c = tr.near((s * .125, -.25, .70))
+        r, c = tr.near((s * .105, 0, .70), 'front')
         parts.append(sew.patch('pocket', tr, r, c, .125, .145, thick=.014, n=(4, 4), chamfer=.12))
         r, c = tr.walk(r, c, 0, .066)
         parts.append(sew.patch('flap', tr, r, c, .137, .055, thick=.020, lift=.008, n=(4, 2), chamfer=.25))
     for k in ('sleeve_l', 'sleeve_r'):
-        parts.append(sew.lining('cuff_in', ch[k], 1, thick=.010))
-        parts.append(sew.band('cuff', ch[k], ch[k].rows - 1.55, ch[k].rows - .15, thick=.009, rows=1))
+        parts.append(sew.lining('cuff_in', ch[k], 2, thick=.010, step=2))
+        parts.append(sew.band('cuff', ch[k], ch[k].rows - 1.45, ch[k].rows - .12, thick=.008, rows=1))
     P, F = sew.disc(.015, .006, 6)
     for r in (3.4, 6.6, 9.4, 12.2, 15.0):
         parts.append(sew.solid('button', tr, r, .95, P, F, out=.011, uv=sew.flat_uv(P, F)))
@@ -81,17 +85,17 @@ def cut_out():
     parts.append(sew.pouch('hood', base, w, base - [0, .012, 0], .165, bulge=.070, up=.030))
     a = np.radians(np.arange(0, 360, 18))
     k = (1 - np.cos(a)) / 2                                          # 0 under the chin, 1 behind
-    ring = np.stack([.122 * np.sin(a), .000 - (.112 + .026 * k) * np.cos(a) + .010 * k, 1.222 + .040 * k], 1)
+    ring = np.stack([.120 * np.sin(a), .004 - (.118 + .022 * k) * np.cos(a) + .012 * k, 1.214 + .050 * k], 1)
     w = tr.weights(np.full(20, .3), np.interp(np.degrees(a), [0, 360], [0, 32]))
-    parts.append(hair.fur('fur', ring, .038 + .008 * k, w, tufts=105, size=.036, wide=.022, down=.45, out=lambda p, o: 1 if o[2] < .75 or p[1] > .05 else .5))
-    # ---- cords: at the neck and at the waist
-    for s, ln in ((-1, .085), (1, .070)):
-        r, c = tr.near((s * .030, -.2, 1.155))
-        q = np.array([tr.at(r - .4, c - s * .2, .030), tr.at(r, c, .026), tr.at(*tr.walk(r, c, s * .004, -ln * .5), .017), tr.at(*tr.walk(r, c, s * .006, -ln), .016)])
+    parts.append(hair.fur('fur', ring, .048 + .006 * k, w, long=.078, wide=.040, around=27, lie=.66))
+    # ---- cords at the neck, of two lengths
+    for s, ln in ((-1, .075), (1, .058)):
+        r, c = tr.near((s * .034, 0, 1.130), 'front')
+        q = np.array([tr.at(r - .5, c - s * .2, .022), tr.at(r, c, .018), tr.at(*tr.walk(r, c, s * .004, -ln * .5), .015), tr.at(*tr.walk(r, c, s * .006, -ln), .014)])
         parts.append(sew.tube('cord', q, .0055, np.repeat(tr.weights(r, c), 4, 0), sides=4))
-        P, F = sew.block(.017, .030, .014, .8)
+        P, F = sew.block(.019, .032, .014, .8)
         r2, c2 = tr.walk(r, c, s * .006, -ln - .010)
-        parts.append(sew.solid('toggle', tr, r2, c2, P, F, out=.012, uv=sew.flat_uv(P, F)))
+        parts.append(sew.solid('toggle', tr, r2, c2, P, F, out=.010, uv=sew.flat_uv(P, F)))
     # ---- head and hands
     P, F, W = heads.head('plain', dict(brow=-3, bridge=-2, tip=-4, cheek=3, cheekbone=-2, jaw=-3, chin=-2, socket=0))
     P = flesh.move(P, W, M)
@@ -106,8 +110,8 @@ def cut_out():
         dict(n=4, round=(52, 108), up=(40, 14, -14), w=.058, thick=.018, lift=.010, sweep=8),
         dict(n=4, round=(252, 308), up=(40, 14, -14), w=.058, thick=.018, lift=.010, sweep=-8),
         dict(n=9, round=(70, 290), up=(74, 50, 24), w=.070, thick=.024, lift=.014),
-        dict(n=8, round=(-62, 62), up=(84, 54, 22), w=.056, thick=.024, lift=.014, sweep=10, wild=8, ragged=7),
-        dict(n=5, round=(-40, 50), up=(88, 66, 40), w=.056, thick=.026, lift=.020, sweep=18, wild=12),
+        dict(n=8, round=(-62, 62), up=(84, 58, 31), w=.056, thick=.024, lift=.012, sweep=10, wild=8, ragged=7),
+        dict(n=5, round=(-40, 50), up=(88, 68, 46), w=.056, thick=.026, lift=.020, sweep=18, wild=12),
     ], seed=4))
     for s in 'lr':
         P, F, W = heads.hand('plain', s)
@@ -132,67 +136,67 @@ def paint():
     import bpy
     import numpy as np
     import dress as D
-    import faces
     import house as H
     import rig as R
     H.begin()
     bpy.context.preferences.filepaths.save_version = 0
     w = D.Wardrobe(MADE)
-    skin = [o for o in w.objs if not o.name.endswith('_cut')]
-    s = D.Cloth(w, skin, density=128, rays=24, reach=.15)
+    skin = [o for o in w.objs if not o.name.split('.')[0].endswith('_cut')]
+    s = D.Cloth(w, skin, density=128, rays=32, reach=.15)
     print('texture', s.w, s.h, round(s.used, 2))
     of, rise = s.of, np.clip((s.z - .45) / .75, 0, 1)
-    coat, trims, all_ = of('coat'), of('storm', 'pocket', 'flap', 'cuff'), of('coat', 'storm', 'pocket', 'flap', 'cuff', 'hood')
+    coat, trims = of('coat'), of('storm', 'pocket', 'flap', 'cuff')
     # the parka: washed olive, paler where rain and lamps have been at it
-    s.cloth(OLIVE, 3.0 + .5 * rise, coat, form=.8, folds=1.1, dither=.3)
-    s.cloth(OLIVE, 3.2 + .5 * rise, trims, form=.8, folds=.8, edge=1.0, dither=.3)
-    s.cloth(OLIVE, 3.3, of('hood'), form=.9, folds=0, dither=.3)
-    s.cloth(RUST, 1.8, of('lining', 'cuff_in'), folds=0, contact=1.5, dither=.3)
+    s.cloth(OLIVE, 2.9 + .6 * rise, coat, form=.9, folds=1.25, dither=.12)
+    s.cloth(OLIVE, 3.2 + .6 * rise, trims, form=.9, folds=.9, edge=1.0, dither=.12)
+    s.cloth(OLIVE, 3.2, of('hood'), form=1.1, folds=0, dither=.12)
+    s.cloth(RUST, 1.8, of('lining', 'cuff_in'), folds=0, contact=1.5, dither=.12)
     for kind, dark in (('seam', -1), ('arm', -1.3)):
         d, a = s.run(w.line('coat', kind), within=coat)
         s.seam(OLIVE, d, coat, dark=dark)
-        s.stitch(OLIVE[5], d, a, coat & (s.fold > -.2), at=.020, on=1, off=1)
+        s.nudge(OLIVE, .7, coat & (np.abs(d - .020) < .0035) & (np.floor(a * 128) % 3 < 2), 0)
     d, a = s.run(w.line('coat', 'hem'), within=coat)
-    s.nudge(OLIVE, -1, coat & (np.abs(d - .032) < .004), 0).nudge(OLIVE, .6, coat & (d < .028), .3)
+    s.nudge(OLIVE, -1, coat & (np.abs(d - .034) < .004), 0).nudge(OLIVE, .6, coat & (d < .030), 0)
     for n in ('pocket', 'flap', 'storm', 'cuff'):
         d, a = s.run(w.line(n, 'edge'), within=of(n))
-        s.stitch(OLIVE[5], d, a, of(n), at=.012, on=2, off=2)
-    # things that have happened to it: a hem that has met puddles, rubbed elbows, one pocket mended
+        s.nudge(OLIVE, .8, of(n) & (np.abs(d - .012) < .004) & (np.floor(a * 128) % 3 < 2), 0)
+    # things that have happened to it: a hem that has met puddles, rubbed elbows
     d, a = s.run(w.line('coat', 'hem'), within=coat)
-    s.nudge(OLIVE, -.8, coat & (d < .05 + .05 * s.blotch(.06, 5)) & (s.blotch(.03, 6) > .35), .5)
-    s.nudge(OLIVE, 1, coat & (np.abs(np.abs(s.x) - .275) < .05) & (np.abs(s.z - .985) < .05) & (s.ny > .1) & (s.blotch(.025, 9) > .45), .4)
-    s.wear(OLIVE, 5.4, amount=.35, where=trims)
-    s.flat('#cfc79e', of('coat', 'hood') & (s.z > 1.10) & (s.nz > .45) & (s.blotch(.011, 12) > .80))
-    s.paint(['#3a2412', '#5b3a1e', '#83592f', '#b48a52'], 2, of('button', 'toggle'), form=.8, dither=0)
-    s.paint(CREAM, 2.2, of('cord'), form=.6, dither=0)
-    # fur: dark at the skin, light at the tips
-    mid = np.array([0, .01, 1.235])
-    far = np.linalg.norm((s.p - mid) * [1, .95, 1.6], axis=-1)
-    s.paint(CREAM, 2.75 + 13 * (far - .165) + 1.1 * (s.blotch(.018, 3) - .5), of('fur'), form=.9, contact=1.5, edge=.35, dither=.3)
+    s.nudge(OLIVE, -.8, coat & (d < .03 + .06 * s.blotch(.07, 5)), .3)
+    s.nudge(OLIVE, 1, coat & (np.abs(np.abs(s.x) - .275) < .05) & (np.abs(s.z - .985) < .05) & (s.ny > .1) & (s.blotch(.03, 9) > .45), 0)
+    s.wear(OLIVE, 5.2, amount=.35, where=trims)
+    # an elbow somebody has mended, once, with what they had
+    d2 = np.maximum(np.abs(s.x - .285) / .030, np.abs(s.z - .975) / .034)
+    s.nudge(OLIVE, 1.4, coat & (d2 < 1) & (s.ny > 0), 0).nudge(OLIVE, -1.6, coat & (np.abs(d2 - 1.06) < .13) & (s.ny > 0) & (np.floor((s.x + s.z) * 128) % 2 == 0), 0)
+    # pale dust on the shoulders, for whoever looks twice
+    s.nudge(['#7a7848', '#98945f', '#b5ae80'], .9, coat & (s.z > 1.09) & (s.nz > .5) & (s.blotch(.013, 12) > .79), 0)
+    s.paint(['#3a2412', '#5b3a1e', '#83592f', '#b48a52'], 2.1, of('button', 'toggle'), form=.8, dither=0)
+    s.paint(CREAM, 2.4, of('cord'), form=.6, dither=0)
+    # fur: dark at the root, light at the tip
+    s.paint(CREAM, 2.9 + 1.15 * s.fold + .7 * (s.blotch(.05, 3) - .5), of('fur'), form=.7, contact=1.1, edge=0, dither=.12)
     # trousers and shoes
-    s.cloth(DRAB, 2.5, of('trousers'), form=.8, folds=1.1, dither=.3)
+    s.cloth(DRAB, 2.4, of('trousers'), form=.9, folds=1.2, dither=.12)
     s.cloth(DRAB, 1.0, of('hem_in'), folds=0)
     d, a = s.run(w.line('trousers', 'seam') + w.line('trousers', 'fly'), within=of('trousers'))
     s.seam(DRAB, d, of('trousers'))
     d, a = s.run(w.line('trousers', 'hem'), within=of('trousers'))
     s.nudge(DRAB, -1, of('trousers') & (np.abs(d - .024) < .004), 0)
-    s.nudge(DRAB, 1, of('trousers') & (d < .035) & (s.blotch(.02, 4) > .55), .4)
-    s.cloth(SUEDE, 2.4, of('upper', 'tongue'), folds=0, mottle=.5, scale=.05, dither=.3)
-    s.cloth(RUBBER, 1.9, of('sole'), folds=0, dither=.2)
+    s.nudge(DRAB, 1, of('trousers') & (d < .035) & (s.blotch(.02, 4) > .55), .3)
+    s.cloth(SUEDE, 2.5, of('upper', 'tongue'), folds=0, mottle=.4, scale=.06, dither=.12)
+    s.cloth(RUBBER, 2.0, of('sole'), folds=0, dither=.1)
     s.line(RUBBER, 0, of('sole') & (s.nz < -.8) & ((np.floor(s.y / .016) % 2) == 0))
     s.paint(CREAM, 2.4, of('laces'), form=.6, dither=0)
     s.grime(SUEDE, 1, .35, of('upper'))
-    D.skin(s, SKIN, HAIR, blush='#d98c70')
-    s.paint(HAIR, 2.0 + 1.6 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), of('hair'), form=1.0, contact=1.1, edge=.7, dither=.25)
+    D.skin(s, SKIN, HAIR, blush='#dd9478', value=2.9, bags=.35)
+    s.paint(HAIR, 2.0 + 1.6 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), of('hair'), form=1.0, contact=1.1, edge=.7, dither=.12)
     s.done('moth')
-    D.face(w, SKIN, HAIR[2], iris=('#2a1a12', '#7a4a22'), big=1, lip='#b8705a')
+    D.face(w, SKIN, HAIR[3], iris=('#2a1a12', '#7a4a22'), white='#ded8c6', big=1, thick=1, lip='#b8705a')
     rig = R.make_rig()
     w.finish(rig, {'moth': list(dict.fromkeys(w.names))})
     H.export('native/assets/models/people/moth.glb', [rig])
     H.keep('art/people/moth.blend')
-    V = [(n, None) for n in H.args or ('stand',)]
-    R.pose(rig, 'stand')
-    H.review('art/people/review/moth.jpg', [rig], close={'face': ((0, -.05, 1.42), .42), 'collar': ((0, -.1, 1.15), .5), 'pockets': ((.05, -.15, .72), .5), 'shoes': ((.05, -.1, .12), .45)}, pose=lambda: R.pose(rig, 'stand'))
+    if 'look' in H.args:
+        H.review('art/people/review/moth.jpg', [rig], close={'face': ((0, -.05, 1.42), .42), 'collar': ((0, -.1, 1.15), .5), 'pockets': ((.05, -.15, .72), .5), 'shoes': ((.05, -.1, .12), .45)}, pose=lambda: R.pose(rig, 'stand'))
 
 
 if __name__ == '__main__':
