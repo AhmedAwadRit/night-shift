@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dylbg565vfilp"
+path="res://.godot/imported/pick_salt_2.wav-d68b7664edbd2996a982d3e820bee7bd.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/pick_salt_2.wav"
+dest_files=["res://.godot/imported/pick_salt_2.wav-d68b7664edbd2996a982d3e820bee7bd.sample"]
 
 [params]
 

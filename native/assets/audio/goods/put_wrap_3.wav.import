@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ciw30gdv046bw"
+path="res://.godot/imported/put_wrap_3.wav-69ba218ab9b9b98acc29ffe949e53686.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/put_wrap_3.wav"
+dest_files=["res://.godot/imported/put_wrap_3.wav-69ba218ab9b9b98acc29ffe949e53686.sample"]
 
 [params]
 

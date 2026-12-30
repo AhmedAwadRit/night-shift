@@ -17,7 +17,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const port = Number(portArg ?? 5231);
 const jobs = JSON.parse(readFileSync(jobsFile, 'utf8'));
 mkdirSync(outDir, { recursive: true });
-const code = (await build({ entryPoints: [join(here, 'page.ts')], bundle: true, write: false, format: 'iife', target: 'es2022', logLevel: 'error' })).outputFiles[0].text;
+// The table of throats is private to its file. In the bundle, and only there, it is let out.
+const throats = {
+  name: 'throats',
+  setup: (b) => b.onLoad({ filter: /src[\\/]audio[\\/]voices\.ts$/ }, (a) => ({ contents: readFileSync(a.path, 'utf8') + '\nexport { THROAT };\n', loader: 'ts' })),
+};
+const code = (await build({ plugins: [throats], entryPoints: [join(here, 'page.ts')], bundle: true, write: false, format: 'iife', target: 'es2022', logLevel: 'error' })).outputFiles[0].text;
 
 const wav = (f32) => {
   const head = Buffer.alloc(58);

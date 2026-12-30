@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://dg2qsedm2pyhc"
+path="res://.godot/imported/drums.ogg-ef1f01ce47e058d5afe6c94e90d6d3c1.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/allotments/drums.ogg"
+dest_files=["res://.godot/imported/drums.ogg-ef1f01ce47e058d5afe6c94e90d6d3c1.oggvorbisstr"]
 
 [params]
 

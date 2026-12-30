@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://p3wqc1ahx4kr"
+path="res://.godot/imported/keys_under.ogg-c0d222b388a59c781de404224185c10a.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/bayFour/keys_under.ogg"
+dest_files=["res://.godot/imported/keys_under.ogg-c0d222b388a59c781de404224185c10a.oggvorbisstr"]
 
 [params]
 

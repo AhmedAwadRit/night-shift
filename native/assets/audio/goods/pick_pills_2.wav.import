@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dle5mntop7ko"
+path="res://.godot/imported/pick_pills_2.wav-276abb0d810b6c5cad613f1196c9c99b.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/pick_pills_2.wav"
+dest_files=["res://.godot/imported/pick_pills_2.wav-276abb0d810b6c5cad613f1196c9c99b.sample"]
 
 [params]
 

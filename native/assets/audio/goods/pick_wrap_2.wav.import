@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dy78f6krpg6rc"
+path="res://.godot/imported/pick_wrap_2.wav-f7cf4ced987f938ed29cc79d7cf0550c.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/pick_wrap_2.wav"
+dest_files=["res://.godot/imported/pick_wrap_2.wav-f7cf4ced987f938ed29cc79d7cf0550c.sample"]
 
 [params]
 

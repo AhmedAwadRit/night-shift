@@ -6,7 +6,7 @@ import { Band, SHOP, SONGS, type Setting, type SongId } from '../../src/audio/mu
 import { SFX } from '../../src/audio/sfx';
 import { Sound, type Mood, type Scene } from '../../src/audio/sound';
 import { Synth } from '../../src/audio/synth';
-import { speak } from '../../src/audio/voices';
+import * as voices from '../../src/audio/voices';
 import { Bot, dayShift, DECENT, EXPERT, NOVICE } from '../../src/sim/bot';
 import { SPECIES, SPECIES_IDS, LINES, SHRUGS, type Species } from '../../src/sim/data/species';
 import { Night } from '../../src/sim/night';
@@ -207,6 +207,47 @@ function speakJob(j: Job): { ctx: OfflineAudioContext } {
   if (j.room) rooms(ctx, s, ctx.destination);
   seed((j.seed ?? 1) * 31 + 7);
   speak(s, ctx.destination, j.sp as Species, j.text as string, { mood: (j.mood as Mood) ?? 'plain', seed: (j.voice as number) ?? 1 });
+  return { ctx };
+}
+
+const { speak } = voices;
+
+/**
+ * One kind's syllables, one after another in slots of equal length, each at a pitch and length
+ * that was asked for. `speak` works those out from a seed; here the throat is set so that
+ * whatever it works out comes to what is wanted. `v` may be a vowel, or `s` or `t` for the two
+ * ways a syllable can start, or `end` for the hiss a signal leaves behind.
+ */
+function bankJob(j: Job): { ctx: OfflineAudioContext } {
+  const list = j.list as { v: string; f: number; len: number; mood?: Mood; seed: number }[];
+  const slot = j.slot as number;
+  const sp = j.sp as Species;
+  const ctx = make(slot * list.length);
+  seed(1);
+  const s = new Synth(ctx, ctx.destination);
+  steady(s);
+  seed((j.seed ?? 1) * 31 + 7);
+  const k = (voices as unknown as { THROAT: Record<Species, { f: number; range: number; pace: number; size: number; level: number }> }).THROAT[sp];
+  const was = { ...k };
+  const frac = (a: number, i: number) => {
+    const v = Math.sin(a * 12.9898 + i * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  list.forEach((e, i) => {
+    const t = i * slot + 0.02;
+    Object.assign(k, was);
+    if (e.v === 's') return s.hiss({ t, f: 4200 * Math.min(1.3, k.size), q: 1.4, d: 0.035, g: k.level * 0.1, out: ctx.destination });
+    if (e.v === 't') return s.hiss({ t, f: 1300 * k.size, q: 1.2, d: 0.014, g: k.level * 0.16, out: ctx.destination });
+    if (e.v === 'end') return s.hiss({ t, f: 3200, q: 0.8, d: 0.14, g: k.level * 0.13, out: ctx.destination });
+    const mood = e.mood ?? 'plain';
+    const jump = (frac(e.seed + 1, 0) - 0.5) * (mood === 'upset' ? 9 : 3.4);
+    k.range = 0;
+    k.f = sp === 'signal' ? e.f : e.f / 2 ** ((1.5 + jump + (mood === 'upset' ? 1.5 : 0)) / 12);
+    k.pace = e.len / ((0.82 + frac(e.seed, 40) * 0.4) * 1.5) / (mood === 'upset' ? 0.8 : 1);
+    k.level = was.level / (mood === 'upset' ? 1.3 : 1);
+    speak(s, ctx.destination, sp, e.v, { mood, seed: e.seed, delay: i * slot });
+  });
+  Object.assign(k, was);
   return { ctx };
 }
 
@@ -416,7 +457,7 @@ function roomJob(j: Job): { ctx: OfflineAudioContext } {
 }
 
 const KINDS: Record<string, (j: Job) => { ctx: OfflineAudioContext }> = {
-  band: bandJob, sfx: sfxJob, tread: treadJob, speak: speakJob, layer: layerJob, now: nowAndThenJob, night: nightJob, scene: sceneJob, room: roomJob,
+  band: bandJob, sfx: sfxJob, tread: treadJob, speak: speakJob, bank: bankJob, layer: layerJob, now: nowAndThenJob, night: nightJob, scene: sceneJob, room: roomJob,
 };
 
 /** Everything there is to render, so the list never has to be typed out twice. */

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dnarpy3rpo0c3"
+path="res://.godot/imported/card_tap_2.wav-c45e4c99e17fa565de112bf79cfef70b.sample"
 
 [deps]
 
 source_file="res://assets/audio/till/card_tap_2.wav"
+dest_files=["res://.godot/imported/card_tap_2.wav-c45e4c99e17fa565de112bf79cfef70b.sample"]
 
 [params]
 

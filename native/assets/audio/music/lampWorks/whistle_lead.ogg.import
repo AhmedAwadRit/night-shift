@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://d2rysp2lc5qy2"
+path="res://.godot/imported/whistle_lead.ogg-7373ee2723c5a546065b91c1bf1950fa.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/lampWorks/whistle_lead.ogg"
+dest_files=["res://.godot/imported/whistle_lead.ogg-7373ee2723c5a546065b91c1bf1950fa.oggvorbisstr"]
 
 [params]
 

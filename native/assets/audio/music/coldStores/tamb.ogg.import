@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://quceh6whfpi3"
+path="res://.godot/imported/tamb.ogg-4fc3973ac68cc4c97854569f5f45f48b.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/coldStores/tamb.ogg"
+dest_files=["res://.godot/imported/tamb.ogg-4fc3973ac68cc4c97854569f5f45f48b.oggvorbisstr"]
 
 [params]
 

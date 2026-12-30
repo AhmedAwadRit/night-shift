@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://cq20atwrm0wom"
+path="res://.godot/imported/all.ogg-570dc801f4e64dc2e9cb6f2c85697377.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/day_allotments/all.ogg"
+dest_files=["res://.godot/imported/all.ogg-570dc801f4e64dc2e9cb6f2c85697377.oggvorbisstr"]
 
 [params]
 

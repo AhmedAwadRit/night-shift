@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://br8kvihokvfvb"
+path="res://.godot/imported/put_peas_1.wav-4e3d5c7d906b9b01299bfb563f1b60fa.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/put_peas_1.wav"
+dest_files=["res://.godot/imported/put_peas_1.wav-4e3d5c7d906b9b01299bfb563f1b60fa.sample"]
 
 [params]
 

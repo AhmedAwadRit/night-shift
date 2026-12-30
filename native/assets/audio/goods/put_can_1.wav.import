@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://c0x2pigrwmc1j"
+path="res://.godot/imported/put_can_1.wav-2ced8114eed201d0a32685ac9d414737.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/put_can_1.wav"
+dest_files=["res://.godot/imported/put_can_1.wav-2ced8114eed201d0a32685ac9d414737.sample"]
 
 [params]
 

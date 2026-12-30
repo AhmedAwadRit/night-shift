@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://b4ahpdfkbjcqk"
+path="res://.godot/imported/keys_lead.ogg-8444ec108485d15ab0899c33c22e796e.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/lampWorks/keys_lead.ogg"
+dest_files=["res://.godot/imported/keys_lead.ogg-8444ec108485d15ab0899c33c22e796e.oggvorbisstr"]
 
 [params]
 

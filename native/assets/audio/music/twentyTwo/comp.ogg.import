@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://4rhiettplm0d"
+path="res://.godot/imported/comp.ogg-7fe3e2b9e5fbf35bbcf3783bd8f53fbf.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/twentyTwo/comp.ogg"
+dest_files=["res://.godot/imported/comp.ogg-7fe3e2b9e5fbf35bbcf3783bd8f53fbf.oggvorbisstr"]
 
 [params]
 

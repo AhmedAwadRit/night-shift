@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://b31ow2it4ca0t"
+path="res://.godot/imported/tune.ogg-fe12f364f25fc7388174f44908dad021.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/title/tune.ogg"
+dest_files=["res://.godot/imported/tune.ogg-fe12f364f25fc7388174f44908dad021.oggvorbisstr"]
 
 [params]
 

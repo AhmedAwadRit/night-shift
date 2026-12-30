@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://2yhk7wvjwwjc"
+path="res://.godot/imported/all.ogg-457e8a825faa00c0256d85044faed544.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/day_lampWorks/all.ogg"
+dest_files=["res://.godot/imported/all.ogg-457e8a825faa00c0256d85044faed544.oggvorbisstr"]
 
 [params]
 

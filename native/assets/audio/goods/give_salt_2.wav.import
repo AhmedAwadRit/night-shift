@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bhftsg0g0hjo8"
+path="res://.godot/imported/give_salt_2.wav-2da88d3a96b6be5744499b7e6fc955b4.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/give_salt_2.wav"
+dest_files=["res://.godot/imported/give_salt_2.wav-2da88d3a96b6be5744499b7e6fc955b4.sample"]
 
 [params]
 

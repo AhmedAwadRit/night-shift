@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://b7pokyfcjb2je"
+path="res://.godot/imported/till_2.wav-6e59a951d4568e6cc99ab97e689e99bd.sample"
 
 [deps]
 
 source_file="res://assets/audio/till/till_2.wav"
+dest_files=["res://.godot/imported/till_2.wav-6e59a951d4568e6cc99ab97e689e99bd.sample"]
 
 [params]
 

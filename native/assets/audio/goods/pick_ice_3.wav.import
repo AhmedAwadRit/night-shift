@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dlpafnmsixit0"
+path="res://.godot/imported/pick_ice_3.wav-e1acef6b2535f92c0055d0c873b30c29.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/pick_ice_3.wav"
+dest_files=["res://.godot/imported/pick_ice_3.wav-e1acef6b2535f92c0055d0c873b30c29.sample"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://doug262mst4rn"
+path="res://.godot/imported/slow_tamb.ogg-5d8ed4a52fb6353a05b32ff8b96ae13a.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/reservoir/slow_tamb.ogg"
+dest_files=["res://.godot/imported/slow_tamb.ogg-5d8ed4a52fb6353a05b32ff8b96ae13a.oggvorbisstr"]
 
 [params]
 

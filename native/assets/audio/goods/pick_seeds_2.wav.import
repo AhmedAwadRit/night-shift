@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cl3i6hijg0mqw"
+path="res://.godot/imported/pick_seeds_2.wav-b6ee7f493552263ce6f81d8b8ea4c584.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/pick_seeds_2.wav"
+dest_files=["res://.godot/imported/pick_seeds_2.wav-b6ee7f493552263ce6f81d8b8ea4c584.sample"]
 
 [params]
 

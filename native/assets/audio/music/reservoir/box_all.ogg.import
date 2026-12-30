@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://1238tlf08rwv"
+path="res://.godot/imported/box_all.ogg-8a49fab03760a3336f55aec3c4cabe40.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/reservoir/box_all.ogg"
+dest_files=["res://.godot/imported/box_all.ogg-8a49fab03760a3336f55aec3c4cabe40.oggvorbisstr"]
 
 [params]
 

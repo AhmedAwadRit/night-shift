@@ -1,0 +1,143 @@
+"""The shop door, the shutter, the lights and the mains."""
+import numpy as np
+from parts import *
+from shelf import clip, orig, sound
+
+# ------------------------------------------------------------------ the door
+
+
+def runner(i, out):
+    """Glass on rails, and the motor that pulls it."""
+    a, b = [(0.62, 2.7), (3.6, 5.8)][0 if out else 1]
+    glass = speed(clip(378866, a, b, 0.06, 0.2), 1.75 + 0.1 * i)
+    motor = speed(hp(clip(257908, 1.35, 3.6, 0.1, 0.2), 80), 1.8 + 0.1 * i)
+    m = min(len(glass), len(motor))
+    return mix((level(hp(glass, 180), 0), 0, -3), (level(motor[:m], 0), 0, -2))
+
+
+@sound('door_open', loud=-32, takes=2, vary=(0.4, 1), limit=1, gap=0.4, when='the doors slide apart', made='A sliding glass door and a lift\'s door motor, both quicker than recorded')
+def door_open(i):
+    x = runner(i, True)
+    return mix((knock(SET, i, 0.8, 1800), 0, -7), (x, 0.02, 0), (knock(WOOD, i + 5, 0.75, 1600), len(x) / SR - 0.16, -5))
+
+
+@sound('door_shut', loud=-32, takes=2, vary=(0.4, 1), limit=1, gap=0.4, when='the doors slide together', made='The same, and the rubber edges meeting')
+def door_shut(i):
+    x = runner(i, False)
+    return mix((x, 0, 0), (knock(HEAVY, i + 1, 1.5, 1000), len(x) / SR - 0.2, 0), (level(coloured(0.12, -4, i) * decay(0.12, 0.03, 0.01), 0), len(x) / SR - 0.19, -9))
+
+
+@sound('chime', loud=-26, takes=1, vary=(0, 0.5), limit=2, gap=0.6, weight=3, stereo=True, when='somebody comes off the bus, and the shop is told', made='The browser version\'s two notes, unchanged')
+def chime(i):
+    return orig('ref/room/chime.1')
+
+
+SHOP = room(src=(4.2, 2.0, 0.6), ear=(4.5, 1.7, 5.5), rt=0.45, seed=6)[:, 0]
+
+
+@sound('shutter_up', loud=-22, takes=1, vary=(0.2, 1), limit=1, weight=3, when='the shop is opened up for the night', made='Sheet metal struck slat by slat, a drum turning, and the browser version\'s own shutter underneath')
+def shutter_up(i):
+    out, a = [], 0.0
+    g = rng(5)
+    for k in range(17):
+        r = 0.9 + 0.028 * k
+        slat = modes(0.2, [(f * r * g.uniform(0.97, 1.03), d, l) for f, d, l in [(310, 0.10, 0), (587, 0.09, -2), (905, 0.08, -3), (1420, 0.06, -5), (2230, 0.05, -8), (3480, 0.035, -11), (5200, 0.02, -15)]], tap(1.4, k, 0.9), k)
+        out.append((level(slat, 0), a + g.uniform(0, 0.006), -7 + g.uniform(-3, 1.5)))
+        if k % 2 == 0:
+            out.append((knock([(104364, 0.0, 0.2), (104364, 0.19, 0.4)], k // 2, 1.15 + 0.03 * k, 5000), a + 0.004, -10))
+        a += 0.062 - 0.0016 * k
+    rumble = coloured(a + 0.1, -6, 9, lo=60) * env([(0, 0), (0.08, 1), (a, 0.7), (a + 0.1, 0)], a + 0.1)
+    out += [(level(rumble, 0), 0, -11), (knock(HEAVY, 2, 0.95, 3500, 45), a + 0.02, 0), (bit(WIRE, 0.3, 2, 500), a + 0.03, -11), (level(orig('ref/dry/open-up.1'), 0)[:n(1.6)], 0, -12)]
+    return wet(mix(*out), SHOP, 0.5)[:n(1.9)]
+
+
+# ------------------------------------------------------------------ electricity
+
+
+def buzz(secs, seed=0, tone=0.0, top=30):
+    """The ballast behind a strip light: twice the mains, and everything above it."""
+    s = t(secs)
+    r = rng(seed)
+    out = np.zeros(len(s))
+    for k in range(1, top):
+        g = -3.4 * np.log2(k) - 0.35 * k + (6 if k in (5, 6, 7, 11) else 0) + (-7 if k % 2 == 0 else 0) + tone * np.log2(k)
+        out += lin(g + r.uniform(-3, 3)) * np.sin(TAU * 100 * k * s + r.uniform(0, 6.28))
+    return out
+
+
+def plink(i, f=1.0):
+    """Gas catching in a glass tube."""
+    r = rng(30 + i)
+    return level(modes(0.12, [(q * f * r.uniform(0.98, 1.02), d, g) for q, d, g in [(2350, 0.07, 0), (3920, 0.055, -4), (5480, 0.04, -7), (7900, 0.025, -10), (1180, 0.03, -9)]], tap(0.25, i, 0.9), i), 0)
+
+
+@sound('tube_on', loud=-31, takes=3, vary=(0.6, 1), limit=3, gap=0.04, weight=2, when='a strip light catches', made='Glass ticking two or three times, then the ballast taking up its note')
+def tube_on(i):
+    g = rng(40 + i)
+    out, a = [], 0.0
+    for k in range(2 + i % 2):
+        out += [(plink(i * 4 + k, 0.95 + 0.05 * k), a, -3 * (k == 0)), (level(bp(buzz(0.05, k, 2), 300, 5000, 1) * decay(0.05, 0.02), 0), a + 0.002, -14)]
+        a += g.uniform(0.09, 0.2)
+    hum = bp(buzz(0.9, i, 1), 180, 3600, 1) * env([(0, 0), (0.03, 1), (0.25, 0.4), (0.9, 0)], 0.9)
+    return mix((level(modes(0.05, [(700, 0.03, 0), (1600, 0.02, -4)], tap(0.8, i)), 0), 0, -12), *[(x, b + 0.03, d) for x, b, d in out], (plink(i + 20, 1.1), a + 0.03, -2), (level(hum, 0), a + 0.035, -10))
+
+
+@sound('tube_off', loud=-31, takes=3, vary=(0.6, 1), limit=4, gap=0.04, weight=2, when='a strip light goes out', made='A relay, and the glass cooling')
+def tube_off(i):
+    r = rng(50 + i)
+    relay = level(clip(249931, [0.70, 1.06, 0.71][i], [0.82, 1.16, 0.80][i], 0.001, 0.04), 0)
+    return mix((relay, 0, -2), (plink(i + 9, 0.8), 0.006, -6), (plink(i + 13, 1.2), r.uniform(0.18, 0.3), -17), (plink(i + 17, 1.3), r.uniform(0.34, 0.5), -22))
+
+
+@sound('tube_hum', bus='ambience', loud=-43, loop=True, vary=(0.05, 0), limit=8, when='under every lit strip light', made='Mains hum worked out note by note, with an old fridge\'s electrics behind it')
+def tube_hum(i):
+    s = t(9)
+    x = np.zeros(len(s))
+    r = rng(3)
+    for k in range(1, 34):
+        g = -3.0 * np.log2(k) - 0.28 * k + (6 if k in (5, 7, 11, 13) else 0) + (-6 if k % 2 == 0 else 0)
+        x += lin(g + r.uniform(-3, 3)) * np.sin(TAU * 100 * k * s + r.uniform(0, 6.28)) * (1 + 0.25 * (slow(9, 0.7, k) - 0.5))
+    fizz = bp(white(9, 4), 5000, 9000, 1) * (0.5 + 0.5 * np.abs(np.sin(TAU * 50 * s))) ** 3
+    k = n(0.5)
+    fizz[:k] = fizz[:k] * np.linspace(0, 1, k) + fizz[-k:] * 0  # the ends are silent on purpose
+    fizz[-k:] *= np.linspace(1, 0, k)
+    real = loop(even(hp(clip(434344, 3.2, 15.9), 80), 0.5, 0.8), 9, 2)
+    return mix((level(peak(x, 700, 1.2, 4), 0), 0, 0), (level(real, 0), 0, -9), (level(fizz, 0), 0, -25))
+
+
+@sound('tube_flicker', bus='ambience', loud=-38, takes=5, vary=(0.8, 1.5), limit=2, gap=0.1, weight=0, when='a lamp cannot make up its mind', made='The same glass and the same hum, broken into pieces')
+def tube_flicker(i):
+    g = rng(60 + i)
+    out, a = [], 0.0
+    for k in range(3 + i % 3):
+        d = g.uniform(0.02, 0.09)
+        out += [(level(bp(buzz(d + 0.02, i + k, 2), 250, 5200, 1) * env([(0, 0), (0.003, 1), (d, 0.8), (d + 0.02, 0)], d + 0.02), 0), a, -4 + g.uniform(-5, 0)), (plink(i * 5 + k, g.uniform(0.9, 1.2)), a, -10 + g.uniform(-6, 0))]
+        a += d + g.uniform(0.02, 0.12)
+    return mix(*out)
+
+
+@sound('switch', loud=-30, takes=2, vary=(0.4, 1), limit=2, when='a switch on the wall or on a machine', made='A light switch')
+def switch(i):
+    return hp(clip(249931, [0.70, 1.055][i], [0.86, 1.18][i], 0.001, 0.05), 150)
+
+
+@sound('power_off', loud=-19, takes=1, vary=(0.2, 0.5), limit=1, weight=3, when='the mains goes, and every machine in the shop runs down together', made='A breaker, then a building\'s ventilation being switched off, faster')
+def power_off(i):
+    thunk = hp(clip(262510, 7.12, 7.75, 0.003, 0.3), 45)
+    air = hp(clip(395881, 6.2, 15.0, 0.25, 1.0), 50)
+    air = speed(air, np.concatenate([np.full(4, 2.1), np.linspace(2.1, 1.0, 20)]))
+    air = level(air, 0)
+    down = level(speed(clip(433998, 3.0, 4.6), np.linspace(1.0, 0.16, 30)), 0)
+    down *= np.interp(np.linspace(0, 1, len(down)), [0, 0.02, 0.5, 1], [0, 1, 0.5, 0])
+    glass = [(plink(k + 2, 0.7 + 0.1 * k), 0.09 + 0.07 * k * (1 + 0.2 * k), -20 - 2 * k) for k in range(4)]
+    return mix((level(thunk, 0), 0, 0), (air[:n(4.2)], 0.02, -7), (down[:n(3.0)], 0.04, -9), *glass)
+
+
+@sound('power_on', loud=-22, takes=1, vary=(0.2, 0.5), limit=1, weight=3, when='the mains comes back', made='The breaker again, and every machine finding its note')
+def power_on(i):
+    thunk = hp(clip(262510, 7.12, 7.6, 0.003, 0.25), 45)
+    up = speed(clip(433998, 6.0, 9.5), np.concatenate([np.geomspace(0.2, 1, 12), np.ones(14)]))
+    up = level(up, 0)[:n(2.8)]
+    up *= np.interp(np.linspace(0, 1, len(up)), [0, 0.03, 0.35, 0.6, 1], [0, 0.6, 1, 0.6, 0])
+    lights = [(tube_on(k % 3), 0.18 + a, -13 - k) for k, a in enumerate((0.0, 0.13, 0.31, 0.42))]
+    return mix((level(thunk, 0), 0, 0), (up, 0.05, -9), *lights)

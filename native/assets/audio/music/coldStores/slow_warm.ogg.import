@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://cgmb7f0opngb3"
+path="res://.godot/imported/slow_warm.ogg-006423acaaf7a7f5778d41b6a9f573a2.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/coldStores/slow_warm.ogg"
+dest_files=["res://.godot/imported/slow_warm.ogg-006423acaaf7a7f5778d41b6a9f573a2.oggvorbisstr"]
 
 [params]
 

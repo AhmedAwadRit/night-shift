@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://pkeva1tgjgee"
+path="res://.godot/imported/give_bottle_3.wav-9cf1d061e99b2134c6b1bd2bc06b1845.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/give_bottle_3.wav"
+dest_files=["res://.godot/imported/give_bottle_3.wav-9cf1d061e99b2134c6b1bd2bc06b1845.sample"]
 
 [params]
 

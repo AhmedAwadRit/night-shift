@@ -364,7 +364,7 @@ def room(size=(9.0, 2.7, 8.0), src=(3, 1.1, 3), ear=(5, 1.6, 6), rt=0.45, seed=1
                 m = abs(i) + abs(j) + abs(k)
                 if not 0 < m <= 4:
                     continue
-                p = [(2 * q * s + (o if True else -o)) if abs(q) % 2 == 0 else (2 * q * s - o + s * 0) for q, s, o in zip((i, j, k), size, src)]
+                p = [q * s + (o if q % 2 == 0 else s - o) for q, s, o in zip((i, j, k), size, src)]
                 d = np.array(p) - np.array(ear)
                 dist = np.sqrt((d ** 2).sum())
                 at = n(dist / c)

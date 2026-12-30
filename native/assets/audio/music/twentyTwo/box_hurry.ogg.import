@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://cfo7cbnggycgf"
+path="res://.godot/imported/box_hurry.ogg-d4b7bb3bdacf3c607f3210ef248a1a30.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/twentyTwo/box_hurry.ogg"
+dest_files=["res://.godot/imported/box_hurry.ogg-d4b7bb3bdacf3c607f3210ef248a1a30.oggvorbisstr"]
 
 [params]
 

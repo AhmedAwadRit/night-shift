@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dxbh6ow65j1yo"
+path="res://.godot/imported/coin_2.wav-7599b8b2bd27d974245b6dc302831d77.sample"
 
 [deps]
 
 source_file="res://assets/audio/till/coin_2.wav"
+dest_files=["res://.godot/imported/coin_2.wav-7599b8b2bd27d974245b6dc302831d77.sample"]
 
 [params]
 

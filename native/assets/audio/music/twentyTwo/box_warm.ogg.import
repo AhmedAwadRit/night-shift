@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://cpd1k2t7barh5"
+path="res://.godot/imported/box_warm.ogg-c9946fe860be697a8bfbaaa46b3d2611.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/twentyTwo/box_warm.ogg"
+dest_files=["res://.godot/imported/box_warm.ogg-c9946fe860be697a8bfbaaa46b3d2611.oggvorbisstr"]
 
 [params]
 

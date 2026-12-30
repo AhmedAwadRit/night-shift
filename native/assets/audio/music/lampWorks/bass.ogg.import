@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://hx8bjc34vqvw"
+path="res://.godot/imported/bass.ogg-b84455d70667fdeefc6f553388572512.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/lampWorks/bass.ogg"
+dest_files=["res://.godot/imported/bass.ogg-b84455d70667fdeefc6f553388572512.oggvorbisstr"]
 
 [params]
 

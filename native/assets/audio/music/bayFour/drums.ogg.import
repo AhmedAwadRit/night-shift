@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://qbfg7xn2i8rq"
+path="res://.godot/imported/drums.ogg-dbba789288c09562be49ac24149edf29.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/bayFour/drums.ogg"
+dest_files=["res://.godot/imported/drums.ogg-dbba789288c09562be49ac24149edf29.oggvorbisstr"]
 
 [params]
 

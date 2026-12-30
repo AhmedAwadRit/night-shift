@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://bail7ovcs3rdg"
+path="res://.godot/imported/pick_soft_1.wav-027d6a218b0b4e4a47c6dc34513dd5c3.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/pick_soft_1.wav"
+dest_files=["res://.godot/imported/pick_soft_1.wav-027d6a218b0b4e4a47c6dc34513dd5c3.sample"]
 
 [params]
 

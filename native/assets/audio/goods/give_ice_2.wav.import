@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dmkono5d2mxl"
+path="res://.godot/imported/give_ice_2.wav-88d590b1f54bd5de8a748c4e6aa9e452.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/give_ice_2.wav"
+dest_files=["res://.godot/imported/give_ice_2.wav-88d590b1f54bd5de8a748c4e6aa9e452.sample"]
 
 [params]
 

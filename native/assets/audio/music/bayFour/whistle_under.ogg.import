@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://baceos1bu3vh5"
+path="res://.godot/imported/whistle_under.ogg-ca4b7bc40730cdcd102772253b9f1770.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/bayFour/whistle_under.ogg"
+dest_files=["res://.godot/imported/whistle_under.ogg-ca4b7bc40730cdcd102772253b9f1770.oggvorbisstr"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://b5oysjuavpojj"
+path="res://.godot/imported/give_can_1.wav-8b1b7590c10006859935f05b6e2620bc.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/give_can_1.wav"
+dest_files=["res://.godot/imported/give_can_1.wav-8b1b7590c10006859935f05b6e2620bc.sample"]
 
 [params]
 

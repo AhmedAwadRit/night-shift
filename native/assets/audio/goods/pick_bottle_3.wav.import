@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dawaia8ffbyiq"
+path="res://.godot/imported/pick_bottle_3.wav-59d2da84b90b71e1d0bdea2089f23bbc.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/pick_bottle_3.wav"
+dest_files=["res://.godot/imported/pick_bottle_3.wav-59d2da84b90b71e1d0bdea2089f23bbc.sample"]
 
 [params]
 

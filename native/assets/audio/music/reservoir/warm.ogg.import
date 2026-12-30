@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://lkt02ym5ahxp"
+path="res://.godot/imported/warm.ogg-0b019a4a9bd3ef9444a414c8ee9ad703.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/reservoir/warm.ogg"
+dest_files=["res://.godot/imported/warm.ogg-0b019a4a9bd3ef9444a414c8ee9ad703.oggvorbisstr"]
 
 [params]
 

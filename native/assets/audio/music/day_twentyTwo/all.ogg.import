@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://byeb5gvpbm008"
+path="res://.godot/imported/all.ogg-09a04670738e176913c247fe665c9c1f.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/day_twentyTwo/all.ogg"
+dest_files=["res://.godot/imported/all.ogg-09a04670738e176913c247fe665c9c1f.oggvorbisstr"]
 
 [params]
 

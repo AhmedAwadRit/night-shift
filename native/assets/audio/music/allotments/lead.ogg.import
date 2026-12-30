@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bh6utdgfd2k22"
+path="res://.godot/imported/lead.ogg-fa9eb3a3009a3de71eff899f2b7acde4.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/allotments/lead.ogg"
+dest_files=["res://.godot/imported/lead.ogg-fa9eb3a3009a3de71eff899f2b7acde4.oggvorbisstr"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dp2ltokwhbmgj"
+path="res://.godot/imported/pick_paper_1.wav-50867f86c181b7b25f8e75a40107284f.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/pick_paper_1.wav"
+dest_files=["res://.godot/imported/pick_paper_1.wav-50867f86c181b7b25f8e75a40107284f.sample"]
 
 [params]
 

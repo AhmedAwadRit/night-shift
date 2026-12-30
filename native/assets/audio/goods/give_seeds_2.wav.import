@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://cfhq72cavuyj2"
+path="res://.godot/imported/give_seeds_2.wav-ba90a5406f14deccaf9d7593473c21a6.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/give_seeds_2.wav"
+dest_files=["res://.godot/imported/give_seeds_2.wav-ba90a5406f14deccaf9d7593473c21a6.sample"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://ccfpeopbxrafr"
+path="res://.godot/imported/coin_counter_8.wav-1fea3f417a26869e5f1398750c44164a.sample"
 
 [deps]
 
 source_file="res://assets/audio/till/coin_counter_8.wav"
+dest_files=["res://.godot/imported/coin_counter_8.wav-1fea3f417a26869e5f1398750c44164a.sample"]
 
 [params]
 

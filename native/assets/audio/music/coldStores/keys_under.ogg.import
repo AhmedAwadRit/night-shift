@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://dl4ic71mrr7wf"
+path="res://.godot/imported/keys_under.ogg-b6f6f38da93fc0ef5df670562d31a915.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/coldStores/keys_under.ogg"
+dest_files=["res://.godot/imported/keys_under.ogg-b6f6f38da93fc0ef5df670562d31a915.oggvorbisstr"]
 
 [params]
 

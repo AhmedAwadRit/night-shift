@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://dpxgoedeie68"
+path="res://.godot/imported/put_bottle_3.wav-dc3f6cbf220a4aaf7a7e6f28a2b7bc21.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/put_bottle_3.wav"
+dest_files=["res://.godot/imported/put_bottle_3.wav-dc3f6cbf220a4aaf7a7e6f28a2b7bc21.sample"]
 
 [params]
 

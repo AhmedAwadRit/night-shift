@@ -1,4 +1,194 @@
 {
+ "box_open": {
+  "clips": [
+   "334214",
+   "364734",
+   "405586"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -28,
+  "made": "Parcel tape coming off, then the flaps",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.004,
+  "takes": 2,
+  "when": "a box of stock is opened"
+ },
+ "bucket": {
+  "clips": [
+   "215472",
+   "215473",
+   "215476",
+   "388014",
+   "406275",
+   "406276",
+   "406277"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -31,
+  "made": "Water sloshing in a bucket, and its foot on the floor",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.804,
+  "takes": 3,
+  "when": "the bucket is put down or knocked"
+ },
+ "buffer_run": {
+  "clips": [
+   "433874"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -34,
+  "made": "A small motor recorded, over its brush",
+  "peak": -1.5,
+  "seam": 0.11,
+  "secs": 8.0,
+  "takes": 1,
+  "when": "while the floor buffer is on"
+ },
+ "buffer_start": {
+  "clips": [
+   "249931",
+   "433874"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -34,
+  "made": "The same motor coming up to speed",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.62,
+  "takes": 1,
+  "when": "the floor buffer is switched on"
+ },
+ "buffer_stop": {
+  "clips": [
+   "249931",
+   "433874"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -34,
+  "made": "The same motor running down",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.41,
+  "takes": 1,
+  "when": "the floor buffer is switched off"
+ },
+ "bus_honk": {
+  "clips": [
+   "371833"
+  ],
+  "family": "bus",
+  "from": "recorded",
+  "loud": -23,
+  "made": "A horn recorded, taken down to the size of a bus, twice",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.6,
+  "takes": 1,
+  "when": "the driver will not wait much longer"
+ },
+ "bus_idle": {
+  "clips": [
+   "54909",
+   "107273"
+  ],
+  "family": "bus",
+  "from": "recorded",
+  "loud": -22,
+  "made": "A bus standing with its engine running, recorded",
+  "peak": -1.5,
+  "seam": 0.48,
+  "secs": 9.0,
+  "takes": 1,
+  "when": "while a bus stands at the stop"
+ },
+ "bus_in": {
+  "clips": [
+   "54909",
+   "396489"
+  ],
+  "family": "bus",
+  "from": "recorded",
+  "loud": -22,
+  "made": "A bus engine slowing, wet tyres, and brakes with a note in them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 4.2,
+  "takes": 1,
+  "when": "a bus turns in and slows down. It stops 3.4 seconds later"
+ },
+ "bus_out": {
+  "clips": [
+   "54909",
+   "396489"
+  ],
+  "family": "bus",
+  "from": "recorded",
+  "loud": -22,
+  "made": "The same engine taking the weight, changing up once, and going off in the wet",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 5.4,
+  "takes": 1,
+  "when": "the bus pulls away"
+ },
+ "bus_shut": {
+  "clips": [
+   "133050",
+   "215472",
+   "263116",
+   "379368",
+   "379372",
+   "393663"
+  ],
+  "family": "bus",
+  "from": "recorded",
+  "loud": -24,
+  "made": "The same doors going the other way, and the brakes coming off",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.3,
+  "takes": 2,
+  "when": "the doors of the bus close"
+ },
+ "bus_stop": {
+  "clips": [
+   "215472",
+   "263116",
+   "379368",
+   "379372",
+   "393663"
+  ],
+  "family": "bus",
+  "from": "recorded",
+  "loud": -20,
+  "made": "Air brakes and a bus's doors, recorded; the little bell is the browser version's",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.26,
+  "takes": 2,
+  "when": "the bus has stopped: brakes, then doors"
+ },
+ "bus_wipers": {
+  "clips": [
+   "349188"
+  ],
+  "family": "bus",
+  "from": "recorded",
+  "loud": -41,
+  "made": "Windscreen wipers, recorded",
+  "peak": -1.5,
+  "seam": 0.46,
+  "secs": 8.776,
+  "takes": 1,
+  "when": "on a standing bus while it rains"
+ },
  "buy": {
   "clips": [
    "181257",
@@ -14,6 +204,22 @@
   "secs": 0.79,
   "takes": 2,
   "when": "something bought from the catalogue"
+ },
+ "car_pass": {
+  "clips": [
+   "344573",
+   "387991",
+   "396489"
+  ],
+  "family": "bus",
+  "from": "recorded",
+  "loud": -41,
+  "made": "Cars passing, recorded, with wet tyres laid over them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 6.4,
+  "takes": 5,
+  "when": "a car goes by in the rain, every so often"
  },
  "card_ok": {
   "clips": [],
@@ -40,6 +246,108 @@
   "secs": 0.184,
   "takes": 3,
   "when": "a card touches the terminal"
+ },
+ "cardboard": {
+  "clips": [
+   "334214",
+   "364734"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -32,
+  "made": "Card, handled",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.344,
+  "takes": 4,
+  "when": "cardboard is handled"
+ },
+ "cat_purr": {
+  "clips": [
+   "401825"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -47,
+  "made": "A cat, recorded",
+  "peak": -1.5,
+  "seam": 0.02,
+  "secs": 12.4,
+  "takes": 1,
+  "when": "near the shop cat"
+ },
+ "chime": {
+  "clips": [],
+  "family": "doors",
+  "from": "original",
+  "loud": -26,
+  "made": "The browser version's two notes, unchanged",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.6,
+  "takes": 1,
+  "when": "somebody comes off the bus, and the shop is told"
+ },
+ "claw": {
+  "clips": [
+   "78967",
+   "406271",
+   "406272",
+   "422649"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -34,
+  "made": "A small motor up and down, and the claw letting go",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.091,
+  "takes": 2,
+  "when": "somebody has a go on the claw machine"
+ },
+ "coffee_brew": {
+  "clips": [
+   "244797"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -41,
+  "made": "Three coffee makers bubbling away, recorded",
+  "peak": -1.5,
+  "seam": 0.1,
+  "secs": 12.0,
+  "takes": 1,
+  "when": "while a cup is being made"
+ },
+ "coffee_pour": {
+  "clips": [
+   "153290",
+   "432775"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -33,
+  "made": "Coffee poured into a cup, and the machine letting off a little steam",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.85,
+  "takes": 2,
+  "when": "the last of it running into the cup"
+ },
+ "coffee_start": {
+  "clips": [
+   "249931",
+   "333450"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -31,
+  "made": "A switch and a small pump taking hold",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.96,
+  "takes": 1,
+  "when": "the coffee machine is set going"
  },
  "coin": {
   "clips": [
@@ -110,6 +418,265 @@
   "takes": 3,
   "when": "coins go into the tray"
  },
+ "crate_lift": {
+  "clips": [
+   "188204",
+   "215472",
+   "215473",
+   "398981",
+   "398984",
+   "405646",
+   "405647",
+   "406271",
+   "406277",
+   "406278",
+   "416285",
+   "416288",
+   "419471"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -24,
+  "made": "Fingers under a box, its weight coming off the floor, and what is in it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.5,
+  "takes": 3,
+  "when": "the clerk picks up the crate"
+ },
+ "crate_set": {
+  "clips": [
+   "215472",
+   "215473",
+   "398981",
+   "398984",
+   "405646",
+   "405647",
+   "406271",
+   "406277",
+   "406278",
+   "416285",
+   "416288",
+   "419471"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -20,
+  "made": "Heavy boxes landing, and everything inside landing after them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.48,
+  "takes": 3,
+  "when": "the crate is put down"
+ },
+ "door_open": {
+  "clips": [
+   "257908",
+   "378866",
+   "406277",
+   "406278",
+   "422649"
+  ],
+  "family": "doors",
+  "from": "recorded",
+  "loud": -32,
+  "made": "A sliding glass door and a lift's door motor, both quicker than recorded",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.269,
+  "takes": 2,
+  "when": "the doors slide apart"
+ },
+ "door_shut": {
+  "clips": [
+   "215472",
+   "215473",
+   "257908",
+   "378866"
+  ],
+  "family": "doors",
+  "from": "recorded",
+  "loud": -32,
+  "made": "The same, and the rubber edges meeting",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.377,
+  "takes": 2,
+  "when": "the doors slide together"
+ },
+ "drying_fan": {
+  "clips": [
+   "330265"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -43,
+  "made": "A desk fan, recorded",
+  "peak": -1.5,
+  "seam": 0.12,
+  "secs": 12.0,
+  "takes": 1,
+  "when": "near the drying fan"
+ },
+ "fall": {
+  "clips": [
+   "208689",
+   "398984",
+   "405647",
+   "406271",
+   "406272",
+   "406273",
+   "406275",
+   "406276",
+   "406277",
+   "406278",
+   "416285",
+   "416288",
+   "422649"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -24,
+  "made": "Something light hitting the floor, turning over and lying still",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.63,
+  "takes": 4,
+  "when": "something is knocked off a shelf"
+ },
+ "freezer_open": {
+  "clips": [
+   "378866",
+   "422649"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -29,
+  "made": "A sliding glass door, quicker, and its stop",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.84,
+  "takes": 2,
+  "when": "the lid of the chest freezer slides back"
+ },
+ "freezer_run": {
+  "clips": [
+   "200978"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -41,
+  "made": "An old freezer, recorded from inside it",
+  "peak": -1.5,
+  "seam": 0.62,
+  "secs": 12.0,
+  "takes": 1,
+  "when": "while a chest freezer is on"
+ },
+ "freezer_shut": {
+  "clips": [
+   "378866",
+   "426363"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -28,
+  "made": "A sliding glass door, quicker, and a soft meeting of rubber",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.263,
+  "takes": 2,
+  "when": "and back again"
+ },
+ "fridge_open": {
+  "clips": [
+   "265024",
+   "344364",
+   "416285",
+   "416288",
+   "419471",
+   "427089"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -27,
+  "made": "Fridge doors recorded, the rubber seal letting go, bottles shivering",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.82,
+  "takes": 3,
+  "when": "a glass fridge is opened"
+ },
+ "fridge_run": {
+  "clips": [
+   "413566",
+   "433998"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -40,
+  "made": "Two old fridges recorded: one for the hum, one for the air",
+  "peak": -1.5,
+  "seam": 0.29,
+  "secs": 12.0,
+  "takes": 1,
+  "when": "while a fridge is cooling"
+ },
+ "fridge_shut": {
+  "clips": [
+   "11582",
+   "416285",
+   "416288",
+   "419471",
+   "426363",
+   "427089"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -25,
+  "made": "Fridge doors recorded, the seal, bottles settling",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.59,
+  "takes": 3,
+  "when": "the fridge swings shut by itself"
+ },
+ "fridge_start": {
+  "clips": [
+   "413566",
+   "416285",
+   "416288",
+   "419471",
+   "433998"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -38,
+  "made": "A relay, then the same motor brought up to speed, shuddering",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 3.012,
+  "takes": 2,
+  "when": "the compressor cuts in"
+ },
+ "fridge_stop": {
+  "clips": [
+   "413566",
+   "416285",
+   "416288",
+   "419471",
+   "433998"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -37,
+  "made": "The same motor running down, knocking on its springs",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.682,
+  "takes": 2,
+  "when": "the compressor cuts out, and the shop is quieter than you thought"
+ },
  "give_bottle": {
   "clips": [],
   "family": "goods",
@@ -123,14 +690,16 @@
   "when": "something in bottle packaging changes hands"
  },
  "give_box": {
-  "clips": [],
+  "clips": [
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -32,
   "made": "A small card box: handling recorded, weight from struck modes",
   "peak": -1.5,
   "seam": null,
-  "secs": 0.274,
+  "secs": 0.317,
   "takes": 3,
   "when": "something in box packaging changes hands"
  },
@@ -171,9 +740,15 @@
   "when": "something in foil packaging changes hands"
  },
  "give_ice": {
-  "clips": [],
+  "clips": [
+   "389548",
+   "389667",
+   "406248",
+   "406250",
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -32,
   "made": "Ice cubes in a bag: handling recorded, weight from struck modes",
   "peak": -1.5,
@@ -255,9 +830,14 @@
   "when": "something in salt packaging changes hands"
  },
  "give_seeds": {
-  "clips": [],
+  "clips": [
+   "235561",
+   "389548",
+   "389667",
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -32,
   "made": "Seed shifting in a bag: handling recorded, weight from struck modes",
   "peak": -1.5,
@@ -302,6 +882,183 @@
   "takes": 3,
   "when": "something in wrap packaging changes hands"
  },
+ "grill_sizzle": {
+  "clips": [
+   "417995"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -45,
+  "made": "Food frying, recorded",
+  "peak": -1.5,
+  "seam": 0.02,
+  "secs": 12.0,
+  "takes": 1,
+  "when": "while there are hot dogs on the grill"
+ },
+ "gumball": {
+  "clips": [
+   "181257",
+   "406271",
+   "406272",
+   "406273",
+   "406275",
+   "406276",
+   "406277",
+   "406278",
+   "422649"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -32,
+  "made": "A ratchet, then a ball finding its way down and hitting the flap",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.233,
+  "takes": 3,
+  "when": "somebody turns the handle of the gumball machine"
+ },
+ "lift": {
+  "clips": [
+   "78967",
+   "188204",
+   "215472",
+   "215473",
+   "215476"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -28,
+  "made": "Feet of a chair leaving the floor, and things on it shifting",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.474,
+  "takes": 3,
+  "when": "a fitting is picked up"
+ },
+ "mop_down": {
+  "clips": [
+   "79390",
+   "269009",
+   "406271",
+   "406277",
+   "406278"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -32,
+  "made": "A wet slap and the knock of the handle",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.314,
+  "takes": 3,
+  "when": "the mop lands on the floor"
+ },
+ "mop_dry": {
+  "clips": [
+   "208689"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -35,
+  "made": "Hundreds of small wipes: heavy cloth rubbed on itself",
+  "peak": -1.5,
+  "seam": 0.34,
+  "secs": 8.0,
+  "takes": 1,
+  "when": "the mop is moving over a dry floor"
+ },
+ "mop_squeak": {
+  "clips": [
+   "128316",
+   "128326",
+   "128331"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -41,
+  "made": "Wet rubber catching on a smooth surface",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.245,
+  "takes": 5,
+  "when": "now and then while mopping"
+ },
+ "mop_wet": {
+  "clips": [
+   "50755",
+   "79390",
+   "388014"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -33,
+  "made": "Hundreds of small wipes: a sponge squeezed, water in a sink and a bucket",
+  "peak": -1.5,
+  "seam": 0.2,
+  "secs": 8.0,
+  "takes": 1,
+  "when": "the mop is moving over a wet floor"
+ },
+ "mop_wring": {
+  "clips": [
+   "79390",
+   "388507"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -34,
+  "made": "A sponge squeezed out over a sink",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.9,
+  "takes": 2,
+  "when": "the mop is wrung out"
+ },
+ "nudge": {
+  "clips": [
+   "188204",
+   "422649"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -34,
+  "made": "Furniture feet on a floor",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.314,
+  "takes": 5,
+  "when": "a fitting is moved by one place"
+ },
+ "paint": {
+  "clips": [
+   "209657",
+   "409608"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -34,
+  "made": "A brush on canvas and bristles on a wall, there and back",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.436,
+  "takes": 3,
+  "when": "a new colour goes on"
+ },
+ "photo_flash": {
+  "clips": [
+   "403069"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -30,
+  "made": "A camera shutter, a flash going off, and its whine as it fills again",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.72,
+  "takes": 1,
+  "when": "the photo booth takes a picture"
+ },
  "pick_bottle": {
   "clips": [
    "235625",
@@ -340,7 +1097,10 @@
    "235625",
    "398981",
    "398984",
-   "405646"
+   "405646",
+   "406275",
+   "406277",
+   "406278"
   ],
   "family": "goods",
   "from": "recorded",
@@ -403,7 +1163,10 @@
  },
  "pick_jar": {
   "clips": [
+   "32912",
    "235625",
+   "272022",
+   "353105",
    "416285",
    "419471"
   ],
@@ -549,7 +1312,8 @@
   "clips": [
    "390171",
    "390175",
-   "391128"
+   "391128",
+   "422649"
   ],
   "family": "goods",
   "from": "recorded",
@@ -560,6 +1324,57 @@
   "secs": 0.186,
   "takes": 3,
   "when": "something in wrap packaging is taken"
+ },
+ "place": {
+  "clips": [
+   "78967",
+   "215472",
+   "215473",
+   "215476",
+   "416285",
+   "416288",
+   "419471"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -18,
+  "made": "Something heavy meeting the floor, one side and then the other",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.607,
+  "takes": 3,
+  "when": "a fitting is put down"
+ },
+ "power_off": {
+  "clips": [
+   "262510",
+   "395881",
+   "433998"
+  ],
+  "family": "doors",
+  "from": "recorded",
+  "loud": -19,
+  "made": "A breaker, then a building's ventilation being switched off, faster",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 4.22,
+  "takes": 1,
+  "when": "the mains goes, and every machine in the shop runs down together"
+ },
+ "power_on": {
+  "clips": [
+   "262510",
+   "433998"
+  ],
+  "family": "doors",
+  "from": "recorded",
+  "loud": -22,
+  "made": "The breaker again, and every machine finding its note",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.85,
+  "takes": 1,
+  "when": "the mains comes back"
  },
  "print_line": {
   "clips": [
@@ -577,9 +1392,17 @@
   "when": "one line of the shift receipt"
  },
  "put_bottle": {
-  "clips": [],
+  "clips": [
+   "235625",
+   "390171",
+   "390175",
+   "391500",
+   "406271",
+   "406272",
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "Water in thin plastic: handling recorded, weight from struck modes",
   "peak": -1.5,
@@ -589,21 +1412,32 @@
   "when": "something in bottle packaging is put down"
  },
  "put_box": {
-  "clips": [],
+  "clips": [
+   "334214",
+   "364734",
+   "398894",
+   "406278",
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "A small card box: handling recorded, weight from struck modes",
   "peak": -1.5,
   "seam": null,
-  "secs": 0.27,
+  "secs": 0.304,
   "takes": 3,
   "when": "something in box packaging is put down"
  },
  "put_can": {
-  "clips": [],
+  "clips": [
+   "406275",
+   "406277",
+   "406278",
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "A full aluminium can: handling recorded, weight from struck modes",
   "peak": -1.5,
@@ -613,9 +1447,15 @@
   "when": "something in can packaging is put down"
  },
  "put_cup": {
-  "clips": [],
+  "clips": [
+   "272022",
+   "332112",
+   "422649",
+   "429508",
+   "429509"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "A full paper cup: handling recorded, weight from struck modes",
   "peak": -1.5,
@@ -649,9 +1489,13 @@
   "when": "something in ice packaging is put down"
  },
  "put_jar": {
-  "clips": [],
+  "clips": [
+   "32912",
+   "272022",
+   "353105"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "Onions in glass, metal lid: handling recorded, weight from struck modes",
   "peak": -1.5,
@@ -661,26 +1505,35 @@
   "when": "something in jar packaging is put down"
  },
  "put_packet": {
-  "clips": [],
+  "clips": [
+   "388572",
+   "391128",
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "A crisp packet: handling recorded, weight from struck modes",
   "peak": -1.5,
   "seam": null,
-  "secs": 0.27,
+  "secs": 0.311,
   "takes": 3,
   "when": "something in packet packaging is put down"
  },
  "put_paper": {
-  "clips": [],
+  "clips": [
+   "332112",
+   "422649",
+   "429508",
+   "429509"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "A folded newspaper: handling recorded, weight from struck modes",
   "peak": -1.5,
   "seam": null,
-  "secs": 0.27,
+  "secs": 0.336,
   "takes": 3,
   "when": "something in paper packaging is put down"
  },
@@ -697,26 +1550,41 @@
   "when": "something in peas packaging is put down"
  },
  "put_pills": {
-  "clips": [],
+  "clips": [
+   "236294",
+   "334214",
+   "364734",
+   "394784",
+   "398894",
+   "406278",
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "A box with tablets in it: handling recorded, weight from struck modes",
   "peak": -1.5,
   "seam": null,
-  "secs": 0.27,
+  "secs": 0.276,
   "takes": 3,
   "when": "something in pills packaging is put down"
  },
  "put_salt": {
-  "clips": [],
+  "clips": [
+   "235561",
+   "334214",
+   "364734",
+   "398894",
+   "406278",
+   "422649"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "A card drum of salt: handling recorded, weight from struck modes",
   "peak": -1.5,
   "seam": null,
-  "secs": 0.27,
+  "secs": 0.322,
   "takes": 3,
   "when": "something in salt packaging is put down"
  },
@@ -733,14 +1601,22 @@
   "when": "something in seeds packaging is put down"
  },
  "put_small": {
-  "clips": [],
+  "clips": [
+   "334214",
+   "391500",
+   "406271",
+   "406272",
+   "406273",
+   "406275",
+   "406276"
+  ],
   "family": "goods",
-  "from": "synthesised",
+  "from": "recorded",
   "loud": -30,
   "made": "Something light on a card: handling recorded, weight from struck modes",
   "peak": -1.5,
   "seam": null,
-  "secs": 0.27,
+  "secs": 0.276,
   "takes": 3,
   "when": "something in small packaging is put down"
  },
@@ -803,6 +1679,68 @@
   "takes": 4,
   "when": "the receipt is torn off"
  },
+ "record_change": {
+  "clips": [
+   "272022",
+   "422649"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -36,
+  "made": "A small motor, a record dropping, the needle finding the edge",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.12,
+  "takes": 2,
+  "when": "the jukebox fetches the next record"
+ },
+ "restock": {
+  "clips": [
+   "32912",
+   "78967",
+   "272022",
+   "353105",
+   "398981",
+   "398984",
+   "405646",
+   "405647",
+   "406271",
+   "406272",
+   "406275",
+   "406277",
+   "406278",
+   "416285",
+   "416288",
+   "419471",
+   "422649"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -26,
+  "made": "Tins, boxes and jars set down on wire, one after another",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.504,
+  "takes": 5,
+  "when": "a shelf is filled from the crate"
+ },
+ "salt": {
+  "clips": [
+   "235561",
+   "344553",
+   "405632",
+   "405633"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -28,
+  "made": "Salt poured, and ice giving way under it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.114,
+  "takes": 3,
+  "when": "salt goes down on the ice"
+ },
  "scan": {
   "clips": [],
   "family": "till",
@@ -832,6 +1770,190 @@
   "secs": 0.686,
   "takes": 2,
   "when": "something sold back"
+ },
+ "shelf_wire": {
+  "clips": [
+   "78967"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -34,
+  "made": "A wire basket, knocked",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.234,
+  "takes": 4,
+  "when": "a wire rack is touched"
+ },
+ "shutter_up": {
+  "clips": [
+   "78967",
+   "104364",
+   "215473"
+  ],
+  "family": "doors",
+  "from": "original+recorded",
+  "loud": -22,
+  "made": "Sheet metal struck slat by slat, a drum turning, and the browser version's own shutter underneath",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.9,
+  "takes": 1,
+  "when": "the shop is opened up for the night"
+ },
+ "slip": {
+  "clips": [
+   "128316",
+   "128326",
+   "128331",
+   "208689"
+  ],
+  "family": "floor",
+  "from": "original+recorded",
+  "loud": -28,
+  "made": "A rubber sole letting go, a coat, and very quietly the browser version's whistle",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.0,
+  "takes": 3,
+  "when": "somebody loses their footing"
+ },
+ "splash": {
+  "clips": [
+   "269009",
+   "388014",
+   "391948"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -31,
+  "made": "Small splashes recorded",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.43,
+  "takes": 4,
+  "when": "water hits the floor"
+ },
+ "splat": {
+  "clips": [
+   "388014",
+   "391948"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -39,
+  "made": "Small splashes, darkened",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.134,
+  "takes": 6,
+  "when": "a wet foot comes down"
+ },
+ "step_ice": {
+  "clips": [
+   "405632",
+   "405633",
+   "405634"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -37,
+  "made": "Ice, trodden on",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.224,
+  "takes": 5,
+  "when": "under a step, when that bit of floor is frozen"
+ },
+ "step_lino": {
+  "clips": [
+   "272548",
+   "272549"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -38,
+  "made": "Light shoes on linoleum, single steps",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.174,
+  "takes": 12,
+  "when": "a shoe on old lino"
+ },
+ "step_street": {
+  "clips": [
+   "273109",
+   "273110",
+   "404472"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -40,
+  "made": "Shoes on paving, with rain under them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.214,
+  "takes": 10,
+  "when": "a shoe on the pavement outside"
+ },
+ "step_tile": {
+  "clips": [
+   "50725",
+   "272548"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -38,
+  "made": "Shoes on hard tiles, single steps, and the same steps brighter",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.18,
+  "takes": 12,
+  "when": "a shoe on tile, terrazzo or marble"
+ },
+ "step_wet": {
+  "clips": [
+   "50755",
+   "391948",
+   "404472"
+  ],
+  "family": "floor",
+  "from": "recorded",
+  "loud": -41,
+  "made": "Steps on a wet road, and water let go of by a sole",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.204,
+  "takes": 8,
+  "when": "under a step, when that bit of floor is wet"
+ },
+ "switch": {
+  "clips": [
+   "249931"
+  ],
+  "family": "doors",
+  "from": "recorded",
+  "loud": -30,
+  "made": "A light switch",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.16,
+  "takes": 2,
+  "when": "a switch on the wall or on a machine"
+ },
+ "tank_bubbles": {
+  "clips": [
+   "420869"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -46,
+  "made": "Bubbles in water, and its little pump",
+  "peak": -1.5,
+  "seam": 0.21,
+  "secs": 14.0,
+  "takes": 1,
+  "when": "next to the fish tank"
  },
  "till": {
   "clips": [
@@ -914,5 +2036,180 @@
   "secs": 0.52,
   "takes": 3,
   "when": "the drawer goes home"
+ },
+ "tread_beetroot": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -35.2,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.08,
+  "takes": 8,
+  "when": "a step by one of the beetroot kind"
+ },
+ "tread_fossil": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -22.8,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.225,
+  "takes": 8,
+  "when": "a step by one of the fossil kind"
+ },
+ "tread_frost": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -38.1,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.114,
+  "takes": 8,
+  "when": "a step by one of the frost kind"
+ },
+ "tread_moth": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -40.3,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.123,
+  "takes": 8,
+  "when": "a step by one of the moth kind"
+ },
+ "tread_person": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -37.1,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.071,
+  "takes": 8,
+  "when": "a step by an ordinary person"
+ },
+ "tread_pigeons": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -37.0,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.09,
+  "takes": 8,
+  "when": "a step by one of the pigeons kind"
+ },
+ "tread_reservoir": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -39.1,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.106,
+  "takes": 8,
+  "when": "a step by one of the reservoir kind"
+ },
+ "tread_signal": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -44.6,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.062,
+  "takes": 8,
+  "when": "a step by one of the signal kind"
+ },
+ "tread_statue": {
+  "clips": [],
+  "family": "floor",
+  "from": "original",
+  "loud": -26.8,
+  "made": "The browser version's own step, eight of them",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.117,
+  "takes": 8,
+  "when": "a step by one of the statue kind"
+ },
+ "tube_flicker": {
+  "clips": [],
+  "family": "doors",
+  "from": "synthesised",
+  "loud": -38,
+  "made": "The same glass and the same hum, broken into pieces",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.645,
+  "takes": 5,
+  "when": "a lamp cannot make up its mind"
+ },
+ "tube_hum": {
+  "clips": [
+   "434344"
+  ],
+  "family": "doors",
+  "from": "recorded",
+  "loud": -43,
+  "made": "Mains hum worked out note by note, with an old fridge's electrics behind it",
+  "peak": -1.5,
+  "seam": 0.59,
+  "secs": 9.0,
+  "takes": 1,
+  "when": "under every lit strip light"
+ },
+ "tube_off": {
+  "clips": [
+   "249931"
+  ],
+  "family": "doors",
+  "from": "recorded",
+  "loud": -31,
+  "made": "A relay, and the glass cooling",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.593,
+  "takes": 3,
+  "when": "a strip light goes out"
+ },
+ "tube_on": {
+  "clips": [],
+  "family": "doors",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "Glass ticking two or three times, then the ballast taking up its note",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.408,
+  "takes": 3,
+  "when": "a strip light catches"
+ },
+ "turn": {
+  "clips": [
+   "188204",
+   "422649"
+  ],
+  "family": "fittings",
+  "from": "recorded",
+  "loud": -31,
+  "made": "Furniture feet on a floor, walked round",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.534,
+  "takes": 3,
+  "when": "a fitting is turned round"
  }
 }

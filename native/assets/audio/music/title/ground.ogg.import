@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://dx8dv8y5ad5id"
+path="res://.godot/imported/ground.ogg-b67e49ebb0355237d86fccdbe3bc6db9.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/title/ground.ogg"
+dest_files=["res://.godot/imported/ground.ogg-b67e49ebb0355237d86fccdbe3bc6db9.oggvorbisstr"]
 
 [params]
 

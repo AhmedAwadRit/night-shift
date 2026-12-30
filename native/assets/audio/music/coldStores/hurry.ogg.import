@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://cjfd3xnwysjri"
+path="res://.godot/imported/hurry.ogg-eea4261a40ff2f812fa941499dd4be3d.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/coldStores/hurry.ogg"
+dest_files=["res://.godot/imported/hurry.ogg-eea4261a40ff2f812fa941499dd4be3d.oggvorbisstr"]
 
 [params]
 

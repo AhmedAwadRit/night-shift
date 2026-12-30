@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://60aes0ndblcb"
+path="res://.godot/imported/receipt_tear_4.wav-038c20cf37d8989dc538105a7f21c880.sample"
 
 [deps]
 
 source_file="res://assets/audio/till/receipt_tear_4.wav"
+dest_files=["res://.godot/imported/receipt_tear_4.wav-038c20cf37d8989dc538105a7f21c880.sample"]
 
 [params]
 

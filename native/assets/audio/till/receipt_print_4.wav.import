@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://3ubdh34x2o7r"
+path="res://.godot/imported/receipt_print_4.wav-a354c5849438dfa4017ec4638d573540.sample"
 
 [deps]
 
 source_file="res://assets/audio/till/receipt_print_4.wav"
+dest_files=["res://.godot/imported/receipt_print_4.wav-a354c5849438dfa4017ec4638d573540.sample"]
 
 [params]
 

@@ -2,10 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
+uid="uid://citifxepmpsf4"
+path="res://.godot/imported/give_peas_3.wav-57d732edd1edb8e7b5f514f9d75fd78a.sample"
 
 [deps]
 
 source_file="res://assets/audio/goods/give_peas_3.wav"
+dest_files=["res://.godot/imported/give_peas_3.wav-57d732edd1edb8e7b5f514f9d75fd78a.sample"]
 
 [params]
 

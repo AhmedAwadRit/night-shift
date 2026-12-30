@@ -2,10 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
+uid="uid://bfqbxwfq121jd"
+path="res://.godot/imported/slow_hurry.ogg-4e69fff9d63f9c87fe639effebd9ca57.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/music/allotments/slow_hurry.ogg"
+dest_files=["res://.godot/imported/slow_hurry.ogg-4e69fff9d63f9c87fe639effebd9ca57.oggvorbisstr"]
 
 [params]
 
