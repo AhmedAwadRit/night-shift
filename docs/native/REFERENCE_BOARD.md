@@ -327,12 +327,12 @@ Checked against the installed `4.8-stable` by asking it for its own class list. 
 | Low-resolution picture | `Viewport.scaling_3d_mode = SCALING_3D_MODE_NEAREST` exists `[T]` | [Docs](https://docs.godotengine.org/en/4.8/classes/class_viewport.html): use 1/2, 1/3, 1/4. Interface stays sharp. A `SubViewport` gives more control over the camera's leftover fraction |
 | Fluorescent tubes | `AreaLight3D` exists, new in 4.7 `[T]` | [Docs](https://docs.godotengine.org/en/4.8/tutorials/3d/lights_and_shadows.html): the most expensive light; one in view costs **every** object. Ignores per-vertex shading |
 | Mirror floor | No mirror node. `Camera3D` still has no custom projection `[T]` | `RenderingServer.camera_set_xr_projections` exists `[T]` but is [experimental and breaks sun shadows](https://github.com/godotengine/godot/pull/116424). We do not need it: nothing lives under the floor |
-| Who the mirror sees | `Camera3D.cull_mask`, `Light3D.light_cull_mask`, `Light3D.shadow_caster_mask` `[T]` | See the warning below |
+| Who the mirror sees | `Camera3D.cull_mask` on layers `[T]` | Shadows follow it: see below |
 | Baked light | `LightmapGI` | [Docs](https://docs.godotengine.org/en/4.8/tutorials/3d/global_illumination/using_lightmap_gi.html): with a Static light, moving things cast no shadow on baked surfaces. Our importer has light baking off |
 | Haze | `Environment.volumetric_fog_*`, `FogVolume` `[T]` | [Docs](https://docs.godotengine.org/en/4.8/tutorials/3d/volumetric_fog.html): moving lights leave trails; set their fog energy to 0 |
 | Stepped poses | `AnimationMixer.callback_mode_process = MANUAL`, then `advance(1.0 / 12.0)` `[T]` | No frame-rate setting exists on the player |
 | Contact shadows | New in 4.8, **sun lights only** `[R]` | No help indoors |
 
-**Shadows can give the secret away.** Shadow maps are shared by both cameras. A creature only
-the mirror can see will still throw its shadow across the real floor unless every lamp's
-`shadow_caster_mask` leaves out the creature layer.
+**Correction to the first version of this page.** It said a creature only the mirror can see
+would still throw a shadow on the real floor. We tested it and it does not: the picture and the
+mirror each draw their own shadow maps, using only what their own camera can see. `[T]`
