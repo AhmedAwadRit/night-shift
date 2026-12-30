@@ -23,6 +23,8 @@ const SLIDERS := {
 	"master": "Master", "music": "Music", "ambience": "Ambience",
 	"effects": "Effects", "voices": "Voices", "interface": "Interface",
 }
+## The settings sheet and the browser version call it this.
+const ALIAS := {"sfx": "effects"}
 ## The browser version's own settings to begin with.
 const DEFAULTS := {"master": 0.8, "music": 0.7, "ambience": 0.7, "effects": 0.9, "voices": 0.8, "interface": 0.8}
 ## The browser's limiter turned everything up by this much, and the whole mix was made on top of it.
@@ -108,9 +110,10 @@ static func _echo(wet: float) -> AudioEffectReverb:
 
 ## Sliders from 0 to 1, any of: master music ambience effects voices interface.
 func set_volumes(v: Dictionary) -> void:
-	for k: String in v:
+	for q: String in v:
+		var k: String = ALIAS.get(q, q)
 		if SLIDERS.has(k):
-			volumes[k] = clampf(v[k], 0.0, 1.0)
+			volumes[k] = clampf(v[q], 0.0, 1.0)
 	for k: String in SLIDERS:
 		var i: int = _at[SLIDERS[k]]
 		var x: float = volumes[k]

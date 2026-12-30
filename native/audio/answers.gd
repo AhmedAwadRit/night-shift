@@ -26,6 +26,12 @@ const GOODS := {
 	"batteries": "small", "foil": "box",
 }
 
+## What a moment in somebody's movement sounds like (Body.mark). Feet are in feet.gd.
+const MARKS := {"beep": "scan", "key": "till_key", "drawer": "till_open", "shut": "till_shut", "pocket": "pocket"}
+
+## The clerk's hands are seen on the till, and their movement says when a key goes down.
+var till_by_mark := false
+
 var _players: Players
 var _shelf: Shelf
 var _throats: Throats
@@ -99,12 +105,19 @@ static func _spot(o: Variant, y := 1.0) -> Variant:
 
 func _say(g: Variant, mood := "plain", wait := 0.0) -> void:
 	var says: Variant = field(g, "says")
-	if says == null:
+	if says == null or field(says, "tone", "") == "note":
 		return
 	_throats.say(field(g, "species", "person"), field(says, "text", ""), g if g is Object else _spot(g), mood, wait, int(field(g, "seed", 1)))
 
 
-## One event of the rules, a dictionary or anything with the same fields.
+## Something the hands do.
+func mark(what: String, at: Variant) -> void:
+	if MARKS.has(what):
+		play(MARKS[what], at)
+
+
+## One event of the rules, a dictionary or anything with the same fields. Three make no sound of
+## their own: `met`, `over`, and `keepsake`, which has its sound when the thing is shown.
 func event(e: Variant) -> void:
 	var g: Variant = field(e, "g")
 	var ref: Variant = field(e, "ref")
@@ -184,8 +197,6 @@ func event(e: Variant) -> void:
 		"trust":
 			if int(field(e, "level", 1)) <= 2:
 				play("trust")
-		"keepsake":
-			play("keepsake")
 		"dawn":
 			play("dawn")
 
@@ -210,7 +221,9 @@ func _serve(e: Variant, g: Variant) -> void:
 	var streak := int(field(e, "streak", 0))
 	_sales += 1
 	handle("give", field(e, "id", ""), here)
-	play("till", till)
+	if not till_by_mark:
+		play("till", till)
+		play("till_shut", till, {"delay": 0.95})
 	play("till_bell", till, {"pitch": 1.0 + minf(8.0, streak) * 0.04})
 	if field(e, "perfect", false):
 		play("perfect", null, {"step": mini(12, streak)})
@@ -224,7 +237,6 @@ func _serve(e: Variant, g: Variant) -> void:
 	else:
 		play("coin_counter", here, {"delay": 0.26})
 		play("coins_in", till, {"delay": 0.62, "gain": 0.8})
-	play("till_shut", till, {"delay": 0.95})
 	if _sales % 2:
 		play("receipt_print", till, {"delay": 0.8, "gain": 0.7})
 		play("receipt_tear", till, {"delay": 2.5, "gain": 0.7})

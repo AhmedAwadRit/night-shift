@@ -1,0 +1,3 @@
+# What the banks in native/assets/audio are packed from. audio/build.py and the scripts in
+# audio/make write it again.
+out/

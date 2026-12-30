@@ -6,7 +6,10 @@
 
 `loud` is how loud it should be at the ear, on the same scale the browser version's own
 effects were measured on (loudest tenth of a second, LUFS, before any volume slider). The
-file itself is written as hot as it can be; the difference goes into the library as `db`."""
+file itself is written as hot as it can be; the difference goes into the library as `db`.
+
+The files are written to audio/out, which is not in git, and from there into one bank for each
+family (bank.py), which is what the game has."""
 import hashlib
 import json
 import os
@@ -16,10 +19,12 @@ import numpy as np
 import soundfile as sf
 
 sys.path.insert(0, os.path.dirname(__file__))
+import bank
 import snd as S
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')).replace('\\', '/')
-OUT = f'{ROOT}/native/assets/audio'
+OUT = f'{ROOT}/audio/out'
+BANKS = f'{ROOT}/native/assets/audio'
 DATA = f'{ROOT}/native/audio/data'
 CLIPS = f'{ROOT}/audio/outside/clips'
 SOURCES = f'{ROOT}/audio/outside/sources.json'
@@ -72,21 +77,7 @@ def orig(path):
     return x
 
 
-def import_file(path, loop):
-    """Tells Godot how to take the file in: untouched, and round in a circle if it should be."""
-    res = 'res://' + os.path.relpath(path, f'{ROOT}/native').replace('\\', '/')
-    p = path + '.import'
-    if os.path.exists(p):
-        return
-    if path.endswith('.wav'):
-        t = f'[remap]\n\nimporter="wav"\ntype="AudioStreamWAV"\n\n[deps]\n\nsource_file="{res}"\n\n[params]\n\nforce/8_bit=false\nforce/mono=false\nforce/max_rate=false\nforce/max_rate_hz=44100\nedit/trim=false\nedit/normalize=false\nedit/loop_mode={2 if loop else 1}\nedit/loop_begin=0\nedit/loop_end=-1\ncompress/mode=0\n'
-    else:
-        t = f'[remap]\n\nimporter="oggvorbisstr"\ntype="AudioStreamOggVorbis"\n\n[deps]\n\nsource_file="{res}"\n\n[params]\n\nloop={"true" if loop else "false"}\nloop_offset=0\nbpm=0\nbeat_count=0\nbar_beats=4\n'
-    with open(p, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(t)
-
-
-def write(path, x, q=0.4, loop=False):
+def write(path, x, q=0.4):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if path.endswith('.wav'):
         sf.write(path, np.clip(x, -1, 1), S.SR, subtype='PCM_16')
@@ -94,7 +85,26 @@ def write(path, x, q=0.4, loop=False):
         with sf.SoundFile(path, 'w', S.SR, 1 if x.ndim == 1 else 2, format='OGG', subtype='VORBIS', compression_level=1 - q) as f:
             for i in range(0, len(x), 65536):
                 f.write(x[i:i + 65536])
-    import_file(path, loop)
+
+
+def pack(lib, fresh):
+    """fresh: {family/name of a take: (file, goes round)}. The rest stays as it is in the bank."""
+    new = bank.take_in(fresh)
+    for fam in sorted({f.split('/')[0] for f in fresh}):
+        keep = [os.path.basename(f) for d in lib.values() for f in d['files'] if f.startswith(fam + '/')]
+        bank.update(f'{BANKS}/{fam}.bank', {os.path.basename(f): e for f, e in new.items() if f.startswith(fam + '/')}, keep)
+
+
+def pack_all():
+    """Every bank anew from what lies in audio/out."""
+    lib, fresh = read_json(f'{DATA}/sounds.json', {}), {}
+    for d in lib.values():
+        for f in d['files']:
+            p = next((q for q in (f'{OUT}/{f}.wav', f'{OUT}/{f}.ogg') if os.path.exists(q)), None)
+            if p is None:
+                raise SystemExit(f'{f} is not in audio/out: make it first')
+            fresh[f] = (p, d.get('loop', False))
+    pack(lib, fresh)
 
 
 def read_json(p, other):
@@ -137,6 +147,7 @@ def table(names):
 def make(names, keep_for_sheet=None):
     lib = read_json(f'{DATA}/sounds.json', {})
     info = read_json(f'{ROOT}/audio/made.json', {})
+    fresh = {}
     for name in names:
         d = LIB[name]
         _now['clips'], _now['orig'] = set(), False
@@ -162,15 +173,13 @@ def make(names, keep_for_sheet=None):
         files = []
         ext = 'ogg' if d['loop'] or max(len(x) for x in takes) > S.n(4) or d['stereo'] else 'wav'
         for i, x in enumerate(takes):
-            rel = f"{d['family']}/{name}{'_' + str(i + 1) if d['takes'] > 1 else ''}.{ext}"
-            write(f'{OUT}/{rel}', x * g, d['q'], d['loop'])
+            rel = f"{d['family']}/{name}{'_' + str(i + 1) if d['takes'] > 1 else ''}"
+            for other in ('wav', 'ogg'):
+                if other != ext and os.path.exists(f'{OUT}/{rel}.{other}'):
+                    os.remove(f'{OUT}/{rel}.{other}')
+            write(f'{OUT}/{rel}.{ext}', x * g, d['q'])
             files.append(rel)
-        # Drop takes from an earlier, longer version of this sound.
-        for old in lib.get(name, {}).get('files', []):
-            if old not in files:
-                for p in (f'{OUT}/{old}', f'{OUT}/{old}.import'):
-                    if os.path.exists(p):
-                        os.remove(p)
+            fresh[rel] = (f'{OUT}/{rel}.{ext}', d['loop'])
         lib[name] = entry(d, files, got, max(len(x) for x in takes) / S.SR)
         how = ('original' if _now['orig'] else '') + ('+' if _now['orig'] and _now['clips'] else '') + ('recorded' if _now['clips'] else '')
         info[name] = {'family': d['family'], 'when': d['when'], 'made': d['made'], 'from': how or 'synthesised', 'clips': sorted(_now['clips'], key=int), 'loud': d['loud'], 'takes': d['takes'], 'secs': lib[name]['secs'], 'peak': round(float(S.db(top * g)), 1), 'seam': round(max(S.seam(x) for x in takes), 2) if d['loop'] else None}
@@ -178,6 +187,7 @@ def make(names, keep_for_sheet=None):
             for i, x in enumerate(takes):
                 keep_for_sheet.append((f'{name}{i + 1}' if d['takes'] > 1 else name, x * g))
         print(f"{name:22s} {d['takes']}x {lib[name]['secs']:6.2f}s  file {got:6.1f}  wanted {d['loud']:6.1f}  db {lib[name]['db']:6.1f}  centre {S.centre(takes[0]):6.0f}" + (f"  seam {info[name]['seam']}" if d['loop'] else ''), flush=True)
+    pack(lib, fresh)
     save_json(f'{DATA}/sounds.json', lib)
     save_json(f'{ROOT}/audio/made.json', info)
     return lib

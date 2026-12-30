@@ -6,7 +6,8 @@ extends Node
 #   Sound.play("fall", at, {gain = 0.6})      also pitch (1 as it is), delay (seconds), fade (in)
 #   var hum = Sound.loop("coffee_brew", node) goes on until told to stop, or until the node is gone
 #   Sound.stop(hum)                           or Sound.stop("coffee_brew"), or Sound.stop(node)
-#   Sound.has("…"), Sound.names()             every sound there is. docs/native/AUDIO_DESIGN.md lists them
+#   Sound.has("…"), Sound.names(), Sound.endless("…"), Sound.seconds("…")
+#                                             what there is. docs/native/AUDIO_DESIGN.md lists them all
 #
 # WHAT THE RULES SAY
 #   Sound.event(ev)                           one of Night.events: plays all that belongs to it, voices too
@@ -16,6 +17,10 @@ extends Node
 #                                             `door` 0 shut to 1 open, `dawn` 0 to 1; leave them out
 #                                             and they are worked out as the browser version did
 #   Sound.follow(null, {dawn = 1})            between nights, if there is a door or a sky to tell of
+#   body.mark.connect(func(m: String) -> void: Sound.mark(m, guest))
+#                                             moments in a movement: beep, key, drawer, shut, pocket,
+#                                             shuffle, step_l, step_r. Steps and the till come by themselves
+#                                             unless Sound.feet_by_mark, Sound.till_by_mark are true
 #
 # SCENES AND THE RADIO
 #   Sound.scene("night", 3, false)            title, night, dawn, day or ending; which night; jukebox?
@@ -34,6 +39,7 @@ extends Node
 #
 # THE DESK
 #   Sound.volumes({master = 0.8, music = 0.7, ambience = 0.7, effects = 0.9, voices = 0.8, interface = 0.8})
+#                                             any of them, 0 to 1. "sfx" is effects too
 #   Sound.pause(true)                         a sheet lies on top of the shop: all but menus go behind a wall
 #   Sound.hush(true)                          the window is away: everything holds still
 #   Sound.hold(3)                             the machines stop for a moment. Nothing else says "listen" as well
@@ -64,6 +70,15 @@ var where: Callable:
 		return _players.where
 ## title, night, dawn, day or ending.
 var now := ""
+## Take steps, or the till's keys and drawer, from mark() and not from the rules.
+var feet_by_mark := false:
+	set(v):
+		feet_by_mark = v
+		_feet.by_mark = v
+var till_by_mark := false:
+	set(v):
+		till_by_mark = v
+		_answers.till_by_mark = v
 
 var _desk: Desk
 var _shelf: Shelf
@@ -149,6 +164,12 @@ func names() -> Array:
 	return n
 
 
+## Does it go on until it is stopped?
+func endless(name_: String) -> bool:
+	var k := _shelf.find(name_)
+	return k != null and k.loop
+
+
 func seconds(name_: String) -> float:
 	var k := _shelf.find(name_)
 	return k.secs if k else 0.0
@@ -185,6 +206,18 @@ func event(e: Variant) -> void:
 	_answers.event(e)
 	if what == "dawn":
 		scene("dawn", _night_no)
+
+
+## A moment in somebody's movement. `who` is the guest or the clerk whose body it is.
+func mark(what: String, who: Variant) -> void:
+	if not what in ["step_l", "step_r", "shuffle"]:
+		_answers.mark(what, who)
+	elif _night == null or _paused:
+		return
+	elif what == "shuffle":
+		_feet.shuffle(_night, who)
+	elif feet_by_mark:
+		_feet.fall(_night, who)
 
 
 ## What the world is doing. Call it every frame; the work is done once a frame in _process.
@@ -271,7 +304,7 @@ func silence() -> void:
 
 func _process(_dt: float) -> void:
 	var t := Time.get_ticks_usec() / 1e6
-	var dt := clampf(t - _real, 0.0, 0.25)
+	var dt := clampf(t - _real, 0.0, 1.0)
 	_real = t
 	if _hushed:
 		return

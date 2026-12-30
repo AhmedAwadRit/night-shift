@@ -51,6 +51,27 @@ def shutter_up(i):
     return wet(mix(*out), SHOP, 0.5)[:n(1.9)]
 
 
+@sound('shutter_down', loud=-22, takes=1, vary=(0.2, 1), limit=1, weight=3, when='the shop is shut for the day', made='The same slats running out by their own weight, the bar at the bottom meeting the floor, and the curtain shaking after it')
+def shutter_down(i):
+    out, a = [], 0.0
+    g = rng(11)
+    for k in range(18):
+        r = 1.32 - 0.02 * k
+        slat = modes(0.2, [(f * r * g.uniform(0.97, 1.03), d, l) for f, d, l in [(310, 0.10, 0), (587, 0.09, -2), (905, 0.08, -3), (1420, 0.06, -5), (2230, 0.05, -8), (3480, 0.035, -11), (5200, 0.02, -15)]], tap(1.2, k + 40, 0.9), k + 40)
+        out.append((level(slat, 0), a + g.uniform(0, 0.005), -10 + g.uniform(-3, 1.5) + 0.12 * k))
+        if k % 2:
+            out.append((knock([(104364, 0.0, 0.2), (104364, 0.19, 0.4)], k // 2, 1.3 - 0.02 * k, 5000), a + 0.003, -13))
+        a += 0.0305
+    # The bar lands where the picture stops, and everything above it shakes itself still.
+    foot = 0.55
+    out.append((level(coloured(foot + 0.05, -6, 12, lo=60) * env([(0, 0), (0.05, 0.6), (foot, 1), (foot + 0.05, 0)], foot + 0.05), 0), 0, -13))
+    out += [(knock(HEAVY, 4, 0.8, 3000, 40), foot, 1), (knock(HEAVY, 1, 0.62, 900, 40), foot + 0.004, -3), (bit(WIRE, 0.3, 3, 400), foot + 0.01, -9)]
+    for k, (at, db) in enumerate([(0.05, -11), (0.083, -14), (0.13, -13), (0.171, -18), (0.236, -20), (0.33, -25)]):
+        slat = modes(0.18, [(f * g.uniform(0.92, 1.1), d, l) for f, d, l in [(310, 0.08, 0), (587, 0.07, -2), (905, 0.06, -3), (1420, 0.05, -5), (2230, 0.04, -9), (3480, 0.03, -13)]], tap(1.0, k + 80, 0.9), k + 80)
+        out.append((level(slat, 0), foot + at, db))
+    return wet(mix(*out), SHOP, 0.5)[:n(1.45)]
+
+
 # ------------------------------------------------------------------ electricity
 
 

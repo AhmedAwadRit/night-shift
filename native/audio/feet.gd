@@ -12,6 +12,9 @@ const Players := preload("res://audio/players.gd")
 ## No more than this many steps in one frame.
 const MOST := 3
 
+## Steps come from Body.mark, when a foot is seen to land, and not from the rules.
+var by_mark := false
+
 var _players: Players
 var _shelf: Shelf
 var _seen := {}
@@ -51,23 +54,38 @@ func _play(name_: String, at: Vector3, gain: float) -> void:
 		_players.start(k, _shelf.pick(k), at, {"gain": gain})
 
 
+## The step of a guest or of the clerk, where they are and on what they stand on.
+func fall(n: Variant, who: Variant) -> void:
+	var at := Vector3(who.x, 0.1, who.z)
+	if who == n.clerk:
+		if who.mopping:
+			# Behind a mop you only hear the shoes, and hardly those.
+			_play("step_wet", at, 0.35)
+		else:
+			step("person", at, under(n, who.x, who.z), 0.72 if who.crate else 0.5)
+		return
+	var gain := 0.3 if who.z < -0.1 else 0.7 if who.z < 0.6 else 1.0
+	step(who.species, at, under(n, who.x, who.z), gain, n.sight(who) if who.z > 0.0 else 0.0)
+
+
+## Somebody turns on the spot. Only the shoes: nobody has to be guessed any easier for it.
+func shuffle(n: Variant, who: Variant) -> void:
+	var on := under(n, who.x, who.z)
+	_play("step_" + on, Vector3(who.x, 0.1, who.z), 0.3 if on != "wet" else 0.4)
+
+
 func tick(n: Variant) -> void:
 	var room := MOST
 	for g: Variant in n.guests:
 		var was: Variant = _seen.get(g.id)
 		_seen[g.id] = g.step_at
-		if was == null or was == g.step_at or g.state == "riding" or room <= 0:
+		if by_mark or was == null or was == g.step_at or g.state == "riding" or room <= 0:
 			continue
 		room -= 1
-		var gain := 0.3 if g.z < -0.1 else 0.7 if g.z < 0.6 else 1.0
-		step(g.species, Vector3(g.x, 0.1, g.z), under(n, g.x, g.z), gain, n.sight(g) if g.z > 0.0 else 0.0)
+		fall(n, g)
 	var c: Variant = n.clerk
-	if _clerk != c.step_at and _clerk >= 0.0 and c.step_at > 0.0 and not c.mopping:
-		step("person", Vector3(c.x, 0.1, c.z), under(n, c.x, c.z), 0.72 if c.crate else 0.5)
-	elif _clerk != c.step_at and c.mopping:
-		# Behind a mop you only hear the shoes, and hardly those.
-		var k := _shelf.find("step_wet")
-		_players.start(k, _shelf.pick(k), Vector3(c.x, 0.1, c.z), {"gain": 0.35})
+	if _clerk != c.step_at and _clerk >= 0.0 and c.step_at > 0.0 and not by_mark:
+		fall(n, c)
 	_clerk = c.step_at
 	if c.slide and not _slid:
 		_play("slip", Vector3(c.x, 0.1, c.z), 1.0)

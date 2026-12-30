@@ -2,6 +2,7 @@
 
     python audio/build.py [family or sound ...] [--look picture.png]
     python audio/build.py --table [family or sound ...]     only loudness, limits and buses
+    python audio/build.py --pack                            only the banks, from audio/out
 
 With no names, everything. The families are the scripts in audio/make. Needs numpy, scipy,
 soundfile and matplotlib. Two settings, both only for work on the sounds themselves:
@@ -26,6 +27,8 @@ def main():
         pic = args[i + 1]
         del args[i:i + 2]
     only_table = '--table' in args
+    if '--pack' in args:
+        return shelf.pack_all()
     args = [a for a in args if a != '--table']
     for f in FAMILIES:
         p = f'{HERE}/make/{f}.py'

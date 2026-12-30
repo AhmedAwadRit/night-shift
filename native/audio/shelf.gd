@@ -1,6 +1,8 @@
 extends RefCounted
 # Every sound there is. The table comes from audio/build.py; nothing in it is typed in by hand.
+# The sounds themselves lie in one bank for each family: till.bank, goods.bank and so on.
 
+const Bank := preload("res://audio/bank.gd")
 const TABLE := "res://audio/data/sounds.json"
 const FILES := "res://assets/audio/"
 
@@ -30,6 +32,7 @@ class Kind:
 	var name: String
 	## effects, ambience, voices or interface.
 	var bus: String
+	## Its takes: bank/name.
 	var files: Array
 	var streams: Array[AudioStream] = []
 	## What brings the file to the loudness it was meant to have.
@@ -55,6 +58,7 @@ class Kind:
 
 var kinds := {}
 var _todo: Array[Kind] = []
+var _banks := {}
 
 
 func _init() -> void:
@@ -89,14 +93,21 @@ func find(name: String) -> Kind:
 	return kinds.get(name) if kinds.has(name) else kinds.get(proper(name))
 
 
-## Fetch one sound from the disk. Short ones take well under a millisecond.
+## Take one sound out of its bank, all takes of it. That is well under a millisecond, except
+## the first out of a bank.
 func fetch(k: Kind) -> void:
 	if k.streams:
 		return
 	for f: String in k.files:
-		var s: AudioStream = load(FILES + f)
+		var s := bank(f.get_slice("/", 0)).fetch(f.get_slice("/", 1))
 		if s:
 			k.streams.append(s)
+
+
+func bank(which: String) -> Bank:
+	if not _banks.has(which):
+		_banks[which] = Bank.new(FILES + which + ".bank")
+	return _banks[which]
 
 
 ## Fetch the next few that nobody has asked for yet, so that nothing has to be fetched in a hurry.
@@ -105,6 +116,8 @@ func stock_up(most_usec := 1500) -> bool:
 	var t := Time.get_ticks_usec()
 	while _todo and Time.get_ticks_usec() - t < most_usec:
 		fetch(_todo.pop_back())
+		if _todo.is_empty():
+			_banks.clear()  # everything is out of them
 	return _todo.is_empty()
 
 

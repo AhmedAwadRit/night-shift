@@ -9,6 +9,7 @@ extends SceneTree
 ##   voice moth "Is it wool?" upset 7      one line of talk
 ##   scene night 3 [seconds]      a scene with nobody in it
 ##   night <log.json> [seconds] [from]     a night the browser version recorded, see replay.gd
+##   work <night> [seconds] [from]         a night by the real rules, worked by their stand-in player
 
 const Kit := preload("res://tests/audio/kit.gd")
 const Replay := preload("res://tests/audio/replay.gd")
@@ -29,11 +30,10 @@ func _go() -> void:
 		"sounds":
 			var list: Array = kit.sound.names() if "all" in a else Array(a.slice(2))
 			for n: String in list:
-				var long: float = kit.sound.seconds(n)
-				var endless: bool = long > 6.5
+				var endless: bool = kit.sound.endless(n)
 				kit.clear()
-				var id: int = kit.sound.loop(n, null, {"from": 1.0}) if endless and kit.sound.loop(n) else kit.sound.play(n)
-				await kit.wait(2.5 if endless else long + 0.35)
+				var id: int = kit.sound.loop(n, null, {"from": 0.5}) if endless else kit.sound.play(n)
+				await kit.wait(2.5 if endless else kit.sound.seconds(n) + 0.35)
 				kit.sound.stop(n, 0.05)
 				await kit.wait(0.12)
 				marks.append([n, all.size() / 44100.0, id])
@@ -60,6 +60,41 @@ func _go() -> void:
 				if r.now - kept > 5.0:
 					kept = r.now
 					all.append_array(kit.heard())
+		"work":
+			var n := _a_night(int(a[2]))
+			var bot := Bot.new(n, Bot.DECENT, Rng.new(7))
+			var skip := float(a[4]) if a.size() > 4 else 0.0
+			while n.t < skip:
+				n.update(1.0 / 30.0, bot.step(1.0 / 30.0))
+				n.events.clear()
+			var until := skip + (float(a[3]) if a.size() > 3 else 60.0)
+			var players: Node = kit.sound.get_node("Players")
+			players.logging = true
+			kit.sound.scene("night", n.save.night, false)
+			var last := Time.get_ticks_usec()
+			var kept := skip
+			var owed := 0.0
+			while n.t < until and n.phase != "over":
+				await process_frame
+				var t := Time.get_ticks_usec()
+				owed = minf(owed + (t - last) / 1e6, 0.3)
+				last = t
+				while owed > 1.0 / 60.0:
+					owed -= 1.0 / 60.0
+					n.update(1.0 / 60.0, bot.step(1.0 / 60.0))
+				for e: Dictionary in n.events:
+					marks.append([e.e, n.t - skip])
+					kit.sound.event(e)
+				n.events.clear()
+				kit.sound.follow(n)
+				if n.t - kept > 5.0:
+					kept = n.t
+					all.append_array(kit.heard())
+			var tally := {}
+			for l: Array in players.log_to:
+				tally[l[1]] = tally.get(l[1], 0) + 1
+				marks.append([l[1], l[0], l[2], l[3], l[4]])
+			print(tally)
 	all.append_array(kit.heard())
 	Kit.save(a[0], all)
 	var side := {"master": AudioServer.get_bus_volume_linear(0), "marks": marks}
@@ -67,3 +102,21 @@ func _go() -> void:
 	var l := Kit.level(all)
 	print("%.1f s, peak %.1f dB, average %.1f dB, lost %d" % [all.size() / 44100.0, l.x, l.y, kit.missed()])
 	quit()
+
+
+## The shop as it would be by that night, and the night itself.
+static func _a_night(number: int) -> Night:
+	var s := Shop.new_save(3)
+	for k in number:
+		if k:
+			Daytime.top_up(s)
+			Bot.day_shift(s)
+		var n := Night.new(s, 300 + k)
+		if k == number - 1:
+			return n
+		var bot := Bot.new(n, Bot.EXPERT, Rng.new(3 + k * 7))
+		while n.phase != "over":
+			n.update(1.0 / 30.0, bot.step(1.0 / 30.0))
+			n.events.clear()
+		n.finish()
+	return null

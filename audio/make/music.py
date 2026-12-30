@@ -1,6 +1,7 @@
 """The six radio tunes and the four quiet ones, played by the original code, one player at a time.
 
     python audio/make/music.py <scratch folder> [song or scene ...]
+    python audio/make/music.py --pack                only the banks, from audio/out/music
 
 Every part of a tune is the same length and starts at the same moment, so the game can play
 them together and bring players in and out. A file is the whole tune and the rest after it:
@@ -16,9 +17,11 @@ import soundfile as sf
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')).replace('\\', '/')
 sys.path.insert(0, f'{ROOT}/audio/lib')
-from shelf import import_file  # noqa: E402
+import bank  # noqa: E402
 
-OUT = f'{ROOT}/native/assets/audio/music'
+OUT = f'{ROOT}/audio/out/music'
+BANKS = f'{ROOT}/native/assets/audio/music'
+TABLE = f'{ROOT}/native/audio/data/music.json'
 SR = 44100
 HEAD = 1.48  # the first note falls at 1.5 s; players are up to 6 ms early
 REST = 2.4
@@ -62,17 +65,28 @@ def ogg(path, x, q):
             f.write(x[i:i + 65536])
 
 
+def pack(tune, entry):
+    """One bank for each tune: bass, comp, keys_lead, slow_all and so on."""
+    names = [('' if how == 'plain' else how + '_') + p for how, d in entry['sets'].items() for p in d['parts']]
+    # The shop's radio moves on to another tune; a scene keeps its own.
+    bank.update(f'{BANKS}/{tune}.bank', bank.take_in({n: (f'{OUT}/{tune}/{n}.ogg', tune in SCENES) for n in names}), names)
+
+
 def db(v):
     return 20 * np.log10(max(float(v), 1e-12))
 
 
 def main():
+    if sys.argv[1:] == ['--pack']:
+        for tune, entry in json.load(open(TABLE, encoding='utf-8')).items():
+            pack(tune, entry)
+        return
     scratch = sys.argv[1].rstrip('/\\').replace('\\', '/')
     facts = json.load(open(f'{scratch}/orig/facts.json', encoding='utf-8'))
     T = tunes(facts)
     want = sys.argv[2:] or [*SHOP, *SCENES]
     log = {}
-    lp = f'{ROOT}/native/audio/data/music.json'
+    lp = TABLE
     if os.path.exists(lp):
         log = json.load(open(lp, encoding='utf-8'))
     for w in want:
@@ -126,7 +140,6 @@ def main():
                 continue
             p = f'{OUT}/{w}/{name}.ogg'
             ogg(p, y, q)
-            import_file(p, w in SCENES)  # the shop's radio moves on to another tune; a scene keeps its own
             back, _ = sf.read(p, dtype='float32')
             e = entry['sets'].setdefault(head or 'plain', {'secs': round(n / SR, 4), 'parts': []})
             e['parts'].append(tail)
@@ -134,6 +147,7 @@ def main():
         for h, c in check.items():
             d = c - sums[h]
             print(f'  {h or "plain"}: parts against the whole band {db(np.abs(d).max()):.1f} dB, whole band peak {db(np.abs(c).max() * 0.7):.1f}', flush=True)
+        pack(w, entry)
         log[w] = entry
         shutil.rmtree(f'{scratch}/orig/music/{w}', ignore_errors=True)
         os.makedirs(os.path.dirname(lp), exist_ok=True)

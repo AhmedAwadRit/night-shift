@@ -1,12 +1,13 @@
 extends Node
 # The radio on the counter, and whatever plays when there is no radio.
 #
-# A tune is a handful of files of exactly the same length, one for each player, all started
-# together: the bass, the chords, the tune, the drums, and three who only join in when there is
+# A tune is a bank with a handful of recordings of exactly the same length, one for each player, all
+# started together: the bass, the chords, the tune, the drums, and three who only join in when there is
 # reason to. What a scene plays, how reception goes wrong after the sixth night and how the
 # tape behaves are the browser version's own numbers.
 
 const Desk := preload("res://audio/desk.gd")
+const Bank := preload("res://audio/bank.gd")
 const FILES := "res://assets/audio/music/"
 const TABLE := "res://audio/data/music.json"
 
@@ -17,9 +18,9 @@ const DAY := ["day_allotments", "day_lampWorks", "day_twentyTwo"]
 ## What can be wrong once the tunes are familiar: nothing, an organ, slow and flat, somebody
 ## whistling, a musical box.
 const RECEPTION := ["plain", "keys", "slow", "whistle", "box"]
-## The files were written at this level so that no player ever clips alone.
+## The players were recorded at this level so that none ever clips alone.
 const WRITTEN := 0.7
-## Files begin this long before the first beat, which falls a second and a half after the start.
+## Recordings begin this long before the first beat, which falls a second and a half after the start.
 const FIRST := 1.48
 ## The tape goes round this often, and is never quite even.
 const TURN := 0.63
@@ -45,7 +46,11 @@ var _gains: Array[float] = []
 var _list: Array = []
 var _form := "plain"
 var _track := 0
-var _asked: Array[String] = []
+## Recordings taken out of a bank ahead of time, and those still to take: [tune, name].
+var _taken := {}
+var _wanted: Array = []
+var _bank: Bank
+var _bank_of := ""
 var _tin := 0.0
 var _level := 0.0
 var _starts := -1.0
@@ -149,15 +154,18 @@ func skip() -> void:
 
 ## Seconds into the tune, for anything that wants to nod along. The first beat is at 0.
 func position() -> float:
-	return _p.get_playback_position() + AudioServer.get_time_since_last_mix() - (1.5 - FIRST) if _p.playing else 0.0
+	# A player that is held says it is not playing, but still knows where it is.
+	if tune == "" or _starts >= 0.0:
+		return 0.0
+	return _p.get_playback_position() + (AudioServer.get_time_since_last_mix() if _p.playing else 0.0) - (1.5 - FIRST)
 
 
 func beats_a_minute() -> float:
 	return _table[tune].bpm if tune else 0.0
 
 
-## Which files a tune needs in a given state, and what each does.
-func files(which: String, how: String) -> Dictionary:
+## Which recordings a tune needs in a given state, and what each does: {part: name in the bank}.
+func parts(which: String, how: String) -> Dictionary:
 	var sets: Dictionary = _table[which].sets
 	if not sets.has(how):
 		how = "plain"
@@ -165,26 +173,32 @@ func files(which: String, how: String) -> Dictionary:
 	if how in ["keys", "whistle"]:
 		# Only some of the band has changed.
 		for part: String in sets.plain.parts:
-			out[part] = "%s/%s.ogg" % [which, part]
-		for part: String in sets[how].parts:
-			out[part] = "%s/%s_%s.ogg" % [which, how, part]
-	else:
-		var pre := "" if how == "plain" else how + "_"
-		for part: String in sets[how].parts:
-			out[part] = "%s/%s%s.ogg" % [which, pre, part]
+			out[part] = part
+	for part: String in sets[how].parts:
+		out[part] = part if how == "plain" else "%s_%s" % [how, part]
 	return out
 
 
-## Have a tune fetched in the background, so that it is there when it is wanted.
+## Take a tune out of its bank bit by bit, so that it is there when it is wanted.
 func _ask(which: String) -> void:
-	for f: String in files(which, _form).values():
-		if not f in _asked:
-			_asked.append(f)
-			ResourceLoader.load_threaded_request(FILES + f)
+	_wanted.clear()
+	for name_: String in parts(which, _form).values():
+		if not _taken.has(which + "/" + name_):
+			_wanted.append([which, name_])
+
+
+func _fetch(which: String, name_: String) -> AudioStreamOggVorbis:
+	var key := which + "/" + name_
+	if not _taken.has(key):
+		if _bank_of != which:
+			_bank = Bank.new(FILES + which + ".bank")
+			_bank_of = which
+		_taken[key] = _bank.fetch(name_)
+	return _taken[key]
 
 
 func _put_on(which: String) -> void:
-	var f := files(which, _form)
+	var f := parts(which, _form)
 	var s := AudioStreamSynchronized.new()
 	s.stream_count = f.size()
 	_parts.clear()
@@ -193,16 +207,16 @@ func _put_on(which: String) -> void:
 		var i := _parts.size()
 		_parts.append(part)
 		_gains.append(_gain(part))
-		var path: String = FILES + f[part]
-		var ogg: AudioStream = ResourceLoader.load_threaded_get(path) if f[part] in _asked else load(path)
-		_asked.erase(f[part])
+		var ogg := _fetch(which, f[part])
 		# One tune by itself goes round for ever; in a list each makes room for the next.
-		(ogg as AudioStreamOggVorbis).loop = _list.size() == 1
+		ogg.loop = _list.size() == 1
 		s.set_sync_stream(i, ogg)
 		s.set_sync_stream_volume(i, _db(_gains[i]))
+	_taken.clear()
 	_s = s
 	_p.stream = s
 	_p.pitch_scale = 1.0
+	_p.stream_paused = false
 	_p.play()
 	tune = which
 	form = _form
@@ -236,6 +250,9 @@ static func _db(v: float) -> float:
 
 func tick(now: float, dt: float) -> void:
 	_now = now
+	if _wanted:
+		var w: Array = _wanted.pop_front()
+		_fetch(w[0], w[1])
 	if _starts >= 0.0 and now >= _starts:
 		_starts = -1.0
 		_p.stop()

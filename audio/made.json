@@ -2427,6 +2427,23 @@
   "takes": 4,
   "when": "a wire rack is touched"
  },
+ "shutter_down": {
+  "clips": [
+   "78967",
+   "104364",
+   "215472",
+   "215476"
+  ],
+  "family": "doors",
+  "from": "recorded",
+  "loud": -22,
+  "made": "The same slats running out by their own weight, the bar at the bottom meeting the floor, and the curtain shaking after it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.45,
+  "takes": 1,
+  "when": "the shop is shut for the day"
+ },
  "shutter_up": {
   "clips": [
    "78967",

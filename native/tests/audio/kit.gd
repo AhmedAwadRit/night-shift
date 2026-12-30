@@ -2,6 +2,7 @@ extends RefCounted
 # What the sound tests share: a Sound to test, and ears that hear without a loudspeaker.
 
 const RATE := 44100
+const KINDS := ["person", "moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal"]
 
 var sound: Node
 var _cap := AudioEffectCapture.new()
