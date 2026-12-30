@@ -25,7 +25,8 @@ import time
 
 from turns import LOCKS, ROOT, Lock, alone, slot, start
 
-GODOT = r'C:\Users\ghost\Tools\Godot-4.8\Godot_v4.8-stable_win64_console.exe'
+# Not the _console one: that only starts this one, which would not get its priority.
+GODOT = r'C:\Users\ghost\Tools\Godot-4.8\Godot_v4.8-stable_win64.exe'
 PROJECT = os.environ.get('NS_PROJECT', str(ROOT / 'native'))
 N = 2
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
@@ -34,7 +35,7 @@ NOISE = ('Godot Engine v', 'Vulkan 1.', '[   ', '[  ', '[ DONE', 'OpenGL API')
 
 def run(args, limit, unseen=True, keep=None):
     t, bad, doomed = time.time(), 0, None
-    p = start([GODOT, '--path', PROJECT, *args], limit, unseen)
+    p = start([GODOT, '--path', PROJECT, *args], limit, unseen, brisk=True)
     for line in p.stdout:
         s = ANSI.sub('', line).rstrip()
         if s and not s.startswith(NOISE):

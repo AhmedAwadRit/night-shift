@@ -92,8 +92,11 @@ class _Unseen:
         return self.returncode
 
 
-def start(cmd, limit=None, unseen=False, **kw):
-    """Start a program that ends when we do, however we end, and after `limit` seconds at most."""
+def start(cmd, limit=None, unseen=False, brisk=False, **kw):
+    """Start a program that ends when we do, however we end, and after `limit` seconds at most.
+    `brisk` puts it one step above its neighbours. Up to 170 threads queue for the 16
+    processors here; a program with one busy thread gets a sliver, and 13 seconds of work
+    take 290. Only for programs that keep one or two processors busy, never for a render."""
     p = _Unseen(cmd, **kw) if unseen else subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', **kw)
     k = ctypes.windll.kernel32
     k.CreateJobObjectW.restype = wintypes.HANDLE
@@ -103,6 +106,8 @@ def start(cmd, limit=None, unseen=False, **kw):
     k.SetInformationJobObject(wintypes.HANDLE(job), 9, info, len(info))
     k.AssignProcessToJobObject(wintypes.HANDLE(job), wintypes.HANDLE(int(p._handle)))
     p.job = job  # stays open as long as this process lives
+    if brisk:
+        k.SetPriorityClass(wintypes.HANDLE(int(p._handle)), 0x8000)
     if unseen:
         p.go()
 
