@@ -104,7 +104,7 @@ INDEX = {n: i for i, n in enumerate(BONES)}
 
 # How much wider and deeper the flesh round each bone gets, against MakeHuman's.
 GIRTH = {'pelvis': (1.06, 1.06), 'spine_01': (1.10, 1.08), 'spine_02': (1.12, 1.08), 'spine_03': (1.18, 1.08), 'neck_01': (1.36, 1.36), 'head': (1.74, 1.36),
-         'clavicle_l': (1.12, 1.12), 'upperarm_l': (1.26, 1.26), 'lowerarm_l': (1.30, 1.30), 'hand_l': (1.24, 1.24), 'thigh_l': (1.13, 1.13), 'calf_l': (1.18, 1.18),
+         'clavicle_l': (.98, .98), 'upperarm_l': (1.08, 1.08), 'lowerarm_l': (1.30, 1.30), 'hand_l': (1.24, 1.24), 'thigh_l': (1.13, 1.13), 'calf_l': (1.18, 1.18),
          'foot_l': (1.26, 1.12), 'ball_l': (1.26, 1.12)}
 STAND = ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head')      # these are scaled upright, never tilted
 CROWN = 1.595
@@ -218,3 +218,63 @@ def body(name='plain', part='full', girth=None, face=FACE):
     d = load(name)
     co, w = carry(d, part, girth, face)
     return Flesh(co, d[f'{part}_quad'].astype(int), w)
+
+
+# ---------------------------------------------------------------- moving it, outside Blender
+
+def turn(axis, degrees):
+    """A rotation about one of the world's axes: 'x' 'y' 'z' or any direction."""
+    a = _unit({'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}.get(axis, axis) if isinstance(axis, str) else axis)
+    t = np.radians(degrees)
+    K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+    return np.eye(3) + np.sin(t) * K + (1 - np.cos(t)) * K @ K
+
+
+def stance(turns):
+    """Where each bone goes when joints turn. turns: {bone: 3x3, about the world's axes as they are at rest}.
+    Name a left bone and the right one mirrors it. Returns bones x 3 x 4."""
+    F = np.diag([-1.0, 1, 1])
+    t = dict(turns)
+    for n, r in turns.items():
+        if n.endswith('_l') and n[:-2] + '_r' not in t:
+            t[n[:-2] + '_r'] = F @ r @ F
+    M = np.zeros((len(BONES), 3, 4))
+    for n in BONES:
+        i, p = INDEX[n], PARENT.get(n)
+        up = M[INDEX[p]] if p else np.hstack([np.eye(3), np.zeros((3, 1))])
+        r, h = t.get(n, np.eye(3)), JOINTS[n][0]
+        M[i, :, :3] = up[:, :3] @ r
+        M[i, :, 3] = up[:, :3] @ (h - r @ h) + up[:, 3]
+    return M
+
+
+def move(P, W, M, back=False):
+    """Points carried by the bones they belong to, or back again."""
+    A = np.einsum('pb,bij->pij', W / np.maximum(W.sum(1, keepdims=True), 1e-9), M)
+    if not back:
+        return np.einsum('pij,pj->pi', A[:, :, :3], P) + A[:, :, 3]
+    return np.linalg.solve(A[:, :, :3], (P - A[:, :, 3])[..., None])[..., 0]
+
+
+# How somebody stands about: shoulders let go, arms hanging a little way out, elbows not quite straight.
+EASY = {'clavicle_l': turn('y', 9), 'upperarm_l': turn('x', 3) @ turn('y', 20), 'lowerarm_l': turn('x', -10)}
+
+
+def posed(b, M):
+    return Flesh(move(b.co, b.w, M), b.quad, b.w)
+
+
+def mitten(b):
+    """The same body with fists for hands, so that sleeves do not snag on fingers while they are draped."""
+    co = b.co.copy()
+    for s, m in (('_l', 1), ('_r', -1)):
+        ids = [i for i, n in enumerate(BONES) if n.endswith(s) and (n.startswith('hand') or n[:5] in ('thumb', 'index', 'middl', 'ring_', 'pinky'))]
+        k = b.w[:, ids].sum(1)
+        a, u = WRIST * [m, 1, 1], HAND_AXES[:, 2] * [m, 1, 1]
+        d = co - a
+        t = d @ u
+        r = d - t[:, None] * u
+        ln = np.linalg.norm(r, axis=1, keepdims=True)
+        fist = a + u * t[:, None] + r / np.maximum(ln, 1e-6) * np.minimum(ln, .042)
+        co += (fist - co) * np.clip(k * 1.6, 0, 1)[:, None]
+    return Flesh(co, b.quad, b.w)
