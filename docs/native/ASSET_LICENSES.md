@@ -21,9 +21,11 @@ These travel inside `NightShift.exe`, so their terms apply to the game we hand o
 | 172 recorded sounds, out of [FSD50K](https://zenodo.org/records/4060432) | 110 people of freesound.org | CC0 1.0, every one of them | | Cut and mixed into `native/assets/audio`. Each clip with its maker, link and use: `audio/outside/sources.json` | None owed. The names to thank are under `by` in that file |
 | [MakeHuman](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) low body `male1591`, and the full body as the dummy our clothes are fitted on | Data Collection AB, Joel Palmius, Jonas Hauquier | CC0 | 14 April 2024 | Under our people, moved bone by bone to our own proportions: `art/people/flesh.py` | None owed |
 
-**Letters:** the OFL wants its text and the copyright line to go wherever the letters go, where a player can read them. The
-texts are whole, in `native/assets/fonts/licences/`, and the export takes `*.txt` along. **Still to do: a page in the
-game's credits that shows them**, next to Godot's.
+**What the credits screen owes.** The OFL wants its text and the copyright line to go wherever the letters go, where a
+player can read them. The texts are whole, in `native/assets/fonts/licences/`, and the export takes `*.txt` along. So
+the screen has to let a player read those five texts and Godot's own, not only the names. When I looked (30 December,
+`native/ui/screens/credits.json`, still being made) it named four of the five families, without Departure Mono,
+and showed no licence text. If a family is not used after all, take its file out of the game and its line out of here.
 
 ## Used to make it
 
