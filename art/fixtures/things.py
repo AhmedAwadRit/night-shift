@@ -141,12 +141,15 @@ def till():
 
 
 def pole():
-    """The customers' display: two lines of green figures on a stalk. The game writes on it."""
-    w, h, lean = .41, .19, -17
+    """The customers' display: two lines of green figures on a stalk. The game writes on it.
+    It is turned exactly as the play camera is, 28 degrees, so that rows of dots stay rows. In
+    the bigger shops its screen is 23 pixels wide: six figures, one pixel a dot."""
+    w, h, lean = .52, .215, -17
+    r = w / 2 - .02
     post = H.lathe('po_stalk', [(.05, 0), (.05, .01), (.026, .02), (.016, .03), (.016, .14)], 9)
     head = H.prism('po_head', [(-.026, .1), (.026, .1), (.034, .12), (.034, .1 + h - .02), (.02, .1 + h), (-.05, .1 + h), (-.05, .1 + h - .012), (-.026, .1 + h - .014)], w, face='side', bevel=.005)
     glass = H.box('po_bezel', w - .02, .006, h - .03, at=(0, -.028, .11))
-    scr = H.mesh('screen', [(-.185, -.0325, .118), (.185, -.0325, .118), (.185, -.0325, .1 + h - .026), (-.185, -.0325, .1 + h - .026)], [(0, 1, 2, 3)], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    scr = H.mesh('screen', [(-r, -.0325, .118), (r, -.0325, .118), (r, -.0325, .1 + h - .026), (-r, -.0325, .1 + h - .026)], [(0, 1, 2, 3)], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
     # Switched off it still shows the ghost of every figure it can light.
     g = Pix(48, 19, '#040a0b')
     for y in (3, 11):

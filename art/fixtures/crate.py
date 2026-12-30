@@ -78,8 +78,8 @@ def crate(paper, name='crate'):
     x, y = W / 2, D / 2
     body = crate_body()
     coat_crate(body)
-    p = [paper.upright('plaque', k, (0, j * (y - .0055), .074), face=0 if j < 0 else 180, w=25 / SOUTH[0] - .004, h=7 / SOUTH[1] - .002) for j, k in ((-1, 'long'), (1, 'long_worn'))]
-    p += [paper.upright('plaque', 'short', (i * (x - .0055), 0, .074), face=90 * i, w=D - .087, h=7 / SOUTH[1] - .002) for i in (-1, 1)]
+    p = [paper.upright('plaque', k, (0, j * (y - .0055), .074), face=0 if j < 0 else 180, w=.4385, h=.1316) for j, k in ((-1, 'long'), (1, 'long_worn'))]
+    p += [paper.upright('plaque', 'short', (i * (x - .0055), 0, .074), face=90 * i, w=D - .087, h=.1316) for i in (-1, 1)]
     under = paper.sheet('under', 'floor', w=W - .04, h=D - .04, at=(0, 0, 0))
     under.data.transform(Matrix.Translation((0, 0, .0075)) @ Matrix.Rotation(math.pi, 4, 'Y'))
     c = weld([*body, *p, under], name, origin=(0, 0, 0))
@@ -244,4 +244,4 @@ if __name__ == '__main__':
                 bpy.data.objects.remove(r)
         ship('trolley', [t])
     else:
-        H.export(r'C:/Users/ghost/AppData/Local/Temp/claude/s/456369044899/scratchpad/fixtures/trolley.glb', [t, *two])
+        trial('trolley', [t, *two])

@@ -10,12 +10,15 @@ extends Node
 #                 open       a fridge door open and the till's drawer out
 #                 lost       under the counter, from where only the clerk goes
 #                 flap       the counter with the flap, up
-#                 seven      the biggest shop's counter with its flap down
+#                 seven      the biggest shop's counter with its flap down, from where it is seen
 #                 turned     racks and fridges the other ways round
 #                 dark       a power cut
+#                 colours    the counter in each of the player's colours, one picture each
 #                 Say it again for more; {view} in --out becomes the name
+#   --big         from where the camera stands in the two bigger shops: further back. Whatever
+#                 has to be read must be read from there too
+#   --trial       models from review/, where the scripts put them without `ship`, if there are any
 #   --drawn       one picture pixel for one drawn pixel
-#   --tint #2f5f86     the counter in another of the player's colours
 
 const Viewer := preload("res://dev/viewer.gd")
 const ROOT := "res://assets/models/"
@@ -30,14 +33,21 @@ const VIEWS := {
 	open = {target = Vector3(4.6, 0.7, 2.0), view = 7.0},
 	lost = {target = Vector3(1.2, 0.5, 4.4), yaw = -74.0, pitch = 26.0, view = 3.4},
 }
+## Three by five, a bit a dot, for the till's display. A full stop is one dot wide.
+const FIGURES := {"0": 0x7B6F, "1": 0x2C97, "4": 0x5BC9, "5": 0x79CF, "8": 0x7BEF, ".": 0x0001}
 const WALL := [["birdseed", "fishflakes"], ["coffee", "coffee"], ["batteries", "glue"]]
 
-var stage := Stage.new()
+## What the player may paint the counter: COUNTERS in data/style.json.
+const COLOURS := ["#c8553d", "#2f7a66", "#2f5f86", "#d9a441", "#7a4a8a", "#5b6266", "#a86f38", "#d47a92"]
+
+var stage: Stage
 var screen := SubViewport.new()
 var views: Array[String] = []
 var out := ""
 var paint := ""
 var drawn := false
+var big := false
+var trial := false
 var shell: Node3D
 var counter: Node3D
 var wall: Array[Node3D] = []
@@ -56,23 +66,31 @@ func _ready() -> void:
 		match a[i]:
 			"--view": views.append(a[i + 1])
 			"--out": out = a[i + 1]
-			"--tint": paint = a[i + 1]
 			"--drawn": drawn = true
+			"--big": big = true
+			"--trial": trial = true
 	get_window().size = Vector2i(64, 64)
 	screen.size = Vector2i(1920, 1080)
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(screen)
-	screen.add_child(stage)
-	stage.room(9, 8)
-	stage.floor_look("lino", ["#b7b594", "#a4a98b", "#6f745f"], 1)
 	for v in views:
-		await shoot(v)
+		if v == "colours":
+			for c in COLOURS:
+				paint = c
+				await shoot("counter")
+			paint = ""
+		else:
+			await shoot(v)
 	Viewer.leave()
 
 
 func build(v: String) -> void:
-	for n in wall + things + ([shell, counter] if shell else []):
-		n.free()
+	if stage:
+		stage.free()
+	stage = Stage.new()
+	screen.add_child(stage)
+	stage.room(9, 8)
+	stage.floor_look("lino", ["#b7b594", "#a4a98b", "#6f745f"], 1)
 	wall.clear()
 	things.clear()
 	seen.clear()
@@ -87,9 +105,10 @@ func build(v: String) -> void:
 	counter = put("fixtures/" + id, Vector3(1.5, 0, 4.5 if v == "seven" else 3.5))
 	stage.lamp("counter", counter)
 	if v == "flap":
-		part(counter, "flap").rotation.x = deg_to_rad(-88)
+		part(counter, "flap").rotation.x = deg_to_rad(92)
 	if paint:
 		tint(counter, Color(paint))
+	price(counter, "184.50")
 	hold(part(counter, "serve_0"), "bulb")
 
 	# The wall behind the till. Each unit shows its own things and hides its neighbours'.
@@ -169,7 +188,7 @@ func shoot(v: String) -> void:
 	for i in range(1, wet.size(), 2):
 		wet[i] = 90
 	stage.set_grime(wet, 144, 128)
-	stage.go(Stage.play(9, 8))
+	stage.go(Stage.play(11, 10) if big or v == "seven" else Stage.play(9, 8))
 	stage.go(VIEWS[v])
 	stage.clock = 12.0
 	for i in 5:
@@ -178,7 +197,7 @@ func shoot(v: String) -> void:
 	im.convert(Image.FORMAT_RGB8)
 	if drawn:
 		im.resize(im.get_width() / stage.pixel, im.get_height() / stage.pixel, Image.INTERPOLATE_NEAREST)
-	var path: String = Viewer.place(out.replace("{view}", v))
+	var path: String = Viewer.place(out.replace("{view}", v + paint.replace("#", "_")))
 	if path.get_extension() == "jpg":
 		im.save_jpg(path, 0.93)
 	else:
@@ -195,7 +214,8 @@ static func part(n: Node, id: String) -> Node3D:
 
 ## The real model if it exists, else the browser version's.
 func model(id: String) -> Node3D:
-	for p in [ROOT + id + ".glb", ROOT + "stand_in/" + id + ".glb"]:
+	var own: String = get_script().resource_path.get_base_dir() + "/review/" + id.get_file() + ".glb"
+	for p in ([own] if trial and id.begins_with("fixtures/") else []) + [ROOT + id + ".glb", ROOT + "stand_in/" + id + ".glb"]:
 		if FileAccess.file_exists(p):
 			return Viewer.model(ProjectSettings.globalize_path(p))
 	push_error("set: no model called " + id)
@@ -210,7 +230,9 @@ func put(id: String, at: Vector3, turn := 0.0) -> Node3D:
 	# Jokes are only funny once: the second rack does without.
 	for o in n.find_children("once_*", "", true, false):
 		o.visible = not seen.has(id)
-	seen[id] = true
+	for o in n.find_children("some_*", "", true, false):
+		o.visible = seen.get(id, 0) % 2 == 0
+	seen[id] = seen.get(id, 0) + 1
 	return n
 
 
@@ -218,6 +240,24 @@ func hold(on: Node3D, product: String, turn := 0.0) -> void:
 	var g := model("products/" + product)
 	g.rotation.y = deg_to_rad(turn)
 	on.add_child(g)
+
+
+## Money on the customers' display, and what is light in the picture shines. No dot may be
+## smaller than a pixel, or figures fall to pieces: 23 by 8 of them for every size of shop.
+func price(n: Node3D, words: String) -> void:
+	var im := Image.create_empty(23, 8, false, Image.FORMAT_RGB8)
+	im.fill(Color("#05201c"))
+	var x := 22
+	for i in range(words.length() - 1, -1, -1):
+		var w := 1 if words[i] == "." else 3
+		x -= w
+		for b in 15:
+			if b % 3 >= 3 - w and FIGURES[words[i]] >> (14 - b) & 1:
+				im.set_pixel(x + b % 3 - 3 + w, 2 + b / 3, Color("#8dfcc0"))
+		x -= 1
+	var m: Material = (part(n, "screen") as MeshInstance3D).mesh.surface_get_material(0)
+	for k in ["albedo_texture", "emission_texture"]:
+		m.set_shader_parameter(k, ImageTexture.create_from_image(im))
 
 
 ## Three quarters full, as a shelf mostly is.

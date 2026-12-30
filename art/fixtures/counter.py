@@ -263,6 +263,7 @@ def paint_body(objs, near):
     s.paint('slate', .7, s.of('plinth'), contact=.8, edge=.3, dither=0)
     kick(s)
     s.paint('slate', 3.5, s.of('alu'), edge=1.0, form=.7, dither=0)
+    s.paint('amber', 1.9, s.of('hinge', 'keep'), form=1, edge=1.5, dither=0)
     c = s.of('case')
     s.paint('petrol', 2.2, c, contact=1.3, edge=.7, dither=0)
     w = s.of('shelf', 'upright', 'back')
@@ -343,9 +344,9 @@ def furnish():
     g1 = (SPOTS[1] + SPOTS[2]) / 2                             # the long gap between two customers
     e = Z1 - .38                                               # beyond the last one
     if FLAP:                                                   # the same company, pushed up closer to the till
-        pl = dict(till=(1.41, 2.4, -48), pole=(1.75, 2.6, 36), printer=(1.2, 3.02, -62), scanner=(1.47, 2.88, 22), reader=(1.8, 2.82, 76), mat=(1.73, 3.07, 86), spike=(1.15, g1 + .55, 20))
+        pl = dict(till=(1.41, 2.4, -48), pole=(1.73, 2.6, 28), printer=(1.2, 3.02, -62), scanner=(1.47, 2.88, 22), reader=(1.8, 2.82, 76), mat=(1.73, 3.07, 86), spike=(1.15, g1 + .55, 20))
     else:
-        pl = dict(till=(1.41, 1.43, -48), pole=(1.73, 1.2, 36), printer=(1.2, 2.42, -58), scanner=(1.37, 2.12, 24), reader=(1.78, 2.2, 74), mat=(1.72, 2.52, 86), spike=(1.17, 2.76, 20))
+        pl = dict(till=(1.41, 1.43, -48), pole=(1.78, 1.2, 28), printer=(1.2, 2.42, -58), scanner=(1.37, 2.12, 24), reader=(1.78, 2.2, 74), mat=(1.72, 2.52, 86), spike=(1.17, 2.76, 20))
     pl.update(mug=(1.17, g1 + .2, 70), pens=(1.2, g1 + .38, 10), gum=(1.73, g1 + .38, 58), bell=(1.7, e + .06, 40), dogs=(1.76, e - .16 if LONG == 5 else e - .1, 48), cloth=(1.26, e + .02, 24))
     for k, (x, z, f) in pl.items():
         stand(p[k], x, z, f)
@@ -375,7 +376,7 @@ def furnish():
 
 
 def papers(paper):
-    out = [paper.upright('notice', 'notice', T.at(1.47, .545, Z1 - .057), face=0, w=39 / SOUTH[0], h=30 / SOUTH[1])]
+    out = [paper.upright('notice', 'notice', T.at(1.47, .545, Z1 - .057), face=0, w=30 / SOUTH[0], h=28 / SOUTH[1])]
     g1 = (SPOTS[1] + SPOTS[2]) / 2
     flat = lambda k, x, z, face, h=.003, **kw: out.append(paper.sheet('under', k, at=T.at(x, TOP + h, z), turn=face, **kw))
     a = g1 - .2
@@ -391,6 +392,7 @@ def papers(paper):
     flat('use_hip', 1.115, 1.84 if not FLAP else 2.84, -78, curl=.05, n=2)
     if FLAP:
         flat('ring_ana', 1.165, a - .22, -96, .0095, curl=.04, n=2)              # on the corner of the glass
+        out.append(paper.upright('under', 'crew', T.at(1.551, .56, 1.0352), face=0, w=19 / GATE[0], h=15 / GATE[1]))
     else:
         flat('ring_ana', 1.13, 2.03, -99, curl=.04, n=2)
     # stuck there one at a time by people with an orange in one hand and a bus to wait for
@@ -422,31 +424,36 @@ def glass_sheet(a):
 
 
 def flap():
-    """A piece of the same top on brass hinges, and the little gate post it rests on."""
+    """A piece of the same top on brass hinges, and what is left of the counter's old end,
+    which it rests on. With the flap up that end faces the camera, so it is joinery too."""
     c = [(STAFF + .02, 1.992), (EDGE - .01, 1.992), (EDGE - .01, 1.05), (EDGE - .06, 1.0), (STAFF + .02, 1.0)]
     parts = slab_top(c, '_f')
     hinge = [T.slab('hinge', (x - .045, x + .045), (TOP + .001, TOP + .009), (1.955, 1.991)) for x in (1.2, 1.74)]
-    post = [T.slab('stile', (1.12, FACE - .02), (.02, UNDER), (1.0, 1.05), bevel=.008)]
-    return parts, hinge, post
+    s = lambda name, x, h, z, bevel=.006: T.slab(name, x, h, z, bevel=bevel)
+    z, y = (1.0, 1.05), (1.007, 1.043)
+    post = [s('stile', (1.1, 1.158), (.02, UNDER), z), s('stile', (FACE - .054, FACE + .004), (.02, UNDER), z), s('rail', (1.155, FACE - .05), (.02, .2), y),
+            s('rail', (1.155, FACE - .05), (.88, UNDER), y), s('board', (1.14, FACE - .04), (.2, .88), (1.017, 1.033), 0)]
+    keep = [s('keep', (1.42, 1.52), (.892, .938), (1.043, 1.05), 0), s('keep', (1.44, 1.5), (.905, .925), (1.05, 1.064), 0)]
+    return parts, hinge, post, keep
 
 
 def build():
     H.begin()
     kit_, leads = furnish()
     heads = [v[0] for v in kit_.values()]
-    paper = Papers('papers', prints.counter_sheet())
+    paper = Papers('papers', {**prints.counter_sheet(), **({'crew': prints.crew()} if FLAP else {})})
     shop = Papers('sweets_emit', prints.sweets_sheet())
     sheets, a = papers(paper)
     sheet, rim = glass_sheet(a)
     t, j, c = top(), joinery(), carcass()
     metal, panes = glazing()
-    f, hinge, post = flap() if FLAP else ([], [], [])
+    f, hinge, post, keep = flap() if FLAP else ([], [], [], [])
     goods = sweets(shop)
     heavy = [o for k, v in kit_.items() for o in v if k in ('till', 'pole', 'scanner', 'reader', 'printer', 'mat', 'pens', 'mug', 'bell', 'dogs', 'gum', 'spike', 'cloth', 'rolls', 'bags', 'cushion', 'lost')]
     sa = paint_tint(j + post, t + c + metal)
     for o in rim:
         o.name = 'rim'
-    body = t + c + metal + f + hinge + rim
+    body = t + c + metal + keep + f + hinge + rim
     s = paint_body(body, j + heavy)
     print('PANELS', sa.w, sa.h, round(sa.used, 2), 'BODY', s.w, s.h, round(s.used, 2))
     pane = H.mat('case_glass', pane_art())
@@ -454,7 +461,7 @@ def build():
         o.data.materials.append(pane)
     strip = H.mat('strip_emit', color='#b0762a')
     tubes_ = [T.slab('strip', (FACE - .045, FACE - .022), (.842, .856), (z + .08, y - .08), mat=strip) for k, z, y in bays() if k == 's']
-    out = [weld(t + c + metal + rim, 'counter'), weld(j + post, 'panels'), weld(goods, 'sweets'), weld(tubes_, 'strip'), weld(panes, 'case'), weld([sheet], 'glass_sheet'), weld(sheets[:1], 'notice'), weld(sheets[1:], 'papers_flat'), leads]
+    out = [weld(t + c + metal + keep + rim, 'counter'), weld(j + post, 'panels'), weld(goods, 'sweets'), weld(tubes_, 'strip'), weld(panes, 'case'), weld([sheet], 'glass_sheet'), weld(sheets[:1], 'notice'), weld(sheets[1:], 'papers_flat'), leads]
     if FLAP:
         out.append(weld(f + hinge, 'flap', origin=T.at(1.5, TOP, 1.995)))
     e = lambda n, x, h, z: out.append(H.empty(n, T.at(x, h, z)))
@@ -478,8 +485,14 @@ if __name__ == '__main__':
     peek(NAME, all_, [
         Shot('play', None, k=3), Shot('till end', T.at(1.5, 1.05, Z0 + .95), 28, 35, 1.9, 6), Shot('near end', T.at(1.5, .75, Z1 - .5), 28, 35, 2.0, 6),
         Shot('sweets', T.at(1.84, .55, 3), 70, 18, 1.1, 4, 128, 2.3), Shot('desk', T.at(1.5, 1, mid), 28, 48, 1.1, 5, 128, 1.4), Shot('staff', T.at(1.1, .6, Z0 + 2.4), -72, 20, 1.5, 3, 96, 5.0), Shot('title', T.at(1.5, .8, Z0), 192, 5, 1.6, 5, 90)])
+    if FLAP:
+        q = next(o for o in all_ if o.name == 'flap')
+        q.rotation_euler.x = math.radians(92)
+        peek(NAME + '_up', all_, [Shot('play', None, k=3), Shot('gate', T.at(1.5, .8, 1.7), 28, 35, 2.4, 6)])
+        q.rotation_euler.x = 0
+        bpy.context.view_layer.update()
     print(H.stats(all_))
     if 'ship' in ARGS:
         ship(NAME, all_)
     else:
-        H.export(r'C:/Users/ghost/AppData/Local/Temp/claude/s/456369044899/scratchpad/fixtures/' + NAME + '.glb', all_)
+        trial(NAME, all_)

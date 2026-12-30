@@ -236,8 +236,8 @@ def build():
     ps = []
     for k, x, h in ((0, -.26, .45), (1, .05, .45), (2, .24, .45), (1, -.2, .94), (0, .19, .94)):
         ps.append(paper.upright('ticket', f'ticket_{k}', T.at(x, h - .011, .2945), density=140))
-    kick = weld([paper.upright('kick', 'kick', T.at(.14, .206, .303), w=20 / SOUTH[0], h=13 / SOUTH[1])], 'once_kick', origin=(0, 0, 0))
-    ps.append(paper.upright('warning', 'warning', T.at(X + .002, .265, .18), face=90, w=9 / 34, h=8 / SOUTH[1]))
+    kick = weld([paper.upright('kick', 'kick', T.at(.15, .206, .303), w=17 / SOUTH[0], h=12 / SOUTH[1])], 'once_kick', origin=(0, 0, 0))
+    ps.append(paper.upright('warning', 'warning', T.at(X + .002, .265, .18), face=90, w=9 / 34, h=.153))
     ps.append(paper.upright('plate', 'plate', T.at(X + .002, .1, .16), face=90, w=.15, h=.09))
     ps.append(paper.upright('dial', 'dial', T.at(-.29, CEIL - .075, .3), w=.1, h=.1))
     # things that light up
@@ -283,4 +283,4 @@ if __name__ == '__main__':
     if 'ship' in ARGS:
         ship('fridge', fixed + gone + marks)
     else:
-        H.export(r'C:/Users/ghost/AppData/Local/Temp/claude/s/456369044899/scratchpad/fixtures/fridge.glb', fixed + marks)
+        trial('fridge', fixed + marks)

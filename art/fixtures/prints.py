@@ -1,9 +1,11 @@
 """Everything written, printed or drawn on paper in the fittings. Plain Python: run it to see
 the sheet without Blender.   python art/fixtures/prints.py out.png
 
-One texel is one pixel of the game's own picture only when a sheet is cut to suit the way it
-faces. Lettering that must be read in play uses these: SOUTH for what faces the camera side,
-EAST for what faces the customers. Everything else is for the third look."""
+A stroke that is thinner than one pixel of the game's own picture drops out here and there, and
+then a word is noise. So lettering that must be read in play is cut to what the camera gives
+it in the bigger shops, where it stands further back (56 pixels a unit, not 65): SOUTH for what
+faces the camera side, EAST for what faces the customers, GATE for the far corner by the
+window, where everything is smallest. Everything else is for the third look."""
 import math
 import os
 import random
@@ -12,8 +14,9 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
 from pix import Pix
 
-SOUTH = (56.5, 52.4)        # texels a unit, across and up
-EAST = (30.0, 52.4)
+SOUTH = (46.0, 43.0)        # texels a unit, across and up
+EAST = (26.5, 43.0)
+GATE = (41.0, 42.0)
 
 
 def hand(p, x, y, words, c, seed=0, gap=1):
@@ -39,6 +42,11 @@ def loud(p, x, y, words, c, k=2, seed=0):
     return x
 
 
+def double_u(p, x, y, c):
+    """The house letters are three wide, and three wide a W is an H."""
+    return p.art(x, y, ['#   #', '#   #', '# # #', '# # #', ' # # '], {'#': c})
+
+
 def wide(words, gap=1):
     return len(words) * (3 + gap) - gap
 
@@ -51,16 +59,17 @@ def paper(w, h, ramp='cream', v=3, lip=True):
 
 
 def notice():
-    """On the end of the counter, where the queue for the bus can see it."""
-    p = paper(39, 30, 'cream', 3)
-    ink = ('petrol', 1)
-    hand(p, 2, 3, 'NO CHANGE', ink, 4)
-    hand(p, 6, 10, 'FOR THE', ink, 2)
-    loud(p, 9, 17, 'BUS', ('red', 2), 2, 1)
-    p.rect(8, 28, 20, 1, ('red', 2)).rect(28, 27, 4, 1, ('red', 2))
-    for x, y, w in ((0, 0, 5), (34, 0, 5), (0, 27, 4)):                        # brown tape; one corner has let go
+    """On the end of the counter, where the queue for the bus can see it. Whoever wrote it had
+    been asked once too often."""
+    p = paper(30, 28, 'cream', 3)
+    ink, red = ('petrol', 1), ('red', 2)
+    p.art(6, 3, ['##...##', '###..##', '###..##', '####.##', '##.#.##', '##.#.##', '##.####', '##..###', '##..###', '##...##'], {'#': red})
+    p.art(15, 2, ['.#####.', '#######', '##...##', '##...##', '##...##', '##...##', '##...##', '##...##', '#######', '.#####.'], {'#': red})
+    hand(p, 3, 14, 'CHANGE', ink, 4)
+    hand(p, 2, 21, 'FOR BUS', ink, 2)
+    for x, y, w in ((0, 0, 4), (26, 0, 4), (0, 25, 3)):                        # brown tape; one corner has let go
         p.rect(x, y, w, 3, ('amber', 2)).rect(x, y, w, 1, ('amber', 3))
-    p.rect(37, 27, 2, 3, ('cream', 1)).rect(38, 26, 1, 1, ('cream', 1))
+    p.rect(28, 25, 2, 3, ('cream', 1)).rect(29, 24, 1, 1, ('cream', 1))
     return p
 
 
@@ -249,15 +258,17 @@ def ticket(seed=0, ramp='cream', v=3):
 
 def one_each():
     """Lettered to be read in play: SOUTH."""
-    p = paper(35, 9, 'putty', 4, lip=False)
-    p.rect(0, 8, 35, 1, ('putty', 3)).rect(0, 0, 35, 1, ('putty', 5))
-    hand(p, 2, 2, 'ONE EACH', ('red', 1), 6)
+    p = paper(35, 8, 'putty', 4, lip=False)
+    p.rect(0, 7, 35, 1, ('putty', 3))
+    hand(p, 2, 1, 'ONE EACH', ('red', 1), 6)
     return p
 
 
 def scrawl():
     p = paper(16, 11, 'amber', 4)
-    hand(p, 2, 3, 'NEW', ('navy', 1), 5)
+    p.text(1, 2, 'N', ('navy', 1))
+    p.text(5, 3, 'E', ('navy', 1))
+    double_u(p, 9, 3, ('navy', 1))
     return p
 
 
@@ -357,10 +368,10 @@ def header_side():
 
 def kick_here():
     """The arrow points at the place."""
-    p = paper(20, 13, 'cream', 3)
-    hand(p, 2, 1, 'KICK', ('petrol', 1), 3)
-    p.rect(4, 9, 12, 1, ('red', 2)).rect(13, 8, 1, 3, ('red', 2)).rect(12, 7, 1, 1, ('red', 2)).rect(12, 11, 1, 1, ('red', 2))
-    p.rect(6, 0, 7, 1, ('amber', 2))
+    p = paper(17, 12, 'cream', 3)
+    p.text(1, 1, 'KICK', ('petrol', 1))
+    p.rect(3, 9, 11, 1, ('red', 2)).rect(12, 8, 1, 3, ('red', 2)).rect(11, 7, 1, 1, ('red', 2)).rect(11, 11, 1, 1, ('red', 2))
+    p.rect(5, 0, 7, 1, ('amber', 2))
     return p
 
 
@@ -388,7 +399,7 @@ def dial():
 def door_glass():
     """What is on the glass: a wipe, wet, a sticker, PULL. Stickers stay in the bottom seven
     rows: from the play camera everything above that is in front of something for sale."""
-    w, h = 43, 50
+    w, h = 37, 43
     p = Pix(w, h, ('mint', 3))
     p.a[..., 3] = 18
     g = random.Random(5)
@@ -396,32 +407,32 @@ def door_glass():
     for y in range(h):                                                         # the ceiling, twice
         for x in range(w):
             d = x + y * .62
-            if 26 <= d < 33 or 36 <= d < 38:
+            if 22 <= d < 28 or 31 <= d < 33:
                 p.a[y, x] = c(2, 46)
     for i in range(16):                                                        # somebody's sleeve
         for j in range(3):
-            y, x = int(17 + j * 2 + (i - 8) ** 2 * .05), 14 + i
+            y, x = int(15 + j * 2 + (i - 8) ** 2 * .05), 11 + i
             p.a[y, x] = c(1, 74 if (i * 7 + j * 3) % 5 else 40)
-    top = [38 + round(3 * abs(((x * .13) % 2) - 1) + g.uniform(-1, 1)) for x in range(w)]
+    top = [32 + round(3 * abs(((x * .15) % 2) - 1) + g.uniform(-1, 1)) for x in range(w)]
     for x in range(w):                                                         # condensation, thicker lower down
         for y in range(top[x], h):
             p.a[y, x] = c(1, 70 + int(9 * (y - top[x])))
-    for x in (4, 9, 15, 22, 28, 37, 40):                                       # and where it has run
+    for x in (3, 8, 13, 19, 24, 32, 35):                                       # and where it has run
         y0 = top[x] + g.randint(0, 3)
         p.a[y0:h, x] = c(0, 26)
         p.a[h - 1 - g.randint(0, 3), x] = c(2, 190)
-    s = Pix(21, 7, ('teal', 2))
-    s.rect(0, 0, 21, 1, ('teal', 4))
+    s = Pix(19, 7, ('teal', 2))
+    s.rect(0, 0, 19, 1, ('teal', 4))
     for i, ch in enumerate(('####', '#..#', '####', '#...', '#...'), 1):        # a square P: a round one is read as F
-        s.art(2, i, [ch.replace('.', ' ')], {'#': ('cream', 4)})
-    s.text(7, 1, 'ULL', ('cream', 4))
-    p.a[42:49, 21:42] = s.a
+        s.art(1, i, [ch.replace('.', ' ')], {'#': ('cream', 4)})
+    s.text(6, 1, 'ULL', ('cream', 4))
+    p.a[35:42, 17:36] = s.a
     r = Pix(11, 9)
     r.disc(5.5, 4.5, 5.4, ('cream', 4), 4.4)
     lemon(r, 1, 1)
     m = r.a[..., 3] > 0
-    p.a[40:49, 2:13][m] = r.a[m]
-    p.a[40:42, 9:12] = c(1, 60)                                                # a corner of it picked off
+    p.a[33:42, 1:12][m] = r.a[m]
+    p.a[33:35, 8:11] = c(1, 60)                                                # a corner of it picked off
     return p
 
 
@@ -451,7 +462,7 @@ YELLOW = ['#4d3514', '#7f5a1f', '#b0832f', '#d0a548', '#e2c06b', '#efd9a0']
 
 
 def crate_long(worn=False):
-    """SOUTH, to the texel: six letters fill it from post to post."""
+    """Six letters fill it from post to post, so they are as small as the crate makes them."""
     p = Pix(25, 7, YELLOW[3])
     p.rect(0, 0, 25, 1, YELLOW[4]).rect(0, 6, 25, 1, YELLOW[2])
     p.text(1, 1, 'GASPAR', ('leaf', 1))
@@ -536,6 +547,17 @@ def luggage():
     return p
 
 
+def crew():
+    """The same foundry as the trolley's plate: the terminus had one left over. It is as wide
+    as what shows of the gate beside a raised flap. GATE. STAFF came out as STAPP."""
+    p = Pix(19, 15, ('petrol', 1))
+    p.rect(0, 0, 19, 1, ('slate', 4)).rect(0, 14, 19, 1, ('slate', 3))
+    p.text(1, 2, 'CRE', ('cream', 3))
+    double_u(p, 13, 2, ('cream', 3))
+    p.text(2, 8, 'ONLY', ('cream', 3))
+    return p
+
+
 def stock_only():
     """On the clerk's side somebody has put that right with two strips of tape. This side
     leans towards the camera, so it has room for twelve rows and no more."""
@@ -556,15 +578,19 @@ def bagtag():
 # ---------------------------------------------------------------- behind the till
 
 def rota():
-    """Days have gaps in them. Nights do not."""
-    p = Pix(19, 15, ('cream', 3))
-    p.rect(18, 0, 1, 15, ('cream', 2)).rect(0, 14, 19, 1, ('cream', 2))
-    p.text(2, 1, 'ROTA', ('red', 2))
-    for i in range(8):
+    """Days have gaps in them. Nights do not. Tall letters, because this wall is seen so far from
+    the side that every two texels the row steps down one, and short ones come apart."""
+    p = Pix(22, 17, ('cream', 3))
+    p.rect(21, 0, 1, 17, ('cream', 2)).rect(0, 16, 22, 1, ('cream', 2))
+    x = 1
+    for rows in (GASPAR['R'], ['.##.', '#..#', '#..#', '#..#', '#..#', '#..#', '.##.'], ['#####'] + ['..#..'] * 6, GASPAR['A']):
+        p.art(x, 1, rows, {'#': ('petrol', 0)})
+        x += len(rows[0]) + 1
+    for i in range(10):
         x = 1 + i * 2
-        if i not in (2, 6):
-            p.rect(x, 7, 2, 2, ('mint', 1 + i % 2))
-        p.rect(x, 10, 2, 3, ('navy', 3 + i % 2))
+        if i not in (2, 6, 9):
+            p.rect(x, 9, 2, 2, ('mint', 1 + i % 2))
+        p.rect(x, 12, 2, 3, ('navy', 3 + i % 2))
     return p
 
 
@@ -579,8 +605,9 @@ def cctv():
 
 
 def cups():
+    """The cups stand beside it. From the bigger shops CUPS came out as CUES."""
     p = Pix(17, 12, ('putty', 3))
-    p.rect(0, 0, 17, 1, ('putty', 4)).rect(0, 11, 17, 1, ('putty', 2)).text(1, 4, 'CUPS', ('navy', 2))
+    p.rect(0, 0, 17, 1, ('putty', 4)).rect(0, 11, 17, 1, ('putty', 2)).text(1, 4, 'LIDS', ('navy', 1))
     return p
 
 
@@ -605,8 +632,8 @@ def grille():
     return p
 
 
-def gone_east():
-    """The same card for shelves that only ever face the counter: narrower, because they do."""
+def gone_folded():
+    """The same card, folded so that it stands on a shelf by itself."""
     p = Pix(17, 9, ('orange', 3))
     p.rect(0, 0, 17, 1, ('orange', 4)).rect(0, 8, 17, 1, ('orange', 2)).text(1, 2, 'GONE', ('slate', 0))
     return p
@@ -614,11 +641,11 @@ def gone_east():
 
 def hold_tight():
     """Off the same bus as the rack."""
-    p = Pix(21, 13, ('teal', 1))
-    p.frame(0, 0, 21, 13, ('cream', 2))
+    p = Pix(21, 14, ('teal', 1))
+    p.rect(0, 0, 21, 1, ('teal', 3)).rect(0, 13, 21, 1, ('teal', 0))
     p.text(3, 1, 'HOLD', ('cream', 3))
-    p.text(1, 7, 'TIGHT', ('cream', 3))
-    p.rect(0, 0, 2, 1, ('wood', 2)).rect(19, 12, 2, 1, ('wood', 2))
+    p.text(1, 8, 'TIGHT', ('cream', 3))
+    p.rect(0, 0, 2, 1, ('wood', 2)).rect(19, 13, 2, 1, ('wood', 2))
     return p
 
 
@@ -630,7 +657,7 @@ def bell_push():
 
 def backbar_sheet():
     a = {f'ticket_{i}': ticket(i + 21) for i in range(2)}
-    a.update(rota=rota(), cups=cups(), cups_top=cups_top(), hold=hold_tight(), bell=bell_push(), gone=gone_east(), crushed=crushed(), card=Pix(6, 6, ('putty', 3)), card_dark=Pix(6, 6, ('putty', 1)), cup=Pix(4, 4, ('bone', 4)))
+    a.update(rota=rota(), cups=cups(), cups_top=cups_top(), hold=hold_tight(), bell=bell_push(), gone=gone_folded(), crushed=crushed(), card=Pix(6, 6, ('putty', 3)), card_dark=Pix(6, 6, ('putty', 1)), cup=Pix(4, 4, ('bone', 4)))
     return a
 
 

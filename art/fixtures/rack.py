@@ -141,21 +141,21 @@ def dress(paper, flag):
         put(f'ticket_{k}', x, y0, .224)
     for i, (x, k) in enumerate(((-.72, 3), (.3, 0), (.72, 1), (.86, 3))):
         put(f'ticket_{k}', x, y1, .654)
-    new = weld([paper.upright('ticket', 'scrawl', (-.3, y1 - .004, .648), lean=lean, density=112, roll=-5)], 'once_new')
+    new = weld([paper.upright('ticket', 'scrawl', (-.3, y1 - .004, .643), lean=lean, w=16 / 50, h=11 / 50, roll=-5)], 'once_new')
     for x, z, k in ((.55, .654, 2), (-.35, .654, 0), (.3, .224, 1), (.76, .224, 0)):
         d = DECKS[z > .5][1] + .024
         out.append(paper.upright('ticket', f'ticket_{k}', (x, d, z), face=180, lean=lean, density=136))
-    each = weld([paper.upright('ticket', 'one_each', (-.47, y0 - .002, .118), w=35 / SOUTH[0], h=9 / SOUTH[1])], 'once_one_each')
-    # carton under one place
+    each = weld([paper.upright('ticket', 'one_each', (-.47, y0 - .002, .109), w=35 / SOUTH[0], h=8 / SOUTH[1])], 'once_one_each')
+    # carton under one place; an object of its own, for about half of the racks
     o = paper.sheet('liner', 'liner', w=.86, h=.76, at=(.475, 0, .2345), n=6)
     for v in o.data.vertices:
         v.co.z += .006 * math.sin(v.co.y * 9 + 1) * (abs(v.co.y) > .1) + .012 * max(0, abs(v.co.y) - .3) * 4 * (v.co.x > .5)
-    out.append(o)
+    liner = weld([o], 'some_liner')
     a = weld(out, 'papers')
     # the thing that sticks out so that you walk into it
     f = flag.upright('talker', 'talker', (.115, y1 - .05, .7), face=90, w=.13, h=.13)
     stem = flag.carton('stem', .012, .07, .012, 'stem', at=(.115, y1 - .012, .652))
-    return [a, new, each, weld([f, stem], 'once_talker')]
+    return [a, liner, new, each, weld([f, stem], 'once_talker')]
 
 
 def empties(paper):
@@ -205,4 +205,4 @@ if __name__ == '__main__':
     if 'ship' in ARGS:
         ship('rack', fixed + gone + marks)
     else:
-        H.export(r'C:/Users/ghost/AppData/Local/Temp/claude/s/456369044899/scratchpad/fixtures/rack.glb', fixed + marks)
+        trial('rack', fixed + marks)

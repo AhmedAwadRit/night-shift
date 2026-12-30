@@ -368,7 +368,7 @@ class Coat(P.Skin):
 
 # ---------------------------------------------------------------- lettering
 
-from prints import EAST, SOUTH, hand, loud, paper, wide  # noqa: E402,F401
+from prints import EAST, GATE, SOUTH, hand, loud, paper, wide  # noqa: E402,F401
 
 
 def tag(price, w=20, h=9, back=('cream', 3), ink=('slate', 0), seed=0):
@@ -418,6 +418,11 @@ def stock(kind, goods, parent=None):
 def look(name, objs, views='game', extra='', close=None, **kw):
     """A quick sheet in the review folder, which git ignores."""
     H.review(f'art/fixtures/review/{name}.jpg', objs, views=views, extra=extra, close=close, **kw)
+
+
+def trial(name, objs):
+    """A build to try in the viewer before it is good enough to ship."""
+    return H.export(f'art/fixtures/review/{name}.glb', objs)
 
 
 def ship(name, objs):

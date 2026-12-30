@@ -114,8 +114,8 @@ def monitor():
 
 def supplies(paper):
     """Paper cups, bought by the thousand from somebody who was closing down."""
-    a = paper.carton('carton', 17 / 56.5, .2, 12 / 52.4, 'cups', 'cups_top', 'card', at=(0, 0, 0))
-    a = placed([a], 'carton', .15, DECKS[2], .22, 36)
+    a = paper.carton('carton', 17 / 46, .13, 12 / 43, 'cups', 'cups_top', 'card', at=(0, 0, 0))
+    a = placed([a], 'carton', .165, DECKS[2], .22, 36)
     st = [H.lathe('cup', [(.043, 0), (.041, .012), (.036, .05), (.036, .3), (.031, .37)], 8)]
     st.append(H.lathe('cup', [(.043, 0), (.041, .012), (.036, .05), (.036, .16), (.031, .23)], 8, at=(.095, .02, 0)))
     s = Coat(st, SMALL, rays=8, reach=.05)
@@ -157,9 +157,9 @@ def build():
     o.append(T.slab('lens', (.2495, .252), (DECKS[0] - .054, DECKS[0] - .03), (-.25, .25), mat=lens))
     out = [weld(o, 'backbar', origin=(0, 0, 0))]
     # three ways of finishing it
-    u0 = weld([paper.upright('rota', 'rota', T.at(.014, .63, -.08), face=90, w=19 / EAST[0], h=15 / EAST[1], lean=-3)], 'unit_0', origin=(0, 0, 0))
+    u0 = weld([paper.upright('rota', 'rota', T.at(.014, .63, -.08), face=90, w=22 / EAST[0], h=17 / EAST[1], lean=-3)], 'unit_0', origin=(0, 0, 0))
     hang(fan(), u0)
-    plate = [T.slab('back', (.001, .014), (.53, .79), (-.36, .36), mat=paper.mat), paper.upright('hold', 'hold', T.at(.015, .66, 0), face=90, w=21 / EAST[0], h=13 / EAST[1])]
+    plate = [T.slab('back', (.001, .014), (.5, .83), (-.42, .42), mat=paper.mat), paper.upright('hold', 'hold', T.at(.015, .665, 0), face=90, w=21 / EAST[0], h=14 / EAST[1])]
     x, y = paper.at['card_dark']
     uv = plate[0].data.uv_layers.new(name='UVMap').data
     for l in uv:
@@ -172,8 +172,8 @@ def build():
     for q in supplies(paper):
         hang(q, u2)
     # sold out
-    # at the front edge: any further back, and the rack above is in front of them
-    e = [paper.upright('gone', 'gone', T.at(.3, h + .098, z), face=90, w=17 / EAST[0], h=9 / EAST[1], lean=8) for h, z in ((DECKS[0], .02), (DECKS[1], -.05))]
+    # Folded cards, turned to the camera. Flat against the edge they were read as orange stripes.
+    e = [paper.upright('gone', 'gone', T.at(.185, h + .108, z), face=f, w=17 / SOUTH[0], h=9 / SOUTH[1], lean=10) for h, z, f in ((DECKS[0], .2, 40), (DECKS[1], .12, 33))]
     tray = paper.sheet('tray', 'crushed', w=.42, h=.2, at=(0, 0, 0))
     lip = [paper.upright('lip', 'card', (0, -.1, .022), w=.42, h=.044, lean=-12), paper.upright('lip', 'card_dark', (0, .1, .026), w=.42, h=.05, lean=6), paper.upright('lip', 'card', (.211, 0, .022), face=90, w=.2, h=.044, lean=-8), paper.upright('lip', 'card_dark', (-.209, 0, .022), face=90, w=.2, h=.044, lean=8)]
     for q in [tray, *lip]:
@@ -214,4 +214,4 @@ if __name__ == '__main__':
             bpy.data.objects.remove(q)
         ship('backbar', [body, *units, gone, *marks])
     else:
-        H.export(r'C:/Users/ghost/AppData/Local/Temp/claude/s/456369044899/scratchpad/fixtures/backbar.glb', [body, units[0]])
+        trial('backbar', [body, units[0]])
