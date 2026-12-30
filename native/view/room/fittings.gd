@@ -407,6 +407,12 @@ func front_of(ref: SlotRef) -> Vector3:
 	return s.one.node.global_transform * s.spots[clampi(ref.state.qty, 0, s.spots.size() - 1)].origin
 
 
+## Where somebody is served across the counter: the place on its top that belongs to this spot.
+func serve_at(spot: int, z: float) -> Vector3:
+	var s := Models.part(counter.model, "serve_%d" % spot)
+	return s.global_position if s else Vector3(1.69, 1.02, z)
+
+
 ## How many things stand on the shelves as drawn. For the tests.
 func shown() -> int:
 	var n := 0

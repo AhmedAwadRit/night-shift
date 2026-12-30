@@ -34,6 +34,8 @@ var _strips: Array[Node3D] = []
 var _still: Array[Node3D] = []
 var _swing := 0.0
 var _swung := 0.0
+var _way_out: MeshInstance3D
+var _dark := -1.0
 
 
 func _init(w: int, d: int, save: Save) -> void:
@@ -53,6 +55,7 @@ func _init(w: int, d: int, save: Save) -> void:
 		_road_side(w, d, save, pal)
 	front.visible = false
 	add_child(front)
+	_emergency_light(d - 0.85)
 
 
 ## Three colours: paint, tile and trim.
@@ -90,7 +93,11 @@ func brush() -> void:
 	_swung = 0.0
 
 
-func tick(dt: float) -> void:
+func tick(dt: float, power := 1.0) -> void:
+	if power != _dark:
+		# It has a battery, and comes on when nothing else does.
+		_dark = power
+		_way_out.set_instance_shader_parameter("glow", lerpf(1.0, 0.06, power))
 	if _swing <= 0.0:
 		return
 	_swing = maxf(0.0, _swing - dt * 0.9)
@@ -266,6 +273,23 @@ func _behind_the_till(k: Kit, d: int, save: Save) -> void:
 	k.round_([[0.0, 0.07], [0.32, 0.07], [0.38, 0.03]], "#b52a1c", Vector3(0.1, 0.5, d - 1.62), Vector3.ZERO, 9)
 	k.box(Vector3(0.06, 0.04, 0.03), "#1a1d1f", Vector3(0.1, 0.88, d - 1.62))
 	k.box(Vector3(0.02, 0.24, 0.02), "#1a1d1f", Vector3(0.18, 0.62, d - 1.6))
+
+
+## A green box over the stockroom door with a small figure making for it. The only light there is
+## when the power goes.
+func _emergency_light(z: float) -> void:
+	var k := Kit.new()
+	k.box(Vector3(0.07, 0.19, 0.42), "#8d978f", Vector3(0.035, 2.4, z))
+	add_child(k.done())
+	const RUNS := ["...##.......", "...##.....#.", "..####....##", ".#.##.######", "..###.....##", "..#.##....#.", ".##..#......"]
+	var face := Kit.picture(12, 7, func(x: int, y: int) -> Color: return Color("#eafff2") if RUNS[y][x] == "#" else Color("#0f8a4c"))
+	var m := HouseMaterial.plain(Color("#9db5a6"))
+	m.set_shader_parameter("albedo_texture", face)
+	m.set_shader_parameter("emission_texture", face)
+	m.set_shader_parameter("emission", Color.WHITE)
+	m.set_shader_parameter("emission_energy", 1.5)
+	_way_out = Kit.hang(self, Kit.card(Vector2(0.36, 0.15)), m, Vector3(0.072, 2.42, z), PI / 2.0)
+	_way_out.name = "WayOut"
 
 
 func _road_side(w: int, d: int, save: Save, pal: Array) -> void:

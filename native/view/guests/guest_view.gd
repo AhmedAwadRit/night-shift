@@ -311,7 +311,7 @@ func _coat(acting: bool) -> void:
 	bare = off
 	coat.get_parent_node_3d().visible = not off
 	_see()
-	var cloth: Array = Looks.CLOTH.get(guest.species, ["#6f7a80", "#c9ced0"])
+	var cloth: Array = Looks.CLOTH.get(guest.species, ["#4f585c", "#8b9496"])
 	if not _cloth:
 		_cloth = Cloth.new(cloth[0], cloth[1])
 		add_child(_cloth)
@@ -351,8 +351,9 @@ func _carry(g: Guest, dt: float) -> void:
 		_give(g.got)
 
 
-## Put this in their hands, or take away what is in them.
-func _give(id: String) -> void:
+## Put this in their hands, or take away what is in them. `lies`: it is lying here and is taken up
+## in so many seconds.
+func _give(id: String, lies := NOBODY, wait := 0.0) -> void:
 	_got = id
 	for i in _things.size():
 		_bodies()[i].release(null, _things[i])
@@ -362,8 +363,15 @@ func _give(id: String) -> void:
 		return
 	for b in _bodies():
 		var n := thing(id)
-		b.hold(n)
 		_things.append(n)
+		if lies == NOBODY:
+			b.hold(n)
+			continue
+		b.add_child(n)
+		n.global_position = lies
+		world.later(wait, func() -> void:
+			if is_instance_valid(n) and n in _things:
+				b.hold(n))
 	_see()
 
 
@@ -380,10 +388,10 @@ func expect() -> void:
 	_coming = 1.4
 
 
-func receive(id: String) -> void:
+func receive(id: String, lies := NOBODY, wait := 0.0) -> void:
 	_coming = 0.0
 	if guest.got == id:
-		_give(id)
+		_give(id, lies, wait)
 
 
 ## Coins out of their pocket, to a place or to whoever a Callable finds.

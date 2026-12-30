@@ -6,42 +6,58 @@ extends Node
 #
 #   --night N      1 to …   the nights before it are played by the bot first, always the same way
 #   --seed N       who comes (4, as in docs/native/baseline)
-#   --bot NAME     novice, good or expert
+#   --bot NAME     novice, good, expert, or none: nobody touches anything
 #   --at SECONDS   of the shop's time. Say it again for more moments in one run. Besides seconds:
 #                  bus2       when bus 2 opens its doors. bus2+6.5 for so much later
 #                  incident, serve, ask …  the first time the rules say so, and +SECONDS
+#                  serve#3    the third time
 #                  full       as soon as there is the most people there will be
 #                  dawn       and so on: any event's name
 #   --save FILE    a saved shop, the browser version's or this one's
 #   --day          between nights, the shop shut. --front looks at it from across the road
-#   --view NAME    night (the play camera), close, title, or the people: guest (whoever came last),
-#                  clerk, mirror (only what the floor shows, right way up)
-#   --look X,Z,V   the camera on this place, V tiles high (4)
 #   --give A,B     have these handed back already (moth,reservoir… or all)
-#   --only SPECIES --who   everybody who comes is one of these
+#   --only A,B     a night for each of these, in which everybody who comes is one of them
+#   --wrong        whoever is first at the counter gets something that is very bad for them
 #   --out FILE     .png or .jpg. {at} becomes the moment, or else a number is added
+#
+#   --keepsakes    the clerk out on a clean floor in nothing, in each thing handed back, in all but
+#                  the badge and in everything. With --turn 90 seen from another side
+#
+# WHERE THE CAMERA IS
+#   --view NAME    night (the play camera), close, title, guest (whoever something happened to last),
+#                  clerk, mirror (only what the floor shows, right way up)
+#   --look X,Z,V   on this place, V tiles high (4)
 #   --size WxH     the window (1920x1080)
 #   --drawn        save the drawing itself, one pixel to a pixel
-#   --strip N      N pictures from each moment on, a tenth of a second apart, side by side
-#   --goods X      goods lit this much by themselves (1 as the game has it)
-#   --hud          the names and states of everybody written over them
+#   --strip N      N pictures from each moment on, side by side, a row to a moment, all in one file
+#   --every S      seconds from one to the next (0.1)
+#   --crop WxH     only so much of each, round the guest, or the clerk with --on clerk
+#
+# WHAT IT COSTS
 #   --perf         play the whole night in real time and write down how long frames take
 #   --cost         at the fullest moment: what each kind of thing costs
+#   --goods X      goods lit this much by themselves (1 as the game has it)
 
 const Viewer := preload("res://dev/viewer.gd")
 const STEP := 1.0 / 60.0
+const BAD := {"moth": "bulb", "reservoir": "salt", "beetroot": "pickles", "pigeons": "sandwich", "frost": "coffee", "statue": "glue", "fossil": "hotdog", "signal": "foil", "person": "salt"}
 
 var world := World.new()
 var screen := SubViewport.new()
-var opt := {night = 1, seed = 4, bot = "good", save = "", out = "", size = "1920x1080", view = "night", look = "", give = "", only = "", goods = -1.0, strip = 1, day = false, front = false, drawn = false, hud = false, perf = false, cost = false}
+var opt := {
+	night = 1, seed = 4, bot = "good", save = "", out = "world.png", size = "1920x1080", view = "night", look = "", give = "", only = "", on = "guest", crop = "",
+	goods = -1.0, every = 0.1, strip = 1, turn = 0.0, day = false, front = false, drawn = false, wrong = false, keepsakes = false, perf = false, cost = false,
+}
 var moments: Array[String] = []
 var save: Save
 var night: Night
 var bot: Bot
 var at := 0.0
+## Every event's times, by name.
 var seen := {}
 var left := 0.0
 var last: Guest
+var rows: Array[Image] = []
 
 
 func _init() -> void:
@@ -51,8 +67,7 @@ func _init() -> void:
 func _ready() -> void:
 	_read(OS.get_cmdline_user_args())
 	get_window().size = Vector2i(64, 64)
-	var wh: PackedStringArray = opt.size.split("x")
-	screen.size = Vector2i(int(wh[0]), int(wh[1]))
+	screen.size = _wh(opt.size)
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(screen)
 	Body.from_disk = false
@@ -62,43 +77,39 @@ func _ready() -> void:
 	print("world: the nights before took %d ms" % (Time.get_ticks_msec() - t0))
 	t0 = Time.get_ticks_msec()
 	world.set_save(save)
+	print("world: the shop took %d ms" % (Time.get_ticks_msec() - t0))
 	if opt.day:
 		world.start_day()
 		world.front(opt.front)
-	else:
-		if opt.only:
-			pass
-		night = Night.new(save, save.night * 91 + opt.seed)
-		if opt.only:
-			for b in night.plan:
-				for p in b.pax:
-					p.species = opt.only
-					if not Data.SPECIES[opt.only].wants.has(p.need):
-						p.need = Data.SPECIES[opt.only].wants.keys()[0]
-		bot = Bot.new(night, {"novice": Bot.NOVICE, "good": Bot.DECENT, "decent": Bot.DECENT, "expert": Bot.EXPERT}[opt.bot], Rng.new(5))
-		world.start_night(night)
-	world.stage.settle()
-	if opt.goods >= 0.0:
-		world.update(0.0)
-		for n: MultiMeshInstance3D in world.find_children("*", "MultiMeshInstance3D", true, false):
-			n.set_instance_shader_parameter("lift", opt.goods)
-	print("world: the shop took %d ms" % (Time.get_ticks_msec() - t0))
-	var dm := Shop.dims(save)
-	world.stage.go(Stage.TITLE if opt.front or opt.view == "title" else Stage.play(dm.w, dm.d))
-	if opt.perf or opt.cost:
+		_camera()
+		world.stage.settle()
+		for j in 40:
+			world.update(STEP)
+		await _row("day")
+	elif opt.perf or opt.cost:
+		_open("")
 		await _measure()
-	elif opt.day:
-		await _picture("day", 0)
+	elif opt.keepsakes:
+		await _keepsakes()
 	else:
-		for i in moments.size():
-			if not _run_to(moments[i]):
-				print("world: %s never came" % moments[i])
-				break
-			await _picture(moments[i], i)
+		for who: String in (opt.only.split(",") if opt.only else PackedStringArray([""])):
+			_open(who)
+			for m in moments:
+				if not _run_to(m):
+					print("world: %s %s never came" % [who, m])
+					break
+				await _row(m)
+	if rows.size() > 0:
+		_save(_stack(rows), opt.out)
 	print("world: stand-ins: ", ", ".join(world.Models.stand_ins.keys()))
 	if world.Models.missing:
 		print("world: nothing at all for: ", ", ".join(world.Models.missing.keys()))
 	Viewer.leave()
+
+
+static func _wh(s: String) -> Vector2i:
+	var p := s.split("x")
+	return Vector2i(int(p[0]), int(p[p.size() - 1]))
 
 
 func _read(a: PackedStringArray) -> void:
@@ -122,34 +133,59 @@ func _read(a: PackedStringArray) -> void:
 		moments = ["bus0+8"]
 
 
-## The shop on the evening before this night: every night before it played by the same bot.
+## The shop on the evening before this night: every night before it played by the same bot. Kept
+## for the next time, until the rules change.
 func _prepare() -> void:
 	if opt.save:
 		save = SaveIo.from_browser(FileAccess.get_file_as_string(opt.save))
-		return
-	var kept := OS.get_temp_dir().path_join("night_shift_evening_%d_%d_%d.json" % [opt.night, opt.seed, FileAccess.get_modified_time("res://sim/night.gd") % 1000000])
-	if FileAccess.file_exists(kept):
-		save = SaveIo.from_browser(FileAccess.get_file_as_string(kept))
-	if not save:
-		save = Shop.new_save(opt.seed)
-		for w: String in ["basics", "late", "empty", "wrong"]:
-			save.taught.append(w)
-		while save.night < opt.night:
-			Bot.day_shift(save)
-			var n := Night.new(save, save.night * 91 + 5)
-			var b := Bot.new(n, Bot.DECENT, Rng.new(5))
-			while n.phase != "over":
-				n.update(1.0 / 30.0, b.step(1.0 / 30.0))
-				n.events.clear()
-			n.finish()
-		if opt.night > 1:
-			Bot.day_shift(save)
-		var f := FileAccess.open(kept, FileAccess.WRITE)
-		if f:
-			f.store_string(JSON.stringify(save.to_data()))
+	else:
+		var kept := OS.get_temp_dir().path_join("night_shift_evening_%d_%d_%d.json" % [opt.night, opt.seed, FileAccess.get_modified_time("res://sim/night.gd") % 1000000])
+		if FileAccess.file_exists(kept):
+			save = SaveIo.from_browser(FileAccess.get_file_as_string(kept))
+		if not save:
+			save = Shop.new_save(opt.seed)
+			for w: String in ["basics", "late", "empty", "wrong"]:
+				save.taught.append(w)
+			while save.night < opt.night:
+				Bot.day_shift(save)
+				var n := Night.new(save, save.night * 91 + 5)
+				var b := Bot.new(n, Bot.DECENT, Rng.new(5))
+				while n.phase != "over":
+					n.update(1.0 / 30.0, b.step(1.0 / 30.0))
+					n.events.clear()
+				n.finish()
+			if opt.night > 1:
+				Bot.day_shift(save)
+			var f := FileAccess.open(kept, FileAccess.WRITE)
+			if f:
+				f.store_string(JSON.stringify(save.to_data()))
 	for sp: String in (Data.SPECIES_IDS if opt.give == "all" else opt.give.split(",", false)):
 		if sp != "person" and not save.found.has(sp):
 			save.found.append(sp)
+
+
+## Open for the night. `who`: everybody on the buses is one of these.
+func _open(who: String) -> void:
+	night = Night.new(save, save.night * 91 + opt.seed)
+	if who:
+		var wants: Dictionary = Data.SPECIES[who].wants
+		for b in night.plan:
+			for p in b.pax:
+				p.species = who
+				if not wants.has(p.need):
+					p.need = wants.keys()[0]
+	bot = Bot.new(night, {"novice": Bot.NOVICE, "good": Bot.DECENT, "decent": Bot.DECENT, "expert": Bot.EXPERT}.get(opt.bot, Bot.NOVICE), Rng.new(5))
+	at = 0.0
+	left = 0.0
+	seen.clear()
+	last = null
+	world.start_night(night)
+	_camera()
+	world.stage.settle()
+	if opt.goods >= 0.0:
+		world.update(0.0)
+		for n: MultiMeshInstance3D in world.find_children("*", "MultiMeshInstance3D", true, false):
+			n.set_instance_shader_parameter("lift", opt.goods)
 
 
 # ------------------------------------------------------------------ time
@@ -160,15 +196,19 @@ func _frame(dt: float) -> void:
 	while left >= STEP:
 		left -= STEP
 		world.keep()
-		night.update(STEP, bot.step(STEP))
+		night.update(STEP, NightInput.new() if opt.bot == "none" else bot.step(STEP))
 		at += STEP
+		if opt.wrong and not seen.has("incident"):
+			for g in night.guests:
+				if g.state == "waiting" and g.t > 0.6:
+					night._harm(g, BAD[g.species], true)
+					break
 		for e in night.events:
 			world.hear(e)
-			if not seen.has(e.e):
-				seen[e.e] = at
+			seen.get_or_add(e.e, []).append(at)
 			if e.e == "bus-stop":
-				seen["bus%d" % night.bus.i] = at
-			if e.e == "alight":
+				seen["bus%d" % night.bus.i] = [at]
+			if e.has("g") and not (opt.wrong and last and last.act):
 				last = e.g
 		night.events.clear()
 	world.mark(night)
@@ -180,6 +220,8 @@ func _run_to(moment: String) -> bool:
 	var name_ := moment.get_slice("+", 0)
 	var more := float(moment.get_slice("+", 1)) if "+" in moment else 0.0
 	var goal := float(name_) if name_.is_valid_float() else INF
+	var which := int(name_.get_slice("#", 1)) - 1 if "#" in name_ else 0
+	name_ = name_.get_slice("#", 0)
 	var full := 0
 	if name_ == "full":
 		for b in night.plan:
@@ -188,8 +230,8 @@ func _run_to(moment: String) -> bool:
 		if goal == INF:
 			if name_ == "full" and night.guests.filter(func(g: Guest) -> bool: return g.state in ["waiting", "browsing"]).size() >= full:
 				goal = at + more
-			elif seen.has(name_):
-				goal = seen[name_] + more
+			elif seen.has(name_) and seen[name_].size() > which:
+				goal = seen[name_][which] + more
 		if at >= goal - 0.0001:
 			return true
 		_frame(STEP)
@@ -198,54 +240,123 @@ func _run_to(moment: String) -> bool:
 
 # ------------------------------------------------------------------ pictures
 
-func _picture(moment: String, i: int) -> void:
+func _camera() -> void:
+	var dm := Shop.dims(save)
 	var s := world.stage
+	s.only_mirror(opt.view == "mirror")
 	if opt.look:
 		var to: PackedStringArray = opt.look.split(",")
 		s.go({target = Vector3(float(to[0]), 0.35, float(to[1])), view = float(to[2]) if to.size() > 2 else 4.0})
-	match opt.view:
-		"close":
-			s.go({view = 4.4})
-		"guest":
-			if last:
-				s.go({target = Vector3(last.x + 0.3, 0.35, last.z + 0.7), view = 3.7})
-		"clerk":
-			var c := world.clerk.place
-			s.go({target = Vector3(c.x + 0.3, 0.35, c.z + 0.7), view = 3.7})
-		"mirror":
-			s.only_mirror(true)
+	elif opt.front or opt.view == "title":
+		s.go(Stage.TITLE)
+	elif opt.view == "close":
+		s.go({view = 4.4})
+	elif opt.view in ["guest", "clerk"] and night:
+		var p := _subject()
+		s.go({target = Vector3(p.x + 0.3, 0.35, p.z + 0.7), view = 3.7})
+	else:
+		s.go(Stage.play(dm.w, dm.d))
+
+
+func _subject() -> Vector3:
+	if opt.on == "clerk" or opt.view == "clerk" or not last:
+		return world.clerk.place if world.clerk else Vector3(4, 0, 4)
+	var v := world.guest(last)
+	return v.place if v else Vector3(last.x, 0, last.z)
+
+
+## As many pictures as asked for from now on. One of a kind is written at once, strips are kept.
+func _row(moment: String) -> void:
+	if opt.view in ["guest", "clerk"]:
+		_camera()
 	var shots: Array[Image] = []
 	for k in maxi(1, opt.strip):
 		if k:
-			for j in 6:
+			for j in roundi(opt.every / STEP):
 				if night:
 					_frame(STEP)
 				else:
 					world.update(STEP)
-		elif not night:
-			for j in 40:
-				world.update(STEP)
 		for j in 2 if k else 3:
 			await RenderingServer.frame_post_draw
-		shots.append((s._finish if opt.drawn else screen).get_texture().get_image())
-	var im := shots[0]
-	if shots.size() > 1:
-		var w := im.get_width() / 2
-		var h := im.get_height()
-		im = Image.create_empty(w * shots.size(), h, false, shots[0].get_format())
+		var im := (world.stage._finish if opt.drawn else screen).get_texture().get_image()
+		im.convert(Image.FORMAT_RGB8)
+		if opt.crop:
+			var wh := _wh(opt.crop)
+			var c := world.on_screen(_subject() + Vector3(0, 0.55, 0)) * (float(im.get_width()) / screen.size.x)
+			im = im.get_region(Rect2i(clampi(int(c.x) - wh.x / 2, 0, im.get_width() - wh.x), clampi(int(c.y) - wh.y / 2, 0, im.get_height() - wh.y), wh.x, wh.y))
+		shots.append(im)
+	print("world: %s at %.1f s, %s" % [moment, at, _who()])
+	if shots.size() > 1 or opt.only.contains(","):
+		var row := Image.create_empty(shots[0].get_width() * shots.size(), shots[0].get_height(), false, Image.FORMAT_RGB8)
 		for k in shots.size():
-			im.blit_rect(shots[k], Rect2i(w / 2, 0, w, h), Vector2i(w * k, 0))
-	var out: String = opt.out if opt.out else "world.png"
+			row.blit_rect(shots[k], Rect2i(Vector2i(), shots[k].get_size()), Vector2i(shots[k].get_width() * k, 0))
+		rows.append(row)
+		return
+	var out: String = opt.out
 	if "{at}" in out:
 		out = out.replace("{at}", moment.replace("+", "_"))
 	elif moments.size() > 1:
-		out = "%s_%d.%s" % [out.get_basename(), i, out.get_extension()]
-	im.convert(Image.FORMAT_RGB8)
+		out = "%s_%d.%s" % [out.get_basename(), moments.find(moment), out.get_extension()]
+	_save(shots[0], out)
+
+
+static func _stack(list: Array[Image]) -> Image:
+	var h := 0
+	for im in list:
+		h += im.get_height()
+	var out := Image.create_empty(list[0].get_width(), h, false, Image.FORMAT_RGB8)
+	var y := 0
+	for im in list:
+		out.blit_rect(im, Rect2i(Vector2i(), im.get_size()), Vector2i(0, y))
+		y += im.get_height()
+	return out
+
+
+static func _save(im: Image, out: String) -> void:
 	if out.ends_with(".jpg"):
 		im.save_jpg(out, 0.9)
 	else:
 		im.save_png(out)
-	print("world: %s at %.1f s, %s" % [out.get_file(), at, _who()])
+
+
+func _keepsakes() -> void:
+	_open("")
+	opt.bot = "none"
+	opt.on = "clerk"
+	var c := night.clerk
+	c.x = 5.0
+	c.z = 5.2
+	c.heading = deg_to_rad(28.0 + opt.turn)
+	for p in save.fixtures.duplicate():
+		if absf(p.x - 5.0) < 3.0 and absf(p.z - 5.5) < 3.0:
+			save.fixtures.erase(p)
+	world.set_save(save)
+	night.grime.splash(5.0, 6.0, 3.0, -1.0, 1.0, Rng.new(2))
+	world.stage.go({target = Vector3(5.2, 0.1, 5.9), view = 3.6})
+	var sets := [[]]
+	for sp: String in Data.SPECIES_IDS:
+		if sp != "person":
+			sets.append([sp])
+	sets.append(["moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil"])
+	sets.append(sets[-1] + ["signal"])
+	var row: Array[Image] = []
+	for set_: Array in sets:
+		save.found.assign(set_)
+		world.redress()
+		world.clerk.truth.mood("neutral")
+		for j in 70:
+			_frame(STEP)
+		for j in 3:
+			await RenderingServer.frame_post_draw
+		var im := screen.get_texture().get_image()
+		im.convert(Image.FORMAT_RGB8)
+		var at_ := world.on_screen(Vector3(5.0, 0.0, 5.2))
+		row.append(im.get_region(Rect2i(int(at_.x) - 160, int(at_.y) - 60, 320, 480)))
+	var out := Image.create_empty(320 * 6, 480 * 2, false, Image.FORMAT_RGB8)
+	for i in row.size():
+		out.blit_rect(row[i], Rect2i(0, 0, 320, 480), Vector2i(320 * (i % 6), 480 * (i / 6)))
+	_save(out, opt.out)
 
 
 func _who() -> String:

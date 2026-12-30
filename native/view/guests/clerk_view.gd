@@ -10,6 +10,11 @@ const Models := preload("res://view/room/models.gd")
 const TOUCH := 0.2
 const GIVES := 0.37
 const PUTS := 0.2
+## Across the counter: when it stands there, how long it stays, and how long before that the other
+## hand has to be on its way (their `accept` touches at half a second).
+const LANDS := 0.47
+const REST := 0.16
+const TAKEN := 0.34
 
 ## Above the floor.
 var body: Body
@@ -287,8 +292,9 @@ func take(id: String, from: Vector3) -> void:
 	_reaching.append([n, TOUCH])
 
 
-## Hands over the last thing of this kind; it goes from hand to hand.
-func give(id: String, v: GuestView) -> void:
+## Hands over the last thing of this kind. Across the counter it is put down at `top` and taken up
+## from there; anywhere else it goes from hand to hand.
+func give(id: String, v: GuestView, top: Variant = null) -> void:
 	v.expect()
 	var i := _names.rfind(id)
 	var n: Node3D = _things[i] if i >= 0 else null
@@ -297,14 +303,24 @@ func give(id: String, v: GuestView) -> void:
 		_things.remove_at(i)
 	while _reaching:
 		_reach()
+	if top != null:
+		body.act("give", top, n)
+		world.later(LANDS - TAKEN, v.act.bind("accept", top))
+		world.later(GIVES, func() -> void: world.fx.fly(id, _last_of(n), top, LANDS - GIVES, 0.04, v.receive.bind(id, top, REST)))
+		return
 	var mid := (hands_at() + v.hands_at()) * 0.5
 	body.act("give", Vector3(mid.x, 1.03, mid.z), n)
 	v.act("accept", Vector3(mid.x, 1.0, mid.z).lerp(v.place + Vector3(0, 1.0, 0), 0.25))
-	world.later(GIVES, func() -> void:
-		var from := n.global_position if n and is_instance_valid(n) else hands_at()
-		if n and is_instance_valid(n):
-			_let_go(n)
-		world.fx.fly(id, from, v.hands_at, 0.18, 0.12, v.receive.bind(id)))
+	world.later(GIVES, func() -> void: world.fx.fly(id, _last_of(n), v.hands_at, 0.18, 0.12, v.receive.bind(id)))
+
+
+## Where this is now. It is gone from the hand after that.
+func _last_of(n: Node3D) -> Vector3:
+	if not n or not is_instance_valid(n):
+		return hands_at()
+	var at := n.global_position
+	_let_go(n)
+	return at
 
 
 ## Back onto a shelf, or into the bin.
@@ -315,11 +331,7 @@ func put(id: String, to: Vector3, done: Callable) -> void:
 		_names.remove_at(i)
 		_things.remove_at(i)
 	body.act("put", to, n)
-	world.later(PUTS, func() -> void:
-		var from := n.global_position if n and is_instance_valid(n) else hands_at()
-		if n and is_instance_valid(n):
-			_let_go(n)
-		world.fx.fly(id, from, to, 0.18, 0.2, done))
+	world.later(PUTS, func() -> void: world.fx.fly(id, _last_of(n), to, 0.18, 0.2, done))
 
 
 ## Out of the crate, an armful at a time.

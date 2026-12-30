@@ -119,6 +119,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	Body.get_ready()
+	GuestView.Cloth.prepare()
 
 
 # ------------------------------------------------------------------ the shop
@@ -337,8 +338,8 @@ func update(dt: float, shown := -1.0, between := 1.0) -> void:
 		clerk.tick(_idle, dt, 1.0)
 	_outside(dt, between)
 	_tubes(dt)
-	_shell.tick(dt)
 	var power := night.power if night else 1.0
+	_shell.tick(dt, power)
 	stage.power(power)
 	_fittings.tick(_t, dt, power)
 	if _grime and _grime.changed:
@@ -549,7 +550,7 @@ func _serve(e: Dictionary, v: GuestView) -> void:
 	var at_till: bool = v.place.x < 3.2 and v.place.x > 2.0 and night.clerk.x < 1.4
 	var over := (clerk.hands_at() + v.hands_at()) * 0.5 if clerk else v.hands_at()
 	if clerk:
-		clerk.give(e.id, v)
+		clerk.give(e.id, v, _fittings.serve_at(e.g.spot, v.place.z) if at_till else null)
 	else:
 		v.receive(e.id)
 	fx.burst(Vector3(1.7, 1.15, v.place.z) if at_till else over, {n = 14 if e.perfect else 6, colours = MONEY, speed = 1.1, up = 2.6, life = 0.6, size = 0.045, glows = true})

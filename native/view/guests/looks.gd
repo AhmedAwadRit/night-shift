@@ -13,10 +13,10 @@ extends RefCounted
 const Models := preload("res://view/room/models.gd")
 const ROOT := "res://assets/models/"
 
-## What the coat is made of, for when it comes off: cloth, and lining.
+## What the coat is made of, for when it comes off: cloth, and collar or whatever else is on it.
 const CLOTH := {
-	"moth": ["#6f7a52", "#e6d9b8"], "reservoir": ["#3d5560", "#8fb4c0"], "beetroot": ["#6b4a3c", "#a98a6a"], "pigeons": ["#62666f", "#9aa1ad"],
-	"frost": ["#8f9ba6", "#dfe6ec"], "statue": ["#7d807c", "#b9bbb2"], "fossil": ["#9a7f55", "#d8c08c"], "signal": ["#34507a", "#e07a34"],
+	"moth": ["#4c572f", "#c9bd97"], "reservoir": ["#2f4c5a", "#6f98a6"], "beetroot": ["#5a3b2c", "#8d7350"], "pigeons": ["#4c515c", "#7d8592"],
+	"frost": ["#7f8b97", "#c4ced6"], "statue": ["#63675f", "#8f938b"], "fossil": ["#8a7049", "#b89a63"], "signal": ["#26344a", "#c4642c"],
 }
 const SIZES := [1.0, 0.955, 1.04, 0.98, 1.025]
 const WEAR := [Color(1, 1, 1), Color(0.86, 0.9, 0.94), Color(1.06, 0.98, 0.88)]
