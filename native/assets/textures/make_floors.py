@@ -4,7 +4,9 @@
 
 Each picture is four tiles by four at 64 pixels a tile. Red says how much of the second
 colour, green how much of the third (the rest is the first), blue lighter or darker
-(128 is neither), alpha where a joint runs. shaders/floor.gdshader puts the colours in."""
+(128 is neither), alpha where a joint runs: 255 none, 128 all joint. It must never come
+near 0: Godot's import repaints clear pixels in the colour of the nearest that is not.
+shaders/floor.gdshader puts the colours in."""
 import sys
 from pathlib import Path
 
@@ -42,7 +44,7 @@ def noise(px, seed):
 
 
 def out(name, b, c, tone, joint):
-    im = np.stack([b, c, 0.5 + tone, joint], -1)
+    im = np.stack([b, c, 0.5 + tone, 1 - 0.5 * np.clip(joint, 0, 1)], -1)
     Image.fromarray((np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(HERE / f'floor_{name}.png')
     print(name)
 

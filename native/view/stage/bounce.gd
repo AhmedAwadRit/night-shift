@@ -201,4 +201,8 @@ func close() -> void:
 	for r in [_mix_set, _set, _boxes, _lamps, _store, _pipe, _mix_pipe, _shader, _mix_shader]:
 		if r.is_valid():
 			_rd.free_rid(r)
+	_wrap.clear()
+	for t in _tex:
+		_rd.free_rid(t)
+	_tex.clear()
 	_failed = true

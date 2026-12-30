@@ -16,6 +16,9 @@ extends Node
 # THE ROOM
 #   stage.room(9, 8)                      size of the shop floor in tiles: floor, tubes, ceiling
 #   stage.floor_look("lino", ["#b7b594", "#a4a98b", "#6f745f"], 0)   pattern, three colours, tier
+#   stage.walls(colour)                   the walls' average colour, for the light they throw back
+#   stage.ceiling(node)                   a modelled ceiling instead of the plain one, after room().
+#                                         Only the floor shows it. The burning tubes stay the stage's
 #   stage.furnish(list)                   what stands where, whenever a fitting is put down or moved:
 #                                         [{from = Vector3, to = Vector3, paint = Color, glow = Color}]
 #   stage.lamp("fridge", node)            a fitting that gives light. Kinds are in lamps.gd
@@ -51,8 +54,10 @@ extends Node
 #   stage.pixel                           screen pixels to one drawn pixel
 #
 # SETTINGS
-#   stage.pixels = Stage.FINE | STANDARD | CHUNKY
-#   stage.quality(0 to 2)                 2 is everything. 0 keeps the look and drops the extras
+#   stage.pixels = Stage.FINE | STANDARD | CHUNKY       about 720, 540 and 360 lines
+#   Stage.sizes(1080) -> [2, 2, 3]        screen pixels to a drawn one for each, in a window this
+#                                         high. Where two are the same there is no choice to offer
+#   stage.quality(0 to 2)                 2 is everything. 0 keeps the look and drops shadows
 #   stage.settle()                        finish the bounced light now instead of over half a second
 
 const Bounce := preload("res://view/stage/bounce.gd")
@@ -112,7 +117,8 @@ var _ground := MeshInstance3D.new()
 var _ground_mat := ShaderMaterial.new()
 var _ceiling := Node3D.new()
 var _tube_mats: Array[StandardMaterial3D] = []
-var _fan: Node3D
+var _fan: MeshInstance3D
+var _wall := Color(0.42, 0.58, 0.5)     # linear
 var _size := Vector2i(9, 8)
 var _solids: Array = []
 var _host := Vector2(1920, 1080)
@@ -231,6 +237,27 @@ func room(w: int, d: int) -> void:
 	lamps.room(tube_spots(w, d))
 	_hang(w, d)
 	furnish(_solids)
+
+
+## The average colour of the walls, paint and tiles together. Light that has bounced off them
+## carries it.
+func walls(paint: Color) -> void:
+	_wall = paint.srgb_to_linear()
+	furnish(_solids)
+
+
+## A ceiling model instead of the plain one: tiles, lamp housings, and if a node in it is
+## called `fan` that one turns. Its origin is the room's corner on the floor, like the shell's.
+func ceiling(n: Node3D) -> void:
+	for c in _ceiling.get_children():
+		if c.has_meta("plain"):
+			c.queue_free()
+	_ceiling.add_child(n)
+	var fan := n.find_child("fan*", true, false)
+	if fan is MeshInstance3D:
+		_fan.queue_free()
+		_fan = fan
+	_unseen(n)
 
 
 ## Where the ceiling tubes hang.
@@ -441,10 +468,15 @@ static func show_only(n: Node, layers: int) -> void:
 
 # ------------------------------------------------------------------ settings
 
+## 2 is the picture as it is meant. 1 throws smaller shadows, and none in the street. 0 throws
+## none at all, gathers no shade in corners and lets less rain fall. The floor, the light and
+## the colours are the same in all three: how well anybody is seen never depends on this.
 func quality(level: int) -> void:
-	lamps.shadows(level > 0)
+	level = clampi(level, 0, 2)
+	lamps.shadows(level)
+	weather.many([0.35, 0.7, 1.0][level])
 	ink_look.set_shader_parameter("shade", 0.75 if level > 0 else 0.0)
-	_view.positional_shadow_atlas_size = [1024, 2048, 4096][clampi(level, 0, 2)]
+	_view.positional_shadow_atlas_size = [256, 2048, 4096][level]
 
 
 func settle() -> void:
@@ -457,7 +489,8 @@ func settle() -> void:
 ## A picture from assets/textures, imported or not.
 static func picture(id: String) -> Texture2D:
 	var path := "res://assets/textures/%s.png" % id
-	if ResourceLoader.exists(path):
+	# In the finished game as it was imported; until then as the file is this moment.
+	if not OS.has_feature("editor") and ResourceLoader.exists(path):
 		return load(path)
 	var im := Image.load_from_file(ProjectSettings.globalize_path(path))
 	if im == null:
@@ -533,9 +566,9 @@ func _hang(w: int, d: int) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/ceiling.gdshader")
 	top.material_override = m
+	top.set_meta("plain", true)
 	_ceiling.add_child(top)
-	var case := StandardMaterial3D.new()
-	case.albedo_color = Color("#8fb8a4")
+	var case := HouseMaterial.plain(Color("#7fa594"))
 	for at in tube_spots(w, d):
 		var box := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -543,6 +576,7 @@ func _hang(w: int, d: int) -> void:
 		box.mesh = bm
 		box.material_override = case
 		box.position = Vector3(at.x, 2.79, at.y)
+		box.set_meta("plain", true)
 		_ceiling.add_child(box)
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -555,22 +589,27 @@ func _hang(w: int, d: int) -> void:
 			t.material_override = glow
 			t.position = Vector3(at.x, 2.73, at.y + s)
 			_ceiling.add_child(t)
-	_fan = Node3D.new()
-	_fan.position = Vector3(tube_spots(w, d)[0].x + 2.05, 2.5, d / 2.0)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color("#3f5f58")
+	# Four blades and a hub, in one piece.
+	var st := SurfaceTool.new()
+	var hub := BoxMesh.new()
+	hub.size = Vector3(0.2, 0.12, 0.2)
+	st.append_from(hub, 0, Transform3D())
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.66, 0.02, 0.19)
 	for i in 4:
-		var b := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.62, 0.02, 0.15)
-		b.mesh = bm
-		b.material_override = wood
-		b.rotation.y = i * PI / 2.0
-		b.position = Vector3(0.42, 0, 0).rotated(Vector3.UP, b.rotation.y)
-		_fan.add_child(b)
+		st.append_from(blade, 0, Transform3D(Basis(), Vector3(0.44, 0, 0)).rotated(Vector3.UP, i * PI / 2.0))
+	_fan = MeshInstance3D.new()
+	_fan.mesh = st.commit()
+	_fan.material_override = HouseMaterial.plain(Color("#86a598"))
+	_fan.position = Vector3(tube_spots(w, d)[0].x + 2.05, 2.5, d / 2.0)
 	_ceiling.add_child(_fan)
-	show_only(_ceiling, BELOW)
-	for g: GeometryInstance3D in _ceiling.find_children("*", "GeometryInstance3D", true, false):
+	_unseen(_ceiling)
+
+
+## Only the floor shows it, and it throws no shadow.
+static func _unseen(n: Node) -> void:
+	show_only(n, BELOW)
+	for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -578,9 +617,8 @@ func _hang(w: int, d: int) -> void:
 func _shell() -> Array:
 	var w := float(_size.x)
 	var d := float(_size.y)
-	var wall := Color(0.42, 0.58, 0.5)
 	return [
-		{from = Vector3(-0.3, 0, -0.1), to = Vector3(0, 2.82, d + 0.1), paint = wall},
+		{from = Vector3(-0.3, 0, -0.1), to = Vector3(0, 2.82, d + 0.1), paint = _wall},
 		{from = Vector3(-0.3, 0, -0.12), to = Vector3(3.2, 0.52, 0), paint = Color(0.1, 0.3, 0.26)},
 		{from = Vector3(5.2, 0, -0.12), to = Vector3(w + 0.1, 0.52, 0), paint = Color(0.1, 0.3, 0.26)},
 		{from = Vector3(-0.3, 2.42, -0.12), to = Vector3(w + 0.1, 2.82, 0), paint = Color(0.1, 0.3, 0.26)},
@@ -596,12 +634,19 @@ func _set_pixels(v: int) -> void:
 		_fit()
 
 
+## How large a drawn pixel is on the screen when fine, standard or chunky. Always a whole
+## number, and fine stops short of drawing the window's own pixels one by one: that is no
+## longer this game, and costs four times as much.
+static func sizes(lines: int) -> Array[int]:
+	var standard := maxi(1, roundi(lines / 540.0))
+	if lines < 800:
+		standard = maxi(1, roundi(lines / 400.0))
+	return [clampi(ceili(lines / 800.0), 1, standard), standard, maxi(standard + 1, roundi(lines / 360.0))]
+
+
 func _fit() -> void:
 	_host = get_viewport().get_visible_rect().size
-	var lines: float = _host.y
-	var standard := maxi(2, roundi(lines / 540.0))
-	pixel = [mini(standard - 1, roundi(lines / 720.0)), standard, maxi(standard + 1, roundi(lines / 360.0))][pixels]
-	pixel = maxi(1, pixel)
+	pixel = sizes(int(_host.y))[pixels]
 	drawn = Vector2i((_host / pixel).ceil()) + Vector2i.ONE * 2 * MARGIN
 	_view.size = drawn
 	_mirror.size = drawn
@@ -633,9 +678,9 @@ func _process(dt: float) -> void:
 		_cover_k = minf(1.0, _cover_k + dt / _cover_secs)
 		screen_look.set_shader_parameter("cover", _cover_now())
 	_aim()
-	if _fan:
-		_fan.rotation.y = clock * 1.3
 	lamps.tick(dt, bounce)
+	_fan.rotation.y = clock * 1.3
+	_fan.set_instance_shader_parameter("lift", lamps.shop * 0.8)    # no lamp reaches its underside
 	weather.tick(lamps.street, lamps.shop, lamps.bus_at, lamps.bus_lit)
 	for i in _tube_mats.size():
 		var k: float = lamps.levels[i] * lamps.power

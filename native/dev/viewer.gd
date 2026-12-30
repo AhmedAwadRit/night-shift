@@ -55,7 +55,10 @@ func _ready() -> void:
 ## Go at once. Closing in the ordinary way can hang after drawing, and would keep one of
 ## the two places everybody shares until the time limit.
 static func leave() -> void:
-	OS.kill(OS.get_process_id())
+	if OS.has_environment("NS_QUIT"):
+		(Engine.get_main_loop() as SceneTree).quit()
+	else:
+		OS.kill(OS.get_process_id())
 
 
 func read(a: PackedStringArray) -> void:

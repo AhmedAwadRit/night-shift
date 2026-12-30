@@ -30,6 +30,7 @@ const BUS := Color("#ffd08a")
 ## how far in front, and how much they waver.
 const KINDS := {
 	fridge = {colour = Color("#aadcff"), power = 0.85, reach = 2.6, up = 1.42, ahead = 0.24},
+	counter = {colour = Color("#ffc27a"), power = 0.3, reach = 1.3, up = 0.8, ahead = 0.28},
 	freezer = {colour = Color("#a8dcff"), power = 0.4, reach = 1.8, up = 0.85, ahead = 0.0},
 	coffee = {colour = Color("#ffb45e"), power = 0.32, reach = 1.5, up = 1.15, ahead = 0.4},
 	grill = {colour = Color("#ff8a3c"), power = 0.5, reach = 1.6, up = 1.25, ahead = 0.25},
@@ -167,30 +168,32 @@ func _tube(at: Vector2) -> SpotLight3D:
 	return l
 
 
-## A fitting's own light. `on` is the fitting's node: the light goes where it goes.
+## A fitting's own light. `on` is the fitting's node: the light goes where it goes. It hangs
+## at the model's `light_0`, `light_1` … if it has any, else where such a thing usually has it.
 func small(kind: String, on: Node3D) -> Light3D:
 	var k: Dictionary = KINDS[kind]
-	var l: Light3D
-	if k.has("cone"):
-		var a := SpotLight3D.new()
-		a.spot_range = k.reach
-		a.spot_angle = k.cone
-		a.spot_attenuation = 1.0
-		a.spot_angle_attenuation = 0.8
-		a.rotation_degrees = Vector3(-k.down, 180, 0)
-		l = a
-	else:
-		var o := OmniLight3D.new()
-		o.omni_range = k.reach
-		o.omni_attenuation = 1.3
-		o.shadow_enabled = k.get("shadow", false) and _shadows
-		o.shadow_caster_mask = CASTERS
-		l = o
-	l.light_color = k.colour
-	l.position = Vector3(0, k.up, k.ahead)
-	on.add_child(l)
-	_small.append({light = l, power = k.power, waver = k.get("waver", 0.0), kind = kind, level = 1.0})
-	return l
+	var marks := on.find_children("light_*", "Node3D", true, false)
+	var first: Light3D
+	for i in maxi(1, marks.size()):
+		var l := OmniLight3D.new()
+		l.light_color = k.colour
+		l.omni_range = k.reach
+		l.omni_attenuation = k.get("fall", 1.3)
+		l.shadow_enabled = k.get("shadow", false) and _shadows
+		l.shadow_caster_mask = CASTERS
+		l.shadow_bias = 0.05
+		if marks:
+			marks[i].add_child(l)
+		else:
+			l.position = Vector3(0, k.up, k.ahead)
+			on.add_child(l)
+		if l.shadow_enabled:
+			# Its own shade lets the light through.
+			for g: GeometryInstance3D in on.find_children("*", "GeometryInstance3D", true, false):
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_small.append({light = l, power = k.power, waver = k.get("waver", 0.0), kind = kind, level = 1.0})
+		first = first if first else l
+	return first
 
 
 ## The one the player follows carries a little light that falls on nobody else, so that a
@@ -220,10 +223,13 @@ func for_bounce() -> Array:
 	return out
 
 
-func shadows(on: bool) -> void:
-	_shadows = on
-	for l in _tubes:
-		l.shadow_enabled = on
+## 2 every shadow, 1 none from the street lamps, 0 none.
+func shadows(level: int) -> void:
+	_shadows = level > 0
+	for l in _tubes + [_sun, _truth]:
+		l.shadow_enabled = level > 0
+	for i in 2:
+		_street[i].shadow_enabled = level > 1
 
 
 func tick(dt: float, bounce: Bounce) -> void:
@@ -263,14 +269,12 @@ func tick(dt: float, bounce: Bounce) -> void:
 	_sun.visible = dawn > 0.35
 	_truth.light_energy = 0.05 + 0.8 * all      # darkness hides
 	RenderingServer.global_shader_parameter_set("ns_lit", all)
+	_small = _small.filter(func(s): return is_instance_valid(s.light))
 	for s in _small:
-		var l: Light3D = s.light
-		if is_instance_valid(l):
-			var w: float = 1.0 + s.waver * (sin(_t * 1.7) * 0.6 + sin(_t * 3.9 + 1.0) * 0.4)
-			l.light_energy = s.power * s.level * w * power
+		var w: float = 1.0 + s.waver * (sin(_t * 1.7) * 0.6 + sin(_t * 3.9 + 1.0) * 0.4)
+		s.light.light_energy = s.power * s.level * w * power
 	if absf(_wired_at - power) > 0.01:
 		_wired_at = power
 		_wires = _wires.filter(func(g): return is_instance_valid(g))
 		for g in _wires:
 			g.set_instance_shader_parameter("glow", power)
-	_small = _small.filter(func(s): return is_instance_valid(s.light))

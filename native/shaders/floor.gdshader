@@ -2,6 +2,7 @@ shader_type spatial;
 // The floor. It shows what customers really are, and it shows it better when it is clean,
 // wet and lit. The rules in the box are the game's and match sim/grime.gd: the pictures
 // may change, those numbers may not. Docs: docs/native/REFLECTION_SYSTEM.md
+// Painting tiles for it: "The form floor tiles come in", docs/native/LIGHTING_SPECIFICATION.md
 render_mode world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/mirror.gdshaderinc"
@@ -9,8 +10,9 @@ render_mode world_vertex_coords, ambient_light_disabled, specular_disabled;
 const int CROWD = 16;
 const int THINGS = 40;
 
-uniform sampler2D grime : filter_linear, repeat_disable;
-// red: how much of the second colour, green: of the third, blue: lighter or darker, alpha: joint
+uniform sampler2D grime : filter_nearest, repeat_disable;
+// red: how much of the second colour, green: of the third, blue: lighter or darker,
+// alpha: 1 none, 0.5 all joint (never less, see assets/textures/make_floors.py)
 uniform sampler2D pattern : filter_nearest, repeat_enable;
 // Already quietened by Stage.floor_look, so that nobody has to compete with the tiles.
 uniform vec3 colour_a = vec3(0.1);
@@ -20,6 +22,7 @@ uniform float gloss = 0.7;
 uniform float broken = 3.0;       // how far reflections break up when dry, in drawn pixels
 uniform float deep = 0.0;         // 1 when the reflection is the whole point of the shot
 uniform float ripples = 1.0;
+uniform float things_shine = 0.72;    // how strongly fittings are reflected; lamps and people more
 uniform vec2 anchor = vec2(0.0);  // drawn pixels the picture has been slid by
 // Which way the mop last went over a place: red and green the direction, blue how lately.
 uniform sampler2D swept : filter_linear, repeat_disable;
@@ -70,18 +73,23 @@ void fragment() {
 		+ textureGrad(pattern, t - tx * 0.125 - ty * 0.375, tx, ty) + textureGrad(pattern, t + tx * 0.375 - ty * 0.125, tx, ty)) * 0.25;
 	vec3 own = colour_a * (1.0 - pat.r - pat.g) + colour_b * pat.r + colour_c * pat.g;
 	own *= 1.0 + (pat.b - 0.5) * 1.3;
-	float joint = pat.a;
+	float joint = clamp(2.0 - 2.0 * pat.a, 0.0, 1.0);
 
 	// ---- the rules ----------------------------------------------------------------
-	vec2 rag = vec2(ns_noise(at.xz * 3.3), ns_noise(at.xz * 3.3 + 7.7)) * 0.2 + vec2(ns_noise(at.xz * 10.0 + 2.0), ns_noise(at.xz * 10.0 + 5.0)) * 0.07 - 0.135;
-	vec2 gr = texture(grime, uv + rag / ns_room).rg;    // an edge wanders a hand's breadth at most
+	// Read exactly where it is: claws, soles and birds' feet are drawn in it, sixteen dots to
+	// a tile, and they are clues.
+	vec2 gr = texelFetch(grime, ivec2(clamp(uv, 0.0, 0.9999) * vec2(textureSize(grime, 0))), 0).rg;
+	// Only where water runs out, neither wet nor dry, is its edge uneven.
+	gr.g = clamp(gr.g + (ns_noise(at.xz * 5.0) * 0.6 + ns_noise(at.xz * 13.0) * 0.4 - 0.5) * 3.2 * gr.g * (1.0 - gr.g), 0.0, 1.0);
 	float dirt = gr.r;
 	float speck = ns_hash(floor(at.xz * 26.0));
-	float mud = smoothstep(0.1, 0.62, dirt + (speck - 0.5) * 0.42 * smoothstep(0.02, 0.2, dirt));
+	float mud = smoothstep(0.1, 0.62, dirt + (speck - 0.5) * 0.2 * smoothstep(0.02, 0.2, dirt));
 	float clean = 1.0 - smoothstep(0.04, 0.42, dirt);
 	float wet = gr.g * clean;
 	float k = clean * mix(gloss, max(gloss, 0.93), wet);
 	float mine = 1.0 - k * mix(0.78, 0.985, deep);
+	// (Between clean and muddy the floor's own paint would come back brighter than either.)
+	float dull = mix(mine, 1.0 - k / max(clean, 0.05) * mix(0.78, 0.985, deep), 0.6 * smoothstep(0.12, 0.3, dirt));
 	// Where somebody is reflected the floor forgets its own pattern, tiles, joints and all,
 	// and goes on forgetting it for a third of a tile around them.
 	float near = smoothstep(0.0, 0.42, company(px) * clean);
@@ -107,8 +115,8 @@ void fragment() {
 	vec4 whole = ns_reflect(px, ivec2(round(calm))), torn = ns_reflect(px, ivec2(round(rough)));
 	float who = max(whole.a * torn.a, torn.a * 0.5);
 	vec3 r = whole.a * torn.a > 0.5 ? whole.rgb : torn.rgb;
-	float theirs = k * mix(1.06, 1.18, who);
 	float lum = dot(r, vec3(0.3, 0.59, 0.11));
+	float theirs = k * mix(things_shine + 0.34 * smoothstep(0.6, 1.0, lum), 1.18, who);
 	r = max(mix(vec3(lum), r, mix(1.3, 1.12, who)), vec3(0.0));
 
 	// Contact: the floor darkens where something heavy stands on it, and along the walls.
@@ -126,8 +134,9 @@ void fragment() {
 
 	// Dirt is matt. It does not lie on the mirror like paint: it is where there is none.
 	float patch_ = smoothstep(0.32, 0.4, mud);
-	vec3 mud_colour = own * mix(vec3(0.42, 0.33, 0.22), vec3(0.66, 0.55, 0.4), speck) + vec3(0.012, 0.008, 0.004);
-	vec3 paint = own * mine * (1.0 - 0.3 * wet);
+	vec3 mud_colour = own * mix(vec3(0.5, 0.39, 0.25), vec3(0.74, 0.61, 0.43), speck) + vec3(0.014, 0.009, 0.004);
+	vec3 paint = own * dull * (1.0 - 0.3 * wet);
+	paint += own * vec3(0.3, 0.28, 0.24) * smoothstep(0.03, 0.12, dirt) * (1.0 - smoothstep(0.2, 0.4, dirt));
 	paint = mix(paint, mud_colour, max(mud * 0.55, patch_ * 0.85));
 
 	// Where it is drying the film has gone from the high places first: blotches a shade

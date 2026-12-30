@@ -8,6 +8,7 @@ const SIZE := Vector3(30, 9, 11.4)
 
 var _rain := ShaderMaterial.new()
 var _haze: Array[ShaderMaterial] = []
+var _drops := MultiMesh.new()
 
 
 func _init(heads: Array) -> void:
@@ -15,19 +16,18 @@ func _init(heads: Array) -> void:
 	_rain.shader = preload("res://shaders/rain.gdshader")
 	_rain.set_shader_parameter("lamps", PackedVector3Array(heads))
 	var q := QuadMesh.new()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = q
-	mm.instance_count = COUNT
+	_drops.transform_format = MultiMesh.TRANSFORM_3D
+	_drops.use_custom_data = true
+	_drops.mesh = q
+	_drops.instance_count = COUNT
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
 	for i in COUNT:
-		mm.set_instance_transform(i, Transform3D(Basis(), FROM + Vector3(r.randf(), r.randf(), r.randf()) * SIZE))
+		_drops.set_instance_transform(i, Transform3D(Basis(), FROM + Vector3(r.randf(), r.randf(), r.randf()) * SIZE))
 		# When it appears as rain grows heavier, how fast, how long, how bright.
-		mm.set_instance_custom_data(i, Color(float(i) / COUNT, r.randf_range(10.0, 14.0), r.randf_range(0.28, 0.62), r.randf_range(0.5, 1.0)))
+		_drops.set_instance_custom_data(i, Color(float(i) / COUNT, r.randf_range(10.0, 14.0), r.randf_range(0.28, 0.62), r.randf_range(0.5, 1.0)))
 	var n := MultiMeshInstance3D.new()
-	n.multimesh = mm
+	n.multimesh = _drops
 	n.material_override = _rain
 	n.custom_aabb = AABB(FROM, SIZE)
 	n.layers = 2
@@ -52,6 +52,11 @@ func _init(heads: Array) -> void:
 		cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(cone)
 		_haze.append(m)
+
+
+## The share of the streaks that are drawn at all.
+func many(share: float) -> void:
+	_drops.visible_instance_count = int(COUNT * share)
 
 
 ## lamps: how bright each street lamp is now, 0 to 1.
