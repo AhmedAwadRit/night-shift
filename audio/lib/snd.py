@@ -312,6 +312,11 @@ def loop(x, secs, over=0.5, start=0.0):
     return y[:k]
 
 
+def around(x, f):
+    """Put a loop through a filter that is already running when the loop begins, so the ends still meet."""
+    return f(np.concatenate([x, x]))[len(x):]
+
+
 def widen(pieces, secs, over=0.8, seed=0):
     """A long, wide loop from several stretches of one mono recording: left and right never match."""
     out = []

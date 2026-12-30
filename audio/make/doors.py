@@ -102,7 +102,7 @@ def tube_hum(i):
     fizz[:k] = fizz[:k] * np.linspace(0, 1, k) + fizz[-k:] * 0  # the ends are silent on purpose
     fizz[-k:] *= np.linspace(1, 0, k)
     real = loop(even(hp(clip(434344, 3.2, 15.9), 80), 0.5, 0.8), 9, 2)
-    return mix((level(peak(x, 700, 1.2, 4), 0), 0, 0), (level(real, 0), 0, -9), (level(fizz, 0), 0, -25))
+    return mix((level(around(x, lambda q: peak(q, 700, 1.2, 4)), 0), 0, 0), (level(real, 0), 0, -9), (level(fizz, 0), 0, -25))
 
 
 @sound('tube_flicker', bus='ambience', loud=-38, takes=5, vary=(0.8, 1.5), limit=2, gap=0.1, weight=0, when='a lamp cannot make up its mind', made='The same glass and the same hum, broken into pieces')

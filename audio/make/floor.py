@@ -25,12 +25,12 @@ def smear(secs, seed, wet_):
 
 @sound('mop_wet', loud=-33, loop=True, vary=(0, 0), limit=1, when='the mop is moving over a wet floor', made='Hundreds of small wipes: a sponge squeezed, water in a sink and a bucket')
 def mop_wet(i):
-    return lp(peak(smear(8, 1, True), 900, 0.8, 3), 6500, 1)
+    return around(smear(8, 1, True), lambda x: lp(peak(x, 900, 0.8, 3), 6500, 1))
 
 
 @sound('mop_dry', loud=-35, loop=True, vary=(0, 0), limit=1, when='the mop is moving over a dry floor', made='Hundreds of small wipes: heavy cloth rubbed on itself')
 def mop_dry(i):
-    return lp(peak(smear(8, 7, False), 700, 0.8, 3), 5200, 1)
+    return around(smear(8, 7, False), lambda x: lp(peak(x, 700, 0.8, 3), 5200, 1))
 
 
 @sound('mop_down', loud=-32, takes=3, vary=(0.6, 1.5), limit=1, gap=0.3, when='the mop lands on the floor', made='A wet slap and the knock of the handle')
