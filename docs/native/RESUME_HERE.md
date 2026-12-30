@@ -15,7 +15,7 @@ Everything this session had running was stopped at 18:02: ten specialists, their
 ## Where the work is
 
 - Branch `native`, last commit before the pause `cd9d6eb` (18:01). Local only: not pushed, not released, and it stays so until the owner says yes.
-- Work not yet committed is still in the working folder. A copy of all of it, exactly as it was at the pause, is kept at `refs/paused/2026-12-30` (look: `git diff --stat native refs/paused/2026-12-30`; one file back: `git checkout refs/paused/2026-12-30 -- path`). The branch and the folder were not touched by making it.
+- Work not yet committed is still in the working folder. A copy of all of it, exactly as it was at the pause, is kept at `refs/paused/2026-12-30` (look: `git diff --stat native refs/paused/2026-12-30 --`; one file back: `git checkout refs/paused/2026-12-30 -- path`). The branch and the folder were not touched by making it.
 
 ## The plan
 
