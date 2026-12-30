@@ -159,9 +159,9 @@ export const SHOTS = [
   { name: 'night1-start', url: '?fresh&seed=4', what: 'Night 1 as it opens: worn lino the day shift left, nobody here, the first thing the coach says.' },
   { name: 'night1-first-customer', url: '?fresh&seed=4', js: `return until(waiting());`, wait: 700, what: 'STAND-IN FOR THE OWNER’S FIRST PICTURE. Night 1, the first customer at the counter, the N1 waiting outside.' },
   // ------------------------------------------------------------- the regulars
-  regular('moth', 'n12', 'freezing', 'Bit cold tonight.', 11, 'In play the floor shows the back of whoever is at the counter: here a wing with its blue eye, the ruff and the antennae.'),
+  regular('moth', 'n12', 'freezing', 'Bit cold tonight.', 11, 'In play the floor shows whoever is at the counter from their left side, facing the counter: here the near wing with its blue eye, the striped body, the ruff and one antenna.'),
   regular('reservoir', 'n4', 'hungry', 'I could eat.', 12, 'Standing water with a fish in it, and a lily pad for a hat. The water gives off its own light.'),
-  regular('beetroot', 'n7', 'hungry', 'Something to eat, please.', 13, 'A beetroot from behind: root, tail, legs and leaves. The disguise has a leaf sticking out of the hat.'),
+  regular('beetroot', 'n7', 'hungry', 'Something to eat, please.', 13, 'A beetroot from the side: legs, root and leaves, the tail behind, and its eyes just showing at the left edge. The disguise has a leaf sticking out of the hat.'),
   regular('pigeons', 'n22', 'bored', 'Two hours on that bus.', 14, 'Seven pigeons, one on top of another. The white one is fifth.'),
   regular('frost', 'n9', 'sore', 'Everything aches.', 15, 'A lump of frozen snow with crystals on its back. The disguise is in a T-shirt and shorts, and its breath shows.'),
   regular('statue', 'n15', 'freezing', 'Can’t feel my feet.', 16, 'Marble on a plinth, mended with gold, one arm ending at the wrist.'),

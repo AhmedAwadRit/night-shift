@@ -310,7 +310,7 @@ frost       plinth      claw        pads
 | CLK-04 | Cannot leave by the door, until the last bus. | `sim/night.ts:1047-1053` | Test `night` | |
 | CLK-05 | The counter is a wall. The way round is at the far end; with the flap also at the door end. | `sim/shop.ts:160-164` | Day 3, buy the flap | |
 | CLK-06 | Breathes, blinks every 1.6 to 5 s, rolls the head a little. Walking has a bob of 0.035 and a lean of 0.05. | `view/people.ts:345-379` | Picture `clerk` | |
-| CLK-07 | Throws up an arm for 0.6 s: every fifth right one in a row, something handed back, a new apron. | `view/cast.ts:411`, `game.ts:758` | Night 5, `--bot good` | |
+| CLK-07 | A small bounce and a smile for 0.6 s: every fifth right one in a row, something handed back, a new apron. | `view/cast.ts:411`, `game.ts:758` | Night 5, `--bot good` | |
 | CLK-08 | Between nights stands behind the counter, breathing. | `view/world.ts:273` | Picture `day-shelves` | |
 | HND-01 | Carries one thing; two and three with the baskets; one more with Frost's mittens. | `sim/night.ts:137` | Replay | |
 | HND-02 | The last thing taken is on top: it is offered first, and drawn highest and in front. `Q` brings up the next; a click on a picture in the tray brings that one up. | `sim/night.ts:202`, `view/cast.ts:442`, `game.ts:164` | Night 5 with a basket | |
@@ -594,7 +594,7 @@ What each action answers with: Map 11.
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
 | LOK-01 | Eight floors, 25 colour sets; four walls, 13 sets. A floor needs the flooring it belongs to: *Needs ceramic tile*, *Needs terrazzo*, *Needs marble*. Free. | `sim/data/style.ts:15`, `ui/day.ts:468` | Pictures `day-look`, `day-look-2` | |
-| LOK-02 | Eight colours of counter and of apron; six of sign. The clerk puts a new apron on at once and throws up an arm. | `ui/day.ts:495-497` | Picture `day-look-2` | |
+| LOK-02 | Eight colours of counter and of apron; six of sign. The clerk has a new apron on at once, and bounces. | `ui/day.ts:495-497` | Picture `day-look-2` | |
 | LOK-03 | The sign outside: any 12 letters, in capitals. Empty: *BAY 4*. It is seen on the title, on the receipt and in the leaving ending. | `ui/day.ts:501`, `view/shell.ts:261`, `ui/sheets.ts:31` | Pictures `title-continue`, `receipt` | |
 | LOK-04 | The apron's colour is also the one in the floor, and everything the empty apron does there. | `view/cast.ts:375` | Picture `clerk` | |
 
@@ -1043,6 +1043,9 @@ And between the game's own words and what it does:
 | F-20 | Reservoir's fish: its tail pokes out through the water. The clerk's leg goes through the apron while walking and mopping. With the badge, shirt sleeves poke through the coat. Looked at: `regular-reservoir.jpg`, `clerk.jpg`, `badge-night.jpg`. | New models, checked in motion. |
 | F-21 | Straight apostrophes in what people say, curly ones in the interface. | One kind, in the font only; leave the texts as they are. |
 | F-22 | Leftovers without effect: event `full`, `hud.shout`, `world.holdDoor`, `street.titleMode`, sounds `step`, `splat`, `squeak`, the person's scene, two of the person's notes. | Do not carry over. |
+| F-23 | **The fossil still wears the coat it gave back.** *It was yours, wasn't it.*, and then it comes in it on every third visit, as before. By reading; `view/cast.ts:34`, `sim/data/routes.ts:159`. | After that night always without, or in something else. |
+| F-24 | **Doubles.** From night 5 on, three buses in four bring two or more of the same regular (counted with the game's own planner over 87,666 buses). In the browser version each has another face, hair and height, so nobody notices. `sim/data/routes.ts:138-148`, `view/cast.ts:19`. | Not a fault, but it becomes one if a regular gets a single model: see `CHARACTER_ROSTER.md`, section 2. |
+| F-25 | How far a waiting moth turns its head from side to side depends on the frame rate: about 0.12 at 30 pictures a second, 0.22 at 60, 0.5 at 144. Worked out from the code; `view/cast.ts:167`. | 0.2 at any speed. |
 
 ### Added natively, because the owner asks for it
 

@@ -62,9 +62,9 @@ explained at the top of [take.mjs](take.mjs).
 
 | Picture | What it shows | Address |
 | --- | --- | --- |
-| [regular-moth](regular-moth.jpg) | In play the floor shows the back of whoever is at the counter: here a wing with its blue eye, the ruff and the antennae. | `?day=8&stop&seed=4` |
+| [regular-moth](regular-moth.jpg) | In play the floor shows whoever is at the counter from their left side, facing the counter: here the near wing with its blue eye, the striped body, the ruff and one antenna. | `?day=8&stop&seed=4` |
 | [regular-reservoir](regular-reservoir.jpg) | Standing water with a fish in it, and a lily pad for a hat. The water gives off its own light. | `?day=8&stop&seed=4` |
-| [regular-beetroot](regular-beetroot.jpg) | A beetroot from behind: root, tail, legs and leaves. The disguise has a leaf sticking out of the hat. | `?day=8&stop&seed=4` |
+| [regular-beetroot](regular-beetroot.jpg) | A beetroot from the side: legs, root and leaves, the tail behind, and its eyes just showing at the left edge. The disguise has a leaf sticking out of the hat. | `?day=8&stop&seed=4` |
 | [regular-pigeons](regular-pigeons.jpg) | Seven pigeons, one on top of another. The white one is fifth. | `?day=8&stop&seed=4` |
 | [regular-frost](regular-frost.jpg) | A lump of frozen snow with crystals on its back. The disguise is in a T-shirt and shorts, and its breath shows. | `?day=8&stop&seed=4` |
 | [regular-statue](regular-statue.jpg) | Marble on a plinth, mended with gold, one arm ending at the wrist. | `?day=8&stop&seed=4` |

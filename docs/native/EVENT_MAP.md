@@ -105,7 +105,7 @@ The first column gives the event, its fields, where it is answered and where it 
 
 | Event | When | Seen | Heard | Read | Camera |
 | --- | --- | --- | --- | --- | --- |
-| **`serve`** `g, id, price, tip, streak, perfect`<br>`game.ts:758`<br>`sim/night.ts:926` | The right thing into the right hands. | It flies from the clerk's hand to theirs, 0.2 s, arc 0.45, and they hold it from then on. Burst over the counter (1.7, 1.15, their z): 14 cubes if `perfect`, else 6; `#ffe14a #fff6c8 #ffb21e`, speed 1.1, up 2.6, 0.6 s, size 0.045. Their face goes happy and they bounce (0.06 at 9 rad/s) for the 1.15 s until they leave. Every fifth right one in a row the clerk throws up an arm for 0.6 s. | `till`, pitch 1 + 0.04 × min(8, streak). If `perfect` also `perfect`, one bar higher each time, up to the twelfth. Every fifth in a row also `streak`. Their voice, happy, 0.18 s later, at the place | Price: `€4`, and small and green beside it `+€2 tip` or `+€1.50 tip` (tips are whole or half euros; nothing if there is none). Hangs left of (1.7, 1.25, their z); of somebody left behind, of where they are. Bubble, tone `thanks`, green: their thanks, at most 2.2 s. The money sticker stamps up. | – |
+| **`serve`** `g, id, price, tip, streak, perfect`<br>`game.ts:758`<br>`sim/night.ts:926` | The right thing into the right hands. | It flies from the clerk's hand to theirs, 0.2 s, arc 0.45, and they hold it from then on. Burst over the counter (1.7, 1.15, their z): 14 cubes if `perfect`, else 6; `#ffe14a #fff6c8 #ffb21e`, speed 1.1, up 2.6, 0.6 s, size 0.045. Their face goes happy and they bounce (0.06 at 9 rad/s) for the 1.15 s until they leave. Every fifth right one in a row the clerk smiles and bounces for 0.6 s (0.06 at 9 rad/s; the same `cheer` in all three places). | `till`, pitch 1 + 0.04 × min(8, streak). If `perfect` also `perfect`, one bar higher each time, up to the twelfth. Every fifth in a row also `streak`. Their voice, happy, 0.18 s later, at the place | Price: `€4`, and small and green beside it `+€2 tip` or `+€1.50 tip` (tips are whole or half euros; nothing if there is none). Hangs left of (1.7, 1.25, their z); of somebody left behind, of where they are. Bubble, tone `thanks`, green: their thanks, at most 2.2 s. The money sticker stamps up. | – |
 | **`refuse`** `g, id`<br>`game.ts:753`<br>`sim/night.ts:904` | The wrong thing, but harmless. It stays in the hand. A streak of 3 or more is lost first (`streak-lost`). | They talk for 1.3 s. Their face does not change. | `refuse`, and their voice, upset, at the place | Bubble, tone `hint`, yellow: their hint for what they need. On the first wrong try, if they have something to say about that thing, that comes first: *What would I do with bread? Is it wool? It has to be wool.* Tip `wrong`, 7 s: *Wrong thing, but listen: what they say next is a clue.* | – |
 | **`impulse`** `g, id, ref, price`<br>`game.ts:772`<br>`sim/night.ts:545` | Somebody helps themselves on the way past. | Count. | `coin` at the shelf | Price at the shelf, y 1.2. | – |
 | **`coin`** `g, x, z, amount`<br>`game.ts:777`<br>`sim/night.ts:553` | Somebody puts money in the gumball machine (€1), claw machine (€2) or photo booth (€3.50) on the way past. | – | `coin` at the machine | Price at the machine, y 1.5. | – |
@@ -323,7 +323,7 @@ for 3.2 s. After 1.3 s the card: left, a picture of them as they are; right, wha
 name in large yellow, what it does and a full stop, and *Take it*. The badge has instead *The badge
 has a name on it. You can read it now.*, a field (`Your name`, at most 12 letters, not empty) and
 *That’s me*. On closing: the name is kept (on disk only when the night closes, like all the rest), the thing is on the clerk's reflection from that moment, the
-clerk throws up an arm (0.6 s), the camera goes home, the shop moves again. If two were earned at
+clerk smiles and bounces (0.6 s), the camera goes home, the shop moves again. If two were earned at
 once the second follows at once.
 
 ### Closing up → receipt
@@ -523,7 +523,7 @@ quicker still, louder, and all over the place. Spoken when: `ask`, `talk`, `refu
 | *Never mind*, Esc | `putback` | back where it was | | 615 |
 | Buy an improvement | `buy` | new floor or room: six puffs about the floor | | 454 |
 | Floor, walls, counter, sign | `paint` | at once in the picture | | 472 |
-| Apron | `paint` | the clerk has it on, throws up an arm | | 476 |
+| Apron | `paint` | the clerk has it on, smiles and bounces for 0.6 s | | 476 |
 | A floor that needs better flooring | `no` | the money sticker shakes | *Needs ceramic tile*, *Needs terrazzo*, *Needs marble* | 487 |
 | Sign text (12 letters, capitals) | nothing | the sign outside changes when the field is left, by Enter, Esc or a click; empty becomes BAY 4 | | 501 |
 
