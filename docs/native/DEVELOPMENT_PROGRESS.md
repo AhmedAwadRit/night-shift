@@ -2,7 +2,31 @@
 
 Newest first. Each entry says what is true, how it was checked, and what is not done.
 
-## 30 December 2026
+## 30 December 2026, afternoon
+
+**The rules are ported and proven.** 290 recorded nights of the browser version replayed in
+Godot step by step with the same result, 400 damaged saves tried, two genuine browser saves
+taken over and played on. Every one of the browser version's own tests has its twin.
+
+**Everything there is to keep is written down:** 370 features with their numbers and where
+they are in the source, every event with what it shows, plays and says, all characters and
+true forms, 79 pictures. 27 faults were found on the way; what happens to each is decided in
+[DECISIONS.md](DECISIONS.md).
+
+**The new look holds together in Godot.** Clerk, the Moth's parka, the Moth, counter, racks and
+fridge stand in the new light on the new floor (`evidence/first-look`, `dev/bench.tscn`). Looked
+at by the lead; the independent review comes when the first products are in.
+
+**The interface exists**, every screen of it, over stand-in pictures. Its tests have not run.
+
+**This machine is the bottleneck.** With several sessions at work a file took a tenth of a
+second to open; an import never finished before its time limit and so began again each
+time. Fixed: imports run beside pictures, are shared and are never cut short; the reference
+server no longer watches the folder. An import now takes under five minutes.
+
+Not done yet: a night played in the native program. Two engineers are on it.
+
+## 30 December 2026, morning
 
 **The browser version is frozen.** Tag `browser-1.0`, a full copy of its history and its
 built files in `backups/` on this machine. It stays playable at its public address and
