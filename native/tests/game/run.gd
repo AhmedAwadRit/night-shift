@@ -48,9 +48,11 @@ func _run() -> void:
 		var t: Object = script.new()
 		t.tree = self
 		print("\n", file)
+		var part: String = only.get(file, "")
 		for m in script.get_script_method_list():
 			var name: String = m.name
-			if not name.begins_with("test_") or not name.contains(only.get(file, "")):
+			# Nothing is not contained in anything, as Godot has it.
+			if not name.begins_with("test_") or part and not name.contains(part):
 				continue
 			t.now = name.trim_prefix("test_").replace("_", " ")
 			var before: int = t.failures.size()

@@ -1,0 +1,168 @@
+extends "res://tests/game/kit.gd"
+## Keys, mouse, controller and touch, through the real program: what is pressed is what the clerk does.
+
+
+func _night() -> void:
+	await start(["--night", "6", "--seed", "3"])
+	await in_mode("night")
+	app.ui.clear()
+	await frames(2)
+	app.mode.night.events.clear()
+
+
+func _walked(before: Vector2) -> Vector2:
+	var c: Clerk = app.mode.night.clerk
+	return Vector2(c.x, c.z) - before
+
+
+func _at() -> Vector2:
+	var c: Clerk = app.mode.night.clerk
+	return Vector2(c.x, c.z)
+
+
+## Up on the keyboard is away from the camera, whatever way it looks.
+func test_walking_with_keys() -> void:
+	await _night()
+	var c := app.controls
+	for a: Array in [["up", KEY_W, Vector2(0, 1)], ["down", KEY_S, Vector2(0, -1)], ["left", KEY_A, Vector2(-1, 0)], ["right", KEY_D, Vector2(1, 0)]]:
+		key(a[1])
+		var i := c.read(0.0)
+		same(Vector2(i.mx, -i.mz), a[2], "%s, camera looking north" % a[0])
+		var j := c.read(PI / 2.0)
+		check(Vector2(j.mx, -j.mz).is_equal_approx((a[2] as Vector2).rotated(PI / 2.0)), "%s, camera turned" % a[0])
+		key(a[1], false)
+	key(KEY_W)
+	key(KEY_D)
+	var k := c.read(0.3)
+	check(absf(Vector2(k.mx, k.mz).length() - 1.0) < 1e-6, "slantwise is no faster")
+	key(KEY_W, false)
+	key(KEY_D, false)
+	same(c.read(0.0).mx, 0.0, "let go, nothing")
+	# And for real.
+	app.mode.night.clerk.x = 3.4
+	app.mode.night.clerk.z = 3.4
+	var from := _at()
+	key(KEY_D)
+	await wait_for(func() -> bool: return _walked(from).length() > 0.3, "the clerk walks", 10.0)
+	key(KEY_D, false)
+	var on := app.world.on_screen(Vector3(_at().x, 0, _at().y)) - app.world.on_screen(Vector3(from.x, 0, from.y))
+	check(on.x > 10.0 and absf(on.y) < on.x * 0.35, "to the right on the screen: %s" % on)
+
+
+func test_presses_count_once() -> void:
+	await _night()
+	var c := app.controls
+	app.changing = true
+	app._listen()
+	key(KEY_SPACE)
+	same(c.read(0.0).act, false, "nothing counts during a change")
+	key(KEY_SPACE, false)
+	app.changing = false
+	app._listen()
+	key(KEY_SPACE)
+	key(KEY_SPACE, false)
+	same(c.read(0.0).act, true, "pressed and let go between two steps still counts")
+	same(c.read(0.0).act, false, "but only once")
+
+
+func test_the_mop_held_or_switched() -> void:
+	await _night()
+	var c := app.controls
+	var k: Key = UiKeys.bound.mop[0][0]
+	key(k)
+	same(c.read(0.0).mop, true, "held")
+	key(k, false)
+	same(c.read(0.0).mop, false, "let go")
+	app.settings.change("mop", "toggle")
+	key(k)
+	key(k, false)
+	same(c.read(0.0).mop, true, "pressed once: on")
+	key(k)
+	key(k, false)
+	same(c.read(0.0).mop, false, "and once more: off")
+
+
+func test_other_keys() -> void:
+	await _night()
+	UiKeys.bound.right[0].assign([KEY_L])
+	key(KEY_D)
+	same(app.controls.read(0.0).mx, 0.0, "D is no longer right")
+	key(KEY_L)
+	same(app.controls.read(0.0).mx, 1.0, "L is")
+
+
+func test_a_controller() -> void:
+	await _night()
+	var c := app.controls
+	axis(JOY_AXIS_LEFT_X, 0.1)
+	same(c.read(0.0).mx, 0.0, "a worn stick walks nowhere")
+	axis(JOY_AXIS_LEFT_X, 0.6)
+	check(absf(c.read(0.0).mx - 0.6) < 0.01, "half way is half as fast")
+	axis(JOY_AXIS_LEFT_X, 0.0)
+	axis(JOY_AXIS_LEFT_Y, -1.0)
+	same(c.read(0.0).mz, -1.0, "up is up")
+	axis(JOY_AXIS_LEFT_Y, 0.0)
+	pad(JOY_BUTTON_A)
+	pad(JOY_BUTTON_A, false)
+	same(c.read(0.0).act, true, "A")
+	same(UiKeys.device == "xbox" or UiKeys.device == "playstation", true, "and the slips show buttons now: %s" % UiKeys.device)
+
+
+func test_looking_away_lets_go() -> void:
+	await _night()
+	key(KEY_D)
+	app.controls.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	same(app.controls.read(0.0).mx, 0.0, "nobody walks on by themselves")
+
+
+## Tapping a shelf fetches from it; tapping the floor goes there.
+func test_tapping() -> void:
+	await _night()
+	var n: Night = app.mode.night
+	var ref: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.uid >= 0 and r.state.n > 0 and not Shop.is_machine(r.kind))[0]
+	var at := app.world.on_screen(Vector3(ref.x, 0.5, ref.z + 0.2))
+	var t: Variant = app.mode.under(at)
+	check(t != null and t.kind == "slot", "a shelf is under the pointer: %s" % [t])
+	await click(at)
+	await wait_for(func() -> bool: return not n.clerk.hands.is_empty(), "something is fetched", 20.0)
+	n.clerk.hands.clear()
+	n.clerk.path.clear()
+	var free: Variant = null
+	for x: float in [3.5, 4.5, 5.5, 2.8]:
+		for z: float in [3.4, 2.4, 4.4]:
+			var p := app.world.on_screen(Vector3(x, 0, z))
+			if free == null and app.mode.under(p) == null and n.nav.find(n.clerk.x, n.clerk.z, x, z) != null:
+				free = [p, x, z]
+	if check(free != null, "there is bare floor somewhere"):
+		await click(free[0])
+		await wait_for(func() -> bool: return _at().distance_to(Vector2(free[1], free[2])) < 0.4, "the clerk goes there", 15.0)
+
+
+## Held down, the clerk follows; with the right button the mop comes along.
+func test_leading() -> void:
+	await _night()
+	var n: Night = app.mode.night
+	n.clerk.x = 3.4
+	n.clerk.z = 3.6
+	await frames(2)
+	mouse(app.world.on_screen(Vector3(5.6, 0, 3.6)), true, MOUSE_BUTTON_RIGHT)
+	await wait_for(func() -> bool: return n.clerk.mopping and n.clerk.x > 3.8, "mopping on the way", 10.0)
+	mouse(Vector2(700, 400), false, MOUSE_BUTTON_RIGHT)
+	await wait_for(func() -> bool: return not n.clerk.mopping, "put away again", 5.0)
+
+
+## What is pressed under a sheet stays there.
+func test_a_sheet_keeps_keys_to_itself() -> void:
+	await _night()
+	await tap_key(KEY_ESCAPE)
+	await on_screen("settings", 5.0)
+	var from := _at()
+	var t: float = app.mode.night.t
+	key(KEY_D)
+	await frames(10)
+	key(KEY_D, false)
+	same(_walked(from).length(), 0.0, "the clerk stands still")
+	same(app.mode.night.t, t, "and so does the clock")
+	await tap_key(KEY_ESCAPE)
+	await wait_for(func() -> bool: return not app.ui.is_open("settings"), "closed by the same key", 5.0)
+	await wait_for(func() -> bool: return app.mode.night.t > t, "the night goes on", 5.0)

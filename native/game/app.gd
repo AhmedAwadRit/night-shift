@@ -271,7 +271,9 @@ func _heard(screen: String, what: String, d: Dictionary) -> void:
 		"settings notes":
 			ui.open("manual", {"save": save})
 		"settings leave":
-			keep(true)
+			# A night broken off is not written down: it starts again the next time.
+			if _unsaved >= 0.0:
+				_write()
 			go(TitleMode.new(self))
 		"ask yes":
 			var f := _then

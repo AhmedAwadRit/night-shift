@@ -30,7 +30,7 @@ func sweep() -> void:
 		app = null
 		_screen = null
 		await frames(2)
-	SaveIo.dir = SaveIo.DIR if "DIR" in SaveIo else "user://saves"
+	SaveIo.dir = "user://saves"
 	Ui.text_size = 0
 	Ui.plain_hand = false
 	Ui.colours = ""

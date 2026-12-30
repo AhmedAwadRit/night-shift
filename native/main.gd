@@ -10,6 +10,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	var s := Switches.new(OS.get_cmdline_user_args())
+	if s.quiet:
+		OS.add_logger(Ears.new())
 	if not s.quiet and s.size == Vector2i.ZERO:
 		add_child(App.new(s))
 		return
@@ -23,3 +25,17 @@ func _ready() -> void:
 	v.handle_input_locally = true
 	add_child(v)
 	v.add_child(App.new(s))
+
+
+## In a test, what goes wrong once goes wrong at every picture from then on. A dozen times is enough to read.
+class Ears:
+	extends Logger
+	var heard := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _why: String, _notify: bool, kind: int, _traces: Array[ScriptBacktrace]) -> void:
+		if kind == ERROR_TYPE_WARNING:
+			return
+		heard += 1
+		if heard == 12:
+			print("[stopped: too much goes wrong]")
+			(Engine.get_main_loop() as SceneTree).quit.call_deferred(1)
