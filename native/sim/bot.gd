@@ -1,0 +1,256 @@
+class_name Bot
+extends RefCounted
+## A stand-in player. Reads the floor the way a person would, walks at the same speed, and makes
+## mistakes. Used to check the money and the timing, and to play the native game through.
+
+
+class Skill:
+	## Chance of reading a clear reflection correctly.
+	var eye: float
+	## Seconds to make up its mind.
+	var react: float
+	## Knows the answers already, rather than learning them from hints.
+	var wise: float
+
+	func _init(eye_: float, react_: float, wise_: float) -> void:
+		eye = eye_
+		react = react_
+		wise = wise_
+
+
+static var NOVICE := Skill.new(0.7, 1.5, 0.35)
+static var DECENT := Skill.new(0.88, 0.9, 0.7)
+static var EXPERT := Skill.new(0.98, 0.4, 1.0)
+
+const _WISH: Array[String] = ["mop", "basket", "mat", "floor", "backbar", "flap", "deep", "brew", "floor", "backbar", "room", "basket", "mop", "mat", "backbar", "trolley", "floor", "room"]
+
+var _n: Night
+var _s: Skill
+var _rng: Rng
+var _hurry: bool
+var _think := 1.0
+var _sees: Dictionary[int, String] = {}
+var _picks: Dictionary[int, String] = {}
+var _route: Array[PackedFloat64Array] = []
+var _stuck := 0.0
+var _inp := NightInput.new()
+
+
+func _init(n: Night, skill: Skill, rng: Rng, hurry := true) -> void:
+	_n = n
+	_s = skill
+	_rng = rng
+	_hurry = hurry
+
+
+func step(dt: float) -> NightInput:
+	var i := _inp
+	i.mop = false
+	i.skip = false
+	var c := _n.clerk
+	# Following a mopping route.
+	if _route:
+		i.mop = true
+		if not c.path and not _n.walk_to(_route[0][0], _route[0][1]):
+			_route.remove_at(0)
+		if _route and JsMath.hypot(c.x - _route[0][0], c.z - _route[0][1]) < 0.3:
+			_route.remove_at(0)
+		if _route.size() > 6 and _urgent():
+			_route.clear()
+		return i
+	if c.path:
+		_stuck += dt
+		if _stuck > 6.0:
+			c.path = []
+			_stuck = 0.0
+		return i
+	_stuck = 0.0
+	_think -= dt
+	if _think > 0.0:
+		return i
+	_think = _s.react * _rng.range(0.5, 1.1)
+	_decide(i)
+	return i
+
+
+func _urgent() -> bool:
+	return _n.guests.any(func(g: Guest) -> bool: return g.state == "waiting" or g.state == "stranded")
+
+
+func _target(g: Guest) -> String:
+	if _picks.has(g.id):
+		return _picks[g.id]
+	var seen: String = _sees.get(g.id, "person")
+	var want: Data.Want = Data.SPECIES[seen].wants.get(g.need)
+	var id := want.item if want else "sandwich"
+	if want and not _n.save.learned.has(seen + "." + g.need) and not _rng.chance(_s.wise):
+		var stock: Array[String] = []
+		for s in _n.slots:
+			if s.state.product and not stock.has(s.state.product):
+				stock.append(s.state.product)
+		id = _rng.pick(stock)
+	_picks[g.id] = id
+	return id
+
+
+func _decide(i: NightInput) -> void:
+	var n := _n
+	var c := n.clerk
+	var live: Array[Guest] = []
+	for g in n.guests:
+		if g.state == "waiting" or g.state == "stranded":
+			live.append(g)
+	for g in live:
+		# A refusal comes with a hint, and the hint is as good as an answer.
+		if g.says and g.says.tone == "hint":
+			_sees[g.id] = g.species
+			_picks[g.id] = Data.SPECIES[g.species].wants[g.need].item
+		elif not _sees.has(g.id) and (g.open or n.sight(g) > 0.3):
+			_sees[g.id] = g.species if g.open or _rng.chance(_s.eye) else "person"
+	# Hand over anything already carried.
+	for g in live:
+		var k := c.hands.find(_picks.get(g.id, ""))
+		if k < 0:
+			continue
+		c.hands.append(c.hands.pop_at(k))
+		n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
+		return
+	# Whatever is in hand is for nobody here, so everybody still needs fetching for. Holding
+	# something nobody wants is as good as empty hands: it goes back by itself.
+	if live:
+		var g := live[0]
+		if not _sees.has(g.id) and not _picks.has(g.id):
+			# Can't tell. Clean the floor in front of them, unless the bus is about to go.
+			if n.bus.left > 16.0:
+				for p: Array in [[g.x + 0.45, g.z + 0.3], [g.x + 0.9, g.z + 1.5], [g.x + 0.3, g.z + 1.4], [g.x + 0.5, g.z + 0.4]]:
+					_route.append(PackedFloat64Array([maxf(2.3, p[0]), minf(n.dm.d - 0.4, p[1])]))
+				return
+			_sees[g.id] = "person"
+		var id := _target(g)
+		var full: SlotRef = null
+		var empty: SlotRef = null
+		var bd := INF
+		for s in n.slots:
+			if s.state.product != id:
+				continue
+			if not empty:
+				empty = s
+			var d := JsMath.hypot(s.x - c.x, s.z - c.z)
+			if s.state.qty > 0 and d < bd:
+				bd = d
+				full = s
+		if full:
+			n.walk_to(0.0, 0.0, {"kind": "slot", "ref": full})
+			return
+		if not empty:
+			_picks[g.id] = "sandwich"
+			return
+		if Shop.is_machine(empty.kind):
+			return
+		if n.save.money < Data.PRODUCTS[id].cost:
+			_picks[g.id] = "sandwich"
+			return
+		if c.crate:
+			n.walk_to(0.0, 0.0, {"kind": "slot", "ref": empty})
+		else:
+			n.walk_to(0.0, 0.0, {"kind": "stock"})
+		return
+	# Quiet. Tidy up, then stand at the till.
+	if c.crate:
+		var low := _low(0.99)
+		if low and n.save.money >= Data.PRODUCTS[low.state.product].cost:
+			n.walk_to(0.0, 0.0, {"kind": "slot", "ref": low})
+		else:
+			n.walk_to(0.0, 0.0, {"kind": "stock"})
+		return
+	if n.phase == "dawn" or _zone_dirt() > 0.09:
+		_route = _lanes(n.phase == "dawn")
+		if _route:
+			return
+	if n.save.money > 4.0 and _low(0.45):
+		n.walk_to(0.0, 0.0, {"kind": "stock"})
+		return
+	if JsMath.hypot(c.x - 0.5, c.z - 3.3) > 0.6:
+		n.walk_to(0.5, 3.3)
+	elif _hurry and n.bus.phase == "away":
+		i.skip = true
+
+
+## The place with fewest left, of those less full than this.
+func _low(under: float) -> SlotRef:
+	var best: SlotRef = null
+	for s in _n.slots:
+		if s.state.product and not Shop.is_machine(s.kind) and float(s.state.qty) / Shop.cap_of(_n.save, s.kind) < under and (not best or s.state.qty < best.state.qty):
+			best = s
+	return best
+
+
+func _zone_dirt() -> float:
+	var s := 0.0
+	var k := 0
+	var z := 1.6
+	while z < 6.8:
+		var x := 2.4
+		while x < 4.2:
+			s += _n.grime.dirt_at(x, z)
+			k += 1
+			x += 0.4
+		z += 0.4
+	return s / k
+
+
+func _lanes(everywhere: bool) -> Array[PackedFloat64Array]:
+	var out: Array[PackedFloat64Array] = []
+	var x1 := _n.dm.w - 0.5 if everywhere else 4.3
+	var z1 := minf(_n.dm.d - 0.5 if everywhere else 7.0, _n.dm.d - 0.4)
+	var down := true
+	var x := 2.45
+	while x <= x1:
+		var col: Array[PackedFloat64Array] = []
+		var z := 0.7
+		while z <= z1:
+			if _n.nav.open(floori(x), floori(z), true) and _n.grime.dirt_near(x, z, 0.4) > 0.07:
+				col.append(PackedFloat64Array([x, z]))
+			z += 0.8
+		if not down:
+			col.reverse()
+		out.append_array(col)
+		down = not down
+		x += 0.8
+	return out
+
+
+# ------------------------------------------------------------- daytime
+
+
+## Spend the day the way a sensible person might. Returns what it could not stock.
+static func day_shift(s: Save, keep := 12.0) -> Array[String]:
+	for guard in 30:
+		var need := Shop.missing_stock(s)
+		if not need:
+			break
+		var id := need[0]
+		var free := Daytime.free_place(s, id)
+		if free:
+			Shop.assign(s, free, id)
+			continue
+		var kind := Data.PRODUCTS[id].keep
+		if kind == "shelf":
+			var shelved := need.filter(func(p: String) -> bool: return Data.PRODUCTS[p].keep == "shelf")
+			kind = "rack" if shelved.size() > 1 and s.money > 62.0 else "stand"
+		if not Daytime.buy_fixture(s, kind):
+			break
+	var extra: Array[String] = ["crisps", "chocolate", "fizz"]
+	for p in extra.filter(func(q: String) -> bool: return Data.PRODUCTS[q].night <= s.night and not Shop.is_stocked(s, q)):
+		var free := Daytime.free_place(s, p)
+		if free:
+			Shop.assign(s, free, p)
+	for u in _WISH:
+		var lv: int = s.up.get(u, 0)
+		var steps := Data.UPGRADES[u].steps
+		if lv < steps.size() and s.money - keep >= steps[lv].price:
+			Daytime.buy_upgrade(s, u)
+	if s.night >= 3 and s.money > 260.0 and not Shop.count(s, "plant"):
+		Daytime.buy_fixture(s, "plant")
+	Shop.deliver(s)
+	return Shop.missing_stock(s)

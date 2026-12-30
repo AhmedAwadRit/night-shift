@@ -1,0 +1,1594 @@
+class_name Night
+extends RefCounted
+## One night, from the first bus to dawn. No drawing in here: the view and the sound read this,
+## and so does the bot that checks whether the money works.
+##
+## What happens is written into `events` as it happens, for whoever reads and empties it:
+## {"e": "serve", "g": guest, "id": "sandwich", "price": 4.0, "tip": 1.5, "streak": 2, "perfect": true}
+
+const BUS := {"off": 4.4, "on": 7.85, "side": -3.15, "coming": 3.4, "leaving": 3.2}
+const DAWN := 16.0
+## How much of the floor has to shine by morning.
+const CLEAN_GOAL := 0.75
+## How long each kind of trouble takes.
+const _TROUBLE := {"person": 1.0, "moth": 3.6, "reservoir": 4.6, "beetroot": 5.2, "pigeons": 6.4, "frost": 3.2, "statue": 15.0, "fossil": 2.6, "signal": 3.0}
+const _SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+
+
+class Bus:
+	var i := 0
+	## away, coming, open, shut, leaving or done.
+	var phase := "away"
+	var t := 0.0
+	var left := 0.0
+	var dwell := 1.0
+	var honked := false
+	var wait := 0.0
+
+
+class Seat:
+	var x: float
+	var z: float
+	var h: float
+	var by: Guest
+
+
+## A machine that takes coins from people going past.
+class Coin:
+	var uid: int
+	var x: float
+	var z: float
+	var p: float
+	var pay: float
+
+
+class Goal:
+	## nobody-left, first-time or clean-floor.
+	var id: String
+	var name: String
+	## What happened instead, for the receipt.
+	var missed: String
+	var done: bool
+	var pay: float
+
+	func _init(id_: String, name_: String, missed_: String, done_: bool, pay_: float) -> void:
+		id = id_
+		name = name_
+		missed = missed_
+		done = done_
+		pay = pay_
+
+
+class Result:
+	var night: int
+	var tally: Tally
+	var goals: Array[Goal]
+	var clean: float
+	## Everything taken, before stock.
+	var takings: float
+	var bonus: float
+
+
+var save: Save
+var rng: Rng
+var dm: Shop.Dims
+var nav: Nav
+var grime: Grime
+var plan: Array[Routes.BusPlan]
+var slots: Array[SlotRef]
+var guests: Array[Guest] = []
+## Who is at each place along the counter, or null.
+var spots: Array[Guest] = []
+## Each ceiling tube: 1 lit, 0 out.
+var tubes := PackedFloat64Array()
+var tube_at: Array[PackedFloat64Array]
+var zones: Array[Zone] = []
+var events: Array[Dictionary] = []
+var clerk := Clerk.new()
+var gloss: float
+var tally := Tally.new()
+var bus := Bus.new()
+## shift, dawn, last or over.
+var phase := "shift"
+var t := 0.0
+## Minutes since midnight, running from 22:00 to 06:00.
+var clock := 22 * 60.0
+var power := 1.0
+var dawn := DAWN
+var streak := 0
+## True while a cut-scene or menu wants the world to hold still.
+var frozen := false
+var carry: int:
+	get:
+		return 1 + save.up.get("basket", 0) + int(Shop.has(save, "frost"))
+var pace: float:
+	get:
+		return 4.2 * (1.14 if Shop.has(save, "beetroot") else 1.0)
+var planned_bus: Routes.BusPlan:
+	get:
+		return plan[bus.i] if bus.i < plan.size() else null
+
+var _dark := 0.0
+var _seq := 1
+var _brew: Dictionary[SlotRef, float] = {}
+## What each guest has already been tempted by.
+var _rolled: Dictionary[int, Dictionary] = {}
+var _mult: float
+var _fans: Array[PackedFloat64Array] = []
+var _seats: Array[Seat] = []
+var _coins: Array[Coin] = []
+var _mud_in: float
+## How good the best thing to press the button on is so far, and which way the clerk faces.
+var _score: float
+var _fx: float
+var _fz: float
+
+
+func _init(save_: Save, seed_: int, patient := false) -> void:
+	save = save_
+	rng = Rng.new(seed_)
+	dm = Shop.dims(save)
+	nav = Nav.new(Shop.build_grid(save))
+	grime = Grime.new(dm.w, dm.d)
+	plan = Routes.plan_night(save.night, rng, func(s: String) -> int: return Shop.trust_level(save, s))
+	if patient:
+		for b in plan:
+			b.dwell = JsMath.round(b.dwell * 1.5)
+	slots = Shop.all_slots(save)
+	spots.resize(dm.spots)
+	tube_at = Shop.tube_spots(dm.w, dm.d)
+	tubes.resize(tube_at.size())
+	tubes.fill(1.0)
+	gloss = Data.FLOOR_GLOSS[save.up.get("floor", 0)]
+	_mult = (1.0 + minf(70.0, Shop.charm(save)) * 0.012) * (1.3 if Shop.has(save, "moth") else 1.0)
+	var by_door := false
+	for f in save.fixtures:
+		if f.kind == "heater":
+			_fans.append(PackedFloat64Array([f.x + 0.5, f.z + 0.5]))
+		elif f.kind == "umbrellas" and JsMath.hypot(f.x + 0.5 - DOOR_X, f.z + 0.5) < 3.0:
+			by_door = true
+		var fp := Shop.footprint(f.kind, f.rot)
+		var cx := f.x + fp.w / 2.0
+		var cz := f.z + fp.d / 2.0
+		if f.kind == "bench":
+			for o: float in [-0.45, 0.45]:
+				var s := Seat.new()
+				s.x = cx + (0.0 if f.rot % 2 else o)
+				s.z = cz + (o if f.rot % 2 else 0.0)
+				s.h = f.rot * PI / 2.0
+				_seats.append(s)
+		var pay: Array = {"gumball": [0.3, 1.0], "claw": [0.26, 2.0], "photobooth": [0.22, 3.5]}.get(f.kind, [])
+		if pay:
+			var c := Coin.new()
+			c.uid = f.uid
+			c.x = cx
+			c.z = cz
+			c.p = pay[0]
+			c.pay = pay[1]
+			_coins.append(c)
+	_mud_in = [1.0, 0.55, 0.28][save.up.get("mat", 0)] * (0.75 if by_door else 1.0) * (0.65 if Shop.has(save, "reservoir") else 1.0)
+	for b in plan:
+		tally.total += b.pax.size()
+	bus.wait = plan[0].gap
+
+	var fronts: Array[PackedFloat64Array] = []
+	for s in slots:
+		if s.uid >= 0:
+			fronts.append(PackedFloat64Array([s.x, s.z]))
+	for i in dm.spots:
+		var at := PackedFloat64Array([Shop.SPOT_X, Shop.spot_z(i, dm)])
+		fronts.append(at)
+		fronts.append(at)
+	grime.day_traffic(rng, 1.0 if save.night == 1 else 0.62 * (0.8 if Shop.has(save, "reservoir") else 1.0), fronts, PackedFloat64Array([DOOR_X, 0.2]))
+
+	# Start in the middle of the floor, or wherever is nearest to it with room to stand.
+	var near := nav.nearest(3.1, dm.d - 1.5, true)
+	var clear := near == Vector2i(3, dm.d - 2)
+	clerk.x = 3.1 if clear else near.x + 0.5
+	clerk.z = dm.d - 1.5 if clear else near.y + 0.5
+
+
+const DOOR_X := 4.2
+
+
+func _emit(e: Dictionary) -> void:
+	events.append(e)
+
+
+static func _damp(a: float, b: float, k: float, dt: float) -> float:
+	return a if a == b else a + (b - a) * (1.0 - JsMath.exp(-k * dt))
+
+
+## To the nearest fifty cents.
+static func _half(v: float) -> float:
+	return JsMath.round(v * 2.0) / 2.0
+
+
+static func _turn(a: float, b: float, most: float) -> float:
+	var d := fmod(b - a, TAU)
+	if d > PI:
+		d -= TAU
+	if d < -PI:
+		d += TAU
+	return a + maxf(-most, minf(most, d))
+
+
+# ------------------------------------------------------------- helpers
+
+
+## Light on the floor here, 0..1. No light, no reflection.
+func light_at(x: float, z: float) -> float:
+	var s := 0.0
+	var n := 0.0
+	for i in tubes.size():
+		var k := maxf(0.0, 1.0 - JsMath.hypot(x - tube_at[i][0], z - tube_at[i][1]) / 4.4)
+		s += k * tubes[i]
+		n += k
+	return (s / n if n else 1.0) * power
+
+
+## How plainly the floor shows what a guest really is, 0..1.
+func sight(g: Guest) -> float:
+	var s := 0.0
+	# The reflection runs from the feet towards the viewer, who looks from the south-south-east.
+	for d: float in [0.5, 0.9, 1.3, 1.7]:
+		s += grime.clarity_at(g.x + 0.47 * d, g.z + 0.88 * d, gloss) * light_at(g.x, g.z + d)
+	return s / 4.0
+
+
+func _staff_side() -> bool:
+	return clerk.x < 1.2 and clerk.z > 0.6 and clerk.z < 1 + dm.counter + 0.4
+
+
+func _slippery(x: float, z: float) -> Zone:
+	for o in zones:
+		if JsMath.hypot(x - o.x, z - o.z) < o.r:
+			return o
+	return null
+
+
+## A way there, or an empty one if there is none.
+func _way(ax: float, az: float, bx: float, bz: float, staff := false) -> Array[PackedFloat64Array]:
+	var p: Variant = nav.find(ax, az, bx, bz, staff)
+	if p == null:
+		return []
+	return p
+
+
+# ------------------------------------------------------------- the night
+
+
+func update(dt: float, inp: NightInput) -> void:
+	if phase == "over" or frozen:
+		return
+	t += dt
+	_dark = maxf(0.0, _dark - dt)
+	var was := power
+	power = _damp(power, 0.0 if _dark > 0.0 else 1.0, 14.0 if _dark > 0.0 else 5.0, dt)
+	if was < 0.5 and power >= 0.5:
+		_emit({"e": "power", "on": true})
+	for i in range(zones.size() - 1, -1, -1):
+		var o := zones[i]
+		o.t -= dt
+		for f in _fans:
+			if JsMath.hypot(f[0] - o.x, f[1] - o.z) < 2.4:
+				o.t -= dt * 2.0
+				break
+		if o.t <= 0.0:
+			zones.remove_at(i)
+	grime.dry(dt, Data.MOP[save.up.get("mop", 0)].shine)
+	if _fans and floori(t * 2.0) != floori((t - dt) * 2.0):
+		for f in _fans:
+			grime.fade(f[0], f[1], 1.9, 0.012)
+
+	_machines(dt)
+	_run_bus(dt, inp.skip)
+	for g in guests:
+		_guest(g, dt)
+	_shuffle(dt)
+	_move_clerk(dt, inp)
+	clerk.target = _pick_target()
+	if inp.cycle and clerk.hands.size() > 1:
+		var h := clerk.hands
+		if inp.cycle > 0:
+			h.push_front(h.pop_back())
+		else:
+			h.push_back(h.pop_front())
+	if inp.act:
+		interact(clerk.target)
+	for i in range(guests.size() - 1, -1, -1):
+		if guests[i].state == "gone":
+			guests.remove_at(i)
+	_tick(dt)
+
+
+func _tick(dt: float) -> void:
+	var n := plan.size() + 0.3
+	var f := float(bus.i)
+	match bus.phase:
+		"away":
+			var p := planned_bus
+			f += 0.3 * (1.0 - bus.wait / maxf(1.0, p.gap if p else 1.0))
+		"coming":
+			f += 0.3
+		"open":
+			f += 0.35 + 0.55 * (1.0 - maxf(0.0, bus.left) / bus.dwell)
+		"shut", "leaving":
+			f += 0.95
+	if phase != "shift":
+		f = plan.size() + 0.3 * (1.0 - dawn / DAWN)
+	var goal := 22 * 60 + (minf(f, n) / n) * 480.0
+	if goal > clock:
+		clock = minf(goal, clock + maxf(0.4, (goal - clock) * 1.2) * dt * 3.0)
+
+
+func _brew_time(kind: String) -> float:
+	return (2.8 if save.up.get("brew", 0) else 4.2) if kind == "coffee" else 7.0
+
+
+func _machines(dt: float) -> void:
+	for s in slots:
+		if not Shop.is_machine(s.kind) or s.state.qty >= Shop.cap_of(save, s.kind):
+			continue
+		var v: float = _brew.get(s, 0.0) + dt * power
+		if v >= _brew_time(s.kind):
+			s.state.qty += 1
+			_brew[s] = 0.0
+			_emit({"e": "ready", "ref": s})
+		else:
+			_brew[s] = v
+
+
+## How far along a machine is with the next one, 0..1.
+func brewing(s: SlotRef) -> float:
+	return _brew.get(s, 0.0) / _brew_time(s.kind)
+
+
+func _run_bus(dt: float, skip: bool) -> void:
+	var b := bus
+	b.t += dt
+	if phase == "dawn":
+		dawn -= dt
+		if skip:
+			dawn = minf(dawn, 0.0)
+		if dawn <= 0.0:
+			if save.found.size() >= 8 and not save.ended and save.taught.has("last"):
+				_last_bus()
+			else:
+				phase = "over"
+				_emit({"e": "over"})
+		return
+	if phase == "last":
+		if b.phase == "coming" and b.t > BUS.coming:
+			b.phase = "open"
+			b.t = 0.0
+			_emit({"e": "bus-stop"})
+		return
+	match b.phase:
+		"away":
+			b.wait -= dt
+			if skip and b.wait > 1.2:
+				b.wait = 1.2
+			if b.wait <= 0.0:
+				b.phase = "coming"
+				b.t = 0.0
+				_emit({"e": "bus-coming", "i": b.i})
+		"coming":
+			if b.t >= BUS.coming:
+				b.phase = "open"
+				b.t = 0.0
+				b.dwell = planned_bus.dwell + (12.0 if Shop.has(save, "statue") else 0.0)
+				b.left = b.dwell
+				b.honked = false
+				_emit({"e": "bus-stop"})
+				_fill_bus()
+		"open":
+			_wait_at_stop(dt)
+		"shut":
+			if b.t > 1.0:
+				b.phase = "leaving"
+				b.t = 0.0
+				_emit({"e": "bus-gone"})
+				for g in guests:
+					if g.bus == b.i and g.state == "acting" and g.act:
+						g.act.then = "leave"
+		"leaving":
+			if b.t > BUS.leaving:
+				b.i += 1
+				b.t = 0.0
+				if b.i >= plan.size():
+					b.phase = "done"
+					phase = "dawn"
+					_emit({"e": "dawn"})
+					for g in guests:
+						if g.state == "helping" or g.state == "stranded":
+							_go_home(g, Data.HOME["helped" if g.state == "helping" else "stranded"])
+				else:
+					b.phase = "away"
+					b.wait = plan[b.i].gap
+
+
+func _fill_bus() -> void:
+	var k := 0
+	for q in planned_bus.pax:
+		var g := Guest.new()
+		g.id = _seq
+		_seq += 1
+		g.species = q.species
+		g.need = q.need
+		g.line = q.line
+		g.seed = q.seed
+		g.open = q.open
+		g.x = BUS.off
+		g.z = BUS.side
+		g.bus = bus.i
+		g.delay = 0.7 + k * 1.05
+		guests.append(g)
+		k += 1
+
+
+func _wait_at_stop(dt: float) -> void:
+	var b := bus
+	b.left -= dt
+	var pending: Array[Guest] = []
+	var running := false
+	var unserved := false
+	for g in guests:
+		if g.bus != b.i:
+			continue
+		if g.state == "leaving" or g.state == "thanking":
+			running = true
+		if g.state == "leaving" or g.state == "helping" or g.state == "stranded" or (g.state == "acting" and g.act and g.act.then == "leave"):
+			continue
+		pending.append(g)
+		if g.state != "thanking":
+			unserved = true
+	if not b.honked and b.left < 10.0 and unserved:
+		b.honked = true
+		_emit({"e": "bus-honk"})
+	if b.t > 1.0 and not pending and not running:
+		_shut()
+	elif b.left <= 0.0:
+		for g in pending:
+			if g.state != "thanking" and g.state != "acting":
+				_strand(g)
+		# The driver waits for anyone he can see running, but not for ever.
+		if not running or b.left < -14.0:
+			_shut()
+
+
+func _shut() -> void:
+	bus.phase = "shut"
+	bus.t = 0.0
+	_emit({"e": "bus-shut"})
+
+
+func _last_bus() -> void:
+	phase = "last"
+	dawn = 0.0
+	bus.phase = "coming"
+	bus.t = 0.0
+	clerk.outside = true
+	_emit({"e": "last-bus"})
+
+
+# ------------------------------------------------------------- guests
+
+
+func _guest(g: Guest, dt: float) -> void:
+	g.t += dt
+	if g.says:
+		g.says.t += dt
+	var sp := Data.SPECIES[g.species]
+	match g.state:
+		"riding":
+			if g.t > g.delay:
+				g.state = "entering"
+				g.t = 0.0
+				var ox := rng.range(-0.3, 0.05)
+				g.path = [PackedFloat64Array([DOOR_X + ox, -0.9]), PackedFloat64Array([DOOR_X + ox, 0.45])]
+				_emit({"e": "alight", "g": g})
+		"entering":
+			_browse_buys(g)
+			if _walk(g, dt, sp.pace):
+				if g.spot < 0:
+					if not _claim(g):
+						_browse(g)
+				elif JsMath.hypot(g.x - Shop.SPOT_X, g.z - Shop.spot_z(g.spot, dm)) < 0.12:
+					_arrive(g)
+				else:
+					_send_to_spot(g)
+		"browsing":
+			_browse_buys(g)
+			if _claim(g):
+				return
+			if _walk(g, dt, sp.pace * 0.8):
+				g.heading = _turn(g.heading, g.face, dt * 6.0)
+				if g.t > 5.5:
+					_browse(g)
+		"waiting":
+			_walk(g, dt, sp.pace)
+			g.heading = _turn(g.heading, -0.78, dt * 5.0)
+			var at := _staff_side() and absf(clerk.z - g.z) < 1.4
+			g.look = _damp(g.look, maxf(-0.9, minf(0.2, JsMath.atan2(clerk.x - g.x, clerk.z - g.z) - g.heading)) if at else -0.25, 5.0, dt)
+			if not g.flinched:
+				_flinch(g, 2.5)
+		"thanking":
+			if g.t > 1.15:
+				_depart(g)
+		"leaving":
+			_browse_buys(g)
+			if _walk(g, dt, sp.pace * (1.7 if bus.left < 6.0 and g.bus == bus.i else 1.15)):
+				g.state = "gone"
+		"stranded":
+			if _walk(g, dt, sp.pace):
+				g.heading = _turn(g.heading, g.face, dt * 5.0)
+				g.patience -= dt * (0.5 if g.seat else 1.0)
+				if g.patience <= 0.0:
+					tally.walkouts += 1
+					_trust(g, -1.0)
+					_emit({"e": "walkout", "g": g})
+					if g.species == "person":
+						_go_home(g, Data.HOME.fed_up)
+					else:
+						_act(g, "leave", "")
+		"helping":
+			_help(g, dt)
+		"acting":
+			_scene(g, dt)
+
+
+## Follow the path. True once there is nowhere left to go.
+func _walk(g: Guest, dt: float, at_pace: float) -> bool:
+	if not g.path:
+		g.speed = maxf(0.0, g.speed - dt * 12.0)
+		return true
+	var to := g.path[0]
+	var dx := to[0] - g.x
+	var dz := to[1] - g.z
+	var d := JsMath.hypot(dx, dz)
+	g.speed = minf(at_pace, g.speed + dt * 9.0)
+	var m := minf(d, g.speed * dt)
+	if d > 0.001:
+		var z_was := g.z
+		g.x += (dx / d) * m
+		g.z += (dz / d) * m
+		g.heading = _turn(g.heading, JsMath.atan2(dx, dz), dt * 11.0)
+		if z_was <= 0.5 and g.z > 0.5 and g.state == "entering":
+			g.mud *= _mud_in
+	g.dist += m
+	if d - m < 0.03:
+		g.path.remove_at(0)
+	_tread(g)
+	return not g.path
+
+
+func _tread(g: Guest) -> void:
+	if g.dist < g.step_at:
+		return
+	var kind := Data.SPECIES[g.species].print
+	g.step_at = g.dist + Data.GAIT[kind].step
+	g.foot = not g.foot
+	if g.z < 0.05:
+		return
+	var own := g.mud
+	match kind:
+		"wet", "frost":
+			own = 1.0
+		"dust":
+			own = 0.35 + g.mud * 0.6
+		"soil":
+			own = 0.45 + g.mud * 0.6
+	grime.stamp(kind, g.x, g.z, g.heading, g.foot, own)
+	if kind == "birds":
+		var x := g.x + rng.range(-0.25, 0.25)
+		var z := g.z + rng.range(-0.25, 0.25)
+		grime.stamp(kind, x, z, g.heading + rng.range(-0.5, 0.5), not g.foot, own)
+	g.mud = maxf(0.1, g.mud * 0.962)
+	# Boots pick up what is already on the floor.
+	g.mud = minf(1.0, g.mud + grime.dirt_at(g.x, g.z) * 0.02)
+
+
+func _spot_order() -> Array:
+	var o := [1, 2, 0, 3] if dm.spots == 4 else [1, 0, 2]
+	return o if rng.chance(0.55) else rng.shuffle(o)
+
+
+func _claim(g: Guest) -> bool:
+	# First come, first served.
+	for o in guests:
+		if o.state == "browsing" and o != g and o.id < g.id:
+			return false
+	for i: int in _spot_order():
+		if spots[i]:
+			continue
+		spots[i] = g
+		g.spot = i
+		g.state = "entering"
+		g.t = 0.0
+		_send_to_spot(g)
+		return true
+	return false
+
+
+func _send_to_spot(g: Guest) -> void:
+	var z := Shop.spot_z(g.spot, dm)
+	var p: Variant = nav.find(g.x, g.z, Shop.SPOT_X, z)
+	if p == null:
+		g.path = [PackedFloat64Array([Shop.SPOT_X, z])]
+	else:
+		g.path = p
+
+
+func _arrive(g: Guest) -> void:
+	g.state = "waiting"
+	g.t = 0.0
+	g.x = Shop.SPOT_X
+	g.z = Shop.spot_z(g.spot, dm)
+	if not g.says or g.says.tone != "hint":
+		g.says = Guest.Says.new(g.line, "ask")
+	_emit({"e": "ask", "g": g})
+
+
+func _browse(g: Guest) -> void:
+	g.state = "browsing"
+	g.t = 0.0
+	var cands: Array[PackedFloat64Array] = []
+	for s in slots:
+		if s.uid < 0 or not s.state.product:
+			continue
+		var tx := floori(s.x)
+		var tz := floori(s.z)
+		for side in _SIDES:
+			if not nav.open(tx + side.x, tz + side.y, false):
+				continue
+			var x := tx + side.x + 0.5
+			var z := tz + side.y + 0.5
+			if _crowded(g, x, z, 0.8):
+				continue
+			cands.append(PackedFloat64Array([x + side.x * -0.12, z + side.y * -0.12, JsMath.atan2(-float(side.x), -float(side.y))]))
+	if not cands:
+		return
+	var c: PackedFloat64Array = rng.pick(cands)
+	g.path = _way(g.x, g.z, c[0], c[1])
+	g.face = c[2]
+
+
+## Somebody else is there, or on their way there.
+func _crowded(g: Guest, x: float, z: float, room: float) -> bool:
+	for o in guests:
+		if o != g and JsMath.hypot(o.bound_x() - x, o.bound_z() - z) < room:
+			return true
+	return false
+
+
+## Small things people pick up because they are standing next to them.
+func _browse_buys(g: Guest) -> void:
+	if g.z < 0.2:
+		return
+	if not _rolled.has(g.id):
+		_rolled[g.id] = {}
+	var seen := _rolled[g.id]
+	if not g.flinched:
+		_flinch(g, 1.4)
+	if g.state == "acting":
+		return
+	for s in slots:
+		var p := s.state.product
+		if g.bought >= 2 or not s.state.qty or not p or not Data.IMPULSE.has(p):
+			continue
+		if JsMath.hypot(s.x - g.x, s.z - g.z) > 1.55 or seen.has(s):
+			continue
+		seen[s] = true
+		if _upsets(p, g.species):
+			continue
+		if not rng.chance(0.62 if Shop.has(save, "fossil") else 0.4):
+			continue
+		s.state.qty -= 1
+		g.bought += 1
+		var price := Data.PRODUCTS[p].price
+		save.money += price
+		tally.impulse += price
+		_emit({"e": "impulse", "g": g, "id": p, "ref": s, "price": price})
+	for c in _coins:
+		if seen.has(c) or JsMath.hypot(c.x - g.x, c.z - g.z) > 1.9:
+			continue
+		seen[c] = true
+		if not rng.chance(c.p):
+			continue
+		save.money += c.pay
+		tally.coins += c.pay
+		_emit({"e": "coin", "g": g, "x": c.x, "z": c.z, "amount": c.pay})
+
+
+static func _upsets(product: String, species: String) -> bool:
+	for tag in Data.PRODUCTS[product].tags:
+		if Data.SPECIES[species].harm.has(tag):
+			return true
+	return false
+
+
+## Beetroots and marble both know what vinegar is for.
+func _flinch(g: Guest, r: float) -> void:
+	if not Data.SPECIES[g.species].harm.has("sour"):
+		return
+	for s in slots:
+		if s.state.product != "pickles" or not s.state.qty or JsMath.hypot(s.x - g.x, s.z - g.z) > r:
+			continue
+		g.flinched = true
+		_harm(g, "pickles", false)
+		return
+
+
+func _depart(g: Guest) -> void:
+	_leave_spot(g)
+	g.says = null
+	g.mood = "neutral"
+	if g.bus != bus.i or (bus.phase != "open" and bus.phase != "coming"):
+		_start_helping(g)
+		return
+	g.state = "leaving"
+	g.t = 0.0
+	g.path = _way(g.x, g.z, DOOR_X + 0.32, 0.4)
+	g.path.append_array([PackedFloat64Array([DOOR_X + 0.34, -0.9]), PackedFloat64Array([BUS.on, -2.85]), PackedFloat64Array([BUS.on, BUS.side])])
+
+
+func _leave_spot(g: Guest) -> void:
+	if g.spot >= 0:
+		spots[g.spot] = null
+	g.spot = -1
+
+
+func _leave_seat(g: Guest) -> void:
+	for s in _seats:
+		if s.by == g:
+			s.by = null
+	g.seat = false
+
+
+func _go_home(g: Guest, text: String) -> void:
+	_leave_spot(g)
+	_leave_seat(g)
+	g.says = Guest.Says.new(text, "note")
+	g.state = "leaving"
+	g.t = 0.0
+	g.bus = -1
+	g.path = _way(g.x, g.z, DOOR_X + 0.3, 0.4)
+	g.path.append_array([PackedFloat64Array([DOOR_X + 0.3, -0.9]), PackedFloat64Array([-5.0 if rng.chance(0.5) else 14.0, -1.6])])
+
+
+func _strand(g: Guest) -> void:
+	_leave_spot(g)
+	g.state = "stranded"
+	g.t = 0.0
+	g.mood = "upset"
+	g.patience = 48.0
+	tally.stranded += 1
+	_lose_streak()
+	if not g.says or g.says.tone == "thanks":
+		g.says = Guest.Says.new(g.line, "ask")
+	var seat: Seat = null
+	for s in _seats:
+		if not s.by:
+			seat = s
+			break
+	if seat:
+		seat.by = g
+		g.seat = true
+		g.path = _way(g.x, g.z, seat.x, seat.z)
+		g.path.append(PackedFloat64Array([seat.x, seat.z]))
+		g.face = seat.h
+	else:
+		var x := 3.5
+		var z := 1.5
+		for p: Array in [[2.5, 0.55], [5.5, 0.55], [6.5, 1.5], [3.4, dm.d - 0.6], [4.5, dm.d - 0.6], [2.4, dm.d - 0.6]]:
+			if nav.open(floori(p[0]), floori(p[1]), false) and not _crowded(g, p[0], p[1], 0.7):
+				x = p[0]
+				z = p[1]
+				break
+		g.path = _way(g.x, g.z, x, z)
+		g.face = 0.3 if z < 2.0 else -0.4
+	_emit({"e": "strand", "g": g})
+
+
+# ------------------------------------------------------------- helping out
+
+
+func _start_helping(g: Guest) -> void:
+	_leave_seat(g)
+	g.state = "helping"
+	g.t = 0.0
+	g.got = ""
+	g.mood = "neutral"
+	g.says = Guest.Says.new(Data.SPECIES[g.species].job_line, "note")
+	g.chore = Guest.Chore.new()
+	tally.helped += 1
+	_emit({"e": "help", "g": g})
+
+
+func _help(g: Guest, dt: float) -> void:
+	var c := g.chore
+	if g.says and g.says.t > 5.0:
+		g.says = null
+	var at_pace := Data.SPECIES[g.species].pace * 1.1
+	c.t -= dt
+	match c.step:
+		"idle":
+			_walk(g, dt, at_pace)
+			if c.t > 0.0:
+				return
+			var low := _lowest(0.65) if Data.SPECIES[g.species].job == "stock" else null
+			c.ref = low
+			if low:
+				c.step = "fetch"
+				g.path = _way(g.x, g.z, 0.8, Shop.stock_z(dm.d), true)
+			else:
+				var p := _dirtiest()
+				if not p:
+					c.t = 1.5
+					return
+				g.path = _way(g.x, g.z, p[0], p[1])
+				c.step = "go"
+		"fetch":
+			if not _walk(g, dt, at_pace):
+				return
+			g.got = c.ref.state.product
+			var at := frontage(c.ref, g.x, g.z, c.ref.uid < 0)
+			if at:
+				g.path = _way(g.x, g.z, at[0], at[1], true)
+			else:
+				g.path = []
+			c.step = "go"
+		"go":
+			if not _walk(g, dt, at_pace):
+				return
+			c.step = "do"
+			c.t = 0.5 if c.ref else 2.4
+		_:
+			if not c.ref:
+				var a := g.t * 4.5
+				grime.mop(maxf(0.3, g.x + JsMath.sin(a) * 0.4), maxf(0.3, g.z + JsMath.cos(a * 0.7) * 0.4), 0.46, dt, 0.8)
+				g.speed = 0.0
+			if c.t > 0.0:
+				return
+			if c.ref:
+				_fill(c.ref)
+				g.got = ""
+			c.ref = null
+			c.step = "idle"
+			c.t = 0.5
+
+
+func _lowest(under: float) -> SlotRef:
+	var best: SlotRef = null
+	for s in slots:
+		if not s.state.product or Shop.is_machine(s.kind):
+			continue
+		var f := float(s.state.qty) / Shop.cap_of(save, s.kind)
+		if f < under:
+			under = f
+			best = s
+	return best
+
+
+## [x, z], or empty if nowhere is worth it.
+func _dirtiest() -> PackedFloat64Array:
+	var best := PackedFloat64Array()
+	var v := 0.1
+	for i in 22:
+		# Half the guesses go where the clerk needs to see.
+		var near := rng.chance(0.5)
+		var x := rng.range(2.2, 4.3) if near else rng.range(2.0, dm.w - 0.4)
+		var z := rng.range(1.4, minf(7.0, dm.d - 0.5)) if near else rng.range(0.4, dm.d - 0.4)
+		if not nav.open(floori(x), floori(z), false):
+			continue
+		var d := grime.dirt_near(x, z, 0.5) * (1.3 if near else 1.0)
+		if d > v:
+			v = d
+			best = PackedFloat64Array([x, z])
+	return best
+
+
+## Where to stand to use a product place, nearest to (x, z), as [x, z]. Empty if there is no way to it.
+func frontage(s: SlotRef, x: float, z: float, staff := true) -> PackedFloat64Array:
+	if s.uid < 0:
+		return PackedFloat64Array([0.62, s.z])
+	var tx := floori(s.x)
+	var tz := floori(s.z)
+	var best := PackedFloat64Array()
+	var bd := 1e9
+	for side in _SIDES:
+		if not nav.open(tx + side.x, tz + side.y, staff):
+			continue
+		var p := PackedFloat64Array([tx + side.x + 0.5 - side.x * 0.1, tz + side.y + 0.5 - side.y * 0.1])
+		var path: Variant = nav.find(x, z, p[0], p[1], staff)
+		if path == null:
+			continue
+		var far := 0.0
+		var ax := x
+		var az := z
+		for q: PackedFloat64Array in path:
+			far += JsMath.hypot(q[0] - ax, q[1] - az)
+			ax = q[0]
+			az = q[1]
+		if far < bd:
+			bd = far
+			best = p
+	return best
+
+
+func _fill(s: SlotRef) -> int:
+	var cost := Data.PRODUCTS[s.state.product].cost
+	var cap := Shop.cap_of(save, s.kind)
+	var n := 0
+	while s.state.qty < cap and save.money >= cost:
+		s.state.qty += 1
+		save.money -= cost
+		n += 1
+	if not n:
+		_emit({"e": "broke"})
+		return 0
+	tally.stock += n * cost
+	_emit({"e": "restock", "ref": s, "cost": n * cost})
+	return n
+
+
+# ------------------------------------------------------------- when it goes wrong
+
+
+func _lose_streak() -> void:
+	if streak >= 3:
+		_emit({"e": "streak-lost", "was": streak})
+	streak = 0
+
+
+func _harm(g: Guest, id: String, handed: bool) -> void:
+	g.harmed = true
+	g.tries += 1
+	tally.harmed += 1
+	_lose_streak()
+	if not save.burned.has(g.species):
+		save.burned.append(g.species)
+	_trust(g, -0.5 if handed else 0.0)
+	_emit({"e": "harm", "g": g, "id": id})
+	_act(g, "back", id)
+
+
+func _act(g: Guest, then: String, id: String) -> void:
+	var a := Guest.Act.new()
+	a.dur = _TROUBLE[g.species]
+	a.x = g.x
+	a.z = g.z
+	a.then = then
+	if g.species == "moth":
+		var bd := 1e9
+		for i in tubes.size():
+			var d := JsMath.hypot(tube_at[i][0] - g.x, tube_at[i][1] - g.z)
+			if tubes[i] > 0.5 and d < bd:
+				bd = d
+				a.tube = i
+	g.state = "acting"
+	g.t = 0.0
+	g.path = []
+	g.act = a
+	g.mood = "worried"
+	if id:
+		g.says = Guest.Says.new(Data.SPECIES[g.species].harm_line, "upset")
+	_emit({"e": "incident", "g": g, "species": g.species, "x": g.x, "z": g.z})
+
+
+## Once per scene, when it is this far in.
+static func _cue(a: Guest.Act, at: float) -> bool:
+	if a.fired or a.t < at:
+		return false
+	a.fired = true
+	return true
+
+
+func _scene(g: Guest, dt: float) -> void:
+	var a := g.act
+	a.t += dt
+	match g.species:
+		"moth":
+			if _cue(a, 1.2) and a.tube >= 0:
+				tubes[a.tube] = 0.0
+				grime.splash(tube_at[a.tube][0], tube_at[a.tube][1], 0.6, 0.35, 0.0, rng)
+				_emit({"e": "tube", "i": a.tube, "on": false})
+		"reservoir":
+			if _cue(a, 0.5):
+				# Ruins the visit, and leaves the best floor you have ever seen.
+				grime.splash(g.x, g.z, 2.3, -0.9, 1.0, rng)
+				zones.append(Zone.new("puddle", g.x, g.z, 1.7, 15.0))
+		"beetroot":
+			if not g.path:
+				var x := rng.range(2.2, dm.w - 0.5)
+				var z := rng.range(0.6, dm.d - 0.5)
+				if nav.open(floori(x), floori(z), false):
+					g.path = _way(g.x, g.z, x, z)
+			g.mud = 1.0
+			_walk(g, dt, 4.4)
+			if rng.chance(dt * 7.0):
+				grime.splash(g.x, g.z, 0.42, 0.5, 0.0, rng)
+		"pigeons":
+			if _cue(a, 0.1):
+				_knock(4)
+				for i in 9:
+					var x := rng.range(2.0, dm.w)
+					grime.splash(x, rng.range(0.3, dm.d), 0.35, 0.3, 0.0, rng)
+		"frost":
+			if _cue(a, 0.6):
+				zones.append(Zone.new("ice", g.x + 0.4, g.z + 0.3, 1.7, 34.0))
+				grime.splash(g.x + 0.4, g.z + 0.3, 1.7, -0.5, 1.0, rng)
+		"fossil":
+			if _cue(a, 0.5):
+				_knock(3)
+				# The driver heard that.
+				if bus.phase == "open" and bus.left > 14.0:
+					bus.left -= 8.0
+				for o in guests:
+					if o != g and o.state == "waiting":
+						o.mood = "worried"
+		"signal":
+			if _cue(a, 0.4):
+				_dark = 9.0
+				_emit({"e": "power", "on": false})
+	if a.t < a.dur:
+		return
+	g.act = null
+	if a.then == "leave" or (g.bus != bus.i and g.tries > 0 and g.spot < 0):
+		_go_home(g, Data.HOME.after)
+		return
+	g.mood = "neutral"
+	g.says = Guest.Says.new(Data.SPECIES[g.species].wants[g.need].hint, "hint")
+	g.state = "entering"
+	g.t = 0.0
+	if g.spot >= 0:
+		_send_to_spot(g)
+	elif bus.left <= 0.0 and g.bus == bus.i:
+		_strand(g)
+
+
+func _knock(n: int) -> void:
+	var full: Array[SlotRef] = []
+	for s in slots:
+		if s.uid >= 0 and s.state.qty > 0 and not Shop.is_machine(s.kind) and s.kind != "fridge":
+			full.append(s)
+	if not full:
+		return
+	for i in n:
+		var s: SlotRef = rng.pick(full)
+		if not s.state.qty:
+			continue
+		s.state.qty -= 1
+		var x := s.x + rng.range(-0.6, 0.6)
+		grime.splash(x, s.z + rng.range(0.4, 0.8), 0.3, 0.35, 0.0, rng)
+		_emit({"e": "knock", "id": s.state.product, "ref": s})
+
+
+# ------------------------------------------------------------- serving
+
+
+## The hand-over. Everything in the game comes down to this.
+func offer(g: Guest) -> void:
+	var c := clerk
+	if not c.hands:
+		_emit({"e": "talk", "g": g})
+		return
+	if g.state != "waiting" and g.state != "stranded":
+		return
+	var id: String = c.hands[-1]
+	var want := Data.SPECIES[g.species].wants[g.need]
+	if id != want.item:
+		if _upsets(id, g.species):
+			_harm(g, id, true)
+			return
+		g.tries += 1
+		g.t = 0.0
+		tally.refused += 1
+		_lose_streak()
+		var shrug: String = Data.SHRUGS.get(g.species, {}).get(id, "")
+		g.says = Guest.Says.new(shrug + " " + want.hint if shrug and g.tries == 1 else want.hint, "hint")
+		_emit({"e": "refuse", "g": g, "id": id})
+		return
+	c.hands.pop_back()
+	var late := g.state == "stranded"
+	var perfect := g.tries == 0 and not late
+	var price := Data.PRODUCTS[id].price
+	var hurry := 0.0 if late else maxf(0.0, bus.left / bus.dwell)
+	if perfect:
+		streak += 1
+	elif g.tries:
+		streak = 0
+	tally.best = maxi(tally.best, streak)
+	var lamp := 1.0 if g.species == "moth" and Shop.count(save, "lamp") else 0.0
+	var tip := 0.0
+	if not late:
+		tip = _half((price * 0.32 * hurry + (0.6 if perfect else 0.0) + lamp) * _mult + (mini(6, streak - 1) * 0.5 if perfect else 0.0))
+	save.money += price + tip
+	tally.sales += price
+	tally.tips += tip
+	tally.served += 1
+	if perfect:
+		tally.perfect += 1
+	g.got = id
+	g.mood = "happy"
+	g.state = "thanking"
+	g.t = 0.0
+	g.says = Guest.Says.new(want.thanks, "thanks")
+	_emit({"e": "serve", "g": g, "id": id, "price": price, "tip": tip, "streak": streak, "perfect": perfect})
+	if not save.met.has(g.species):
+		save.met.append(g.species)
+		_emit({"e": "met", "species": g.species})
+	var k := Shop.learned_key(g.species, g.need)
+	if not save.learned.has(k):
+		save.learned.append(k)
+		_emit({"e": "learned", "species": g.species, "need": g.need})
+	_trust(g, 1.0 if perfect else 0.5)
+
+
+func _trust(g: Guest, d: float) -> void:
+	if g.species == "person" or not d:
+		return
+	var was := Shop.trust_level(save, g.species)
+	save.trust[g.species] = maxf(0.0, save.trust.get(g.species, 0.0) + d)
+	var now := Shop.trust_level(save, g.species)
+	if now <= was:
+		return
+	_emit({"e": "trust", "species": g.species, "level": now, "g": g})
+	if now == 3 and not Shop.has(save, g.species):
+		save.found.append(g.species)
+		g.open = true
+		g.says = null
+		_emit({"e": "keepsake", "species": g.species, "g": g})
+
+
+# ------------------------------------------------------------- the clerk
+
+
+## People who walk into each other step aside.
+func _shuffle(dt: float) -> void:
+	var shove := minf(1.0, dt * 8.0)
+	for i in guests.size():
+		var a := guests[i]
+		if a.state == "riding" or a.z < 0.2:
+			continue
+		for j in range(i + 1, guests.size()):
+			var b := guests[j]
+			if b.state == "riding" or a.z < 0.2 or b.z < 0.2:
+				continue
+			var dx := b.x - a.x
+			var dz := b.z - a.z
+			var d := JsMath.hypot(dx, dz)
+			if d > 0.5 or d < 1e-4:
+				continue
+			var k := ((0.5 - d) / d) * shove * 0.5
+			_nudge(a, dx * k * -1.0, dz * k * -1.0)
+			_nudge(b, dx * k, dz * k)
+
+
+func _nudge(g: Guest, dx: float, dz: float) -> void:
+	if g.path and nav.open(floori(g.x + dx), floori(g.z + dz), g.state == "helping"):
+		g.x += dx
+		g.z += dz
+
+
+func _move_clerk(dt: float, inp: NightInput) -> void:
+	var c := clerk
+	var mx := inp.mx
+	var mz := inp.mz
+	if JsMath.hypot(mx, mz) > 0.15:
+		c.path = []
+		c.then = null
+	elif c.path:
+		var dx := c.path[0][0] - c.x
+		var dz := c.path[0][1] - c.z
+		var d := JsMath.hypot(dx, dz)
+		c.stall = c.stall + dt if c.speed < 0.25 else 0.0
+		if d < 0.09 or c.stall > 0.4:
+			c.path.remove_at(0)
+			c.stall = 0.0
+		else:
+			var slow := minf(1.0, 0.35 + d * 1.8) if c.path.size() == 1 else 1.0
+			mx = (dx / d) * slow
+			mz = (dz / d) * slow
+		if not c.path:
+			mx = 0.0
+			mz = 0.0
+			var then: Variant = c.then
+			c.then = null
+			if then:
+				_face(then)
+				interact(then)
+	var mop := Data.MOP[save.up.get("mop", 0)]
+	c.mopping = inp.mop and not c.crate and c.z > 0.0
+	var zone := _slippery(c.x, c.z)
+	var slip := (2.2 if zone.kind == "ice" else 5.0) if zone and not Shop.has(save, "beetroot") else 34.0
+	var top := pace * (mop.pace if c.mopping else 1.0) * (0.86 if c.crate else 1.0) * (0.8 if zone and zone.kind == "puddle" and slip < 30.0 else 1.0)
+	c.vx = _damp(c.vx, mx * top, slip, dt)
+	c.vz = _damp(c.vz, mz * top, slip, dt)
+	c.slide = 1.0 if slip < 30.0 and c.speed > 2.0 else 0.0
+	var px := c.x
+	var pz := c.z
+	_collide(c.vx * dt, c.vz * dt)
+	var moved := JsMath.hypot(c.x - px, c.z - pz)
+	c.speed = _damp(c.speed, moved / maxf(dt, 1e-4), 18.0, dt)
+	c.dist += moved
+	if JsMath.hypot(mx, mz) > 0.15:
+		c.heading = _turn(c.heading, JsMath.atan2(mx, mz), dt * 15.0)
+	_fx = JsMath.sin(c.heading)
+	_fz = JsMath.cos(c.heading)
+
+	if c.mopping:
+		var s := JsMath.sin(t * 9.0) * 0.22
+		var x := c.x + _fx * 0.42 + _fz * s
+		var z := c.z + _fz * 0.42 - _fx * s
+		tally.mopped += grime.mop(x, z, mop.r, dt)
+		var o := _slippery(x, z)
+		if o:
+			o.t -= dt * (6.0 if o.kind == "puddle" else 3.0)
+	if c.dist > c.step_at:
+		c.step_at = c.dist + 0.5
+		c.foot = not c.foot
+		if c.z > 0.0:
+			c.shoes = maxf(0.0, minf(0.5, c.shoes * 0.9 + grime.dirt_at(c.x, c.z) * 0.12))
+			if c.shoes > 0.06 and not c.mopping:
+				grime.stamp("shoe", c.x, c.z, c.heading, c.foot, c.shoes * 0.55)
+		else:
+			c.shoes = 0.4
+
+
+func _solid(x: float, z: float) -> bool:
+	if z < 0.24:
+		# Through the door, once there is a bus to catch.
+		if not clerk.outside:
+			return true
+		if z > -0.5:
+			return absf(x - DOOR_X) > 0.8 - 0.2
+		return z < -3.0 or x < -3.0 or x > 13.0
+	if x < 0.24 or x > dm.w - 0.2 or z > dm.d - 0.2:
+		return true
+	var x0 := floori(x + -0.25 * 0.9)
+	var x1 := floori(x + 0.25 * 0.9)
+	var z0 := floori(z + -0.25 * 0.9)
+	var z1 := floori(z + 0.25 * 0.9)
+	return _wall(x1, z1) or _wall(x0, z1) or _wall(x1, z0) or _wall(x0, z0)
+
+
+func _wall(tx: int, tz: int) -> bool:
+	return tx >= 0 and tz >= 0 and tx < dm.w and tz < dm.d and not nav.open(tx, tz, true)
+
+
+func _collide(dx: float, dz: float) -> void:
+	var c := clerk
+	if not _solid(c.x + dx, c.z):
+		c.x += dx
+	else:
+		c.vx = 0.0
+	if not _solid(c.x, c.z + dz):
+		c.z += dz
+	else:
+		c.vz = 0.0
+	# Corner help: brushing the end of a shelf slides you round it.
+	if dx and not c.vx and absf(dz) < absf(dx) * 0.4:
+		for s: float in [1.0, -1.0]:
+			if not _solid(c.x + dx, c.z + s * 0.3) and not _solid(c.x, c.z + s * absf(dx) * 0.8):
+				c.z += s * absf(dx) * 0.8
+				break
+	elif dz and not c.vz and absf(dx) < absf(dz) * 0.4:
+		for s: float in [1.0, -1.0]:
+			if not _solid(c.x + s * 0.3, c.z + dz) and not _solid(c.x + s * absf(dz) * 0.8, c.z):
+				c.x += s * absf(dz) * 0.8
+				break
+
+
+func _face(target: Dictionary) -> void:
+	var p := where(target)
+	clerk.heading = JsMath.atan2(p[0] - clerk.x, p[1] - clerk.z)
+
+
+## Where a target is, as [x, z].
+func where(target: Dictionary) -> PackedFloat64Array:
+	match target.kind:
+		"guest":
+			return [target.guest.x, target.guest.z]
+		"slot":
+			return [target.ref.x, target.ref.z]
+		"stock":
+			return [Shop.STOCK_X, Shop.stock_z(dm.d)]
+		"tube":
+			return tube_at[target.i]
+		"ice":
+			return [target.zone.x, target.zone.z]
+		"board":
+			return [target.x, BUS.side]
+	return [1.4, 1.42]
+
+
+## Is this a better thing to press the button on than the best so far?
+func _nearer(x: float, z: float, reach: float, bias: float) -> bool:
+	var dx := x - clerk.x
+	var dz := z - clerk.z
+	if absf(dx) > reach or absf(dz) > reach:
+		return false
+	var d := JsMath.hypot(dx, dz)
+	if d > reach:
+		return false
+	var s := d - ((dx * _fx + dz * _fz) / maxf(0.05, d)) * 0.5 + bias
+	if s >= _score:
+		return false
+	_score = s
+	return true
+
+
+## What pressing the button would do right now.
+func _pick_target() -> Variant:
+	var c := clerk
+	_fx = JsMath.sin(c.heading)
+	_fz = JsMath.cos(c.heading)
+	_score = 1e9
+	var best: Variant = null
+	var staff := _staff_side()
+	if not c.crate:
+		for g in guests:
+			if g.state == "waiting" and staff:
+				if _nearer(1.35, g.z, 1.25, -0.9 if c.hands else 0.75):
+					best = {"kind": "guest", "guest": g}
+			elif g.state == "stranded" and _nearer(g.x, g.z, 1.3, -0.6 if c.hands else 0.9):
+				best = {"kind": "guest", "guest": g}
+	var slot: SlotRef = null
+	for s in slots:
+		if s.uid < 0:
+			if staff and _nearer(0.1, s.z, 0.95, -0.4 if c.crate else 0.1):
+				slot = s
+		elif _nearer(s.x, s.z, 1.28, 0.0):
+			slot = s
+	if slot:
+		best = {"kind": "slot", "ref": slot}
+	if _nearer(Shop.STOCK_X - 0.2, Shop.stock_z(dm.d), 1.05, 0.1):
+		best = {"kind": "stock"}
+	if c.hands.has("bulb"):
+		for i in tubes.size():
+			if tubes[i] < 0.5 and _nearer(tube_at[i][0], tube_at[i][1], 1.5, -1.1):
+				best = {"kind": "tube", "i": i}
+	if c.hands.has("salt"):
+		for o in zones:
+			if o.kind == "ice" and _nearer(o.x, o.z, o.r + 0.4, -0.9):
+				best = {"kind": "ice", "zone": o}
+	if phase == "last" and bus.phase == "open":
+		# Either door will do. Nobody is counting.
+		if c.z < -1.4:
+			for x: float in [BUS.off, BUS.on]:
+				if _nearer(x, BUS.side, 1.9, -2.0):
+					best = {"kind": "board", "x": x}
+		if staff and _nearer(1.4, 1.42, 1.2, -2.0):
+			best = {"kind": "stay"}
+	return best
+
+
+## Do whatever pressing the button on this would do. Null does nothing.
+func interact(target: Variant) -> void:
+	if not target:
+		return
+	var c := clerk
+	match target.kind:
+		"guest":
+			if c.crate:
+				c.crate = 0
+				_emit({"e": "crate", "on": false})
+			offer(target.guest)
+		"slot":
+			_use_slot(target.ref)
+		"stock":
+			if c.crate:
+				c.crate = 0
+			else:
+				_empty_hands()
+				c.crate = 2 if save.up.get("trolley", 0) else 1
+			_emit({"e": "crate", "on": c.crate > 0})
+		"tube":
+			_use_up("bulb")
+			tubes[target.i] = 1.0
+			_emit({"e": "tube", "i": target.i, "on": true})
+		"ice":
+			_use_up("salt")
+			target.zone.t = 0.0
+			_emit({"e": "salted"})
+		"board":
+			save.ended = "left"
+			phase = "over"
+			_emit({"e": "board"})
+		"stay":
+			save.ended = "stayed"
+			phase = "over"
+			_emit({"e": "stay"})
+
+
+## Everything in your hands goes back where it lives.
+func _empty_hands() -> void:
+	var held := clerk.hands.duplicate()
+	clerk.hands.clear()
+	for id in held:
+		_reshelve(id)
+
+
+## Whatever was carried last goes instead if the thing itself has been put down on the way,
+## which is what the browser does.
+func _use_up(id: String) -> void:
+	var i := clerk.hands.find(id)
+	if i >= 0:
+		clerk.hands.remove_at(i)
+	else:
+		clerk.hands.pop_back()
+
+
+func _use_slot(s: SlotRef) -> void:
+	var c := clerk
+	if c.crate:
+		if not s.state.product:
+			return
+		if not Shop.is_machine(s.kind) and s.state.qty < Shop.cap_of(save, s.kind):
+			if _fill(s):
+				c.crate -= 1
+			if not c.crate:
+				_emit({"e": "crate", "on": false})
+			return
+		# Nothing to fill here, so the crate folds up and you take one instead.
+		c.crate = 0
+		_emit({"e": "crate", "on": false})
+	var p := s.state.product
+	if not p:
+		return
+	if c.hands.size() >= carry:
+		if c.hands[-1] == p:
+			c.hands.pop_back()
+			_reshelve(p, s)
+			return
+		if not s.state.qty:
+			_emit({"e": "empty", "ref": s})
+			return
+		# No fuss: what you were holding goes back where it lives.
+		_reshelve(c.hands.pop_back())
+	if not s.state.qty:
+		_emit({"e": "empty", "ref": s})
+		return
+	s.state.qty -= 1
+	if Shop.is_machine(s.kind):
+		save.money = maxf(0.0, save.money - Data.PRODUCTS[p].cost)
+		tally.stock += Data.PRODUCTS[p].cost
+	c.hands.append(p)
+	_emit({"e": "take", "id": p, "ref": s})
+
+
+## Back to the shelf given, or to the emptiest one that keeps it.
+func _reshelve(id: String, at: SlotRef = null) -> void:
+	if not at:
+		for s in slots:
+			if s.state.product == id and (not at or s.state.qty < at.state.qty):
+				at = s
+	if at and at.state.qty < (8 if at.kind == "backbar" else maxi(1, Data.FIXTURES[at.kind].cap)):
+		at.state.qty += 1
+	_emit({"e": "putback", "id": id, "ref": at})
+
+
+# ------------------------------------------------------------- walking by pointer
+
+
+## Send the clerk somewhere, optionally to do something on arrival. True if there is a way.
+func walk_to(x: float, z: float, then: Variant = null) -> bool:
+	var c := clerk
+	var p := PackedFloat64Array([x, z])
+	if then:
+		match then.kind:
+			"guest":
+				p = [0.52, then.guest.z] if then.guest.state == "waiting" else _beside(then.guest.x, then.guest.z)
+			"slot":
+				p = frontage(then.ref, c.x, c.z)
+			"stock":
+				p = [0.6, Shop.stock_z(dm.d)]
+			"stay":
+				p = [0.55, 1.5]
+			"board":
+				p = [then.x, -2.4]
+	if not p:
+		return false
+	p = _room_for(p[0], p[1])
+	if p[1] < 0.2 or c.z < 0.2:
+		if not c.outside:
+			p[1] = maxf(0.4, p[1])
+		else:
+			var out := PackedFloat64Array([DOOR_X, -0.8])
+			var inn := PackedFloat64Array([DOOR_X, 0.5])
+			var way: Array[PackedFloat64Array] = []
+			if p[1] < 0.2:
+				if c.z >= 0.2:
+					way = _way(c.x, c.z, inn[0], inn[1], true)
+					way.append(out)
+				way.append(p)
+			else:
+				way = [out, inn]
+				way.append_array(_way(inn[0], inn[1], p[0], p[1], true))
+			c.path = way
+			c.then = then
+			return true
+	var path: Variant = nav.find(c.x, c.z, p[0], p[1], true)
+	if path == null:
+		return false
+	c.path = path
+	c.then = then
+	if not c.path and then:
+		_face(then)
+		interact(then)
+		c.then = null
+	return true
+
+
+## Nudge a point away from walls and shelves until a person fits there.
+func _room_for(x: float, z: float) -> PackedFloat64Array:
+	if z < 0.2 and clerk.outside:
+		return [x, z]
+	var n := nav.nearest(x, z, true)
+	return [
+		_fit(x, n.x, nav.open(n.x - 1, n.y, true), nav.open(n.x + 1, n.y, true)),
+		_fit(z, n.y, nav.open(n.x, n.y - 1, true), nav.open(n.x, n.y + 1, true)),
+	]
+
+
+static func _fit(v: float, tile: int, lo: bool, hi: bool) -> float:
+	return maxf(tile + (0.02 if lo else 0.29), minf(tile + 1 - (0.02 if hi else 0.29), v))
+
+
+func _beside(x: float, z: float) -> PackedFloat64Array:
+	var n := nav.nearest(x + 0.8, z + 0.2, true)
+	return [n.x + 0.5, n.y + 0.5]
+
+
+# ------------------------------------------------------------- the reckoning
+
+
+static func goal_pay(night: int) -> float:
+	return _half(minf(30.0, 8.0 + night * 1.5))
+
+
+static func allowed_slips(people: int) -> int:
+	return maxi(1, floori(people * 0.12))
+
+
+func goals() -> Array[Goal]:
+	var pay := goal_pay(save.night)
+	var slips := allowed_slips(tally.total)
+	var wrong := tally.refused + tally.harmed
+	var clean := clean_share()
+	# Never being wrong is easy if you never serve anybody.
+	var tried := tally.served * 2 >= tally.total
+	var left: Dictionary = Data.GOALS["nobody-left"]
+	var first: Dictionary = Data.GOALS["first-time"]
+	var floor_: Dictionary = Data.GOALS["clean-floor"]
+	return [
+		Goal.new("nobody-left", left.name, left.stranded % tally.stranded if tally.stranded else left.left % (tally.total - tally.served), tally.stranded == 0 and tally.served == tally.total, pay),
+		Goal.new("first-time", (first.name_one if slips == 1 else first.name) % slips, first.wrong % wrong if wrong > slips else first.served % tally.served, wrong <= slips and tried, pay),
+		Goal.new("clean-floor", floor_.name % int(CLEAN_GOAL * 100.0), floor_.clean % floori(clean * 100.0), clean >= CLEAN_GOAL, pay),
+	]
+
+
+func clean_share() -> float:
+	return grime.clean_share(func(x: int, z: int) -> bool: return nav.open(x, z, true))
+
+
+## Close up: pay the bonuses, write the record, move to the next night.
+func finish() -> Result:
+	var r := Result.new()
+	r.goals = goals()
+	var met := 0
+	for g in r.goals:
+		if g.done:
+			met += 1
+			r.bonus += g.pay
+	_empty_hands()
+	save.money += r.bonus
+	r.night = save.night
+	r.tally = tally
+	r.clean = clean_share()
+	r.takings = tally.sales + tally.tips + tally.impulse + tally.coins
+	save.history.append({"night": save.night, "served": tally.served, "total": tally.total, "takings": r.takings + r.bonus, "goals": met})
+	save.night += 1
+	return r

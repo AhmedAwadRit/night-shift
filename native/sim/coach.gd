@@ -1,0 +1,155 @@
+class_name Coach
+extends RefCounted
+## Teaches by watching. Each tip appears when it first matters, and goes away once the thing has
+## been done rather than once it has been read.
+##
+## The words come with {act}, {mop} and {notes} still in them, for whatever those are bound to,
+## and [b] round anything stressed. Drawing them is somebody else's job.
+
+## There is something new to say, or nothing any more.
+signal say(text: String)
+## Sent once, when the floor first gives somebody away.
+signal reveal(guest: Guest)
+
+var text := ""
+## Playing by tapping rather than with keys or a pad.
+var touch := false
+## mop, wait, take, give, free or moth.
+var stage := "free"
+
+var _n: Night
+var _save: Save
+var _hold := 0.0
+var _first: bool
+var _seen := 0.0
+
+
+func _init(n: Night, save: Save) -> void:
+	_n = n
+	_save = save
+	_first = save.night == 1 and not save.taught.has("basics")
+	if _first:
+		stage = "mop"
+
+
+func _once(id: String) -> bool:
+	if _save.taught.has(id):
+		return false
+	_save.taught.append(id)
+	return true
+
+
+func _tell(words: String, secs := 0.0) -> void:
+	_hold = secs
+	if words != text:
+		text = words
+		say.emit(text)
+
+
+func _hint(id: String) -> String:
+	return Data.HINTS["touch" if touch else "keys"][id]
+
+
+## Something worth explaining the first time it happens.
+func tip(id: String, words: String, secs := 7.0) -> void:
+	if stage != "free" and id != "late":
+		return
+	if _once(id):
+		_tell(words, secs)
+
+
+## Tell the coach what just happened, straight from night.events.
+func hear(e: Dictionary) -> void:
+	match e.e:
+		"bus-honk":
+			_tip("late")
+		"empty":
+			tip("empty", Data.TIPS.empty["machine" if Shop.is_machine(e.ref.kind) else "shelf"], Data.TIPS.empty.secs)
+		"crate":
+			if e.on:
+				_tip("crate")
+		"refuse":
+			_tip("wrong")
+		"tube":
+			if not e.on:
+				_tip("tube")
+		"power":
+			if not e.on:
+				_tip("power")
+		"strand":
+			_tip("strand")
+		"incident":
+			if e.species == "frost":
+				_tip("ice")
+		"last-bus":
+			# Straight onto the screen: a tip that is still up will take it down again when it goes.
+			text = Data.TIPS["last-bus"].text
+			say.emit(text)
+
+
+func _tip(id: String) -> void:
+	tip(id, Data.TIPS[id].text, Data.TIPS[id].secs)
+
+
+func _waiting(species := "") -> Guest:
+	for g in _n.guests:
+		if g.state == "waiting" and (not species or g.species == species):
+			return g
+	return null
+
+
+func update(dt: float) -> void:
+	var n := _n
+	if n.frozen:
+		return
+	if _hold > 0.0:
+		_hold -= dt
+		if _hold <= 0.0:
+			_tell("")
+	var c := n.clerk
+	match stage:
+		"mop":
+			if n.tally.mopped > 1.4:
+				stage = "wait"
+				_tell(_hint("mopped"), 6.0)
+			elif _waiting():
+				stage = "wait"
+			else:
+				_tell(_hint("mop"))
+		"wait":
+			if _waiting():
+				stage = "take"
+		"take":
+			if c.hands:
+				stage = "give"
+			elif not _waiting():
+				stage = "free"
+			else:
+				_tell(_hint("take"))
+		"give":
+			if n.tally.served:
+				stage = "free"
+				_tell(_hint("easy"), 4.0)
+			elif not c.hands:
+				stage = "take"
+			else:
+				_tell(_hint("give").replace("{item}", Data.PRODUCTS[c.hands[-1]].name.to_lower()))
+		"free":
+			if _first and _waiting("moth") and _once("look"):
+				stage = "moth"
+		"moth":
+			var m := _waiting("moth")
+			if not m:
+				stage = "free"
+				if n.tally.served >= 4 and _once("basics"):
+					_tell(_hint("notes"), 8.0)
+			elif _seen > 0.0:
+				_seen += dt
+				if _seen > 2.6:
+					_tell(_hint("same"))
+			elif n.sight(m) > 0.24:
+				_seen = 0.001
+				_tell("")
+				reveal.emit(m)
+			else:
+				_tell(_hint("look"))
