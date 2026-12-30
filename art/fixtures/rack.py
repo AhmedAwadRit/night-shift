@@ -125,6 +125,8 @@ def bent(o):
 
 
 def dress(paper, flag):
+    """Tickets on the rack itself. The jokes are objects of their own, named once_*: a shop may
+    have eight racks, and only the first of them says NEW."""
     out = []
     lean = 12
     y0, y1 = -DECKS[0][1] - .024, -DECKS[1][1] - .024
@@ -133,11 +135,11 @@ def dress(paper, flag):
         put(f'ticket_{k}', x, y0, .224)
     for i, (x, k) in enumerate(((-.72, 3), (.3, 0), (.72, 1), (.86, 3))):
         put(f'ticket_{k}', x, y1, .654)
-    out.append(paper.upright('ticket', 'scrawl', (-.3, y1 - .004, .648), lean=lean, density=112, roll=-5))
+    new = weld([paper.upright('ticket', 'scrawl', (-.3, y1 - .004, .648), lean=lean, density=112, roll=-5)], 'once_new')
     for x, z, k in ((.55, .654, 2), (-.35, .654, 0), (.3, .224, 1), (.76, .224, 0)):
         d = DECKS[z > .5][1] + .024
         out.append(paper.upright('ticket', f'ticket_{k}', (x, d, z), face=180, lean=lean, density=136))
-    out.append(paper.upright('ticket', 'one_each', (-.47, y0 - .002, .118), w=35 / SOUTH[0], h=9 / SOUTH[1]))
+    each = weld([paper.upright('ticket', 'one_each', (-.47, y0 - .002, .118), w=35 / SOUTH[0], h=9 / SOUTH[1])], 'once_one_each')
     # carton under one place
     o = paper.sheet('liner', 'liner', w=.86, h=.76, at=(.475, 0, .2345), n=6)
     for v in o.data.vertices:
@@ -147,7 +149,7 @@ def dress(paper, flag):
     # the thing that sticks out so that you walk into it
     f = flag.upright('talker', 'talker', (.115, y1 - .05, .7), face=90, w=.13, h=.13)
     stem = flag.carton('stem', .012, .07, .012, 'stem', at=(.115, y1 - .012, .652))
-    return [a, weld([f, stem], 'talker')]
+    return [a, new, each, weld([f, stem], 'once_talker')]
 
 
 def empties(paper):

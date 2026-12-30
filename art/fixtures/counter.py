@@ -342,16 +342,14 @@ def furnish():
     p = {k: v[0] for k, v in a.items()}
     g1 = (SPOTS[1] + SPOTS[2]) / 2                             # the long gap between two customers
     e = Z1 - .38                                               # beyond the last one
-    if FLAP:
-        kit = g1 - .5                                          # the machines move down past the second customer
-        pl = dict(till=(1.41, 2.43, -48), pole=(1.73, 2.2, 36), printer=(1.2, 2.88, -62), scanner=(1.36, kit + .22, 22), reader=(1.77, kit + .06, 78), mat=(1.7, kit + .33, 86), spike=(1.15, kit + .5, 20))
+    if FLAP:                                                   # the same company, pushed up closer to the till
+        pl = dict(till=(1.41, 2.36, -48), pole=(1.73, 2.13, 36), printer=(1.2, 3.04, -62), scanner=(1.46, 2.76, 22), reader=(1.79, 2.56, 76), mat=(1.73, 2.87, 86), spike=(1.15, g1 + .55, 20))
     else:
-        kit = 2.2
         pl = dict(till=(1.41, 1.43, -48), pole=(1.73, 1.2, 36), printer=(1.2, 2.42, -58), scanner=(1.37, 2.12, 24), reader=(1.78, 2.2, 74), mat=(1.72, 2.52, 86), spike=(1.17, 2.76, 20))
     pl.update(mug=(1.17, g1 + .2, 70), pens=(1.2, g1 + .38, 10), gum=(1.73, g1 + .38, 58), bell=(1.7, e + .06, 40), dogs=(1.76, e - .16 if LONG == 5 else e - .1, 48), cloth=(1.26, e + .02, 24))
     for k, (x, z, f) in pl.items():
         stand(p[k], x, z, f)
-    b = 4 if LONG == 5 else (4 if not FLAP else 4)
+    b = 4
     stand(p['bags'], 1.3, Z0 + .52, -90, .54)
     stand(p['rolls'], 1.32, Z0 + .5, -84, .12)
     stand(p['cushion'], 1.31, b + .42, -96, .54)
@@ -390,9 +388,11 @@ def papers(paper):
     flat('drawing', 1.3, a + .2, 6, .0036)
     flat('lottery', 1.5, a - .06, 104, .0036)
     # and what is only hers to read
-    o = Z0 - 1
-    flat('use_hip', 1.115, 1.84 + o, -78, curl=.05, n=2)
-    flat('ring_ana', 1.13, 2.03 + o if not FLAP else g1 - .3, -99, curl=.04, n=2)
+    flat('use_hip', 1.115, 1.84 if not FLAP else 2.84, -78, curl=.05, n=2)
+    if FLAP:
+        flat('ring_ana', 1.165, a - .22, -96, .0095, curl=.04, n=2)              # on the corner of the glass
+    else:
+        flat('ring_ana', 1.13, 2.03, -99, curl=.04, n=2)
     # stuck there one at a time by people with an orange in one hand and a bus to wait for
     g = random.Random(17)
     for i, c in enumerate(('fruit_a', 'fruit_b', 'fruit_a', 'fruit_c', 'fruit_a', 'fruit_b', 'fruit_a')):

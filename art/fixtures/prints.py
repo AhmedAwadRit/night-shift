@@ -4,6 +4,7 @@ the sheet without Blender.   python art/fixtures/prints.py out.png
 One texel is one pixel of the game's own picture only when a sheet is cut to suit the way it
 faces. Lettering that must be read in play uses these: SOUTH for what faces the camera side,
 EAST for what faces the customers. Everything else is for the third look."""
+import math
 import os
 import random
 import sys
@@ -443,8 +444,198 @@ def fridge_sheet():
     return a
 
 
+# ---------------------------------------------------------------- the crate and the trolley
+
+# Bottle yellow after twenty summers on loading bays.
+YELLOW = ['#4d3514', '#7f5a1f', '#b0832f', '#d0a548', '#e2c06b', '#efd9a0']
+
+
+def crate_long(worn=False):
+    """SOUTH, to the texel: six letters fill it from post to post."""
+    p = Pix(25, 7, YELLOW[3])
+    p.rect(0, 0, 25, 1, YELLOW[4]).rect(0, 6, 25, 1, YELLOW[2])
+    p.text(1, 1, 'GASPAR', ('leaf', 1))
+    if worn:
+        for x, y, w in ((13, 4, 7), (15, 5, 5)):
+            p.rect(x, y, w, 1, YELLOW[4])
+    return p
+
+
+def crate_short():
+    p = Pix(20, 7, YELLOW[3])
+    p.rect(0, 0, 20, 1, YELLOW[4]).rect(0, 6, 20, 1, YELLOW[2])
+    p.art(5, 0, ['      ## ', '  #####  ', ' ####### ', '######## ', '######## ', ' ######  ', '  ####   '], {'#': ('leaf', 1)})
+    return p
+
+
+def crate_floor():
+    """What the wet floor sees of it: a grid of ribs."""
+    p = Pix(32, 22, YELLOW[1])
+    for x in range(0, 32, 5):
+        p.rect(x, 0, 1, 22, YELLOW[3])
+    for y in range(0, 22, 5):
+        p.rect(0, y, 32, 1, YELLOW[3])
+    return p.frame(0, 0, 32, 22, YELLOW[2])
+
+
+def goods():
+    """Nothing in a stock crate may look like a product: it might be about to become any of them."""
+    a = {}
+    b = Pix(12, 17, ('putty', 3))
+    b.rect(0, 0, 12, 1, ('putty', 4)).rect(5, 0, 2, 17, ('amber', 2)).rect(5, 0, 2, 1, ('amber', 3)).rect(2, 10, 3, 4, ('slate', 1)).rect(8, 11, 3, 1, ('slate', 1)).rect(8, 13, 2, 1, ('slate', 1))
+    a['box_a'] = b
+    b = Pix(12, 11, ('putty', 4))
+    b.rect(5, 0, 2, 11, ('amber', 3)).rect(0, 5, 5, 1, ('putty', 2)).rect(7, 5, 5, 1, ('putty', 2))
+    a['box_a_top'] = b
+    b = Pix(10, 14, ('bone', 3))
+    b.rect(0, 0, 10, 1, ('bone', 4)).rect(0, 4, 10, 4, ('teal', 2)).rect(2, 5, 6, 1, ('bone', 4)).rect(2, 10, 5, 1, ('slate', 3)).rect(2, 12, 3, 1, ('slate', 3))
+    a['box_b'] = b
+    b = Pix(10, 9, ('bone', 3))
+    b.rect(0, 4, 10, 1, ('bone', 2)).rect(0, 0, 3, 9, ('teal', 3)).rect(6, 2, 2, 1, ('slate', 3))
+    a['box_b_top'] = b
+    b = Pix(13, 12, ('navy', 3))
+    for x in range(0, 13, 4):
+        b.rect(x, 1, 3, 10, ('navy', 4)).rect(x, 1, 1, 10, ('navy', 5))
+    b.rect(0, 0, 13, 1, ('navy', 5)).rect(2, 3, 1, 5, ('water', 5)).rect(9, 2, 1, 7, ('water', 4)).rect(0, 7, 13, 2, ('orange', 2))
+    a['wrap'] = b
+    b = Pix(13, 9, ('navy', 4))
+    for x in range(1, 13, 4):
+        for y in (1, 5):
+            b.rect(x, y, 2, 2, ('navy', 5))
+    b.line(1, 7, 6, 2, ('water', 5)).line(8, 6, 11, 3, ('water', 4))
+    a['wrap_top'] = b
+    b = Pix(9, 17, ('wood', 4))
+    b.rect(0, 0, 9, 3, ('wood', 5)).rect(0, 3, 9, 1, ('wood', 3)).rect(2, 3, 1, 14, ('wood', 3)).rect(6, 6, 1, 11, ('wood', 3)).rect(3, 9, 3, 4, ('red', 2))
+    a['bag'] = b
+    b = Pix(9, 10, ('plum', 2))
+    b.rect(0, 0, 9, 1, ('plum', 3)).rect(1, 3, 7, 3, ('plum', 4)).rect(2, 4, 5, 1, ('plum', 1)).rect(1, 8, 4, 1, ('plum', 4))
+    a['box_c'] = b
+    b = Pix(9, 8, ('plum', 3))
+    b.rect(0, 3, 9, 1, ('plum', 2)).rect(2, 5, 4, 1, ('plum', 5))
+    a['box_c_top'] = b
+    b = Pix(8, 14, ('leaf', 1))
+    b.rect(2, 0, 1, 14, ('leaf', 3)).rect(5, 0, 2, 14, ('leaf', 0)).rect(0, 5, 8, 5, ('cream', 2)).rect(1, 6, 4, 2, ('amber', 3))
+    a['bottle'] = b
+    a['cap'] = Pix(4, 4, ('red', 2))
+    return a
+
+
+def crate_sheet():
+    return {'long': crate_long(), 'long_worn': crate_long(True), 'short': crate_short(), 'floor': crate_floor(), **goods()}
+
+
+def luggage():
+    """The trolley is the terminus's own, and not for this."""
+    p = Pix(31, 15, ('petrol', 1))
+    p.frame(0, 0, 31, 15, ('slate', 4))
+    p.text(2, 2, 'LUGGAGE', ('cream', 3))
+    p.text(8, 9, 'ONLY', ('cream', 3))
+    p.rect(24, 9, 4, 2, ('slate', 3)).rect(1, 13, 5, 1, ('slate', 3))
+    for x, y in ((1, 1), (29, 1), (1, 13), (29, 13)):
+        p.px(x, y, ('slate', 5))
+    return p
+
+
+def shop_only():
+    """On the clerk's side somebody has put that right with two strips of tape. This side
+    leans towards the camera, so it has room for twelve rows and no more."""
+    p = Pix(31, 12, ('petrol', 1))
+    p.rect(1, 0, 28, 7, ('amber', 4)).rect(1, 6, 28, 1, ('amber', 2)).rect(0, 1, 1, 4, ('amber', 4)).rect(29, 2, 1, 4, ('amber', 4))
+    p.text(8, 1, 'SHOP', ('navy', 1))
+    p.text(8, 7, 'ONLY', ('cream', 3))
+    return p
+
+
+def bagtag():
+    """Somebody's suitcase once went the wrong way."""
+    p = Pix(7, 11, ('wood', 5))
+    p.rect(0, 0, 1, 1, ('wood', 3)).rect(6, 0, 1, 1, ('wood', 3)).rect(3, 1, 1, 1, ('orange', 3)).rect(1, 4, 5, 1, ('slate', 1)).rect(1, 6, 3, 1, ('slate', 1)).rect(1, 9, 5, 1, ('red', 2))
+    return p
+
+
+# ---------------------------------------------------------------- behind the till
+
+def rota():
+    """Days have gaps in them. Nights do not."""
+    p = Pix(19, 15, ('cream', 3))
+    p.rect(18, 0, 1, 15, ('cream', 2)).rect(0, 14, 19, 1, ('cream', 2))
+    p.text(2, 1, 'ROTA', ('red', 2))
+    for i in range(8):
+        x = 1 + i * 2
+        if i not in (2, 6):
+            p.rect(x, 7, 2, 2, ('mint', 1 + i % 2))
+        p.rect(x, 10, 2, 3, ('navy', 3 + i % 2))
+    return p
+
+
+def cctv():
+    """Bay 4, from a camera nobody has cleaned since the wasps. There is never anyone on it."""
+    p = Pix(20, 16, '#1d2a2a')
+    p.rect(0, 0, 20, 5, '#101a1a').rect(0, 9, 20, 7, '#33443f').rect(0, 9, 20, 1, '#5b7168')
+    p.rect(3, 2, 1, 8, '#6d857b').rect(3, 2, 4, 1, '#6d857b').rect(6, 3, 2, 1, '#dff3e4').rect(5, 11, 5, 1, '#6d857b').rect(4, 12, 7, 1, '#566b63')
+    p.rect(12, 5, 7, 5, '#26362f').rect(12, 4, 8, 1, '#7d968b').rect(13, 7, 3, 2, '#4c6058')
+    p.rect(0, 14, 20, 1, '#8da69a').rect(1, 1, 5, 1, '#a9c2b5')
+    return p
+
+
+def cups():
+    p = Pix(17, 12, ('putty', 3))
+    p.rect(0, 0, 17, 1, ('putty', 4)).rect(0, 11, 17, 1, ('putty', 2)).text(1, 4, 'CUPS', ('navy', 2))
+    return p
+
+
+def cups_top():
+    p = Pix(17, 12, ('putty', 4))
+    p.rect(0, 5, 17, 2, ('amber', 2)).rect(0, 5, 17, 1, ('amber', 3))
+    return p
+
+
+def grille():
+    """The front of a desk fan. Cut out, because it is round and nobody will count the wires."""
+    p = Pix(24, 24)
+    for y in range(24):
+        for x in range(24):
+            r, a = math.hypot(x - 11.5, y - 11.5), math.atan2(y - 11.5, x - 11.5)
+            if 10.4 < r < 12:
+                p.px(x, y, ('bone', 4 if y < 12 else 2))
+            elif 6.4 < r < 7.4 or (3 < r < 11 and abs(math.sin(a * 4)) * r < .75):
+                p.px(x, y, ('bone', 2))
+            elif r < 3.3:
+                p.px(x, y, ('orange', 3) if r < 1.8 else ('bone', 3))
+    return p
+
+
+def gone_east():
+    """The same card for shelves that only ever face the counter: narrower, because they do."""
+    p = Pix(17, 9, ('orange', 3))
+    p.rect(0, 0, 17, 1, ('orange', 4)).rect(0, 8, 17, 1, ('orange', 2)).text(1, 2, 'GONE', ('slate', 0))
+    return p
+
+
+def hold_tight():
+    """Off the same bus as the rack."""
+    p = Pix(21, 13, ('teal', 1))
+    p.frame(0, 0, 21, 13, ('cream', 2))
+    p.text(3, 1, 'HOLD', ('cream', 3))
+    p.text(1, 7, 'TIGHT', ('cream', 3))
+    p.rect(0, 0, 2, 1, ('wood', 2)).rect(19, 12, 2, 1, ('wood', 2))
+    return p
+
+
+def bell_push():
+    p = Pix(8, 8)
+    p.disc(4, 4, 4, ('slate', 4)).disc(4, 4, 2.9, ('red', 2)).disc(4, 4, 1.8, ('red', 3))
+    return p.px(3, 2, ('red', 5))
+
+
+def backbar_sheet():
+    a = {f'ticket_{i}': ticket(i + 21) for i in range(2)}
+    a.update(rota=rota(), cups=cups(), cups_top=cups_top(), hold=hold_tight(), bell=bell_push(), gone=gone_east(), crushed=crushed(), card=Pix(6, 6, ('putty', 3)), card_dark=Pix(6, 6, ('putty', 1)), cup=Pix(4, 4, ('bone', 4)))
+    return a
+
+
 if __name__ == '__main__':
-    art = {**counter_sheet(), **sweets_sheet(), **rack_sheet(), 'talker': talker(), **fridge_sheet(), 'header': header(), 'header_side': header_side(), 'door': door_glass(), 'side': side_glass()}
+    art = {**counter_sheet(), **sweets_sheet(), **rack_sheet(), 'talker': talker(), **fridge_sheet(), 'header': header(), 'header_side': header_side(), 'door': door_glass(), 'side': side_glass(), **crate_sheet(), 'lug': luggage(), 'lug_shop': shop_only(), 'bagtag': bagtag(), **backbar_sheet(), 'cctv': cctv(), 'grille': grille()}
     W, x, y, row = 300, 2, 2, 0
     sheet = Pix(W, 200, ('petrol', 1))
     for k in sorted(art, key=lambda k: -art[k].h):
