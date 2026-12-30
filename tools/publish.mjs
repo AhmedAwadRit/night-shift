@@ -11,8 +11,10 @@ import { join } from 'node:path';
 const BRANCH = 'gh-pages';
 const dry = process.argv.includes('--dry');
 const box = mkdtempSync(join(tmpdir(), 'night-shift-'));
-const env = { ...process.env, GIT_INDEX_FILE: join(box, 'index') };
-const git = (...a) => execFileSync('git', a, { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const run = (env, a) => execFileSync('git', a, { encoding: 'utf8', env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (...a) => run({}, a);
+/** The same, but adding to the throwaway index. */
+const aside = (...a) => run({ GIT_INDEX_FILE: join(box, 'index') }, a);
 const maybe = (...a) => {
   try {
     return git(...a);
@@ -30,8 +32,8 @@ try {
   if (maybe('remote', 'get-url', 'origin')) maybe('fetch', 'origin', `${BRANCH}:refs/remotes/origin/${BRANCH}`);
   const parent = maybe('rev-parse', '--verify', '--quiet', `refs/remotes/origin/${BRANCH}`) || maybe('rev-parse', '--verify', '--quiet', `refs/heads/${BRANCH}`);
 
-  git('-c', 'core.autocrlf=false', '--work-tree=dist', 'add', '--all', '--force', '.');
-  const tree = git('write-tree');
+  aside('-c', 'core.autocrlf=false', '--work-tree=dist', 'add', '--all', '--force', '.');
+  const tree = aside('write-tree');
   if (parent && git('rev-parse', `${parent}^{tree}`) === tree) {
     console.log(`Already online: nothing has changed since ${parent.slice(0, 7)}.`);
   } else {
