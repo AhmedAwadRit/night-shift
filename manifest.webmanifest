@@ -1,0 +1,15 @@
+{
+  "name": "Night Shift",
+  "short_name": "Night Shift",
+  "description": "Run a convenience store at a bus terminus, at night, for customers who are not what they look like.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#050c0b",
+  "theme_color": "#071412",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
