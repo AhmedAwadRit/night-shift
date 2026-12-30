@@ -206,11 +206,23 @@ func fade(x: float, z: float, r: float, amount: float) -> void:
 	expect_fade(x, z, r, amount)
 	var runs := _fades[[x, z, r, amount]]
 	for n in range(0, runs.size(), 3):
+		var at := runs[n]
+		var to := runs[n + 1]
 		var less := runs[n + 2]
-		for at in range(runs[n], runs[n + 1], 2):
+		# Four at a time, as in _settle(), and whatever is left over by itself.
+		var lots := less * 0x0001000100010001
+		while at + 8 <= to:
+			var v := data.decode_s64(at)
+			var dirt := v & 0x00FF00FF00FF00FF
+			if dirt:
+				dirt = (dirt | 0x0100010001000100) - lots
+				data.encode_s64(at, (v & ~0x00FF00FF00FF00FF) | (dirt & (((dirt >> 8) & 0x0001000100010001) * 255)))
+			at += 8
+		while at < to:
 			var v := data[at]
 			if v:
 				data[at] = v - less if v > less else 0
+			at += 2
 	changed = true
 
 

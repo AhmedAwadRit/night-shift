@@ -6,6 +6,7 @@ const STEP := 1.0 / 30.0
 
 var failures: Array[String] = []
 var checks := 0
+var skipped := false
 ## Which test is running, for the complaints.
 var now := ""
 
@@ -15,6 +16,11 @@ func check(ok: bool, what: String) -> bool:
 	if not ok and failures.size() < 40:
 		failures.append("%s: %s" % [now, what])
 	return ok
+
+
+## For tests that take too long to run every time.
+func skip() -> void:
+	skipped = true
 
 
 func same(got: Variant, want: Variant, what: String) -> bool:

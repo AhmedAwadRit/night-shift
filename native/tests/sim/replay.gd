@@ -66,6 +66,15 @@ func play(run: String) -> void:
 			_:
 				# Only if a night went differently and was left early.
 				pass
+	# A mistake in a script ends whatever it is in without a word, and what never happened never differed.
+	var there := {"night": 0, "ev": 0, "h": 0, "do": 0}
+	for l in _lines:
+		var word := l.get_slice(" ", 0)
+		if there.has(word):
+			there[word] += 1
+	var played := [nights, events, checks, deeds]
+	if played != there.values() and not wrong:
+		wrong.append("%s stopped short: %s nights, events, checks and deeds, of %s" % [run, played, there.values()])
 
 
 # ------------------------------------------------------------- comparing

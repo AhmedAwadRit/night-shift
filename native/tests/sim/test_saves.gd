@@ -272,3 +272,41 @@ func test_says_what_is_wrong_with_a_spoilt_one() -> void:
 	_clean()
 	DirAccess.remove_absolute(DIR)
 	SaveIo.dir = "user://saves"
+
+
+func test_whatever_is_let_in_can_be_played() -> void:
+	var r := Rng.new(5)
+	var junk := [null, true, "x", "", -1, 0, 1.5, 3, 99999, 1e300, [], {}, [1], {"a": 1}, "moth", "sandwich"]
+	var taken := 0
+	for i in 400:
+		var d: Dictionary = JSON.parse_string(JSON.stringify(_some_save().to_data(), "", false))
+		# Somewhere in there, at any depth, something is gone or has turned into something else.
+		var at: Variant = d
+		while true:
+			var key: Variant = r.pick(at.keys() if at is Dictionary else range(at.size()))
+			var inside: Variant = at[key]
+			if (inside is Dictionary or inside is Array) and inside and r.chance(0.8):
+				at = inside
+			elif at is Dictionary and r.chance(0.2):
+				at.erase(key)
+				break
+			else:
+				at[key] = r.pick(junk)
+				break
+		var s := SaveIo.from_browser(JSON.stringify(d, "", false))
+		if not s:
+			check(SaveIo.problem != "", "said nothing about damage %d" % i)
+			continue
+		taken += 1
+		var what := "damage %d" % i
+		_alike(SaveIo.from_browser(JSON.stringify(s.to_data(), "", false)), s, what)
+		Daytime.forecast(s)
+		Daytime.settle(s)
+		Bot.day_shift(s)
+		over(Shop.charm(s) + Shop.delivery_cost(s) + Shop.wanted_by(s.night).size(), 0.0, what)
+		var n := Night.new(s, i)
+		for k in 20:
+			n.update(STEP, NightInput.new())
+		check(is_finite(n.clerk.x + n.save.money), what)
+	over(taken, 60, "damaged saves that could still be played")
+	under(taken, 300, "damaged saves that could still be played")

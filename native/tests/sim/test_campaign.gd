@@ -1,6 +1,9 @@
 extends "res://tests/sim/kit.gd"
 ## tests/campaign.test.ts in the browser version: bots of three different abilities each work a
-## fortnight. Slow to read, and the slowest to run.
+## fortnight, twice. That is a hundred nights and takes about ten minutes, so unless everything
+## is asked for only the careful one works, once.
+
+var thorough := false
 
 
 class Row:
@@ -44,7 +47,7 @@ func _fortnight(skill: Bot.Skill, seed_: int, nights := 14) -> Fortnight:
 
 
 func _works_out(who: String, skill: Bot.Skill, share: float, all: int) -> void:
-	for seed_: int in [1, 2]:
+	for seed_: int in [1, 2] if thorough else [1]:
 		var f := _fortnight(skill, seed_)
 		var most := 0.0
 		for q in f.rows:
@@ -60,7 +63,10 @@ func _works_out(who: String, skill: Bot.Skill, share: float, all: int) -> void:
 
 
 func test_works_out_for_somebody_new_to_it() -> void:
-	_works_out("new", Bot.NOVICE, 0.8, 14)
+	if thorough:
+		_works_out("new", Bot.NOVICE, 0.8, 14)
+	else:
+		skip()
 
 
 func test_works_out_for_somebody_careful() -> void:
@@ -68,10 +74,16 @@ func test_works_out_for_somebody_careful() -> void:
 
 
 func test_works_out_for_somebody_very_good() -> void:
-	_works_out("very good", Bot.EXPERT, 0.95, 12)
+	if thorough:
+		_works_out("very good", Bot.EXPERT, 0.95, 12)
+	else:
+		skip()
 
 
 func test_rewards_being_good_at_it() -> void:
+	if not thorough:
+		skip()
+		return
 	var takings := [Bot.NOVICE, Bot.EXPERT].map(func(k: Bot.Skill) -> float:
 		var t := 0.0
 		for q in _fortnight(k, 5, 8).rows:
@@ -81,6 +93,9 @@ func test_rewards_being_good_at_it() -> void:
 
 
 func test_makes_the_clean_floor_possible_but_not_free() -> void:
+	if not thorough:
+		skip()
+		return
 	var clean := _fortnight(Bot.EXPERT, 3, 6).rows.map(func(q: Row) -> float: return q.r.clean)
 	at_least(clean.max(), Night.CLEAN_GOAL, "the cleanest floor")
 	var blind := Bot.Skill.new(0.0, Bot.EXPERT.react, Bot.EXPERT.wise)

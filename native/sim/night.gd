@@ -124,11 +124,15 @@ var _mud_in: float
 ## The machines, whatever people pick up in passing, and the pickles.
 var _makers: Array[SlotRef] = []
 var _tempting: Array[SlotRef] = []
+var _tempting_x := PackedFloat64Array()
+var _tempting_z := PackedFloat64Array()
 var _sour: Array[SlotRef] = []
 ## Product places a clerk standing on each tile could reach, in the usual order.
 var _in_reach: Array[Array] = []
-## How good the best thing to press the button on is so far, and which way the clerk faces.
+## How good the best thing to press the button on is so far, and where the clerk is and faces.
 var _score: float
+var _cx: float
+var _cz: float
 var _fx: float
 var _fz: float
 var _facing := NAN
@@ -154,6 +158,8 @@ func _init(save_: Save, seed_: int, patient := false) -> void:
 			_makers.append(s)
 		if Data.IMPULSE.has(s.state.product):
 			_tempting.append(s)
+			_tempting_x.append(s.x)
+			_tempting_z.append(s.z)
 		if s.state.product == "pickles":
 			_sour.append(s)
 		for z in range(maxi(0, floori(s.z - 1.3)), mini(dm.d - 1, floori(s.z + 1.3)) + 1):
@@ -715,12 +721,16 @@ func _browse_buys(g: Guest) -> void:
 		_flinch(g, 1.4)
 	if g.state == "acting":
 		return
-	for s in _tempting:
-		if g.bought >= 2:
-			break
-		if not s.state.qty or absf(s.x - g.x) > 1.55 or absf(s.z - g.z) > 1.55:
+	# Asking an object for something is slow, and nearly everything is too far away.
+	var gx := g.x
+	var gz := g.z
+	for i in _tempting.size():
+		var dx := _tempting_x[i] - gx
+		var dz := _tempting_z[i] - gz
+		if dx > 1.55 or dx < -1.55 or dz > 1.55 or dz < -1.55:
 			continue
-		if JsMath.hypot(s.x - g.x, s.z - g.z) > 1.55 or seen.has(s):
+		var s := _tempting[i]
+		if g.bought >= 2 or not s.state.qty or JsMath.hypot(dx, dz) > 1.55 or seen.has(s):
 			continue
 		var p := s.state.product
 		seen[s] = true
@@ -1192,22 +1202,33 @@ func _trust(g: Guest, d: float) -> void:
 ## People who walk into each other step aside.
 func _shuffle(dt: float) -> void:
 	var shove := minf(1.0, dt * 8.0)
-	for i in guests.size():
-		var a := guests[i]
-		if a.z < 0.2 or a.state == "riding":
+	var many := guests.size()
+	var xs := PackedFloat64Array()
+	var zs := PackedFloat64Array()
+	for g in guests:
+		xs.append(g.x)
+		# Whoever is still on the bus is as good as outside.
+		zs.append(g.z if g.state != "riding" else -9.0)
+	for i in many:
+		if zs[i] < 0.2:
 			continue
-		for j in range(i + 1, guests.size()):
-			var b := guests[j]
-			var dx := b.x - a.x
-			var dz := b.z - a.z
-			if dx > 0.5 or dx < -0.5 or dz > 0.5 or dz < -0.5 or b.state == "riding" or a.z < 0.2 or b.z < 0.2:
+		for j in range(i + 1, many):
+			var dx := xs[j] - xs[i]
+			var dz := zs[j] - zs[i]
+			if dx > 0.5 or dx < -0.5 or dz > 0.5 or dz < -0.5 or zs[i] < 0.2 or zs[j] < 0.2:
 				continue
 			var d := JsMath.hypot(dx, dz)
 			if d > 0.5 or d < 1e-4:
 				continue
+			var a := guests[i]
+			var b := guests[j]
 			var k := ((0.5 - d) / d) * shove * 0.5
 			_nudge(a, dx * k * -1.0, dz * k * -1.0)
 			_nudge(b, dx * k, dz * k)
+			xs[i] = a.x
+			zs[i] = a.z
+			xs[j] = b.x
+			zs[j] = b.z
 
 
 func _nudge(g: Guest, dx: float, dz: float) -> void:
@@ -1346,8 +1367,8 @@ func where(target: Dictionary) -> PackedFloat64Array:
 
 ## Is this a better thing to press the button on than the best so far?
 func _nearer(x: float, z: float, reach: float, bias: float) -> bool:
-	var dx := x - clerk.x
-	var dz := z - clerk.z
+	var dx := x - _cx
+	var dz := z - _cz
 	if absf(dx) > reach or absf(dz) > reach:
 		return false
 	var d := JsMath.hypot(dx, dz)
@@ -1364,6 +1385,8 @@ func _nearer(x: float, z: float, reach: float, bias: float) -> bool:
 func _pick_target() -> Variant:
 	var c := clerk
 	_look_ahead()
+	_cx = c.x
+	_cz = c.z
 	_score = 1e9
 	var best: Variant = null
 	var staff := _staff_side()

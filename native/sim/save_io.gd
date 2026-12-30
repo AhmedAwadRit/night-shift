@@ -180,7 +180,7 @@ static func _open(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"state": "empty", "doc": null, "problem": ""}
 	var doc: Variant = _parsed(FileAccess.get_file_as_string(path))
-	if doc is Dictionary and doc.get("game") == GAME:
+	if doc is Dictionary and doc.get("game") is String and doc.game == GAME:
 		var v: Variant = doc.get("version")
 		if (v is float or v is int) and v > VERSION:
 			return {"state": "newer", "doc": null, "problem": "This game was saved by a newer version of Night Shift."}
@@ -293,7 +293,7 @@ static func _all(v: Variant, ok: Callable) -> bool:
 static func _wrong_with(d: Variant) -> String:
 	if not d is Dictionary:
 		return "there is no game in it"
-	if d.get("v") != Save.V:
+	if not _is_whole(d.get("v"), Save.V, Save.V):
 		return "it is not a kind this game knows"
 	if not _is_whole(d.get("night"), 1, 1e6):
 		return "the night is not a number"
@@ -305,7 +305,7 @@ static func _wrong_with(d: Variant) -> String:
 	if not up is Dictionary or not up.keys().all(func(k: String) -> bool: return Data.UPGRADES.has(k) and _is_whole(up[k], 0, Data.UPGRADES[k].steps.size())):
 		return "the improvements make no sense"
 	var slot_ok := func(q: Variant) -> bool:
-		return q is Dictionary and (q.get("product") == null or q.product is String and Data.PRODUCTS.has(q.product)) and _is_whole(q.get("qty"), 0, 99)
+		return q is Dictionary and q.has("product") and (q.product == null or q.product is String and Data.PRODUCTS.has(q.product)) and _is_whole(q.get("qty"), 0, 99)
 	if not _all(d.get("backbar"), slot_ok) or d.backbar.size() != up.get("backbar", 0):
 		return "the shelves behind the counter make no sense"
 	if not d.get("fixtures") is Array:
@@ -327,11 +327,11 @@ static func _wrong_with(d: Variant) -> String:
 		if not _all(f.get("slots"), slot_ok) or f.slots.size() != Data.FIXTURES[f.kind].slots:
 			return what + " has something on it nobody has heard of"
 	var y: Variant = d.get("style")
-	if not y is Dictionary or not ["counter", "apron", "sign", "signColor"].all(func(k: String) -> bool: return y.get(k) is String):
+	if not y is Dictionary or not ["counter", "apron", "sign", "signColor", "floor", "wall"].all(func(k: String) -> bool: return y.get(k) is String):
 		return "the paint makes no sense"
-	if not Data.FLOORS.any(func(q: Data.FloorStyle) -> bool: return q.kind == y.get("floor") and _is_whole(y.get("floorPal"), 0, q.pals.size() - 1)):
+	if not Data.FLOORS.any(func(q: Data.FloorStyle) -> bool: return q.kind == y.floor and _is_whole(y.get("floorPal"), 0, q.pals.size() - 1)):
 		return "the floor makes no sense"
-	if not Data.WALLS.any(func(q: Data.WallStyle) -> bool: return q.kind == y.get("wall") and _is_whole(y.get("wallPal"), 0, q.pals.size() - 1)):
+	if not Data.WALLS.any(func(q: Data.WallStyle) -> bool: return q.kind == y.wall and _is_whole(y.get("wallPal"), 0, q.pals.size() - 1)):
 		return "the walls make no sense"
 	var trust: Variant = d.get("trust")
 	if not trust is Dictionary or not trust.keys().all(func(k: String) -> bool: return Data.SPECIES.has(k) and _is_number(trust[k], 0, 1e6)):
