@@ -137,10 +137,16 @@ def action(rig_ob, rig, name, a):
             if a.loop:
                 s = np.vstack([s, s[:1]])
             curves(f'pose.bones["{b}"].location', s, b)
+        if b in a.sizes:
+            s = rig.own_size(b, a.sizes[b])
+            if a.loop:
+                s = np.vstack([s, s[:1]])
+            curves(f'pose.bones["{b}"].scale', s, b)
     act.use_frame_range, act.frame_start, act.frame_end = True, 0, n - 1
     act.use_cyclic = a.loop
-    for k, s in a.marks.items():
-        act.pose_markers.new(k).frame = round(s * 30)
+    for k, at in a.marks.items():
+        for s in at if isinstance(at, list) else [at]:
+            act.pose_markers.new(k).frame = round(s * 30)
     return act, slot
 
 
@@ -154,6 +160,13 @@ def main(name, *how):
     m = coat.m
     im, lit = picture(name, color), picture(f'{name}_light', glow)
     mats = [material(f'{name}_{n}', im, lit) for n in c.MATERIALS]
+    # Others of its kind: the same sheets painted differently, for the game to put in their place.
+    from coat import png
+    for k in getattr(c, 'LOOKS', ()):
+        if k > 1:
+            other = c.paint(fl, look=k).done()
+            for what, a in (('', other[0]), ('_light', other[1])):
+                png(f'{H.ROOT}/{OUT}/{name}_{k}{what}.png', a)
     rig = bones(c.RIG)
     parts = [body(name, p, fl, m, mats, rig) for p in dict.fromkeys(fl.piece)]
     marks, first = {}, None

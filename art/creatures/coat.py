@@ -5,6 +5,14 @@ piece it is, where that is in space, which way it faces and how much open air is
     c.lay(CREAM, 3 + c.t, c.of('tuft', part='ruff'))   # a ramp by rule, ordered dither
     c.flat('#fbf6e6', c.of('eye') & (c.s ** 2 + c.t ** 2 < .1))
     color, glow = c.done()                         # two pictures, bleeding past every edge"""
+import contextlib
+import hashlib
+import pathlib
+import struct
+import tempfile
+import zlib
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 
 import look
@@ -26,6 +34,15 @@ def noise(p, scale=1.0, seed=0):
         h = (h ^ (h >> 13)) * 1274126177 & 0xffffffff
         out = out + ((h ^ (h >> 16)) & 0xffff) / 65535 * np.prod(np.where(o, f, 1 - f), -1)
     return out
+
+
+def png(path, a):
+    """Write an array (rows from the top, 0..1, as painted) as a picture. Works in Blender too."""
+    a = (np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)
+    h, w, n = a.shape
+    raw = b''.join(b'\0' + r.tobytes() for r in a)
+    chunk = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    pathlib.Path(path).write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6 if n == 4 else 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 
 def dice(i, seed=0):
@@ -51,6 +68,7 @@ class Coat:
         m = self.m = fl.arrays()
         W, H = self.w, self.h = fl.size
         N = W * H
+        self.corner = (0, 0)
         # The rectangle each patch owns, with a border so colour can bleed.
         self.pid = np.full((H, W), -1)
         for i, p in enumerate(fl.patches):
@@ -76,7 +94,17 @@ class Coat:
         self.x, self.y, self.z = self.p[..., 0], self.p[..., 1], self.p[..., 2]
         self.open = np.ones((H, W))
         if rays:
-            self._air(rays, fine)
+            # Remembered from one run to the next, and between Blender and the preview: it is the slow part.
+            key = hashlib.md5(b''.join(np.round(m[k], 5).astype(np.float32).tobytes() for k in ('v', 'uv', 't', 'n')) + f'{rays} {fine} {W} {H}'.encode()).hexdigest()[:16]
+            kept = pathlib.Path(tempfile.gettempdir()) / 'nightshift-creatures' / f'air-{key}.npy'
+            if kept.exists():
+                self.open = np.load(kept)
+            else:
+                self._air(rays, fine)
+                kept.parent.mkdir(exist_ok=True)
+                for old in sorted(kept.parent.glob('air-*.npy'), key=lambda q: q.stat().st_mtime)[:-40]:
+                    old.unlink(missing_ok=True)
+                np.save(kept, self.open)
         self.color = np.zeros((H, W, 4))
         self.color[..., 3] = 1
         self.lum = np.zeros((H, W, 3))
@@ -97,11 +125,11 @@ class Coat:
         the thing in front? Deep fur is dark, tips are light, and it costs seconds."""
         m, q = self.m, self.on
         P, Nn = self.p[q] + self.n[q] * .004, self.n[q]
-        got, all_ = np.zeros(len(P)), np.zeros(len(P))
         lo, hi = m['v'].min(0), m['v'].max(0)
         mid, R = (lo + hi) / 2, np.linalg.norm(hi - lo) / 2 + .03
         S = int(2 * R * fine) + 2
-        for d in ways(rays):
+
+        def one(d):
             a = np.cross(d, (0, 0, 1.) if abs(d[2]) < .9 else (1., 0, 0))
             a /= np.linalg.norm(a)
             b = np.cross(d, a)
@@ -114,8 +142,12 @@ class Coat:
             i = pxy.astype(int)
             seen = pz > top[i[:, 1] * S + i[:, 0]] - .012
             w = np.clip(Nn @ d + .25, 0, 1)
-            got += w * seen
-            all_ += w
+            return w * seen, w
+
+        got, all_ = 0, 0
+        with ThreadPoolExecutor(5) as pool:
+            for g, w in pool.map(one, ways(rays)):
+                got, all_ = got + g, all_ + w
         self.open[q] = got / np.maximum(all_, 1e-6)
 
     # ------------------------------------------------ choosing
@@ -133,9 +165,29 @@ class Coat:
         """A steady random number for each piece."""
         return dice(self.pid + 1, seed)
 
+    @contextlib.contextmanager
+    def within(self, where):
+        """Work on the smallest rectangle that holds these pixels: much faster for one piece."""
+        y, x = np.nonzero(where)
+        if not len(y):
+            yield
+            return
+        y0, x0 = y.min(), x.min()
+        at = np.s_[y0:y.max() + 1, x0:x.max() + 1]
+        size, corner = (self.h, self.w), self.corner
+        big = {k: v for k, v in self.__dict__.items() if isinstance(v, np.ndarray) and v.shape[:2] == size}
+        for k, v in big.items():
+            setattr(self, k, v[at])
+        self.h, self.w = self.pid.shape
+        self.corner = (corner[0] + y0, corner[1] + x0)
+        yield
+        self.h, self.w = size
+        self.corner = corner
+        self.__dict__.update(big)
+
     def place(self):
         """Pixel column and row within the piece."""
-        yy, xx = np.mgrid[0:self.h, 0:self.w]
+        yy, xx = np.mgrid[self.corner[0]:self.corner[0] + self.h, self.corner[1]:self.corner[1] + self.w]
         at = np.array([p['at'] for p in self.fl.patches] + [(0, 0)])[self.pid]
         return xx - at[..., 0], yy - at[..., 1]
 
@@ -144,9 +196,10 @@ class Coat:
     def lay(self, ramp, value, where, dither=.5):
         """A ramp at a value: 0 is its first colour. Steps are dithered in order, never blended."""
         cols = np.array([rgb(c) for c in (RAMP[ramp] if isinstance(ramp, str) else ramp)], float) / 255
-        t = np.tile(BAYER, (self.h // 4 + 1, self.w // 4 + 1))[:self.h, :self.w]
-        i = np.clip(np.floor(np.zeros((self.h, self.w)) + value + .5 + (t - .5) * dither), 0, len(cols) - 1).astype(int)
-        self.color[where, :3] = cols[i[where]]
+        y, x = np.nonzero(where)
+        v = np.broadcast_to(np.asarray(value, float), (self.h, self.w))[y, x]
+        i = np.clip(np.floor(v + .5 + (BAYER[y % 4, x % 4] - .5) * dither), 0, len(cols) - 1).astype(int)
+        self.color[y, x, :3] = cols[i]
         return self
 
     def flat(self, c, where):
@@ -162,7 +215,7 @@ class Coat:
         mid = 1 - np.abs(2 * (u - k) - 1)                      # 1 in the middle of a lock, 0 between two
         own = dice(self.pid * 131 + k, seed)
         side = np.abs((k + .5) / n * 2 - 1)
-        end = 1 - depth * .55 * own - depth * .45 * side ** 2
+        end = self.end = 1 - depth * .55 * own - depth * .45 * side ** 2          # where each lock stops
         self.clear(np.where(self.t < end - depth * .62 * (1 - mid) ** 1.4, 1, 0), where)
         return dice(self.pid * 131 + k, seed + 1), mid
 
@@ -194,4 +247,20 @@ class Coat:
         L = np.where(c[..., :3] <= .04045, c[..., :3] / 12.92, ((c[..., :3] + .055) / 1.055) ** 2.4)
         G = np.where(g <= .04045, g / 12.92, ((g + .055) / 1.055) ** 2.4)
         tex = np.dstack([L, c[..., 3]])
-        return [dict(color=tex, glow=G if G.any() else None, kind=k, two=t) for k, t in zip(kinds, two)]
+        small = {}
+        return [dict(color=tex, glow=G if G.any() else None, kind=k, two=t, small=small) for k, t in zip(kinds, two)]
+
+
+def web(p, cell=.15, seed=0):
+    """The net of light on the bottom of a pool: how far each point is from a line of it, in units."""
+    q = np.asarray(p, float) / cell
+    i = np.floor(q).astype(np.int64)
+    one, two = np.full(q.shape[:-1], 9.), np.full(q.shape[:-1], 9.)
+    for o in np.ndindex(3, 3, 3):
+        j = i + np.array(o) - 1
+        k = j[..., 0] * 73856093 + j[..., 1] * 19349663 + j[..., 2] * 83492791 + seed * 7919
+        at = j + np.stack([dice(k, 1), dice(k, 2), dice(k, 3)], -1)
+        d = np.linalg.norm(q - at, axis=-1)
+        two = np.where(d < one, one, np.minimum(two, d))
+        one = np.minimum(one, d)
+    return (two - one) * cell / 2

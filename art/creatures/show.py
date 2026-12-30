@@ -4,10 +4,12 @@
     python art/creatures/show.py moth out.jpg floor [pose]     in the wet floor, as in play, and in black
     python art/creatures/show.py moth out.jpg close head       one part at title-screen size and more
     python art/creatures/show.py moth out.jpg sheet            its texture
+    python art/creatures/show.py moth out.jpg looks wait 0     all of its kind, side by side
     python art/creatures/show.py moth out.jpg strip walk [every] [counter+front]
                                                                 an action, one picture every so many frames,
-                                                                in the floor (counter in out east west) or upright
-                                                                (front back, its left, three quarters, behind)
+                                                                in the floor (counter in out east west, or a
+                                                                heading like -63) or upright (front, back,
+                                                                its left, three quarters, behind)
 
 The creature's own file says how it is built (build), painted (paint) and moved (ACTIONS)."""
 import hashlib
@@ -24,23 +26,24 @@ sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(_
 import look  # noqa: E402
 
 
-def ready(name, rays=42, say=True):
-    """The creature built, packed, painted and bound to its bones. Remembered until its file changes."""
+def ready(name, rays=42, say=True, which=1):
+    """The creature built, packed, painted and bound to its bones. Remembered until its file changes.
+    which: the first of its kind, or another look."""
     t = time.time()
     c = importlib.import_module(name)
     here = pathlib.Path(__file__).resolve().parent
-    key = hashlib.md5(b''.join((here / f'{f}.py').read_bytes() for f in ('flesh', 'coat', name)) + str(rays).encode()).hexdigest()[:12]
+    key = f'{which}-' + hashlib.md5(b''.join((here / f'{f}.py').read_bytes() for f in ('flesh', 'coat', name)) + str(rays).encode()).hexdigest()[:12]
     kept = pathlib.Path(tempfile.gettempdir()) / 'nightshift-creatures' / f'{name}-{key}.pkl'
     if kept.exists():
         m, w, about = pickle.loads(kept.read_bytes())
     else:
         fl = c.build()
         fl.pack()
-        coat = c.paint(fl, rays)
+        coat = c.paint(fl, rays, which)
         m, w = dict(coat.m, sheets=coat.sheets([k for k, _ in c.SLOTS], [t for _, t in c.SLOTS])), fl.w
         about = f'{fl.tris} triangles, {len(fl.patches)} patches, {len(c.RIG.names)} bones, sheet {fl.size[0]}x{fl.size[1]} {fl.used:.0%} full'
         kept.parent.mkdir(exist_ok=True)
-        for old in kept.parent.glob(f'{name}-*.pkl'):
+        for old in kept.parent.glob(f'{name}-{which}-*.pkl'):
             old.unlink(missing_ok=True)
         kept.write_bytes(pickle.dumps((m, w, about)))
     c.RIG.bind(m, w)
@@ -49,7 +52,7 @@ def ready(name, rays=42, say=True):
     return c, m
 
 
-CLOSE = {'head': ((0, -.12, 1.5), .62), 'chest': ((0, 0, 1.15), .9), 'wing': ((.5, .2, 1.0), 1.1), 'tail': ((0, .1, .6), .8), 'feet': ((0, 0, .25), .6)}
+CLOSE = {'head': ((0, -.12, 1.5), .62), 'chest': ((0, 0, 1.15), .9), 'wing': ((.5, .2, 1.0), 1.1), 'tail': ((0, .1, .6), .8), 'feet': ((0, 0, .25), .6), 'all': ((0, 0, .95), 2.1)}
 
 
 def close(m, at, span, direction, k, scale=384):
@@ -87,6 +90,13 @@ def main(name, out, what='sides', *a):
         rows = [[('colour', (look.srgb(np.clip(t[..., :3], 0, 1)) * 255).astype(np.uint8), 1, False)]]
         if m['sheets'][0]['glow'] is not None:
             rows.append([('its own light', (look.srgb(np.clip(m['sheets'][0]['glow'], 0, 1)) * 255).astype(np.uint8), 1, False)])
+    elif what == 'looks':
+        act = c.ACTIONS[a[0] if a else 'wait']()
+        rows = [[], []]
+        for k in c.LOOKS:
+            q = c.RIG.bent(m if k == 1 else ready(name, which=k)[1], *act.at(int(a[1]) if len(a) > 1 else 0))
+            for row, h in zip(rows, (-60, 0)):
+                row.append((f'{k}, heading {h}', look.on_floor(look.shoot(q, look.eye(h), 64, turn=h, box=(-66, -136, 66, 40)), 1, 0), 4, True))
     elif what == 'strip':
         act = c.ACTIONS[a[0]]()
         every = int(a[1]) if len(a) > 1 else max(1, round(act.frames / 12))
@@ -97,8 +107,8 @@ def main(name, out, what='sides', *a):
             row = []
             for f in fr:
                 q = c.RIG.bent(m, *act.at(f))
-                if v in FLOOR:
-                    h = FLOOR[v]
+                if v in FLOOR or v.lstrip('-').isdigit():
+                    h = FLOOR[v] if v in FLOOR else int(v)
                     pic = look.on_floor(look.shoot(q, look.eye(h), 64, turn=h, box=(-62, -132, 62, 36)), 1, 0)
                     row.append((f'{v} {f}', pic, 2, False))
                 else:

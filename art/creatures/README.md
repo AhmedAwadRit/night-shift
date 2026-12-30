@@ -1,92 +1,88 @@
 # True forms: how they are made
 
-The Moth is finished first and sets the standard. Copy its three files and change them.
+The Moth is the first and sets the standard; Reservoir shows how water is done. Copy the two files of
+the nearest one and change them. What each creature *is*, in facts:
+[SUPERNATURAL_IDENTITIES.md](../../docs/native/SUPERNATURAL_IDENTITIES.md).
 
 ```
-python art/creatures/show.py moth look.jpg floor            in the floor and in black, no Blender, seconds
-python art/creatures/show.py moth look.jpg strip wait 13 counter+front      an action, frame by frame
-python art/creatures/show.py moth look.jpg close head | sides | sheet
-python tools/native/bl.py art/creatures/build.py moth review                the .glb, the .blend, Blender's pictures
+python art/creatures/show.py moth look.jpg floor                         in the floor, no Blender, a minute
+python art/creatures/show.py moth look.jpg strip wait 13 counter+-90     an action, frame by frame
+python art/creatures/show.py moth look.jpg close head | sides | sheet | looks wait 0
+python tools/native/bl.py art/creatures/build.py moth review             the .glb, the other looks, the .blend
+python tools/native/gd.py shot C:/.../art/creatures/floor.tscn --model native/assets/models/creatures/moth.glb \
+       --anim wait --turn -45 --turn -90 --at 0 --wet 0 --wet 1 --look 2 --out look.png      the game's own light
 ```
 
-| File | What is in it |
-| --- | --- |
-| `moth.py` | Shape, bones, paint. `moth_acts.py`: its nine actions |
-| `flesh.py` | Shapes as arrays: `skin hose dome tuft pelt comb Wing hung membrane`. Half a creature is built, `other_side()` mirrors it, bones too |
-| `coat.py` | Paints every texel by where it lies on the creature: along a lock, across a wing, in from an edge, how much air it gets |
-| `motion.py` | Actions as formulas over time: `wave keys follow aim reach loose settle`. Limbs by where the hand is, soft parts on springs |
-| `look.py` `show.py` | The preview: true pixel size, true play camera, seen from under the floor |
-| `floor.gd` | The same sheet out of Godot: many headings, moments and wetnesses in the game's own light |
+`flesh.py` shapes · `coat.py` paint · `motion.py` movement · `look.py` the preview's camera and light ·
+`<name>.py` one creature · `<name>_acts.py` how it moves.
 
 ## The order that works
-1. **Find the view that decides.** The rules turn everybody at the counter to −45° (`night.ts`, `-0.78`):
-   you see its **left side, a little from the front, from below**. I posed everything for −90° first and had to do it again.
-2. Black shape at 100 pixels, upside down, from four headings. Nothing else until it has a name.
-3. Pose before detail. Two wings, or two antennae, held alike hide each other: hold them unlike.
-4. Colour in big fields, then bone, then actions, then finish what is seen from below: chin, hands, feet.
+1. **Find the view that decides.** At the counter they face anything from −45 to −90: you see the left
+   side, from under the floor, upside down, 100 pixels tall. Whatever stands up between that eye and a
+   thing hides it. I posed for one heading only and had to do it twice.
+2. A black shape at 100 pixels from four headings. Nothing else until it has a name.
+3. The pose. Two wings, two antennae, two arms held alike hide each other: hold them unlike.
+4. Colour in big fields, the head another colour than what is round it. Then bones and actions. Then
+   what only the floor sees: chin, palms, soles.
+5. Into Godot before the details: light, mirror and puppet each had a surprise.
 
-## How the parts are done
-- **Fur**: strips, 9 to 12 cm long, ridged and bent, in staggered rows, each up to a row's width out of
-  place. The painter cuts their ends into locks 3 texels wide through the alpha. Tufts with *modelled*
-  points looked like an artichoke; even rows looked like roof tiles. Skin under the fur is nearly as
-  light as the fur: a dark one made every gap a hole and, from below, the whole coat brown.
-- **Wings**: a fan of veins, each a curve; the skin between them. Two faces at the root, one at the edge.
-  The last rows are a material of their own, half see-through and lit from inside. A tear is one cell
-  that stops early. The pattern is measured from the worn edge and the nearest vein, so it follows any shape.
-- **Eyes**: one dome, painted facets, one round light of 3 cm above and two small warm ones below, which
-  only the floor sees. A big white light looked like sunglasses.
-- **Own light**: `_emit` materials with a second sheet, 10 to 30 % of the colour, more on thin edges. It
-  keeps the colour up when the shop is dark. The game can turn it down with `glow`.
-- **Bones** (61): body chain, five to an antenna and to the tail, hinge, fold and tip to a wing, three
-  to a limb, four in the collar. Only the first is told what to do; the rest come after it.
-- **Actions**: everything starts and ends as frame 0 of `idle`. Something never stops. A spring near the
-  speed of the walk rings like a bell: keep it well above or below.
+## The parts
+- **Fur** (Moth): strips 11 to 14 cm, ridged and bent, in rows up to half a row out of place. The paint cuts
+  their ends into locks three texels wide, each ending in ochre, which holds the outline against a pale
+  reflection. *Did not work:* modelled points (an artichoke), even rows (roof tiles), dark skin beneath (the
+  coat went brown).
+- **Wings**: a fan of curved veins with skin between, two faces at the root, one at the edge, the last rows
+  half see-through and lit from inside. A tear is one cell that stops early. The pattern is measured from
+  the worn edge and the nearest vein. *Did not work:* `_wet` for glinting scales: a grey wing.
+- **Water** (Reservoir): nothing is see-through. `nets()` turns a formula into a skin, `clothe(inside=True)`
+  keeps only its *far* side, as you see the back of a bowl. Four skins inside each other: thin water shows the
+  outer, bright ones, thick water the inner, dark ones. What swims in it is simply in front. On the near side
+  there is only the light that sits on it, cut out. All of it is opaque, so it sorts, marks itself as somebody
+  and holds in the mirror. *Does not work:* `_glass`. The floor marks people by negative colours, and
+  blending those with what is behind them leaves dark holes.
+- **Eyes**: one dull dome with painted lights, one above, a smaller one below the middle for the floor.
+- **Own light**: a second sheet and an `_emit` tag, a tenth to two thirds of the colour. Fur answers warm at
+  its tips and plum where little air gets in. Without it everything is khaki down there.
+- **Bones**: five to an antenna or tail, three to a wing or limb. Only the first is told what to do, the rest
+  follow on springs. Water has none that decide: rings that swell (`a.size`, only for bones that carry no
+  others), a hem of eight that creeps over the floor, a fish set down along his own path (`a.put`).
+- **Actions**: formulas over time. A loop closes by itself, a one-off starts and ends as frame 0 of `idle`,
+  something never stops. Keep springs well above or below the rate of the steps, or they ring. At 100 pixels
+  thin arms say nothing: use what is big. A step is as long as the rules' print (`grime.ts`, GAIT).
 
-## What is still open
-Wings have no moving glint, because house materials know wet or dull and nothing between. Fur is solid
-strips, so close up at title size its ends are square. Nobody has yet seen it in
-motion at full speed: I looked at frames.
+## What the game reads
+Bones `hips chest neck head`, `leg_l_1..3`, `leg_r_1..3`, `hold`. Endings of the material names. On the node
+`rig`, `actions`: seconds, loop, marks, stride, down. **Another of the same kind** (F-24) is the same model with
+other sheets: `<name>_2.png` with `<name>_2_light.png`, and 3. `wear()` at the end of `floor.gd` is all it takes.
 
 ## The other seven
-**Reservoir** (1.85, pace 1.7). A standing column of pond, wider at the foot, no legs: skirts of water
-that fold where it walks. *Surprise:* Alan, a koi of 35 cm, who turns to face whoever is speaking and
-waves one fin. *Moves:* late; the top stops, then the middle, then Alan. Everything sloshes once.
-*Needs:* `skin` with four rings of bones on slow springs, `_glass_two` outside, a second smaller wall inside
-painted dark at the bottom with light nets near the top; Alan is his own mesh, opaque, bright orange, with a
-five-bone tail, never still. `spill` scales the rings to 3 % and out to 1.9.
+Each may carry what it will hand back, as a mesh of its own, so the game can take it away that night: the
+Moth has a red thread round one hand (`wool`).
 
-**Beetroot** (1.75, pace 1.8). A heavy bulb on two thin forked roots, all weight in the hips; arms are roots
-too. *Surprise:* it blinks, and it blushes: cut-beet rings show at the collar when it is upset. *Moves:*
-knees together, small quick steps, leaves half a second late; leans to any lamp. *Needs:* one fat `Tube` with
-painted rings and pale scars, `hose` for roots with fine hairs, six leaves made as `Wing` with magenta
-veins, three bones each. `panic` is a run.
+**Reservoir** (made). It stands as anybody stands who carries somebody: one hand in the small of its back, one
+over the belly, because Alan lives there. A lily grows up through it for a spine; the leaf is its hat.
+*Surprise:* in its foot is the drowned church, with one window lit. It walks like a full bowl, the top quite still.
 
-**Pigeons** (1.65, pace 2.0). Exactly seven: 2, 2, 2 and the one that talks; the fifth is white. *Surprise:*
-one of the bottom two faces backwards and has not been told. *Moves:* the heap sways as one, heads hold still
-in space and then snap, never two at once. *Needs:* one bird built once, seven copies with their own bones and
-seven different timings; feathers as short wide tufts in rows, wings folded as a second mesh for
-`scatter`; oil-green and violet throats. Count beaks in black at 100 pixels.
+**Pigeons.** 2, 2, 2, 1, the fifth white, fourteen pink feet. *Surprise:* the fourth is asleep. The heap sways as
+one; heads hold still in space, then snap, never two at once. One bird built once, seven sets of bones and
+timings; open wings as a second pair for `scatter`. Count them in black at 100 pixels.
 
-**Frost** (2.05, pace 1.5). A big bent back, long arms, small deep face with two yellow lights. It hides a
-limp. *Surprise:* things are frozen into it: a fish finger, three peas, one mitten. *Moves:* slow heave,
-stiff left knee, chips that settle after each step. *Needs:* the tufts of the Moth turned to icicles:
-`_glass`, three-sided, pale blue ends over a dark blue inside, hanging straight down whatever the limb does;
-hoar as white edges. Worst for reading in the floor: give it one dark hole, the face. `stamp`.
+**Signal.** A lattice mast on three legs with a television for a head. Seen from the side, so its picture
+lights its own arms: that is the surprise. Moves like a tripod being carried, one leg at a time; the dish
+searches by itself. Struts at least 3 cm thick or they vanish; a small sheet of eight pictures.
 
-**Statue** (2.1 with its plinth, pace 1.15). Marble in a held pose, weight on one leg, one arm raised and
-ending too soon. *Surprise:* it walks by rocking its own plinth from corner to corner, and looks at you only
-between steps. *Moves:* never in between: hold, hold, new pose; dust, no breath. *Needs:* carved cloth
-(`art/people` folds, one colour), veins and gold-mended cracks along the breaks, moss where rain would
-sit, an empty nest. Stepped keys, no springs at all. `freeze` is 15 s of true stillness.
+**Statue.** Plinth, folds, gold mends; nearest to us the left arm that ends at the wrist. *Surprise:* bare toes
+over the edge of the plinth, curled. Never in between: a pose, held, then another; walks corner by corner.
+`nets()` for the folds, moss where rain would sit, stepped keys and no springs.
 
-**Fossil** (1.8 tall, 2.1 long, pace 2.2). A small two-legged hunter, level back, tail out behind as a
-balance. *Surprise:* museum wire and its little label still hang from a rib, and swing. *Moves:* bird steps,
-head first, tail opposite; tiny hands always busy. *Needs:* real gaps: bones as `hose` and `skin`, ribs you
-see through, orange light deep in the eyes and faint inside the skull; dark brown joints, so the floor does
-not turn it into noise. Fourteen bones in the tail and neck chains. `roar`.
+**Fossil.** A small hunter, back level, tail out behind. *Surprise:* the museum's label swings on its wire and it
+keeps reading it. Like a bird, head first, tail opposite, tiny hands always busy. Real gaps: ribs of `hose` you
+see through, dark joints, embers deep in the skull, nine bones in the tail.
 
-**Signal** (2.25, pace 1.8). A red and white mast on three thin legs, an old television for a face.
-*Surprise:* the face is a test card that smiles by one line when you play its song. *Moves:* legs like a
-tripod being carried, one at a time; the dish searches on its own, the picture tears when it is upset.
-*Needs:* crossed `hose` struts, at least 3 cm thick or they vanish; `_emit` face on its own small sheet with
-eight pictures in a row; a beacon the game can blink with `glow`. `crackle`.
+**Frost.** Bent back, long arms, one dark hollow with two yellow lights, all else pale. *Surprise:* what is
+frozen in: a fish finger, four peas, deep in the chest green mittens. Slow heaves, one bad knee, chips settling
+after each step. Reservoir's skins turned to ice, icicles straight down whatever the limb does.
+
+**Beetroot.** A heavy bulb on two thin roots, the tap root dragging. *Surprise:* a spade once took a slice off its
+left hip and the rings show: its eye spot. Knees together, leaves half a second late, leaning to any lamp.
+One fat `nets()` body with painted scars, `hose` for roots, eight leaves made as `Wing` with pink veins.

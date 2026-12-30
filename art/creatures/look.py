@@ -98,12 +98,16 @@ def shoot(m, direction, scale=64, black=False, light=SHOP, box=None, turn=0.0, p
         q = mat == i
         if not q.any():
             continue
-        for tex, to in ((sh['color'], col), (sh.get('glow'), glow)):
-            if tex is None:
+        small = sh.setdefault('small', {})
+        for what, to in (('color', col), ('glow', glow)):
+            if sh.get(what) is None:
                 continue
-            for _ in range(level):  # the engine shrinks the sheet by averaging, then picks the nearest
-                hh, ww = tex.shape[0] // 2, tex.shape[1] // 2
-                tex = tex[:hh * 2, :ww * 2].reshape(hh, 2, ww, 2, -1).mean((1, 3))
+            for l in range(level + 1):  # the engine shrinks the sheet by averaging, then picks the nearest
+                if (what, l) not in small:
+                    tex = small[what, l - 1] if l else sh[what]
+                    hh, ww = tex.shape[0] // 2, tex.shape[1] // 2
+                    small[what, l] = tex[:hh * 2, :ww * 2].reshape(hh, 2, ww, 2, -1).mean((1, 3)) if l else tex
+            tex = small[what, level]
             hh, ww = tex.shape[:2]
             r = tex[np.clip((uv[q, 1] / 2 ** level).astype(int), 0, hh - 1), np.clip((uv[q, 0] / 2 ** level).astype(int), 0, ww - 1)]
             to[q] = r[:, :to.shape[1]]

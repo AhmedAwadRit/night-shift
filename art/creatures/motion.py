@@ -96,13 +96,24 @@ class Rig:
             self.tail.append(t)
         self.i = {n: k for k, n in enumerate(self.names)}
         self.head, self.tail = np.array(self.head), np.array(self.tail)
+        y = unit(self.tail - self.head)                      # each bone's own axes, as build.py lays them
+        z = np.where(np.abs(y[:, 1:2]) < .9, V(0, -1, 0), V(0, 0, 1))
+        z = unit(z - y * (y * z).sum(1, keepdims=True))
+        self.axes = np.stack([np.cross(y, z), y, z], -1)
 
-    def place(self, pose, shift=None):
+    def own_size(self, bone, s):
+        """A size along the creature's axes, as the bone's own. Right for bones that stand straight."""
+        return np.asarray(s, float) @ np.abs(self.axes[self.i[bone]])
+
+    def place(self, pose, shift=None, size=None):
         """How every bone carries things: R (..., bones, 3, 3) and T (..., bones, 3)."""
-        shape = np.broadcast_shapes((), *(np.shape(q)[:-1] for q in pose.values()), *(np.shape(q)[:-1] for q in (shift or {}).values()))
+        shape = np.broadcast_shapes((), *(np.shape(q)[:-1] for d in (pose, shift or {}, size or {}) for q in d.values()))
         R, T = np.zeros((*shape, len(self.names), 3, 3)), np.zeros((*shape, len(self.names), 3))
         for i, n in enumerate(self.names):
             r = matrix(pose[n]) if n in pose else np.eye(3)
+            if size and n in size:
+                a = self.axes[i]
+                r = r @ (a * self.own_size(n, size[n])[..., None, :]) @ a.T
             h = self.head[i]
             t = h - r @ h + (np.asarray(shift[n], float) if shift and n in shift else 0)
             p = self.parent[i]
@@ -123,12 +134,38 @@ class Rig:
         m['J'], m['W'] = J, W
         return m
 
-    def bent(self, m, pose, shift=None):
+    def bent(self, m, pose, shift=None, size=None):
         """The mesh in a pose, ready for look.shoot()."""
-        R, T = self.place(pose, shift)
+        R, T = self.place(pose, shift, size)
         v = np.einsum('nj,njab,nb->na', m['W'], R[m['J']], m['v']) + np.einsum('nj,nja->na', m['W'], T[m['J']])
         n = np.einsum('nj,njab,nb->na', m['W'], R[m['J']], m['n'])
         return dict(m, v=v, n=unit(n))
+
+
+def _swing(H, G, f, L, damp, air, loop, laps, sub):
+    """One weight on a spring: where it is from its joint, for every frame. H: the joint, G: from the
+    joint to where the pose wants the weight. Plain numbers, because that is ten times as fast."""
+    F, dt, a2, b2 = len(H), 1 / (FPS * sub), f * f, 2 * damp * f
+    (hx, hy, hz), (gx, gy, gz) = H[0], G[0]
+    x, y, z, u, v, w = hx + gx, hy + gy, hz + gz, 0., 0., 0.
+    out = [None] * F
+    for i in list(range(F)) * (laps if loop else 1):
+        j = (i + 1) % F if loop else min(i + 1, F - 1)
+        (hx, hy, hz), (gx, gy, gz), (kx, ky, kz), (lx, ly, lz) = H[i], G[i], H[j], G[j]
+        out[i] = (x - hx, y - hy, z - hz)
+        kx, ky, kz, lx, ly, lz = kx - hx, ky - hy, kz - hz, lx - gx, ly - gy, lz - gz
+        mx, my, mz = (kx + lx) * FPS * (1 - air), (ky + ly) * FPS * (1 - air), (kz + lz) * FPS * (1 - air)
+        for s in range(sub):
+            q = s / sub
+            u += (a2 * (hx + gx + (kx + lx) * q - x) - b2 * (u - mx)) * dt
+            v += (a2 * (hy + gy + (ky + ly) * q - y) - b2 * (v - my)) * dt
+            w += (a2 * (hz + gz + (kz + lz) * q - z) - b2 * (w - mz)) * dt
+            q += 1 / sub
+            px, py, pz = hx + kx * q, hy + ky * q, hz + kz * q
+            ax, ay, az = x + u * dt - px, y + v * dt - py, z + w * dt - pz
+            r = L / (math.sqrt(ax * ax + ay * ay + az * az) or 1e-9)
+            x, y, z = px + ax * r, py + ay * r, pz + az * r
+    return np.array(out)
 
 
 # ---------------------------------------------------------------- actions
@@ -140,7 +177,7 @@ class Act:
         self.rig, self.T, self.loop = rig, seconds, loop
         self.frames = round(seconds * FPS) + (0 if loop else 1)
         self.t = np.arange(self.frames) / FPS
-        self.pose, self.shift, self.marks, self.notes = {}, {}, {}, {}
+        self.pose, self.shift, self.sizes, self.marks, self.notes = {}, {}, {}, {}, {}
 
     # ---- curves
     def wave(self, cycles=1, late=0.0):
@@ -199,8 +236,35 @@ class Act:
         self.shift[bone] = self.shift.get(bone, 0) + np.broadcast_to(np.stack(np.broadcast_arrays(*xyz), -1) if isinstance(xyz, tuple) else xyz, (self.frames, 3))
         return self
 
+    def size(self, bone, xyz):
+        """Swell or shrink what this bone holds, along X, Y and Z, from its joint. Only for bones
+        that carry no others."""
+        assert self.rig.i[bone] not in self.rig.parent, f'{bone} carries others'
+        self.sizes[bone] = self.sizes.get(bone, 1) * np.broadcast_to(np.stack(np.broadcast_arrays(*xyz), -1) if isinstance(xyz, tuple) else xyz, (self.frames, 3))
+        return self
+
+    def put(self, bone, at, ahead, up=(0, 0, 1)):
+        """Set a bone down somewhere in space, looking along `ahead`: a fish on its way. At rest it
+        lies along its own line with +Z up."""
+        i = self.rig.i[bone]
+        R, T = self.carried(self.rig.parent[i])
+        full = lambda v: np.broadcast_to(np.asarray(v, float), (self.frames, 3))
+        def basis(d, u):
+            d = unit(d)
+            x = unit(np.cross(d, u))
+            return np.stack([x, d, np.cross(x, d)], -1)
+        want = basis(full(ahead), full(up))
+        rest = basis(self.rig.tail[i] - self.rig.head[i], V(0, 0, 1))
+        r = np.swapaxes(R, -1, -2) @ want @ rest.T
+        w = np.sqrt(np.maximum(0, 1 + r[:, 0, 0] + r[:, 1, 1] + r[:, 2, 2])) / 2
+        q = np.stack([w, *(np.copysign(np.sqrt(np.maximum(0, 1 + a * r[:, 0, 0] + b * r[:, 1, 1] + c * r[:, 2, 2])) / 2, s) for (a, b, c), s in
+                          (((1, -1, -1), r[:, 2, 1] - r[:, 1, 2]), ((-1, 1, -1), r[:, 0, 2] - r[:, 2, 0]), ((-1, -1, 1), r[:, 1, 0] - r[:, 0, 1])))], -1)
+        self.pose[bone] = unit(q)
+        self.shift[bone] = (np.swapaxes(R, -1, -2) @ (full(at) - T)[..., None])[..., 0] - self.rig.head[i]
+        return self
+
     def mark(self, name, second):
-        self.marks[name] = round(second, 4)
+        self.marks[name] = [round(x, 4) for x in second] if isinstance(second, (list, tuple)) else round(second, 4)
         return self
 
     # ---- asking where things are
@@ -272,22 +336,7 @@ class Act:
             H = np.stack([p[0] @ g.head[i] + p[1] for p, i in zip(par, idx)], 1)
             base = np.stack([self.pose.get(n, np.tile([1., 0, 0, 0], (self.frames, 1))) for n in names], 1)
             goal = np.einsum('fmab,fmb->fma', R, np.einsum('fmab,mb->fma', matrix(base), rest))
-            F = self.frames
-            p, v = H[0] + goal[0], np.zeros((len(names), 3))
-            out = np.zeros((F, len(names), 3))
-            order = list(range(F)) * laps if self.loop else list(range(F))
-            dt = 1 / (FPS * sub)
-            for step, i in enumerate(order):
-                j = (i + 1) % F if self.loop else min(i + 1, F - 1)
-                out[i] = p - H[i]
-                move = (H[j] + goal[j] - H[i] - goal[i]) * FPS
-                for s in range(sub):
-                    q = s / sub
-                    h, a = H[i] + (H[j] - H[i]) * q, goal[i] + (goal[j] - goal[i]) * q
-                    v = v + (f * f * (h + a - p) - 2 * damp * f * (v - move * (1 - air))) * dt
-                    p = p + v * dt
-                    h = H[i] + (H[j] - H[i]) * (s + 1) / sub
-                    p = h + unit(p - h) * L
+            out = np.stack([_swing(H[:, m].tolist(), goal[:, m].tolist(), float(f[m, 0]), float(L[m, 0]), damp, air, self.loop, laps, sub) for m in range(len(names))], 1)
             for m, n in enumerate(names):
                 want = np.einsum('fba,fb->fa', R[:, m], unit(out[:, m]))
                 now = np.einsum('fab,b->fa', matrix(base[:, m]), rest[m])
@@ -314,7 +363,7 @@ class Act:
     # ---- looking at it
     def at(self, f):
         f = int(f) % self.frames if self.loop else min(int(f), self.frames - 1)
-        return {n: q[f] for n, q in self.pose.items()}, {n: s[f] for n, s in self.shift.items()}
+        return tuple({n: q[f] for n, q in d.items()} for d in (self.pose, self.shift, self.sizes))
 
     def tidy(self):
         """No turn may jump to its opposite sign between two frames."""
@@ -326,7 +375,7 @@ class Act:
     def seam(self):
         """In a loop: the biggest step from the last frame to the first, against the biggest step
         anywhere else, in units at the bones' ends. About 1 or less is a clean loop."""
-        R, T = self.rig.place(self.pose, self.shift)
+        R, T = self.rig.place(self.pose, self.shift, self.sizes)
         e = np.einsum('fbij,bj->fbi', R, self.rig.tail) + T
         d = np.linalg.norm(np.diff(np.concatenate([e, e[:1]]), axis=0), axis=-1).max(-1)
         return float(d[-1] / d[:-1].max())

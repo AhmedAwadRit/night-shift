@@ -497,3 +497,145 @@ def membrane(fl, wing, place, weight, thick=(.012, .003), sag=.01, kind='wing', 
         good = np.cross(v[q[1]] - v[q[0]], v[q[2]] - v[q[0]]) @ nn[q[0]] > 0
         out.append(fl.add(v, quads if good else [f[::-1] for f in quads], px, w, kind, st, nn, m, share=f'{share}{face}' if share else None, face=face, **info))
     return out
+
+
+# ---------------------------------------------------------------- flat things
+
+def slab(fl, q, weight, kind='slab', mat=0, back=False, **info):
+    """Four corners, turned the way the thumb of the right hand says. st: -1..1 across and up."""
+    q = np.asarray(q, float)
+    w, h = np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[3] - q[0])
+    n = unit(np.cross(q[1] - q[0], q[3] - q[0]))
+    px = np.array([(0, h), (w, h), (w, 0), (0, 0)]) * fl.k
+    st = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    fl.add(q, [(0, 1, 2, 3)], px, weight, kind, st, np.tile(n, (4, 1)), mat, wide=w, high=h, **info)
+    if back:
+        fl.add(q, [(3, 2, 1, 0)], px, weight, kind, st, np.tile(-n, (4, 1)), mat, wide=w, high=h, **info)
+
+
+def block(fl, mid, size, weight, kind='block', turn=0, mat=0, skip='', M=None, **info):
+    """A box. turn: about Z. M: or any 3x3 turn. skip: sides to leave out, of 'front back left right
+    top base'. Every side is a slab of its own with its name as `face`."""
+    M = turned(np.eye(3), (0, 0, 1), turn).T if M is None else np.asarray(M)
+    x, y, z = V(*size) / 2
+    for side, q in dict(front=((-x, -y, -z), (x, -y, -z), (x, -y, z), (-x, -y, z)), back=((x, y, -z), (-x, y, -z), (-x, y, z), (x, y, z)),
+                        left=((x, -y, -z), (x, y, -z), (x, y, z), (x, -y, z)), right=((-x, y, -z), (-x, -y, -z), (-x, -y, z), (-x, y, z)),
+                        top=((-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)), base=((-x, y, -z), (x, y, -z), (x, -y, -z), (-x, -y, -z))).items():
+        if side not in skip.split():
+            slab(fl, np.array(q) @ M.T + V(*mid), weight, kind, mat, face=side, **info)
+
+
+# ---------------------------------------------------------------- flowing shapes: water, stone, ice
+
+def blend(a, b, k):
+    """Two distances run together: k is how wide the join is, as in two drops that touch."""
+    h = np.clip(.5 + .5 * (b - a) / np.maximum(k, 1e-6), 0, 1)
+    return b * (1 - h) + a * h - k * h * (1 - h)
+
+
+def ball(p, at, r):
+    """How far each point is from an egg."""
+    q = (p - V(*at)) / np.broadcast_to(np.asarray(r, float), 3)
+    a = np.linalg.norm(q, axis=-1)
+    return (a - 1) * a / (np.linalg.norm(q / np.broadcast_to(np.asarray(r, float), 3), axis=-1) + 1e-9)
+
+
+def limb(p, rows, fine=16):
+    """How far each point is from a bent round limb. rows: (x, y, z, r). Also where along it, 0..1.
+    More than a hand away it only says `far`."""
+    q = along(rows, np.linspace(0, 1, fine))
+    lo, hi = (q[:, :3] - q[:, 3:]).min(0) - .12, (q[:, :3] + q[:, 3:]).max(0) + .12
+    near = ((p > lo) & (p < hi)).all(-1)
+    p = p[near]
+    best, where = np.full(len(p), 9.), np.zeros(len(p))
+    for i in range(fine - 1):
+        a, b = q[i, :3], q[i + 1, :3]
+        o, e = p - a, b - a
+        h = np.clip(o @ e / (e @ e + 1e-12), 0, 1)
+        o = o - h[:, None] * e
+        d = np.sqrt((o * o).sum(-1)) - (q[i, 3] + h * (q[i + 1, 3] - q[i, 3]))
+        m = d < best
+        where[m] = ((i + h) / (fine - 1))[m]
+        best[m] = d[m]
+    d, t = np.full(near.shape, .5), np.zeros(near.shape)
+    d[near], t[near] = best, where
+    return d, t
+
+
+def nets(field, lo, hi, cell, level=0.0, turns=2):
+    """The surface where field(points) == level, in even squares: points, ways out, faces (outside
+    is where the face looks). Good for whatever flows; hair and wings are better laid by hand."""
+    lo, hi = V(*lo), V(*hi)
+    n = np.ceil((hi - lo) / cell).astype(int) + 1
+    g = np.stack(np.meshgrid(*[lo[a] + np.arange(n[a]) * cell for a in range(3)], indexing='ij'), -1)
+    F = field(g) - level
+    got, at = np.zeros(n - 1, int), np.zeros((*(n - 1), 3))
+    near = [(0, 0), (1, 0), (0, 1), (1, 1)]
+    edges = []
+    for a in range(3):
+        b, c = (a + 1) % 3, (a + 2) % 3
+        A = np.take(F, range(n[a] - 1), a)
+        B = np.take(F, range(1, n[a]), a)
+        cross = (A < 0) != (B < 0)
+        t = np.where(cross, A / np.where(cross, A - B, 1), 0)
+        P = np.take(g, range(n[a] - 1), a).copy()
+        P[..., a] += t * cell
+        edges.append((cross, A < 0))
+        for u, w in near:  # this edge touches four boxes
+            s = [slice(None)] * 3
+            s[b], s[c] = slice(u, n[b] - 1 + u), slice(w, n[c] - 1 + w)
+            m = cross[tuple(s)]
+            got += m
+            at += np.where(m[..., None], P[tuple(s)], 0)
+    on = got > 0
+    num = np.full(n - 1, -1)
+    num[on] = np.arange(on.sum())
+    v = at[on] / got[on][:, None]
+    f = []
+    for a in range(3):
+        b, c = (a + 1) % 3, (a + 2) % 3
+        cross, inside = edges[a]
+        i = np.argwhere(cross)
+        i = i[(i[:, b] > 0) & (i[:, c] > 0) & (i[:, b] < n[b] - 1) & (i[:, c] < n[c] - 1)]
+        o = np.eye(3, dtype=int)
+        q = np.stack([num[tuple((i - x).T)] for x in (o[b] + o[c], o[c], 0 * o[b], o[b])], 1)
+        back = ~inside[tuple(i.T)]
+        q[back] = q[back][:, ::-1]
+        f.append(q)
+    e = cell * .2
+    def slope(p):
+        return np.stack([(field(p + e * k) - field(p - e * k)) / (2 * e) for k in np.eye(3)], -1)
+    for _ in range(turns):
+        d = slope(v)
+        v = v - np.clip((field(v) - level) / np.maximum((d * d).sum(-1), .05), -cell, cell)[:, None] * d
+    return v, unit(slope(v)), np.concatenate(f)
+
+
+def clothe(fl, v, n, f, chart, weight, kind, inside=False, mat=0, keep=None, density=None, **info):
+    """Give a surface from nets() its places on the sheet. chart(points) -> which piece (a number),
+    and where on it: (turn 0..1 or a length, length), in units. A turn closes on itself, so it is cut
+    where a face would cross. inside: seen from within, as the far wall of a bottle is. weight(points) -> a list of {bone: w}."""
+    k = density or fl.k
+    f = np.asarray(f)
+    if keep is not None:
+        f = f[keep(v[f].mean(1))]
+    if inside:
+        f, n = f[:, ::-1], -n
+    who, u, h, around_ = chart(v[f].mean(1))
+    for c in np.unique(who):
+        q = f[who == c]
+        r = around_[who == c][:, None]
+        p = v[q]
+        _, uu, hh, _ = chart(p.reshape(-1, 3), np.repeat(who[who == c], q.shape[1]))
+        uu, hh = uu.reshape(q.shape), hh.reshape(q.shape)
+        mid = u[who == c][:, None]
+        uu = np.where(r > 0, mid + (uu - mid + r / 2) % np.maximum(r, 1e-9) - r / 2, uu)
+        px = np.stack([uu, hh], -1) * k
+        key = np.concatenate([q[..., None], np.round(px * 8).astype(int)], -1).reshape(-1, 3)
+        one, back = np.unique(key, axis=0, return_inverse=True)
+        back = back.reshape(q.shape)
+        first = np.zeros(len(one), int)
+        first[back.reshape(-1)] = np.arange(back.size)
+        i = one[:, 0]
+        fl.add(v[i], [tuple(x) for x in back], px.reshape(-1, 2)[first], weight(v[i]), kind, None, n[i], mat, piece=int(c), **info)
+

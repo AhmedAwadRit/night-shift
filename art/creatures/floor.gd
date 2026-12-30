@@ -10,6 +10,7 @@ extends Node
 #       --keep K                 enlarge K times (3)
 #       --across N               cells in a row
 #       --light 0.35             the tubes at this strength
+#       --look 2                 another of its kind: moth_2.png and moth_2_light.png beside the model
 # Cells go through wet, then heading, then moment.
 
 const ROOT := "res://../"
@@ -17,7 +18,7 @@ const AT := Vector3(2.55, 0, 3.3)   # the middle place at the counter
 
 var stage := Stage.new()
 var screen := SubViewport.new()
-var o := {model = "", out = "", turn = [], anim = "idle", at = [], wet = [], above = false, keep = 3.0, across = 0.0, light = 1.0, tall = 1.95}
+var o := {model = "", out = "", turn = [], anim = "idle", at = [], wet = [], above = false, keep = 3.0, across = 0.0, light = 1.0, tall = 1.95, look = 1.0}
 
 
 func _ready() -> void:
@@ -61,6 +62,8 @@ func run() -> void:
 		return
 	var n: Node3D = doc.generate_scene(st, 30.0)
 	HouseMaterial.dress_all(n)
+	if o.look > 1:
+		wear(n, path(o.model).trim_suffix(".glb") + "_%d" % o.look)
 	Stage.show_only(n, Stage.BOTH if o.above else Stage.BELOW)
 	stage.world.add_child(n)
 	n.position = AT
@@ -119,3 +122,14 @@ func cut() -> Image:
 	var foot := stage.to_screen(AT) / s
 	var top := 118 if o.above else 26
 	return im.get_region(Rect2i(Vector2i(foot) - Vector2i(66, top), Vector2i(132, top + 122)))
+
+
+## Give a creature the sheets of another of its kind. The game needs just this, with load() for
+## the pictures and a material of its own for each copy of the model.
+static func wear(n: Node, sheets: String) -> void:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var own: ShaderMaterial = m.get_active_material(i).duplicate()
+			for what: Array in [["albedo_texture", ".png"], ["emission_texture", "_light.png"]]:
+				own.set_shader_parameter(what[0], HouseMaterial.sharp(ImageTexture.create_from_image(Image.load_from_file(sheets + what[1]))))
+			m.set_surface_override_material(i, own)

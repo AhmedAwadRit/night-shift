@@ -11,13 +11,13 @@ from flesh import V, unit  # noqa: E402
 from motion import Act, flipped, lean, mul, nod, turn, twist  # noqa: E402
 
 RIG = HINGE = None      # given by moth.py, which knows the bones
-STRIDE = 1.26           # how far one loop of the walk goes
+STRIDE = 4 * .34        # how far one loop of the walk goes: four steps, as far apart as the rules put its prints
 
-# How it stands when nothing happens. Customers at the counter face heading -45, so the player sees
-# its left side, a little from the front, from under the floor. There the near wing shows its whole
-# pattern and the far one fans out behind it only if they are not held alike; and of two antennae
-# held alike you would see one.
-WL, WR = 18, 40                       # wings: degrees back from half open
+# How it stands when nothing happens. At the counter customers face anything from -45 to -90, so the
+# player sees its left side, from under the floor, a little from the front or a little from behind.
+# From all of these the near wing shows its pattern and the far one fans out behind it only if they are
+# not held alike; and of two antennae held alike you would see one.
+WL, WR = 38, 62                       # wings: degrees back from half open
 AL, AR = (-4, 7), (26, -4)            # antennae: forward, outward
 TO_US = 58                            # how far it hops round to face the player
 
@@ -159,7 +159,7 @@ def idle():
         return _idle
     a = Act(RIG, 6, loop=True)
     breath, late = a.wave(2), a.wave(2, .12)
-    a.move('hips', (.014 * a.wave(1), .004 * a.wave(1, .3), -.010 + .004 * breath))
+    a.move('hips', (.014 * a.wave(1), .004 * a.wave(1, .3), -.040 + .004 * breath))
     a.turn('hips', mul(lean(-1.3 * a.wave(1)), twist(1.6 * a.wave(1, .2))))
     a.turn('chest', mul(nod(-1.5 - 1.6 * breath), lean(1.9 * a.wave(1, .05)), twist(-1.5 * a.wave(1, .25))))
     a.turn('neck', nod(-3 + .9 * late))
@@ -181,35 +181,34 @@ def idle():
 
 
 def walk():
-    """Light. A little too light: for a tenth of every step nothing is on the floor, and the wings
-    take the weight as if by habit. One loop is two steps and goes STRIDE."""
-    a = Act(RIG, .6, loop=True)
-    u = a.t / a.T
-    down = .44
-    a.notes.update(stride=STRIDE, down=dict(l=[0, round(down * a.T, 3)], r=[a.T / 2, round((.5 + down) * a.T, 3)]))
-    bob = -np.cos(math.tau * 2 * (u - .10))                         # -1 just after a foot lands
-    side = np.sin(math.tau * (u + .03))                             # over the left foot, over the right
-    fore = np.cos(math.tau * u)                                     # left leg in front, right leg in front
-    a.move('hips', (.016 * side, -.01, .012 + .026 * bob))
-    a.turn('hips', mul(nod(3), twist(-7 * fore), lean(-2.2 * side)))
-    a.turn('chest', mul(nod(2 - 1.6 * a.wave(2, .2)), twist(12 * np.cos(math.tau * (u - .03))), lean(3.2 * np.sin(math.tau * (u - .02)))))
-    a.turn('neck', mul(nod(-4), twist(-3 * fore)))
-    a.turn('head', mul(nod(-7 + 1.8 * a.wave(2, .36)), twist(-2.5 * fore), lean(-1.6 * side)))
-    tail(a, 5 + 2 * a.wave(2, .1), 7 * np.sin(math.tau * (u - .1)), .03)
-    flare(a, 5 - 5 * a.wave(2, .35))
-    hands(a, 'arm', (.0, .012 * fore, -.010 * bob), (.0, -.012 * fore, -.010 * bob), 4 * a.wave(2, .2))
-    hands(a, 'mid', (.0, 0, -.006 * bob), None, 3 * a.wave(2, .3))
-    beat = np.cos(math.tau * 2 * (u - .36))                         # open and lifting as it leaves the floor
-    wings(a, 15 - 12 * beat - 4 * side, 15 - 12 * beat + 4 * side, 4 + 7 * np.cos(math.tau * 2 * (u - .30)) + 2 * side, 4 + 7 * np.cos(math.tau * 2 * (u - .30)) - 2 * side)
-    feelers(a, (-12 + 3 * a.wave(1, .1), 6), (-2 + 3 * a.wave(1, .6), 4))
-    for s, k, p in (('l', 1, u), ('r', -1, (u + .5) % 1)):
+    """It trips along: a step every .34, where the rules print them, so six a second. Nothing above
+    the knees joins in. The wings carry it, now more on one side and now on the other, and it floats."""
+    a = Act(RIG, 2 / 3, loop=True)
+    u = a.t / a.T                                                   # one round is four steps
+    down = .46
+    a.notes.update(stride=STRIDE)
+    side, rise = np.sin(math.tau * (u + .06)), -np.cos(math.tau * 2 * (u - .06))
+    a.move('hips', (.020 * side, -.01, -.012 + .014 * rise))
+    a.turn('hips', mul(nod(3), twist(-4 * np.cos(math.tau * 2 * u)), lean(-2.6 * side)))
+    a.turn('chest', mul(nod(3 - 1.5 * rise), twist(5 * np.cos(math.tau * (u - .1))), lean(3.4 * np.sin(math.tau * (u - .02)))))
+    a.turn('neck', nod(-4))
+    a.turn('head', mul(nod(-7 + 1.4 * np.sin(math.tau * 2 * (u - .1))), twist(-3 * np.cos(math.tau * (u - .16))), lean(-1.8 * side)))
+    tail(a, 6 + 3 * rise, 9 * np.sin(math.tau * (u - .14)), .04)
+    flare(a, 4 - 4 * rise)
+    hands(a, 'arm', (.0, .010 * side, .008 * rise), (.0, -.010 * side, .008 * rise), 4 * rise)
+    hands(a, 'mid', (.0, 0, .006 * rise), None, 3 * rise)
+    # Like the arms of somebody on a rope: one side gives, the other takes.
+    beat = np.cos(math.tau * 2 * (u - .22))
+    wings(a, 17 - 9 * beat - 11 * side, 17 - 9 * beat + 11 * side, 5 + 6 * np.cos(math.tau * 2 * (u - .15)) + 7 * side, 5 + 6 * np.cos(math.tau * 2 * (u - .15)) - 7 * side)
+    feelers(a, (-10 + 4 * a.wave(1, .1), 6), (0 + 4 * a.wave(1, .6), 4))
+    for s, k, p in (('l', 1, 2 * u % 1), ('r', -1, (2 * u + .5) % 1)):
         st, sw = np.clip(p / down, 0, 1), np.clip((p - down) / (1 - down), 0, 1)
-        reach_ = STRIDE * down
-        y = np.where(p < down, -.17 - .335 + st * reach_, -.17 - .335 + reach_ * (1 - (sw * sw * (3 - 2 * sw))))
-        z = np.where(p < down, 0, .085 * np.sin(math.pi * np.clip(sw, 0, 1) ** .8))
-        ang = np.where(p < down, 34 - 8 * np.sin(math.pi * np.clip(st * 1.6, 0, 1)) + 30 * np.clip((st - .55) / .45, 0, 1) ** 1.5, 64 + 16 * np.sin(math.pi * np.clip(sw * 1.7, 0, 1)) - 30 * np.clip((sw - .3) / .7, 0, 1) ** 1.2)
-        foot(a, s, np.stack([np.full(a.frames, .085 * k), y, .015 + z], -1), ang)
-    a.mark('step_l', 0.0).mark('step_r', .3)
+        far = STRIDE / 2 * down
+        y = -.17 - far / 2 + np.where(p < down, st * far, far * (1 - sw * sw * (3 - 2 * sw)))
+        z = np.where(p < down, 0, .060 * np.sin(math.pi * sw ** .8))
+        ang = np.where(p < down, 44 + 14 * np.clip((st - .4) / .6, 0, 1) ** 1.5, 58 + 12 * np.sin(math.pi * np.clip(sw * 1.7, 0, 1)) - 14 * np.clip((sw - .3) / .7, 0, 1) ** 1.2)
+        foot(a, s, np.stack([np.full(a.frames, .080 * k), y, .015 + z], -1), ang)
+    a.mark('step_l', [0, a.T / 2]).mark('step_r', [a.T / 4, a.T * 3 / 4])
     return soften(a, (9.0, 6.5), (6.0, 4.5), 9.0)
 
 
@@ -218,7 +217,7 @@ def wait():
     a = Act(RIG, 5.2, loop=True)
     breath, late = a.wave(2), a.wave(2, .12)
     drift = a.keys((0, 0), (.9, .02), (2.2, .75), (3.0, 1), (3.35, 1), (3.62, -.16), (4.1, .05), (4.6, 0))      # 1: lost in the light
-    a.move('hips', (-.010 + .008 * a.wave(1), -.014 * drift, -.012 + .004 * breath + .012 * drift))
+    a.move('hips', (-.040 + .008 * a.wave(1), -.014 * drift, -.012 + .004 * breath + .012 * drift))
     a.turn('hips', mul(lean(1.5 + .6 * a.wave(1)), twist(-2 + 3 * drift)))
     a.turn('chest', mul(nod(2 - 1.4 * breath - 5 * drift), lean(-2 + 2 * drift), twist(2 * drift)))
     a.turn('neck', nod(-1 - 5 * a.follow(drift, 2.2, .8)))
@@ -229,10 +228,61 @@ def wait():
     wind = 1 - np.clip(drift, 0, 1)
     hands(a, 'mid', (0, .016 * wind * a.wave(8), .016 * wind * a.wave(8, .25)), (0, -.010 * wind * a.wave(8), -.010 * wind * a.wave(8, .25)), 9 * wind * a.wave(8))
     slow = a.follow(drift, 1.8, .7)
-    wings(a, 24 - 4 * slow + 1.6 * breath, 48 - 9 * slow + 1.4 * late, 1.2 * breath + 4 * slow, 1.2 * late + 4 * slow)
+    wings(a, WL + 1 - 4 * slow + 1.6 * breath, WR + 1 - 9 * slow + 1.4 * late, 1.2 * breath + 4 * slow, 1.2 * late + 4 * slow)
     shiver(a, a.keys((0, 0), (3.55, 0), (3.75, .55), (4.1, .4), (4.5, 0)))
     feelers(a, (-10 - 4 * drift + 3 * a.wave(2, .3), 7 + 4 * drift + 2.5 * a.wave(3)), (44 - 24 * drift + 3 * a.wave(3, .6), -10 - 4 * drift + 2.5 * a.wave(2, .4)))
     stand(a, .012 * np.clip(drift, 0, 1))
+    return soften(a)
+
+
+def talk():
+    """It talks with its antennae, one for each half of the sentence. At the long words the tongue
+    comes a little undone, and at the end both wings shrug."""
+    a = Act(RIG, 2.8, loop=True)
+    one, two = a.keys((0, 0), (.25, 1), (.55, .2), (.8, .9), (1.2, 0)), a.keys((1.2, 0), (1.45, 1), (1.75, .25), (1.95, .8), (2.3, 0))
+    shrug = a.keys((0, 0), (2.1, 0), (2.3, 1), (2.65, 0))
+    both, late = one + two, a.wave(1, .2)
+    a.move('hips', (.012 * (one - two), -.012 * both, -.040 + .006 * both + .010 * shrug))
+    a.turn('hips', mul(lean(1.5 * (two - one)), twist(3 * (one - two))))
+    a.turn('chest', mul(nod(1 + 3 * both - 4 * shrug), lean(2 * (one - two)), twist(4 * (one - two))))
+    a.turn('neck', nod(-2 + 2 * both))
+    a.turn('head', mul(nod(-3 + 7 * both - 8 * shrug), lean(7 * (one - two)), twist(4 * (one - two))))
+    tail(a, 3 + 3 * late, 5 * (one - two), .10)
+    flare(a, 3 * both + 9 * shrug)
+    # The hands help: one offers, then the other.
+    hands(a, 'arm', (.050 * one, .055 * one, .040 * one + .03 * shrug), (.050 * two, .055 * two, .040 * two + .03 * shrug), -16 * both, carry=False)
+    hands(a, 'mid', (0, .012 * both * a.wave(9), .012 * both * a.wave(9, .25)), None, 4 * a.wave(3))
+    wings(a, WL - 4 * one - 14 * shrug, WR - 4 * two - 20 * shrug, 2 * both + 7 * shrug)
+    feelers(a, (AL[0] + 40 * one + 4 * late, AL[1] + 6 * one), (AR[0] + 26 * two - 4 * late, AR[1] + 8 * two), 14 * both)
+    for i, k in enumerate((.3, .45, .6)):
+        a.turn(f'tongue_{i + 1}', nod(-46 * k * a.keys((0, 0), (.7, 0), (.85, 1), (1.1, .1), (1.85, .1), (2.0, .9), (2.3, 0))))
+    stand(a)
+    return soften(a)
+
+
+def sit():
+    """On a bench it does what a moth does on a wall at noon: it folds up. Feet on the edge of the
+    seat, wings shut over everything like a coat. Now and then one antenna comes out to see whether
+    the lamp is still on."""
+    a = Act(RIG, 6, loop=True)
+    breath, late = a.wave(2), a.wave(2, .12)
+    out = a.keys((0, 0), (2.6, 0), (3.1, 1), (4.2, .9), (4.4, 1.05), (4.9, 0))
+    a.move('hips', (0, .05, -.375 + .004 * breath))
+    a.turn('hips', nod(4 + .6 * late))
+    a.turn('chest', mul(nod(9 - 1.8 * breath - 3 * out), twist(2 * out)))
+    a.turn('neck', nod(6 - 5 * out))
+    a.turn('head', mul(nod(9 - 16 * out), lean(5 * out), twist(10 * out)))
+    # The tail lies on the seat and round to its left.
+    for i in range(5):
+        a.turn(f'tail_{i + 1}', mul(nod((24, 20, 14, 8, 4)[i] + .8 * late), lean((6, 14, 20, 24, 26)[i])))
+    flare(a, 5 + 2 * late)
+    hands(a, 'arm', (.012, -.02, -.055 + .004 * late), None, 24)
+    hands(a, 'mid', (.03, .055, -.01 + .004 * breath), None, 10)
+    wings(a, 74 - 5 * out + .8 * breath, 76 - 2 * out + .8 * late, -9)
+    feelers(a, (-62 + 62 * out + 2 * breath, -16 + 22 * out), (-66 + 2 * late, -18), 10 - 10 * out)
+    for s, k in (('l', 1), ('r', -1)):
+        foot(a, s, np.stack(np.broadcast_arrays(.085 * k, -.255, .455 + 0 * a.t), -1), 40)
+    a.notes.update(down=dict(l=[0, 0], r=[0, 0]))      # on the seat, not on the floor
     return soften(a)
 
 
@@ -244,7 +294,7 @@ def accept():
     go = a.keys((0, 0), (.14, -.16), (.42, 1), (.62, 1), (1.05, -.12), (1.5, 0))
     pull = a.keys((0, 0), (.6, 0), (1.05, 1), (1.4, .85), (1.8, 0))
     under = a.keys((0, 0), (.22, -.1), (.55, 1), (.66, 1), (1.1, -.05), (1.5, 0))
-    a.move('hips', (0, -.045 * go + .01 * pull, -.010 - .012 * np.abs(go)))
+    a.move('hips', (0, -.045 * go + .01 * pull, -.040 - .012 * np.abs(go)))
     a.turn('hips', nod(3 * go))
     a.turn('chest', mul(nod(-1.5 + 9 * go + 3 * pull), lean(1.5 * pull)))
     a.turn('neck', nod(-3 + 2 * go + 6 * pull))
@@ -253,7 +303,7 @@ def accept():
     flare(a, 8 * pull)
     hands(a, 'arm', (-.045 * go - .05 * pull, .235 * go - .03 * pull, .050 * go + .01 * pull), (-.050 * go - .05 * pull, .225 * go - .03 * pull, .045 * go), -14 * go + 10 * pull)
     hands(a, 'mid', (-.01 * under + .01 * pull, .215 * under - .01 * pull, .045 * under + .03 * pull), (-.01 * under + .01 * pull, .205 * under - .01 * pull, .04 * under + .03 * pull), -10 * under)
-    wings(a, WL + 12 * go + 18 * pull, WR + 22 * go + 18 * pull, 3 * go)
+    wings(a, WL + 8 * go + 14 * pull, WR + 12 * go + 12 * pull, 3 * go)
     feelers(a, (AL[0] + 12 * go + 56 * pull, AL[1] - 8 * pull), (AR[0] - 8 * go + 26 * pull, AR[1] + 3 * pull), 14 * pull)
     stand(a, .02 * np.clip(go, 0, 1))
     a.mark('touch', .5)
@@ -270,7 +320,7 @@ def happy():
     round_ = a.keys((0, 0), (.09, 0), (.24, .5), (.29, .5), (.45, 1.05), (.53, 1), (1.5, 1), (1.74, 0), (2.4, 0))
     air = lambda at, half, high: high * np.clip(1 - ((a.t - at) / half) ** 2, 0, 1)
     b = lambda late: np.sin(math.tau * 6.2 * (a.t - late))
-    a.move('hips', (0, 0, -.010 - .035 * a.keys((0, 0), (.08, 1), (.17, 0), (.27, .8), (.36, 0), (.5, .5), (.65, 0)) + .030 * joy + .004 * shake * b(0) + air(.17, .075, .050) + air(.37, .085, .060) + air(1.62, .11, .035)))
+    a.move('hips', (0, 0, -.040 - .035 * a.keys((0, 0), (.08, 1), (.17, 0), (.27, .8), (.36, 0), (.5, .5), (.65, 0)) + .030 * joy + .004 * shake * b(0) + air(.17, .075, .050) + air(.37, .085, .060) + air(1.62, .11, .035)))
     a.turn('hips', twist(TO_US * round_))
     a.turn('chest', mul(twist(7 * round_), nod(-1.5 - 6 * joy)))
     a.turn('neck', nod(-3 - 3 * joy))
@@ -279,8 +329,8 @@ def happy():
     flare(a, 16 * joy + 5 * shake * b(.05))
     hands(a, 'arm', (-.088 * joy, -.030 * joy, .115 * joy + .004 * shake * b(.03)), None, -10 * joy)
     hands(a, 'mid', (.0, .010 * joy, .035 * joy), None, -8 * joy)
-    base_l = WL + a.keys((0, 0), (.1, 8), (.4, -15), (1.3, -14), (1.75, -18), (2.4, 0))
-    base_r = WR + a.keys((0, 0), (.1, 6), (.4, -37), (1.3, -36), (1.75, -30), (2.4, 0))
+    base_l = a.keys((0, WL), (.1, WL + 8), (.4, 3), (1.3, 4), (1.75, 2), (2.4, WL))
+    base_r = a.keys((0, WR), (.1, WR + 6), (.4, 3), (1.3, 4), (1.75, 12), (2.4, WR))
     wings(a, base_l, base_r, 9 * joy)
     shiver(a, shake)
     # Its head is up, so both must come forward or they point away from an eye that looks up from the floor.
@@ -298,7 +348,7 @@ def upset():
     peek = a.keys((0, 0), (1.15, 0), (1.45, 1), (1.75, .15), (2.0, .3), (2.8, 0))
     shake = a.keys((0, 0), (.35, 0), (.55, 1), (.95, .5), (1.3, 0))
     b = np.sin(math.tau * 5.5 * a.t)
-    a.move('hips', (.004 * shake * b, .035 * hide, -.010 - .070 * hide))
+    a.move('hips', (.004 * shake * b, .035 * hide, -.040 - .070 * hide))
     a.turn('hips', nod(5 * hide))
     a.turn('chest', mul(nod(-1.5 + 13 * hide), twist(1.6 * shake * b)))
     a.turn('neck', nod(-3 + 8 * hide - 5 * peek))
@@ -317,7 +367,7 @@ def upset():
         away = np.einsum('fab,b->fa', R2, RIG.tail[RIG.i[f'arm_{s}_3']] - rest(f'arm_{s}_3'))
         a.aim(f'arm_{s}_3', away * (1 - w) + V(-.45 * k, -.10, .85) * .13 * w)
     hands(a, 'mid', (-.03 * hide, -.01 * hide, .165 * hide), None, 15 * hide)
-    wings(a, WL + 39 * hide - 6 * peek + 2.2 * shake * b, WR + 14 * hide - 4 * peek + 2.2 * shake * b, -13 * hide)
+    wings(a, WL + 33 * hide - 6 * peek + 2.2 * shake * b, WR + 6 * hide - 4 * peek + 2.2 * shake * b, -13 * hide)
     stand(a)
     return once(soften(a, (7.0, 4.0)), 3, 12)
 
@@ -331,7 +381,7 @@ def startle():
     hop = a.keys((0, 0), (.067, -.05), (.2, 1.06), (.3, 1), (1.2, 1), (1.4, 0), (1.9, 0))
     air = lambda at, half, high: high * np.clip(1 - ((a.t - at) / half) ** 2, 0, 1)
     b = np.sin(math.tau * 6.5 * a.t) * a.keys((0, 0), (.2, 0), (.3, 1), (.95, .5), (1.15, 0))
-    a.move('hips', (0, -.030 * jolt, -.010 - .030 * np.clip(-jolt, 0, 1) + air(.14, .08, .075) + air(1.3, .11, .045)))
+    a.move('hips', (0, -.030 * jolt, -.040 - .030 * np.clip(-jolt, 0, 1) + air(.14, .08, .075) + air(1.3, .11, .045)))
     a.turn('hips', mul(twist(TO_US * hop), nod(4 * jolt)))
     a.turn('chest', mul(twist(9 * hop), nod(-1.5 + 8 * jolt)))
     a.turn('neck', nod(-3 + 3 * jolt))
@@ -340,7 +390,7 @@ def startle():
     flare(a, 24 * snap)
     hands(a, 'arm', (.115 * snap, .02 * snap, .155 * snap), (.105 * snap, .03 * snap, .175 * snap), -34 * snap, carry=False)
     hands(a, 'mid', (.07 * snap, .03 * snap, .06 * snap), None, -20 * snap)
-    wings(a, WL - 30 * snap + 1.3 * b, WR - 52 * snap + 1.3 * b, 14 * snap, None, 1.1, (6.5, 4.4))
+    wings(a, WL - (WL + 12) * snap + 1.3 * b, WR - (WR + 12) * snap + 1.3 * b, 14 * snap, None, 1.1, (6.5, 4.4))
     whip = a.keys((0, 0), (.067, 0), (.2, 1), (.5, -.3), (1.7, 0))
     feelers(a, (AL[0] - 26 * whip, AL[1] + 9 * snap), (AR[0] - 58 * whip, AR[1] + 18 * snap))
     stand(a, .03 * np.clip(snap, 0, 1), air(.14, .08, .070) + air(1.33, .11, .042), air(.13, .08, .070) + air(1.29, .11, .042), TO_US * hop)
@@ -355,7 +405,7 @@ def own():
     lit = a.keys((0, 0), (2.7, 0), (3.6, .8), (4.7, 1), (5.15, .95), (5.45, -.08), (6.2, 0))
     comb = a.keys((0, .1), (.5, .16), (1.25, .92), (1.4, .92), (1.62, .3), (2.2, 1.0), (6.2, 1.0))
     slow = a.follow(lit, 1.6, .8)
-    a.move('hips', (.022 * lit - .008 * bow, -.050 * lit, -.010 + .016 * lit))
+    a.move('hips', (.022 * lit - .008 * bow, -.050 * lit, -.040 + .016 * lit))
     a.turn('hips', mul(twist(9 * lit), lean(-2 * lit), nod(3 * lit)))
     a.turn('chest', mul(twist(8 * lit - 2 * bow), nod(-1.5 + 3 * bow - 3 * lit), lean(-3 * bow - 3 * lit)))
     a.turn('neck', mul(nod(-3 + 5 * bow - 7 * slow), twist(5 * lit)))
@@ -381,7 +431,7 @@ def own():
     a.turn('arm_r_3', nod(-14 * lit))
     a.move('hold', (0, -.11 * lit, .11 * lit))
     hands(a, 'mid', (0, .01 * lit, .02 * lit), None, 0)
-    wings(a, WL + 10 * bow + 12 * slow, WR + 2 * bow + 22 * slow, 2 * slow, 2 * slow)
+    wings(a, WL + 4 * bow + 7 * slow, WR - 5 * bow + 15 * slow, 2 * slow, 2 * slow)
     stand(a, .030 * np.clip(lit, 0, 1))
     a.mark('touch', .5).mark('release', 2.2)
     return once(soften(a, (5.0, 2.4)), 4, 14)
@@ -398,7 +448,7 @@ def flutter():
     ph = math.tau * beat_hz * (a.t - .20)
     amp = a.keys((0, 0), (.12, 0), (.32, 1.1), (1.0, .95), (1.2, .6), (1.36, .25), (1.55, 1.15), (1.9, .85), (2.8, .8), (3.3, 1.0), (3.5, .1), (3.6, 0))
     s, c = np.sin(ph), np.cos(ph)
-    a.move('hips', (.02 * air * np.sin(a.t * 2.1), 0, -.010 - .075 * crouch + .022 * amp * air * np.sin(ph - 1.9)))
+    a.move('hips', (.02 * air * np.sin(a.t * 2.1), 0, -.040 - .075 * crouch + .022 * amp * air * np.sin(ph - 1.9)))
     a.turn('hips', mul(nod(8 * air - 5 * want), twist(5 * air * np.sin(a.t * 1.7))))
     a.turn('chest', nod(-1.5 + 7 * crouch - 9 * want))
     a.turn('neck', nod(-3 - 7 * want))
@@ -429,4 +479,4 @@ def flutter():
     return once(soften(a, (4.5, 2.4), (2.6, 1.6)), 2, 5)
 
 
-ACTIONS = dict(idle=idle, walk=walk, wait=wait, accept=accept, happy=happy, upset=upset, startle=startle, own=own, flutter=flutter)
+ACTIONS = dict(idle=idle, walk=walk, wait=wait, talk=talk, sit=sit, accept=accept, happy=happy, upset=upset, startle=startle, own=own, flutter=flutter)
