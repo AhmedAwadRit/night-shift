@@ -16,6 +16,7 @@ STRIDE = 1.26           # how far one loop of the walk goes
 ANT = [[f'ant_{s}_{i}' for i in range(1, 6)] for s in 'lr']
 TAIL = [[f'tail_{i}' for i in range(1, 6)]]
 RUFF = [['ruff_f'], ['ruff_b'], ['ruff_l'], ['ruff_r']]
+WOOL = [['wool_1', 'wool_2', 'wool_3']]
 
 
 def rest(bone):
@@ -99,7 +100,15 @@ def soften(a, ant=(4.2, 2.3), tail_hz=(2.4, 1.5), ruff=5.0, ant_share=1.0):
     a.loose(ANT, ant, .22, .30, ant_share)
     a.loose(TAIL, tail_hz, .30, .30)
     a.loose(RUFF, ruff, .30, .4)
+    hang(a)
     return a.tidy()
+
+
+def hang(a):
+    """The end of the wool hangs straight down, whatever the hand does, and swings after it."""
+    for b in WOOL[0]:
+        a.aim(b, V(.02, 0, -1))
+    a.loose(WOOL, (3.4, 2.2), .16, .45)
 
 
 def once(a, first=5, last=10):

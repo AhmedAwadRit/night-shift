@@ -80,14 +80,16 @@ def part_way(q, k):
 # ---------------------------------------------------------------- skeleton
 
 class Rig:
-    """bones: {name: (parent, joint, end)}, parents first. A name ending in _l, or with _l_ in it,
-    is copied to the right side."""
+    """bones: {name: (parent, joint, end)}. A name ending in _l, or with _l_ in it, is copied to the
+    right side."""
 
     def __init__(self, bones):
         self.names, self.parent, self.head, self.tail = [], [], [], []
         both = [(n, p, V(*h), V(*t)) for n, (p, h, t) in bones.items()]
         both += [(other(n), p and other(p), V(*h) * (-1, 1, 1), V(*t) * (-1, 1, 1)) for n, (p, h, t) in bones.items() if other(n) != n]
-        for n, p, h, t in both:
+        while both:  # parents first, whichever side they are on
+            k = next(k for k, b in enumerate(both) if b[1] is None or b[1] in self.names)
+            n, p, h, t = both.pop(k)
             self.names.append(n)
             self.parent.append(self.names.index(p) if p else -1)
             self.head.append(h)

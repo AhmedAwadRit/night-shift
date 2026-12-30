@@ -114,10 +114,11 @@ def head(fl):
 
     def one():
         dome(fl, up(.074, -.12, 1.505), (.80, -.60, .05), .086 * HS, w, 'eye', 5, 16, deep=.92, cover=104, mat=WET)
-        # A brow and a cheek of fur hold each eye.
-        for (x, y, z), out, flow, L, part in (((.045, -.165, 1.585), (.2, -.7, .7), (.75, -.25, -.1), .09, 'brow'), ((.075, -.13, 1.60), (.4, -.3, .9), (.85, .1, -.12), .095, 'brow'), ((.10, -.08, 1.595), (.6, .1, .8), (.8, .5, -.2), .09, 'brow'),
-                                              ((.055, -.175, 1.435), (.3, -.8, -.3), (.7, .1, -.45), .08, 'cheek'), ((.10, -.135, 1.425), (.7, -.4, -.5), (.6, .5, -.4), .085, 'cheek'), ((.13, -.075, 1.45), (.9, .1, -.3), (.2, .9, -.2), .085, 'cheek')):
-            tuft(fl, up(x, y, z), out, flow, L * HS, .07, w, lift=.35, big=False, part=part)
+        # Brows that stand up from the forehead and droop at the outer end; a cheek of fur below.
+        for (x, y, z), out, aim, L, part in (((.030, -.160, 1.598), (.1, -.8, .6), (.50, -.45, .55), .075, 'brow'), ((.062, -.140, 1.612), (.3, -.5, .8), (.72, -.30, .42), .085, 'brow'), ((.092, -.105, 1.606), (.5, -.2, .8), (.88, -.05, .16), .09, 'brow'),
+                                             ((.118, -.060, 1.585), (.8, .1, .6), (.85, .35, -.18), .09, 'brow'),
+                                             ((.050, -.180, 1.428), (.3, -.8, -.3), (.62, -.20, -.50), .08, 'cheek'), ((.088, -.150, 1.418), (.6, -.5, -.5), (.72, .15, -.55), .085, 'cheek'), ((.122, -.095, 1.432), (.9, 0, -.4), (.60, .60, -.35), .085, 'cheek')):
+            tuft(fl, up(x, y, z), out, aim, L * HS, .066, w, aim=aim, big=False, drop=.06, part=part)
         # Two soft feelers either side of the mouth, turned up.
         P = along([up(*q) for q in ((.022, -.165, 1.432), (.032, -.203, 1.415), (.036, -.224, 1.432), (.032, -.222, 1.462))], np.linspace(0, 1, 6))
         hose(fl, P, np.array([.02, .025, .025, .022, .016, .006]) * HS, w, 'palp', 6, mat=FUR)
@@ -136,6 +137,8 @@ def head(fl):
         a = math.tau * i / 13
         o = V(math.sin(a), -math.cos(a), 0)
         tuft(fl, up(0, -.06, 1.60) + o * .05, unit(o + V(0, 0, .8)), unit(o * .3 + V(0, .35, .9)), .10 * g.uniform(.8, 1.2), .065, w, lift=.4, drop=0, big=False, part='crown')
+    for x, y, z, aim in ((-.05, -.13, 1.41, (-.5, -.5, -.7)), (0, -.155, 1.405, (0, -.7, -.7)), (.05, -.13, 1.41, (.5, -.5, -.7)), (-.09, -.07, 1.42, (-.9, -.1, -.5)), (.09, -.07, 1.42, (.9, -.1, -.5)), (-.03, -.10, 1.395, (-.2, -.3, -1)), (.03, -.10, 1.395, (.2, -.3, -1))):
+        tuft(fl, up(x, y, z), (x * 4, -.5, -.8), aim, .10, .075, w, aim=aim, big=False, drop=.1, part='chin')
     # The tongue, wound up like a watch spring.
     n = 15
     th, r = np.linspace(-1.9, 8.6, n), np.linspace(.056, .011, n)
@@ -214,6 +217,25 @@ def wings(fl, tear=False):
             tuft(fl, at + V(-.02, .02, .05 - .028 * i), (.2, 1, .1), o, L * g.uniform(.8, 1.15), W, {'chest': .5, w: .5}, lift=.22, drop=.05, part='root', big=True)
 
 
+def wool(fl):
+    """A thread of red wool, wound round one shy hand, passed to the other and forgotten there."""
+    L, R_ = V(.045, -.300, .918), V(-.045, -.300, .918)
+    d = unit(V(-.8, -.25, .5))
+    x, y = unit(np.cross(d, (0, 0, 1))), None
+    y = np.cross(d, x)
+    coil = [L + V(.05, .02, -.03) + d * (.016 * i / 3) + (x * math.cos(i * 1.15) + y * math.sin(i * 1.15)) * .029 for i in range(0, 17)]
+    P = along(coil + [(.02, -.335, .885), (-.01, -.345, .862), (-.04, -.335, .872), R_ + V(-.012, -.028, -.004), R_ + V(-.03, -.012, .018), R_ + V(-.045, .012, -.008), (-.085, -.325, .86), (-.088, -.335, .79), (-.078, -.335, .72), (-.088, -.325, .655), (-.080, -.330, .60)], np.linspace(0, 1, 62))
+
+    def w(t):
+        if t < .62:
+            return {'mid_l_3': 1}
+        if t < .74:
+            f = float(soft((t - .62) / .12))
+            return {'mid_l_3': 1 - f, 'mid_r_3': f}
+        return chain(['mid_r_3', 'wool_1', 'wool_2', 'wool_3'], [.80, .87, .93, .98])(t)
+    hose(fl, P, np.r_[np.full(61, .0115), .006], w, 'wool', 4, mat=0)
+
+
 def build(tear=True, seed=3):
     fl = Flesh(128, seed)
     body(fl)
@@ -229,6 +251,8 @@ def build(tear=True, seed=3):
                 one()
         else:
             one()
+    fl.part('wool')
+    wool(fl)
     return fl
 
 
@@ -252,6 +276,7 @@ def bones():
         'ruff_f': ('neck', (0, -.08, 1.36), (0, -.24, 1.30)), 'ruff_b': ('neck', (0, .08, 1.38), (0, .24, 1.36)), 'ruff_l': ('neck', (.09, 0, 1.37), (.26, 0, 1.32)),
         'tongue_1': ('head', tuple(up(0, -.165, 1.425)), tuple(up(0, -.25, 1.38))), 'tongue_2': ('tongue_1', tuple(up(0, -.225, 1.33)), tuple(up(0, -.17, 1.34))), 'tongue_3': ('tongue_2', tuple(up(0, -.20, 1.372)), tuple(up(0, -.21, 1.36))),
         'hold': ('chest', (0, -.36, 1.0), (0, -.36, 1.12)),
+        'wool_1': ('mid_r_3', (-.085, -.325, .86), (-.08, -.335, .77)), 'wool_2': ('wool_1', (-.08, -.335, .77), (-.08, -.335, .69)), 'wool_3': ('wool_2', (-.08, -.335, .69), (-.08, -.33, .60)),
     }
     t = [TRUNK._mid(TRUNK.c, x) for x in (.47, .575, .665, .755, .845, 1)]
     for i in range(5):
@@ -426,12 +451,12 @@ def paint(fl, rays=42):
 
     # ---- skin under the fur: a warm dark, so a gap is a shadow and never a hole
     trunk = c.of('core')
-    c.lay(CREAM, 2.5 + deep * 2 + hair, trunk, .5)
-    c.lay(ORANGE, 2.2 + deep * 2 + hair, trunk & (c.z < .95) & c.of('core', part='trunk'), .5)
+    c.lay(CREAM, 3.2 + deep * 2 + hair * 1.4, trunk, .5)
+    c.lay(ORANGE, 2.7 + deep * 2 + hair * 1.4, trunk & (c.z < .95) & c.of('core', part='trunk'), .5)
     # ---- chest, collar, head
     fur(CREAM, c.of('tuft', part='chest'), 4.0)
     fur(CREAM, c.of('tuft', part=('ruff', 'root')), 4.2)
-    fur(CREAM, c.of('tuft', part=('mane', 'crown')), 4.0)
+    fur(CREAM, c.of('tuft', part=('mane', 'crown', 'chin')), 4.0)
     fur(CREAM, c.of('tuft', part=('face', 'brow', 'cheek')), 4.4, .7, .5, .8)
     c.lay(PEACH, 3.4 + t * 1.4 + hair + deep * 2, c.of('palp'), .5)
     # ---- tail: each ring starts in a plum line, burns orange and ends pale
@@ -450,12 +475,14 @@ def paint(fl, rays=42):
     limb = c.of('limb')
     knee = np.where(c.of('limb', part='leg'), .47, .5)
     c.lay(PLUM, 2.1 + deep * .7 + np.cos((s - .5) * math.tau) * .5 + np.where((j % 9) < 1, -.9, 0), limb, .5)
-    c.lay(CREAM, 2.5 + deep * 2 + hair, limb & (t < knee), .5)
+    c.lay(CREAM, 3.2 + deep * 2 + hair * 1.4, limb & (t < knee), .5)
     c.lay(CREAM, 3.4 + deep, limb & (np.abs((t * 23) % 5 - 2.5) < .35) & (t > .6), .4)
     c.lay(PLUM, 1.0 - t * .8 + np.where(s < .3, .8, 0), c.of('claw'), .3)
     # ---- antennae
     c.lay(GOLD, 2.0 + (o - .5) * 1.5 + np.where(np.abs(s - .5) < .2, .8, 0), c.of('stalk'), .4)
     c.lay(GOLD, 2.4 + t * 2.0 + (o - .6) * 2.2 + c.note('t') * .6, c.of('tooth'), .5)
+    # ---- the wool: two plies, going round
+    c.lay(('#6e1420', '#a5242a', '#d23f34', '#ee6a52'), 1.7 + np.where((j + np.round(s * 5)) % 4 < 2, .8, -.5) + deep, c.of('wool'), .3)
     # ---- tongue
     c.lay(PLUM, 2.4 + (o - .5) * 2 + np.where((j // 2) % 3 == 0, -.8, 0), c.of('tongue'), .4)
     # ---- the front rod of the wing
@@ -480,7 +507,8 @@ def paint(fl, rays=42):
             thin = np.clip(1 - w['m'] / .40, 0, 1)
             c.shine((.26 if face == 1 else .34) + thin * .16, q)
             glass = c.of(kind, face=face, edge=True)
-            c.clear(np.clip(.38 + w['m'] / .06 * .5, .3, .95), glass)
+            c.clear(np.clip(.56 + w['m'] / .06 * .4, .5, .95), glass)
+            c.shine(.58, glass)
     # ---- a little light of its own everywhere, more where the air gets in
     rest = c.on & ~c.of('fore', 'hind')
     c.shine(.17 + .15 * np.clip(o * 1.3, 0, 1), rest)

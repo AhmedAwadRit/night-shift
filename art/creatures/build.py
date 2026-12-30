@@ -70,26 +70,33 @@ def bones(rig):
     return o
 
 
-def body(name, fl, m, mats, rig):
-    me = bpy.data.meshes.new(name)
-    me.from_pydata([tuple(p) for p in m['v']], [], [tuple(f) for f in fl.f])
+def body(name, piece, fl, m, mats, rig):
+    """One object of the creature: its faces, its corner of the sheet, how it shades, what moves it."""
+    mine = [i for i, p in enumerate(fl.piece) if p == piece]
+    used = sorted({v for i in mine for v in fl.f[i]})
+    new = {v: k for k, v in enumerate(used)}
+    me = bpy.data.meshes.new(piece or name)
+    me.from_pydata([tuple(m['v'][v]) for v in used], [], [tuple(new[v] for v in fl.f[i]) for i in mine])
     W, Hh = fl.size
-    uv = np.concatenate([(np.array(q) + fl.patches[p]['at']) / (W, Hh) for q, p in zip(fl.fuv, fl.fp)])
+    uv = np.concatenate([(np.array(fl.fuv[i]) + fl.patches[fl.fp[i]]['at']) / (W, Hh) for i in mine])
     uv[:, 1] = 1 - uv[:, 1]
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.astype(np.float32).ravel())
-    for x in mats:
-        me.materials.append(x)
-    me.polygons.foreach_set('material_index', np.array(fl.fm, np.int32))
+    slots = sorted({fl.fm[i] for i in mine})
+    for x in slots:
+        me.materials.append(mats[x])
+    me.polygons.foreach_set('material_index', np.array([slots.index(fl.fm[i]) for i in mine], np.int32))
     me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool))
-    me.normals_split_custom_set_from_vertices([tuple(q) for q in m['n']])
+    me.normals_split_custom_set_from_vertices([tuple(m['n'][v]) for v in used])
     me.update()
-    o = H.link(bpy.data.objects.new(name, me))
-    g = {n: o.vertex_groups.new(name=n) for n in rig.data.bones.keys()}
-    for i, w in enumerate(fl.w):
-        top = sorted(w.items(), key=lambda t: -t[1])[:4]
+    o = H.link(bpy.data.objects.new(piece or name, me))
+    g = {}
+    for k, v in enumerate(used):
+        top = sorted(fl.w[v].items(), key=lambda t: -t[1])[:4]
         s = sum(x for _, x in top)
         for b, x in top:
-            g[b].add([i], x / s, 'REPLACE')
+            g.setdefault(b, None)
+            g[b] = g[b] or o.vertex_groups.new(name=b)
+            g[b].add([k], x / s, 'REPLACE')
     o.modifiers.new('rig', 'ARMATURE').object = rig
     o.parent = rig
     return o
@@ -148,7 +155,7 @@ def main(name, *how):
     im, lit = picture(name, color), picture(f'{name}_light', glow)
     mats = [material(f'{name}_{n}', im, lit) for n in c.MATERIALS]
     rig = bones(c.RIG)
-    parts = [body(name, fl, m, mats, rig)]
+    parts = [body(name, p, fl, m, mats, rig) for p in dict.fromkeys(fl.piece)]
     marks, first = {}, None
     rig.animation_data_create()
     for n, f in c.ACTIONS.items():

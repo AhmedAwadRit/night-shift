@@ -94,6 +94,11 @@ class Flesh:
         self.v, self.n, self.st, self.w = [], [], [], []
         self.f, self.fuv, self.fp, self.fm = [], [], [], []
         self.patches, self.shared, self.flip = [], {}, False
+        self.name, self.piece = '', []  # which object each face belongs to: '' is the creature itself
+
+    def part(self, name):
+        """What follows is an object of its own, so the game can show or hide it."""
+        self.name = name
 
     @contextlib.contextmanager
     def other_side(self):
@@ -143,6 +148,7 @@ class Flesh:
             self.fuv.append(px[list(f)])
             self.fp.append(pi)
             self.fm.append(mat)
+            self.piece.append(self.name)
         return pi
 
     @property
