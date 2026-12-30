@@ -3,11 +3,15 @@
 Locks are held by the operating system on small files in .locks/, so a crashed or
 killed program lets go by itself. Nothing here ever stops another program."""
 import contextlib
+import ctypes
 import msvcrt
 import os
 import pathlib
+import subprocess
 import sys
+import threading
 import time
+from ctypes import wintypes
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LOCKS = ROOT / '.locks'
@@ -32,6 +36,40 @@ class Lock:
             self.f.seek(0)
             msvcrt.locking(self.f.fileno(), msvcrt.LK_UNLCK, 1)
         self.f.close()
+
+
+class _Memory(ctypes.Structure):
+    _fields_ = [('length', wintypes.DWORD), ('load', wintypes.DWORD)] + [(n, ctypes.c_ulonglong) for n in ('phys', 'free', 'commit', 'free_commit', 'virt', 'free_virt', 'ext')]
+
+
+def roomy():
+    """Is there memory for one more program? This machine is shared."""
+    m = _Memory(length=ctypes.sizeof(_Memory))
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+    return m.free > 700 << 20 and m.free_commit > 2 << 30
+
+
+def start(cmd, limit=None, **kw):
+    """Start a program that ends when we do, however we end, and after `limit` seconds at most."""
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', **kw)
+    k = ctypes.windll.kernel32
+    k.CreateJobObjectW.restype = wintypes.HANDLE
+    job = k.CreateJobObjectW(None, None)
+    info = (ctypes.c_byte * 144)()
+    ctypes.c_uint32.from_buffer(info, 16).value = 0x2000  # kill on close
+    k.SetInformationJobObject(wintypes.HANDLE(job), 9, info, len(info))
+    k.AssignProcessToJobObject(wintypes.HANDLE(job), wintypes.HANDLE(int(p._handle)))
+    p.job = job  # stays open as long as this process lives
+
+    def stop():
+        print(f'[stopped after {limit}s]', flush=True)
+        k.TerminateJobObject(wintypes.HANDLE(job), 124)
+
+    if limit:
+        p.timer = threading.Timer(limit, stop)
+        p.timer.daemon = True
+        p.timer.start()
+    return p
 
 
 def _wait(what, ready, limit=3600):
@@ -68,6 +106,9 @@ def slot(kind, count, gate=None):
                 g.drop()
 
     _wait(f'a free {kind} place', ready)
+    t = time.time()
+    while not roomy() and time.time() - t < 240:
+        time.sleep(2)
     try:
         yield
     finally:

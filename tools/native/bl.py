@@ -7,11 +7,10 @@ and its own arguments in sys.argv after '--'. Exits with the script's own result
 
 Render with Cycles (processor) or Workbench. EEVEE crashes on this machine's driver."""
 import os
-import subprocess
 import sys
 import time
 
-from turns import ROOT, slot
+from turns import ROOT, slot, start
 
 BLENDER = r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
 a = sys.argv[1:]
@@ -30,11 +29,11 @@ env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(ROOT / 'art' / 'lib'), os
 cmd = [BLENDER, *blend, '--background', '--factory-startup', *addons, '--python-use-system-env', '--python-exit-code', '3', '--python', os.path.abspath(a[0]), '--', *a[1:]]
 with slot('blender', int(os.environ.get('NS_BLENDER', 3))):
     t = time.time()
-    p = subprocess.Popen(cmd, env=env, cwd=os.getcwd(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+    p = start(cmd, int(os.environ.get('NS_LIMIT', 1200)), env=env, cwd=os.getcwd())
     for line in p.stdout:
         s = line.rstrip()
         # Blender talks a lot. Keep what a person would want to read.
-        if s and not s.startswith(('Blender 5', 'Fra:', 'Read blend', 'Blender quit', 'INFO: Draco', 'Info: Saved', 'Saved:', 'Time:', 'glTF export', '00:0', '[INFO ] services.locationservice', 'Modules Installed')) and '| INFO: ' not in s:
+        if s and not s.startswith(('Blender 5', 'Fra:', 'Read blend', 'Blender quit', 'INFO: Draco', 'Info: Saved', 'Saved:', 'Time:', 'glTF export', 'INFO Draco', 'INFO MeshOpt', 'Info: No new files', '00:0', '[INFO ] services.locationservice', 'Modules Installed')) and '| INFO: ' not in s and '| Saved: ' not in s:
             print(s, flush=True)
     p.wait()
     print(f'[blender {time.time() - t:.0f}s, exit {p.returncode}]')

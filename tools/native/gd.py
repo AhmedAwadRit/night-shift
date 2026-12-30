@@ -8,14 +8,13 @@
 
 Two run at a time. Importing and exporting wait for the others and then run alone.
 `shot` is silent and unfocused. Scripts see their arguments in OS.get_cmdline_user_args().
-Set NS_PROJECT to use another Godot project folder."""
+NS_LIMIT is the longest a run may take, in seconds (600). NS_PROJECT uses another project folder."""
 import os
 import re
-import subprocess
 import sys
 import time
 
-from turns import ROOT, alone, slot
+from turns import ROOT, alone, slot, start
 
 GODOT = r'C:\Users\ghost\Tools\Godot-4.8\Godot_v4.8-stable_win64_console.exe'
 PROJECT = os.environ.get('NS_PROJECT', str(ROOT / 'native'))
@@ -25,22 +24,14 @@ NOISE = ('Godot Engine v', 'Vulkan 1.', '[   ', '[  ', '[ DONE', 'OpenGL API')
 
 
 def run(args, limit):
-    t = time.time()
-    p = subprocess.Popen([GODOT, '--path', PROJECT, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
-    bad = 0
-    try:
-        for line in p.stdout:
-            s = ANSI.sub('', line).rstrip()
-            if not s or s.startswith(NOISE):
-                continue
+    t, bad = time.time(), 0
+    p = start([GODOT, '--path', PROJECT, *args], limit)
+    for line in p.stdout:
+        s = ANSI.sub('', line).rstrip()
+        if s and not s.startswith(NOISE):
             bad += 'ERROR' in s
             print(s, flush=True)
-            if time.time() - t > limit:
-                raise subprocess.TimeoutExpired('godot', limit)
-        p.wait(limit)
-    except subprocess.TimeoutExpired:
-        p.kill()
-        print(f'[stopped after {limit}s]')
+    p.wait()
     print(f'[godot {time.time() - t:.0f}s, exit {p.returncode}, {bad} error lines]')
     return p.returncode or 0
 
