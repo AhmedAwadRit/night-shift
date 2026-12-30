@@ -29,7 +29,8 @@ const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 const shut = async () => { for (let i = 0; i < 30 && G.stack.depth; i++) { G.stack.close(G.stack.top); await nap(60); } };
 const until = (f, secs = 120) => G.skip(secs, f);
 const waiting = (k = 1) => (n) => n.guests.filter((g) => g.state === 'waiting').length >= k;
-const freeze = () => { G.night.frozen = true; };
+const sign = () => { const n = G.night, p = n.plannedBus, bus = G.world.stage.street.bus; if (n.phase === 'last') bus.setRoute('', 'NOT IN SERVICE'); else if (p && n.phase === 'shift') bus.setRoute(p.route.no, p.route.name); };
+const freeze = () => { sign(); G.night.frozen = true; };
 const bare = () => { UI.style.visibility = 'hidden'; };
 const cam = (x, y, z, view, yaw = 28, pitch = 35) => { const s = { x, y, z, view, yaw, pitch }; G.wantShot = () => s; G.world.stage.cut(s); };
 const close = (g, view = 5.3, dx = 0.55, dz = 0.75, y = 0.72) => { G.focus = { x: g.x, z: g.z, view, t: 1e9 }; cam(g.x + dx, y, g.z + dz, view); };
@@ -73,7 +74,7 @@ for (const s of want) {
     await send([{ do: 'shot', name: `baseline/${s.name}` }]);
     copyFileSync(join(folder, 'baseline', `${s.name}.jpg`), join(here, `${s.name}.jpg`));
     if (s.after) await js(s.after);
-    console.log(s.name, said === null || said === undefined ? '' : JSON.stringify(said).slice(0, 300));
+    console.log(s.name, said === null || said === undefined ? '' : JSON.stringify(said).slice(0, 3000));
   } catch (e) {
     open = '';
     console.log('FAILED', s.name, String(e).slice(0, 600));
