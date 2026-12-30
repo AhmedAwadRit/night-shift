@@ -1,0 +1,122 @@
+{
+	"ROUTES": {
+		"n1": {
+			"id": "n1",
+			"no": "N1",
+			"name": "TOWN CENTRE",
+			"night": 1,
+			"mix": {
+				"person": 1
+			}
+		},
+		"n12": {
+			"id": "n12",
+			"no": "N12",
+			"name": "LAMP WORKS",
+			"night": 2,
+			"mix": {
+				"moth": 0.75,
+				"person": 0.25
+			}
+		},
+		"n4": {
+			"id": "n4",
+			"no": "N4",
+			"name": "RESERVOIR",
+			"night": 3,
+			"mix": {
+				"reservoir": 0.75,
+				"person": 0.25
+			}
+		},
+		"n7": {
+			"id": "n7",
+			"no": "N7",
+			"name": "ALLOTMENTS",
+			"night": 4,
+			"mix": {
+				"beetroot": 0.75,
+				"person": 0.25
+			}
+		},
+		"n22": {
+			"id": "n22",
+			"no": "N22",
+			"name": "BUS DEPOT",
+			"night": 5,
+			"mix": {
+				"pigeons": 0.75,
+				"person": 0.25
+			}
+		},
+		"n9": {
+			"id": "n9",
+			"no": "N9",
+			"name": "COLD STORES",
+			"night": 6,
+			"mix": {
+				"frost": 0.75,
+				"person": 0.25
+			}
+		},
+		"n15": {
+			"id": "n15",
+			"no": "N15",
+			"name": "MUSEUM",
+			"night": 7,
+			"mix": {
+				"statue": 0.45,
+				"fossil": 0.45,
+				"person": 0.1
+			}
+		},
+		"n20": {
+			"id": "n20",
+			"no": "N20",
+			"name": "RADIO MAST",
+			"night": 8,
+			"mix": {
+				"signal": 0.8,
+				"person": 0.2
+			}
+		}
+	},
+	"SHAPE": [
+		[1, 2, 1, 3],
+		[2, 2, 3, 3],
+		[2, 2, 3, 3, 3],
+		[2, 3, 3, 3, 3],
+		[3, 3, 3, 3, 4],
+		[3, 3, 4, 3, 4],
+		[3, 4, 3, 4, 4],
+		[3, 3, 4, 4, 4, 4],
+		[3, 4, 4, 4, 4, 4]
+	],
+	"RUN": [
+		["n1", "n1", "n1", "n1"],
+		["n1", "n12", "n1", "n12"],
+		["n12", "n4", "n1", "n4", "n12"],
+		["n4", "n7", "n12", "n7", "n1"],
+		["n7", "n22", "n4", "n22", "n12"],
+		["n22", "n9", "n7", "n9", "n4"],
+		["n9", "n15", "n12", "n15", "n22"],
+		["n15", "n20", "n4", "n20", "n9", "n7"]
+	],
+	"OPENING": [
+		[
+			["hungry", "I could eat."]
+		],
+		[
+			["freezing", "Bit cold tonight."],
+			["bored", "Something for the journey?"]
+		],
+		[
+			["hungry", "I could eat."]
+		],
+		[
+			["thirsty", "I'm parched."],
+			["bored", "Long ride ahead."],
+			["bored", "Two hours on that bus."]
+		]
+	]
+}

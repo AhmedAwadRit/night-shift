@@ -1,0 +1,79 @@
+{
+	"HINTS": {
+		"keys": {
+			"mop": "The day shift left the floor like this. Hold {mop} and walk to mop it.",
+			"mopped": "Clean floor shines. The part in front of the counter matters most.",
+			"take": "They want feeding. Walk up to a shelf and press {act} to take something.",
+			"give": "Go round behind the counter and press {act} to hand it over.",
+			"easy": "That was an easy one.",
+			"look": "Look down. You can’t see them properly in that floor. Mop where they’re standing.",
+			"same": "Same words. Different customer. What would [b]that[/b] eat?",
+			"notes": "What you work out gets kept in your notes. Press {notes} to see them."
+		},
+		"touch": {
+			"mop": "The day shift left the floor like this. Tap [b]Mop[/b], then drag to clean it.",
+			"mopped": "Clean floor shines. The part in front of the counter matters most.",
+			"take": "They want feeding. Tap a shelf to fetch something from it.",
+			"give": "Now tap the customer to hand over the {item}.",
+			"easy": "That was an easy one.",
+			"look": "Look down. You can’t see them properly in that floor. Mop where they’re standing.",
+			"same": "Same words. Different customer. What would [b]that[/b] eat?",
+			"notes": "What you work out gets kept in your [b]notes[/b]."
+		}
+	},
+	"TIPS": {
+		"late": {
+			"text": "The driver won’t wait. Anyone who isn’t served in time misses the bus.",
+			"secs": 6
+		},
+		"empty": {
+			"machine": "It needs a moment. The light goes green when it’s ready.",
+			"shelf": "That shelf is empty. Fetch a crate from the stockroom door at the end of the counter, and carry it over.",
+			"secs": 8
+		},
+		"crate": {
+			"text": "Carry it to a shelf that’s running low and press the same button. You pay for what goes on.",
+			"secs": 7
+		},
+		"wrong": {
+			"text": "Wrong thing, but listen: what they say next is a clue.",
+			"secs": 7
+		},
+		"tube": {
+			"text": "That light is out, and an unlit floor shows nothing. Bring a light bulb and stand under it.",
+			"secs": 9
+		},
+		"power": {
+			"text": "The whole street is dark. It comes back by itself, but nothing reflects until it does.",
+			"secs": 7
+		},
+		"strand": {
+			"text": "They’ll wait a while. Bring them what they need and they’ll lend a hand until morning.",
+			"secs": 9
+		},
+		"ice": {
+			"text": "It’s frozen the floor. You’ll slide on it. Road salt melts it.",
+			"secs": 7
+		},
+		"last-bus": {
+			"text": "There’s one more bus. Walk out to it, or stay behind the counter."
+		}
+	},
+	"NOTICES": {
+		"broke": "No money for stock",
+		"strand": "Somebody missed their bus",
+		"walkout": "Somebody gave up waiting",
+		"met": "New in your notes",
+		"learned": "Added to your notes",
+		"trust": {
+			"one": [
+				"The {name} remembers you",
+				"The {name} likes it here"
+			],
+			"many": [
+				"The {name} remember you",
+				"The {name} like it here"
+			]
+		}
+	}
+}

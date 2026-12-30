@@ -1,0 +1,25 @@
+{
+	"HOME": {
+		"helped": "It's getting light. I'll walk from here.",
+		"stranded": "I'll walk.",
+		"fed_up": "Forget it. I'll walk.",
+		"after": "I'll walk."
+	},
+	"GOALS": {
+		"nobody-left": {
+			"name": "Nobody missed the bus",
+			"stranded": "%d did",
+			"left": "%d left"
+		},
+		"first-time": {
+			"name": "At most %d wrong items",
+			"name_one": "At most %d wrong item",
+			"wrong": "%d wrong",
+			"served": "%d served"
+		},
+		"clean-floor": {
+			"name": "Floor %d%% clean",
+			"clean": "%d%%"
+		}
+	}
+}

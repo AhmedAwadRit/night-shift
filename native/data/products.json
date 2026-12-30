@@ -1,0 +1,256 @@
+{
+	"IMPULSE": ["crisps", "fizz", "chocolate", "pickles"],
+	"PRODUCTS": {
+		"sandwich": {
+			"id": "sandwich",
+			"name": "Cheese sandwich",
+			"keep": "fridge",
+			"cost": 1.5,
+			"price": 4,
+			"night": 1,
+			"tags": [],
+			"blurb": "Made this morning. Some morning."
+		},
+		"water": {
+			"id": "water",
+			"name": "Bottled water",
+			"keep": "fridge",
+			"cost": 0.5,
+			"price": 2,
+			"night": 1,
+			"tags": ["wet"],
+			"blurb": "Still. Very still."
+		},
+		"newspaper": {
+			"id": "newspaper",
+			"name": "Newspaper",
+			"keep": "shelf",
+			"cost": 0.5,
+			"price": 2,
+			"night": 1,
+			"tags": [],
+			"blurb": "Tomorrow's, on the late buses."
+		},
+		"painkillers": {
+			"id": "painkillers",
+			"name": "Painkillers",
+			"keep": "shelf",
+			"cost": 1,
+			"price": 3.5,
+			"night": 1,
+			"tags": [],
+			"blurb": "For heads, backs and night work."
+		},
+		"socks": {
+			"id": "socks",
+			"name": "Wool socks",
+			"keep": "shelf",
+			"cost": 2,
+			"price": 6,
+			"night": 1,
+			"tags": [],
+			"blurb": "Pure wool. Warm. Said to be delicious."
+		},
+		"bulb": {
+			"id": "bulb",
+			"name": "Light bulb",
+			"keep": "shelf",
+			"cost": 1,
+			"price": 3.5,
+			"night": 1,
+			"tags": ["bright"],
+			"blurb": "Also fits the shop's own lamps."
+		},
+		"coffee": {
+			"id": "coffee",
+			"name": "Coffee",
+			"keep": "coffee",
+			"cost": 0.5,
+			"price": 3,
+			"night": 1,
+			"tags": ["hot"],
+			"blurb": "Hot. Takes a moment."
+		},
+		"crisps": {
+			"id": "crisps",
+			"name": "Crisps",
+			"keep": "shelf",
+			"cost": 0.5,
+			"price": 2,
+			"night": 2,
+			"tags": [],
+			"blurb": "Nobody needs these. Everybody buys them."
+		},
+		"candles": {
+			"id": "candles",
+			"name": "Candles",
+			"keep": "shelf",
+			"cost": 1.5,
+			"price": 4.5,
+			"night": 2,
+			"tags": ["bright", "hot"],
+			"blurb": "Slow burning. A little company."
+		},
+		"fizz": {
+			"id": "fizz",
+			"name": "Fizzy drink",
+			"keep": "fridge",
+			"cost": 0.5,
+			"price": 2.5,
+			"night": 3,
+			"tags": ["wet", "fizzy"],
+			"blurb": "Sells itself near the door. Loud when opened."
+		},
+		"fishflakes": {
+			"id": "fishflakes",
+			"name": "Fish flakes",
+			"keep": "shelf",
+			"cost": 1.5,
+			"price": 5,
+			"night": 3,
+			"tags": [],
+			"blurb": "One pinch, twice a day."
+		},
+		"salt": {
+			"id": "salt",
+			"name": "Table salt",
+			"keep": "shelf",
+			"cost": 0.5,
+			"price": 2.5,
+			"night": 3,
+			"tags": ["salty"],
+			"blurb": "Keeps water from freezing. Ask any road."
+		},
+		"plantfood": {
+			"id": "plantfood",
+			"name": "Plant food",
+			"keep": "shelf",
+			"cost": 2,
+			"price": 5.5,
+			"night": 4,
+			"tags": [],
+			"blurb": "Feed little and often."
+		},
+		"pickles": {
+			"id": "pickles",
+			"name": "Pickled onions",
+			"keep": "shelf",
+			"cost": 1,
+			"price": 4,
+			"night": 4,
+			"tags": ["sour"],
+			"blurb": "Strong vinegar. Mind who sees them."
+		},
+		"birdseed": {
+			"id": "birdseed",
+			"name": "Bird seed",
+			"keep": "shelf",
+			"cost": 1,
+			"price": 4,
+			"night": 5,
+			"tags": [],
+			"blurb": "Mixed. No fighting."
+		},
+		"biscuits": {
+			"id": "biscuits",
+			"name": "Biscuits",
+			"keep": "shelf",
+			"cost": 1,
+			"price": 3,
+			"night": 5,
+			"tags": [],
+			"blurb": "Good ones. Shed a lot of crumbs."
+		},
+		"ice": {
+			"id": "ice",
+			"name": "Bag of ice",
+			"keep": "freezer",
+			"cost": 0.5,
+			"price": 3,
+			"night": 6,
+			"tags": ["cold"],
+			"blurb": "Two kilos of cold."
+		},
+		"peas": {
+			"id": "peas",
+			"name": "Frozen peas",
+			"keep": "freezer",
+			"cost": 1,
+			"price": 3.5,
+			"night": 6,
+			"tags": ["cold"],
+			"blurb": "Mostly bought for knees."
+		},
+		"lolly": {
+			"id": "lolly",
+			"name": "Ice lolly",
+			"keep": "freezer",
+			"cost": 0.5,
+			"price": 2.5,
+			"night": 9,
+			"tags": ["cold"],
+			"blurb": "In this weather. Honestly."
+		},
+		"chocolate": {
+			"id": "chocolate",
+			"name": "Chocolate",
+			"keep": "shelf",
+			"cost": 1,
+			"price": 3.5,
+			"night": 6,
+			"tags": [],
+			"blurb": "Put it where people have to wait."
+		},
+		"glue": {
+			"id": "glue",
+			"name": "Superglue",
+			"keep": "shelf",
+			"cost": 1.5,
+			"price": 5,
+			"night": 7,
+			"tags": ["sticky"],
+			"blurb": "Mends stone, china and most mornings."
+		},
+		"milk": {
+			"id": "milk",
+			"name": "Milk",
+			"keep": "fridge",
+			"cost": 1,
+			"price": 3,
+			"night": 8,
+			"tags": [],
+			"blurb": "For bones."
+		},
+		"hotdog": {
+			"id": "hotdog",
+			"name": "Hot dog",
+			"keep": "grill",
+			"cost": 1,
+			"price": 4.5,
+			"night": 7,
+			"tags": ["hot"],
+			"blurb": "Turns all night. Meat, mainly."
+		},
+		"batteries": {
+			"id": "batteries",
+			"name": "Batteries",
+			"keep": "shelf",
+			"cost": 2,
+			"price": 6,
+			"night": 8,
+			"tags": ["electric"],
+			"blurb": "Pack of four. Filling."
+		},
+		"foil": {
+			"id": "foil",
+			"name": "Tin foil",
+			"keep": "shelf",
+			"cost": 1,
+			"price": 4,
+			"night": 8,
+			"tags": [],
+			"blurb": "Keeps things in. Keeps things out."
+		}
+	},
+	"PRODUCT_IDS": ["sandwich", "water", "newspaper", "painkillers", "socks", "bulb", "coffee", "crisps", "candles", "fizz", "fishflakes", "salt", "plantfood", "pickles", "birdseed", "biscuits", "ice", "peas", "lolly", "chocolate", "glue", "milk", "hotdog", "batteries", "foil"]
+}
