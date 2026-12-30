@@ -17,8 +17,10 @@ var night: Night
 var project: Callable
 ## How high somebody's coat reaches, from a Guest. Optional.
 var tall: Callable
-## The camera is looking at somebody: only the words stay.
+## The camera is looking at somebody: the news steps aside.
 var looking := false
+## Something is open on top: only the board, the till and the counter stay.
+var quiet := false
 ## need_icons, hints: true or false. keys: "always", "learn" (gone once used a few times) or "never".
 var settings := {"need_icons": true, "hints": true, "keys": "learn"}
 
@@ -141,9 +143,15 @@ func _process(dt: float) -> void:
 	till.idle("NIGHT %d  %s" % [n.save.night, Ui.clock(n.clock)])
 	streak.hold(n.streak)
 	hands.refresh(n)
-	var all := not looking
-	for c: Control in [board, till, streak, hands, keys, _strip, _lip, news]:
-		c.visible = all and not (c == streak and not streak._n and streak._gone <= 0.0) and not (c == hands and not hands.get_child_count())
+	news.visible = not looking and not quiet
+	streak.visible = streak._n > 0 or streak._gone > 0.0
+	hands.visible = hands.get_child_count() > 0 and not quiet
+	for c: Control in [keys, speech, pays]:
+		c.visible = not quiet
+	pink.modulate.a = 0.0 if quiet else 1.0
+	if quiet:
+		prompt.visible = false
+		return
 	hands.size = hands.get_combined_minimum_size()
 	hands.position = Vector2(_wide().position.x + 2.0, size.y - hands.size.y)
 	_keys(n)
@@ -164,7 +172,7 @@ func _process(dt: float) -> void:
 	var keep: Array = []
 	var who := _people(n, keep)
 	_things(n, keep)
-	var o := UiPrompt.describe(n) if all else {}
+	var o := UiPrompt.describe(n)
 	if UiKeys.device == "touch" and o:
 		# By the thumb, not at the thing.
 		prompt.show_for(o, Vector2(till.position.x - 20.0, size.y - 80.0), Rect2(4, 4, size.x - 8.0, size.y - 8.0))

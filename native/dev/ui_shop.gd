@@ -83,3 +83,60 @@ static func people(n: Night, plate: String, says := {}) -> void:
 		var c := e.floor_at(Vector2(j.clerk.feet[0], j.clerk.feet[1]))
 		n.clerk.x = c.x
 		n.clerk.z = c.y
+
+
+## A shop some nights in, with things found out, things that went wrong, and things handed back.
+static func lived_in(night: int, back: Array[String] = ["moth", "pigeons"]) -> Save:
+	var s := shop_on(night)
+	s.money = 128.5
+	s.found.assign(back)
+	for sp in back:
+		s.trust[sp] = 8.0
+	for sp in Data.SPECIES_IDS:
+		if not s.met.has(sp):
+			continue
+		var k := 0
+		for need: String in Data.SPECIES[sp].wants:
+			if k % 3 != 2:
+				s.learned.append(Shop.learned_key(sp, need))
+			k += 1
+	if s.met.has("moth"):
+		s.burned.append("moth")
+	for i in night - 1:
+		s.history.append({"night": i + 1, "served": 6 + i * 2 - i % 3, "total": 7 + i * 2, "takings": 38.5 + i * 21.0 - (i % 2) * 6.5, "goals": [3, 2, 1, 3, 2, 0][i % 6]})
+	return s
+
+
+static func result(night: int, met := ["moth"]) -> Dictionary:
+	var s := lived_in(night)
+	var n := Night.new(s, 5)
+	var t := n.tally
+	t.total = n.plan.reduce(func(a: int, b: Routes.BusPlan) -> int: return a + b.pax.size(), 0)
+	t.served = t.total - 1
+	t.perfect = t.total - 3
+	t.refused = 2
+	t.best = 9
+	t.sales = 84.5
+	t.tips = 12.5
+	t.impulse = 9.0
+	t.coins = 6.5
+	t.stock = 31.5
+	t.stranded = 1
+	t.helped = 1
+	return {"result": n.finish(), "save": s, "met": met}
+
+
+## Five time cards: somebody who has been through it all, somebody at the start, one that cannot be read, two empty.
+static func cards() -> Array:
+	var out := []
+	for i in 5:
+		var c := SaveIo.Card.new()
+		c.slot = i + 1
+		out.append(c)
+	var set_ := func(i: int, d: Dictionary) -> void:
+		for k: String in d:
+			out[i].set(k, d[k])
+	set_.call(0, {"state": "good", "night": 14, "money": 412.5, "met": 8, "found": 8, "name": "Ines", "ended": "stayed", "saved": "2026-12-28T23:12:05", "minutes": 312.0})
+	set_.call(1, {"state": "good", "night": 5, "money": 88.0, "met": 4, "found": 1, "saved": "2026-12-30T01:42:05", "minutes": 74.0})
+	set_.call(3, {"state": "damaged", "saved": "2026-11-02T20:00:00", "problem": "This one can’t be read any more."})
+	return out

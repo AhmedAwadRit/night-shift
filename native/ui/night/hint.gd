@@ -21,11 +21,11 @@ func say(s: String) -> void:
 		_gone = 0.0
 		lay()
 		visible = true
-		Ui.cue("stick")
+		Ui.cue("ui_page")
 		Ui.shove(self, Vector2(0, -7), 0.08, 2)
 	elif had:
 		_gone = 0.1
-		Ui.cue("peel")
+		Ui.cue("ui_page")
 		if not Ui.motion:
 			visible = false
 

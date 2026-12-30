@@ -5,7 +5,7 @@ extends RefCounted
 ## of a screen 640 wide and 360 high; UiLayer makes those pixels larger.
 
 const At := preload("res://ui/core/atlas.gd")
-const SHEET: Texture2D = preload("res://assets/ui/atlas.png")
+static var sheet: Texture2D = preload("res://assets/ui/atlas.png")
 
 # ------------------------------------------------------------- colours
 
@@ -99,6 +99,7 @@ static func _cast() -> Dictionary[String, Array]:
 		"read": [Face.new(plain, 11, 8, 14), Face.new(plain, 13, 9, 17), Face.new(plain, 16, 11, 20)],
 		"bold": [Face.new(bold, 11, 8, 14), Face.new(bold, 13, 9, 17), Face.new(bold, 16, 11, 20)],
 		"small": [Face.new(plain, 10, 7, 13), Face.new(plain, 12, 8, 15), Face.new(plain, 14, 9, 18)],
+		"story": [Face.new(plain, 14, 10, 19), Face.new(plain, 16, 11, 21), Face.new(plain, 19, 13, 25)],
 		# Written by Odete.
 		"hand": [Face.new(_KALAM, 12, 9, 16), Face.new(_KALAM, 14, 10, 19), Face.new(_KALAM, 17, 12, 22)],
 		"hand_bold": [Face.new(_KALAM, 12, 9, 16), Face.new(_KALAM, 14, 10, 19), Face.new(_KALAM, 17, 12, 22)],
@@ -161,11 +162,17 @@ static func text(on: CanvasItem, role: String, at: Vector2, s: String, c := TEXT
 	return w
 
 
+## For the tests: everything that had to be cut short, if somebody has set this to an empty list.
+static var cut: Variant = null
+
+
 ## As much of it as fits, with three dots if that is not all.
 static func fit(role: String, s: String, wide: float) -> String:
 	var f := face(role)
 	if f.wide(s) <= wide:
 		return s
+	if cut is Array and not cut.has(s):
+		cut.append(s)
 	while s and f.wide(s + "…") > wide:
 		s = s.left(-1)
 	return s.strip_edges(false) + "…"
@@ -179,7 +186,7 @@ static func size_of(piece: String) -> Vector2:
 
 static func piece(on: CanvasItem, name: String, at: Vector2, tint := Color.WHITE) -> void:
 	var r: Rect2 = At.AT[name][0]
-	on.draw_texture_rect_region(SHEET, Rect2(at.floor(), r.size), r, tint)
+	on.draw_texture_rect_region(sheet, Rect2(at.floor(), r.size), r, tint)
 
 
 ## A picture stretched between its edges.
@@ -187,7 +194,7 @@ static func nine(on: CanvasItem, name: String, box: Rect2, tint := Color.WHITE) 
 	var r: Rect2 = At.AT[name][0]
 	var m: Vector4i = At.AT[name][1]
 	box = Rect2(box.position.floor(), box.size.floor())
-	RenderingServer.canvas_item_add_nine_patch(on.get_canvas_item(), box, r, SHEET.get_rid(), Vector2(m.x, m.y), Vector2(m.z, m.w),
+	RenderingServer.canvas_item_add_nine_patch(on.get_canvas_item(), box, r, sheet.get_rid(), Vector2(m.x, m.y), Vector2(m.z, m.w),
 		RenderingServer.NINE_PATCH_STRETCH, RenderingServer.NINE_PATCH_STRETCH, true, tint)
 
 
@@ -200,7 +207,7 @@ static func tile(on: CanvasItem, name: String, box: Rect2, tint := Color.WHITE) 
 		var x := box.position.x
 		while x < box.end.x:
 			var w := minf(r.size.x, box.end.x - x)
-			on.draw_texture_rect_region(SHEET, Rect2(x, y, w, h), Rect2(r.position, Vector2(w, h)), tint)
+			on.draw_texture_rect_region(sheet, Rect2(x, y, w, h), Rect2(r.position, Vector2(w, h)), tint)
 			x += r.size.x
 		y += r.size.y
 
@@ -289,7 +296,7 @@ static func clock(mins: float) -> String:
 static var _theme: Theme
 
 
-## Only scroll bars and the two boxes you can type in are Godot's own. Everything else is drawn here.
+## Only scroll bars are Godot's own. Everything else is drawn here.
 static func theme() -> Theme:
 	if _theme:
 		return _theme
@@ -301,32 +308,18 @@ static func theme() -> Theme:
 		_theme.set_stylebox("scroll_focus", bar, _box("groove"))
 		for k: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
 			_theme.set_stylebox(k, bar, _box("grip"))
-	for k: String in ["normal", "read_only"]:
-		_theme.set_stylebox(k, "LineEdit", _box("ticket", 6, 4))
-	_theme.set_stylebox("focus", "LineEdit", _box("ticket_your", 6, 4))
-	_theme.set_color("font_color", "LineEdit", TEXT)
-	_theme.set_color("font_placeholder_color", "LineEdit", FAINT)
-	_theme.set_color("caret_color", "LineEdit", ORANGE)
-	_theme.set_color("selection_color", "LineEdit", AMBER)
-	_theme.set_color("font_selected_color", "LineEdit", TEXT)
-	_theme.set_constant("caret_width", "LineEdit", 2)
 	_theme.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
 	_theme.set_stylebox("focus", "ScrollContainer", StyleBoxEmpty.new())
 	return _theme
 
 
-static func _box(name: String, x := -1.0, y := -1.0) -> StyleBoxTexture:
+static func _box(name: String) -> StyleBoxTexture:
 	var b := StyleBoxTexture.new()
-	b.texture = SHEET
+	b.texture = sheet
 	b.region_rect = At.AT[name][0]
 	var m: Vector4i = At.AT[name][1]
 	b.texture_margin_left = m.x
 	b.texture_margin_top = m.y
 	b.texture_margin_right = m.z
 	b.texture_margin_bottom = m.w
-	if x >= 0.0:
-		b.content_margin_left = x
-		b.content_margin_right = x
-		b.content_margin_top = y
-		b.content_margin_bottom = y
 	return b

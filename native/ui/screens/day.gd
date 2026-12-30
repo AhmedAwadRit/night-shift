@@ -1,0 +1,825 @@
+class_name UiDay
+extends UiScreen
+## Between nights: one bay of the shop's shelving, standing behind the till. What is on the shelves, what can be bought
+## and how everything looks. The rest of the screen is the shop itself, where the game lets things be dragged about.
+##
+## In: save. While something is being moved or bought: moving {kind, uid (-1: not paid for yet), why ("" or a reason
+## from Shop.place_problem)}, else null. say: a sentence for the till slip, when something could not be done.
+## pick(uid, index) and unpick() when something, or nothing, is clicked in the shop.
+## Out: open_up, notes, menu; select {uid, index}; put_out {id}, assign {uid, index, id ("" takes it away)}, buy {kind},
+## upgrade {id}, move {uid}, turn {uid}, sell {uid}, style {what: value}, sign {text}; and while something is being
+## moved step {x, z}, spin, place, cancel. The game changes the save, plays the sound of whatever came of it, and
+## calls refresh(). Too dear, or not until a later night, never gets out of here.
+
+const TABS: Array[Array] = [["shelves", "Shelves"], ["fittings", "Fittings"], ["kit", "Improvements"], ["look", "Look"]]
+const WHY := {
+	"outside": "That’s through the wall", "taken": "Something is there already", "door": "The doorway has to stay clear",
+	"counter": "That’s where people stand to be served", "blocks": "Nobody could get past that", "buries": "You couldn’t reach the shelf behind it",
+}
+const FLOOR_NEEDS := ["", "Needs ceramic tile", "Needs terrazzo", "Needs marble"]
+const NOWHERE := -2
+## What the slip says when something could not be done: refresh({"say": "full"}). Any other words can be handed in too.
+const SAYS := {
+	"full": "No room left on the floor for another one. Move something first.",
+	"no_room": "There’s no room for one of those. Sell or move something first.",
+	"no_turn": "No room to turn it there. Move it somewhere clearer.",
+}
+
+var tab := "shelves"
+## The place that is open, {uid, index}. uid -1 is the shelf behind the till.
+var sel := {}
+## Opening up with something missing has been asked about once.
+var sure := false
+
+var _board := UiBoard.new()
+var _till := UiTill.new()
+var _scroll: ScrollContainer
+var _slip: Slip
+var _go: UiTicket
+var _top := 0
+var _aim_first := false
+
+
+func _init() -> void:
+	super()
+	veil = 0.0
+	dismiss = false
+	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func _exit_tree() -> void:
+	for c: Control in [_board, _till]:
+		if not c.get_parent():
+			c.queue_free()
+
+
+func open(d: Dictionary) -> void:
+	tab = d.get("tab", "shelves")
+	sel = {}
+	sure = false
+	_top = 0
+	super(d)
+	_till.hold(data.save.money, true)
+
+
+## Newer data. Whatever was asked about opening up is forgotten, unless this is only a sentence for the slip.
+func refresh(d: Dictionary) -> void:
+	if not d.has("say"):
+		data.erase("say")
+		sure = false
+	super(d)
+
+
+## How wide the bay is.
+func wide() -> float:
+	return [250.0, 286.0, 322.0][Ui.text_size]
+
+
+## How much of the window is covered on the right and along the bottom, in pixels of the viewport, so that the camera
+## can put the whole shop in the rest.
+func takes() -> Vector2:
+	var k := get_global_transform_with_canvas().get_scale().x if is_inside_tree() else 1.0
+	return Vector2(wide() + 10.0, 32.0) * k
+
+
+func moving() -> bool:
+	return data.get("moving") is Dictionary and not (data.moving as Dictionary).is_empty()
+
+
+# ------------------------------------------------------------- putting it up
+
+func _make() -> void:
+	# The lamps and the till go on turning while everything round them is laid out anew.
+	for c: Control in [_board, _till]:
+		if c.get_parent() == self:
+			remove_child(c)
+	var was := spot()
+	super()
+	_settle.call_deferred(_top, 6, was == "" or _aim_first)
+	_aim_first = false
+
+
+## Containers need a few rounds to know their sizes; all of them come before anything is drawn.
+func _settle(top: int, n: int, aim: bool) -> void:
+	if not is_inside_tree() or not is_instance_valid(_scroll):
+		return
+	if n:
+		_settle.call_deferred(top, n - 1, aim)
+		return
+	if aim and can_process() and focus_behavior_recursive != FOCUS_BEHAVIOR_DISABLED:
+		var f := first()
+		if f:
+			f.grab_focus()
+	_scroll.scroll_vertical = top
+
+
+func build() -> void:
+	var s: Save = data.save
+	var w := wide()
+	var x := size.x - w - 6.0
+	# In lamps, where the bus board hangs at night: which night is coming, and what comes with it.
+	add_child(_board)
+	_board.position = Vector2(8, 6)
+	_board.refit()
+	var routes: Array[String] = []
+	for b in Daytime.forecast(s).buses:
+		if not routes.has(b.route.no):
+			routes.append(b.route.no)
+	_board.lines("BEFORE NIGHT %d" % s.night, " ".join(routes))
+	_rail(s, x)
+	# The slip comes out of the till, and says whatever there is to say about what is under your hand.
+	_slip = Slip.new()
+	add_child(_slip)
+	add_child(_till)
+	_till.more = w - 139.0
+	_till.refit()
+	_till.position = Vector2(x, size.y - _till.size.y + 3.0)
+	_till.set_meta("shove_to", _till.position)
+	_till.hold(s.money)
+	var cost := Shop.delivery_cost(s)
+	_till.idle("DELIVERY %s" % Ui.euro(cost) if cost else "SHELVES FULL", UiTill.DOWN if cost > s.money + 0.001 else UiTill.DIM)
+	_slip.size = Vector2(w - 18.0, Slip.high())
+	_slip.position = Vector2(x + 9.0, _till.position.y + 4.0 - _slip.size.y)
+	_slip.usual = _delivery()
+	_slip.say = {"text": SAYS.get(data.say, data.say), "warn": true} if data.get("say") else {}
+	# The bay, with its four tabs in the top rail.
+	var bay := UiBay.new()
+	add_child(bay)
+	move_child(bay, _slip.get_index())
+	bay.position = Vector2(x, 27)
+	bay.size = Vector2(w, _slip.position.y - 25.0)
+	bay.pad = Vector4(5, 7, 3, 2)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	_scroll.get_v_scroll_bar().value_changed.connect(func(v: float) -> void: _top = int(v))
+	bay.add_child(_scroll)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 6)
+	_scroll.add_child(col)
+	var tabs := UiRail.new()
+	tabs.gap = 3.0
+	tabs.side = 4.0
+	add_child(tabs)
+	var held := moving()
+	for t in TABS:
+		var k: UiTicket = tabs.add(UiTicket.new(t[1], _go_tab.bind(t[0])))
+		k.toggle_mode = true
+		k.button_pressed = not sel and not held and tab == t[0]
+		k.stays = true
+		k.sound = ""
+		k.named("t." + t[0])
+	tabs.position = Vector2(x, 2)
+	tabs.size = Vector2(w, tabs.get_combined_minimum_size().y)
+	bay.position.y = tabs.position.y + tabs.size.y - 4.0
+	bay.size.y = _slip.position.y - bay.position.y + 2.0
+	move_child(tabs, bay.get_index() + 1)
+	if held:
+		_moving(col, s)
+	elif sel and _one(col, s):
+		pass
+	else:
+		match tab:
+			"shelves":
+				_shelves(col, s)
+			"fittings":
+				_fittings(col, s)
+			"kit":
+				_kit(col, s)
+			"look":
+				_look(col, s)
+	if s.night <= 3 and not held:
+		var tip := UiHint.new()
+		add_child(tip)
+		tip.size.x = 164.0 + 26.0 * Ui.text_size
+		tip.text = "Drag anything to move it. Tap a shelf to change what’s on it." if UiKeys.device == "touch" else "Drag anything to move it. Click a shelf to change what’s on it."
+		tip.lay()
+		tip.visible = true
+		tip.position = Vector2(10, size.y - 30.0 - tip.size.y)
+
+
+## Your side of the counter: what can be done as a whole on the left, the way on at the right.
+func _rail(s: Save, wide_: float) -> void:
+	var r := UiRail.new()
+	add_child(r)
+	r.position = Vector2(0, 0)
+	var held := moving()
+	var f := _fixture(sel.get("uid", NOWHERE)) if sel else null
+	if held:
+		_ticket(r, "Turn", "turn", "spin", func() -> void: act("spin"))
+		_ticket(r, "Never mind", "back", "cancel", func() -> void: act("cancel"))
+	elif sel:
+		_ticket(r, "Back", "back", "back", _go_tab.bind(tab))
+		if f:
+			_ticket(r, "Move", "carry", "move", func() -> void: act("move", {"uid": f.uid}))
+			_ticket(r, "Turn", "turn", "turn", func() -> void: act("turn", {"uid": f.uid}))
+			_ticket(r, "Sell for %s" % Ui.euro(Data.FIXTURES[f.kind].price), "", "sell", func() -> void: act("sell", {"uid": f.uid}))
+	else:
+		_ticket(r, "Notes", "notes", "notes", func() -> void: act("notes"))
+		_ticket(r, "Menu", "back", "menu", func() -> void: act("menu"))
+	var gap := Control.new()
+	gap.size_flags_horizontal = SIZE_EXPAND_FILL
+	gap.mouse_filter = MOUSE_FILTER_IGNORE
+	r.add_child(gap)
+	if held:
+		var m: Dictionary = data.moving
+		var words := "Put it here for %s" % Ui.euro(Data.FIXTURES[m.kind].price) if m.uid < 0 else "Put it here"
+		_go = _ticket(r, words, "act", "place", _land)
+		_go.disabled = m.get("why", "") != ""
+	else:
+		_go = _ticket(r, "Open up", "open", "open", _open_up)
+		_go.focus_entered.connect(func() -> void: _slip.info = {})
+	_go.look = "go"
+	_go.role = "strong"
+	r.size = Vector2(wide_ + 2.0, r.get_combined_minimum_size().y)
+	r.position = Vector2(0, size.y - r.size.y)
+
+
+func _ticket(r: UiRail, words: String, key: String, id: String, then: Callable) -> UiTicket:
+	var t: UiTicket = r.add(UiTicket.new(words, then))
+	t.key = key
+	t.named(id)
+	return t
+
+
+## What gets your hand first: something that is missing, else the first thing on the shelves, else the way on.
+func first() -> Control:
+	if moving():
+		return _go if not _go.disabled else UiScreen._named(self, "spin")
+	if sel:
+		var here := UiScreen._named(_scroll, "here")
+		var any := here if here else UiScreen._find_first(_scroll)
+		return any if any else UiScreen._named(self, "move")
+	var good := _first_good(_scroll)
+	return good if good else _go
+
+
+static func _first_good(n: Node) -> Control:
+	for c in n.get_children():
+		if c is UiGood and not c.shut:
+			return c
+		var f := _first_good(c)
+		if f:
+			return f
+	return null
+
+
+# ------------------------------------------------------------- the pieces the pages are made of
+
+func _head(col: VBoxContainer, words: String, sub := "") -> void:
+	var t := UiWords.new(words, "strong", Ui.LIGHT)
+	t.lead = 1.0
+	col.add_child(t)
+	if sub:
+		var u := UiWords.new(sub, "tiny", Ui.MINT, wide() - 44.0)
+		u.size_flags_horizontal = SIZE_EXPAND_FILL
+		col.add_child(u)
+
+
+## Something standing on a shelf. `price` below zero is no price at all.
+func _good(on: UiShelf, id: String, words: String, picture: Variant, note: String, look: String, info: Dictionary, then: Callable, price := -1.0) -> UiGood:
+	var s: Save = data.save
+	var g := UiGood.new(words, picture)
+	g.note = note
+	g.look = look
+	g.dear = price >= 0.0 and s.money < price
+	if g.dear:
+		info = info.duplicate()
+		info.sum = "It costs %s. There is %s in the till." % [Ui.euro(price), Ui.euro2(s.money)]
+		info.warn = true
+	g.info = info
+	g.named(id)
+	g.told.connect(func(d: Dictionary) -> void: _slip.info = d)
+	g.chosen.connect(func() -> void:
+		if g.dear:
+			_refuse()
+		elif then.is_valid():
+			then.call())
+	on.add(g)
+	return g
+
+
+## There is not enough in the till.
+func _refuse() -> void:
+	Ui.cue("ui_no")
+	_till.refuse()
+
+
+func _fixture(uid: int) -> Placed:
+	for f in (data.save as Save).fixtures:
+		if f.uid == uid:
+			return f
+	return null
+
+
+## The middle of a larger picture, at its own size.
+static func crop(name_: String, to: Vector2) -> Variant:
+	var t: Texture2D = UiPhotos.take(name_)
+	if not t:
+		return null
+	var a := AtlasTexture.new()
+	a.atlas = t
+	var r := to.min(t.get_size())
+	a.region = Rect2(((t.get_size() - r) / 2.0).floor(), r)
+	return a
+
+
+# ------------------------------------------------------------- shelves
+
+func _shelves(col: VBoxContainer, s: Save) -> void:
+	var due := Due.new(s, wide() - 40.0)
+	due.told.connect(func(d: Dictionary) -> void: _slip.info = d)
+	col.add_child(due)
+	var miss := Shop.missing_stock(s)
+	if miss:
+		_head(col, "Needed tonight, not out yet")
+		var a := UiShelf.new(3)
+		col.add_child(a)
+		for id in miss:
+			var p := Data.PRODUCTS[id]
+			var kind := Daytime.holder_for(id)
+			var holder := Data.FIXTURES[kind]
+			var free := Daytime.free_place(s, id) != null
+			_good(a, "m." + id, p.name, "item_" + id, "Put out" if free else "Buy one %s" % Ui.euro(holder.price), "need",
+				{"name": p.name, "text": p.blurb if free else "Needs a %s to go on." % holder.name.to_lower()},
+				func() -> void: act("put_out", {"id": id}), -1.0 if free else holder.price)
+	_head(col, "On the shelves")
+	var b := UiShelf.new(4)
+	col.add_child(b)
+	for r in Shop.all_slots(s):
+		if Shop.is_machine(r.kind):
+			continue
+		var id := r.state.product
+		var name_ := Data.PRODUCTS[id].name if id else "Empty till shelf" if r.kind == "backbar" else "Empty %s" % Data.FIXTURES[r.kind].name.to_lower()
+		var g := _good(b, "s.%d.%d" % [r.uid, r.index], name_, "item_" + id if id else "empty", "", "ticket" if id else "behind",
+			_about(id, r.kind) if id else {"name": name_, "text": "Pick something. It arrives with tonight’s delivery."}, pick.bind(r.uid, r.index))
+		if not id:
+			g.tint = Ui.TEAL
+
+
+## What there is to say about something for sale, kept in this kind of place.
+func _about(id: String, kind: String) -> Dictionary:
+	var p := Data.PRODUCTS[id]
+	return {"name": p.name, "text": p.blurb, "sum": "Costs %s, sells for %s. Holds %d." % [Ui.euro(p.cost), Ui.euro(p.price), Shop.cap_of(data.save, kind)]}
+
+
+# ------------------------------------------------------------- one fitting
+
+## Opens one place: from the list, or because it was clicked in the shop.
+func pick(uid: int, index := 0) -> void:
+	sel = {"uid": uid, "index": index}
+	sure = false
+	data.erase("say")
+	_top = 0
+	_aim_first = true
+	Ui.cue("ui_tab")
+	_make()
+	act("select", {"uid": uid, "index": index})
+
+
+## Nothing in particular was clicked in the shop.
+func unpick() -> void:
+	if sel:
+		_go_tab(tab)
+
+
+## False if it is not there any more.
+func _one(col: VBoxContainer, s: Save) -> bool:
+	var uid: int = sel.uid
+	var f := _fixture(uid)
+	if uid >= 0 and not f:
+		sel = {}
+		return false
+	var head := Head.new(wide() - 40.0)
+	head.picture = UiPhotos.take("fixture_" + f.kind if f else "upgrade_backbar_1")
+	head.title = Data.FIXTURES[f.kind].name if f else "Shelf behind the till"
+	head.words = Data.FIXTURES[f.kind].blurb if f else "An arm’s length from the counter. The best place for whatever sells most."
+	head.lay()
+	col.add_child(head)
+	if f and Shop.is_machine(f.kind):
+		return true
+	var slots: Array[SlotRef] = []
+	for r in Shop.all_slots(s):
+		if r.uid == uid:
+			slots.append(r)
+	if not slots:
+		return true
+	sel.index = mini(sel.index, slots.size() - 1)
+	if slots.size() > 1:
+		var sides := UiShelf.new(maxi(3, slots.size()))
+		col.add_child(sides)
+		for i in slots.size():
+			var id := slots[i].state.product
+			var g := _good(sides, "side.%d" % i, Data.PRODUCTS[id].name if id else "Empty", "item_" + id if id else "empty", "", "mint" if i == sel.index else "behind",
+				_about(id, slots[i].kind) if id else {"text": "Pick something. It arrives with tonight’s delivery."}, func() -> void:
+					sel.index = i
+					Ui.cue("ui_tab")
+					_make()
+					act("select", sel.duplicate()))
+			if not id:
+				g.tint = Ui.TEAL
+	_head(col, "What goes here")
+	_range(col, s, slots[sel.index])
+	if not _slip.usual.get("warn", false):
+		var now := slots[sel.index].state.product
+		_slip.usual = _about(now, slots[sel.index].kind) if now else {"text": "Pick something. It arrives with tonight’s delivery."}
+	return true
+
+
+## Everything that could stand in one place: what is there, what is needed, what is not out, the rest.
+func _range(col: VBoxContainer, s: Save, at: SlotRef) -> void:
+	var need := Shop.wanted_by(s.night)
+	var ranks: Array[Array] = [[], [], [], []]
+	for id in Data.PRODUCT_IDS:
+		if Data.PRODUCTS[id].night <= s.night and Shop.keeps_in(at.kind, id):
+			var out := Shop.is_stocked(s, id)
+			ranks[0 if id == at.state.product else 1 if need.has(id) and not out else 2 if not out else 3].append(id)
+	var a := UiShelf.new(3)
+	col.add_child(a)
+	for k in 4:
+		for id: String in ranks[k]:
+			var here := k == 0
+			var note := "Here now" if here else "Needed tonight" if k == 1 else "Sells itself" if k == 2 and Data.IMPULSE.has(id) else "Already out" if k == 3 else ""
+			_good(a, "here" if here else "p." + id, Data.PRODUCTS[id].name, "item_" + id, note, ["mint", "need", "ticket", "behind"][k], _about(id, at.kind),
+				func() -> void: act("assign", {"uid": at.uid, "index": at.index, "id": "" if here else id}))
+
+
+# ------------------------------------------------------------- things to buy
+
+func _fittings(col: VBoxContainer, s: Save) -> void:
+	for part: Array in [["fittings", "To put things on", ""], ["decor", "To make it nicer", "Better tips, and a few of them do something"]]:
+		_head(col, part[1], part[2])
+		var a := UiShelf.new(3)
+		col.add_child(a)
+		var now: Array[String] = []
+		var later: Array[String] = []
+		for k: String in Data.FIXTURES:
+			if Data.FIXTURES[k].group == part[0]:
+				(now if Data.FIXTURES[k].night <= s.night else later).append(k)
+		later.sort_custom(func(p: String, q: String) -> bool: return Data.FIXTURES[p].night < Data.FIXTURES[q].night)
+		for k in now + later:
+			var f := Data.FIXTURES[k]
+			var have := s.fixtures.filter(func(q: Placed) -> bool: return q.kind == k).size()
+			var yet := f.night <= s.night
+			var g := _good(a, "f." + k, f.name, UiPhotos.take("fixture_" + k), Ui.euro(f.price) if yet else "Night %d" % f.night, "ticket",
+				{"name": f.name, "text": f.blurb + (" You have %s." % ("one" if have == 1 else str(have)) if have else "")},
+				func() -> void: act("buy", {"kind": k}), f.price if yet else -1.0)
+			g.room = Vector2(56, 38)
+			g.shut = not yet
+			if have:
+				g.count = "×%d" % have
+
+
+func _kit(col: VBoxContainer, s: Save) -> void:
+	for part: Array in [["floor", "The floor"], ["kit", "Tools"], ["building", "The building"]]:
+		_head(col, part[1])
+		var a := UiShelf.new(3)
+		col.add_child(a)
+		for id in Data.UPGRADE_IDS:
+			var u := Data.UPGRADES[id]
+			if u.group != part[0]:
+				continue
+			var lv: int = s.up.get(id, 0)
+			var done := lv >= u.steps.size()
+			var step := u.steps[mini(lv, u.steps.size() - 1)]
+			var yet := not done and step.night <= s.night
+			var g := _good(a, "u." + id, step.name, UiPhotos.take("upgrade_%s_%d" % [id, mini(lv, u.steps.size() - 1) + 1]),
+				"Yours" if done else Ui.euro(step.price) if yet else "Night %d" % step.night, "mint" if done else "ticket",
+				{"name": step.name, "text": "As good as it gets." if done else step.blurb},
+				func() -> void: act("upgrade", {"id": id}), step.price if yet else -1.0)
+			g.room = Vector2(56, 38)
+			g.shut = not yet and not done
+			g.owned = done
+
+
+# ------------------------------------------------------------- how it looks
+
+func _look(col: VBoxContainer, s: Save) -> void:
+	var st := s.style
+	var tier: int = s.up.get("floor", 0)
+	_head(col, "Floor")
+	var a := UiShelf.new(4)
+	col.add_child(a)
+	for f in Data.FLOORS:
+		var ok := f.tier <= tier
+		var on := f.kind == st.floor
+		var g := _good(a, "fl." + f.kind, f.name, crop("floor_%s_%d" % [f.kind, st.floor_pal if on else 0], Vector2(46, 26)), "", "mint" if on else "ticket",
+			{"name": f.name, "text": "" if ok else FLOOR_NEEDS[f.tier] + "."}, Callable())
+		g.shut = not ok
+		if not ok:
+			g.info.warn = true
+			g.refused.connect(_refuse)
+		else:
+			g.chosen.connect(func() -> void: act("style", {"floor": f.kind, "floor_pal": 0}))
+	var floor_ := Data.FLOORS[_index(Data.FLOORS, st.floor)]
+	_pals(col, "fp", floor_.pals, st.floor_pal, func(i: int) -> void: act("style", {"floor_pal": i}))
+	_head(col, "Walls")
+	var b := UiShelf.new(4)
+	col.add_child(b)
+	for w in Data.WALLS:
+		var on := w.kind == st.wall
+		_good(b, "w." + w.kind, w.name, crop("wall_%s_%d" % [w.kind, st.wall_pal if on else 0], Vector2(46, 40)), "", "mint" if on else "ticket", {"name": w.name},
+			func() -> void: act("style", {"wall": w.kind, "wall_pal": 0})).room = Vector2(56, 42)
+	var wall := Data.WALLS[_index(Data.WALLS, st.wall)]
+	_pals(col, "wp", wall.pals, st.wall_pal, func(i: int) -> void: act("style", {"wall_pal": i}))
+	_head(col, "Counter")
+	_dots(col, "c", Data.COUNTERS, st.counter, func(c: String) -> void: act("style", {"counter": c}))
+	_head(col, "Apron")
+	_dots(col, "a", Data.APRONS, st.apron, func(c: String) -> void: act("style", {"apron": c}))
+	_head(col, "Sign outside")
+	var sign_ := UiWheels.new(st.sign, true, "BAY 4")
+	sign_.named("sign")
+	sign_.ink = Color(st.sign_color)
+	var leave := func() -> void:
+		var to := sign_.value.strip_edges().to_upper()
+		if not to:
+			to = "BAY 4"
+		if to != st.sign:
+			act.call_deferred("sign", {"text": to})
+	sign_.done.connect(leave)
+	sign_.focus_exited.connect(leave)
+	col.add_child(sign_)
+	_dots(col, "sc", Data.SIGNS, st.sign_color, func(c: String) -> void: act("style", {"sign_color": c}))
+
+
+static func _index(of: Array, kind: String) -> int:
+	for i in of.size():
+		if of[i].kind == kind:
+			return i
+	return 0
+
+
+func _pals(col: VBoxContainer, id: String, pals: Array, now: int, then: Callable) -> void:
+	var r := UiRail.new()
+	r.gap = 3.0
+	r.side = 3.0
+	col.add_child(r)
+	for i in pals.size():
+		var c: Array[Color] = []
+		for h: String in (pals[i] as Array).slice(0, 3):
+			c.append(Color(h))
+		var t: UiSample = r.add(UiSample.new(c, then.bind(i)))
+		t.least = 44.0
+		t.button_pressed = i == now
+		t.named("%s.%d" % [id, i])
+		t.focus_entered.connect(func() -> void: _slip.info = {"text": "Colours %d" % (i + 1)})
+
+
+func _dots(col: VBoxContainer, id: String, of: Array[String], now: String, then: Callable) -> void:
+	var r := UiRail.new()
+	r.gap = 2.0
+	r.side = 3.0
+	col.add_child(r)
+	for i in of.size():
+		var t: UiSample = r.add(UiSample.new([Color(of[i])] as Array[Color], then.bind(of[i])))
+		t.least = 23.0
+		t.button_pressed = of[i] == now
+		t.named("%s.%d" % [id, i])
+		t.focus_entered.connect(func() -> void: _slip.info = {"text": "Colour %d" % (i + 1)})
+
+
+# ------------------------------------------------------------- moving things about
+
+func _moving(col: VBoxContainer, _s: Save) -> void:
+	var m: Dictionary = data.moving
+	var f := Data.FIXTURES[m.kind]
+	var why: String = m.get("why", "")
+	var head := Head.new(wide() - 40.0)
+	head.picture = UiPhotos.take("fixture_" + m.kind)
+	head.title = f.name
+	head.words = "%s." % WHY[why] if why else "Drag it where you want it." if UiKeys.device == "touch" else "Move it with the mouse or the arrow keys."
+	head.warn = why != ""
+	head.lay()
+	col.add_child(head)
+	_slip.usual = {"name": f.name, "text": f.blurb}
+
+
+func _land() -> void:
+	if data.moving.get("why", ""):
+		Ui.cue("ui_no")
+	else:
+		act("place")
+
+
+# ------------------------------------------------------------- the way on
+
+func _delivery() -> Dictionary:
+	var s: Save = data.save
+	var cost := Shop.delivery_cost(s)
+	var miss := Shop.missing_stock(s)
+	if sure and miss:
+		var what := Data.PRODUCTS[miss[0]].name.to_lower() if miss.size() == 1 else "%d things" % miss.size()
+		return {"text": "People will ask for %s you haven’t put out. Press again to open anyway." % what, "warn": true}
+	if cost > s.money + 0.001:
+		return {"text": "A full delivery is %s. You’ll get what %s buys." % [Ui.euro(cost), Ui.euro(s.money)], "warn": true}
+	return {"text": "Tonight’s delivery comes to %s" % Ui.euro(cost) if cost else "Shelves are full"}
+
+
+func _open_up() -> void:
+	if Shop.missing_stock(data.save) and not sure:
+		sure = true
+		Ui.cue("ui_no")
+		data.erase("say")
+		_slip.say = {}
+		_slip.usual = _delivery()
+		_slip.info = {}
+		_go.grab_focus()
+		return
+	act("open_up")
+
+
+func _go_tab(t: String) -> void:
+	sel = {}
+	sure = false
+	data.erase("say")
+	tab = t
+	_top = 0
+	Ui.cue("ui_tab")
+	_make()
+	act("select", {"uid": NOWHERE, "index": 0})
+
+
+func press(a: String) -> bool:
+	if moving():
+		match a:
+			"up", "down", "left", "right":
+				act("step", {"x": int(a == "right") - int(a == "left"), "z": int(a == "down") - int(a == "up")})
+			"turn", "next":
+				act("spin")
+			"act", "open":
+				_land()
+			"back", "pause":
+				act("cancel")
+		return true
+	match a:
+		"back":
+			if sel:
+				_go_tab(tab)
+			else:
+				act("menu")
+		"pause":
+			act("menu")
+		"notes":
+			act("notes")
+		"open":
+			_open_up()
+		"next", "prev":
+			var i := 0
+			for k in TABS.size():
+				if TABS[k][0] == tab:
+					i = k
+			_aim_first = true
+			_go_tab(TABS[posmod(i + (1 if a == "next" else -1), TABS.size())][0])
+		"turn", "carry":
+			if not sel or not _fixture(sel.uid):
+				return false
+			act("turn" if a == "turn" else "move", {"uid": sel.uid})
+		_:
+			return false
+	return true
+
+
+# ------------------------------------------------------------- what is printed and pinned
+
+class Slip:
+	extends Control
+	## What the till has to say about whatever is under your hand.
+	## {name, text, sum, warn}. The first of these three that has anything in it is printed.
+	var say := {}:
+		set(v):
+			say = v
+			queue_redraw()
+	var info := {}:
+		set(v):
+			info = v
+			say = {}
+			queue_redraw()
+	var usual := {}:
+		set(v):
+			usual = v
+			queue_redraw()
+
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	static func high() -> float:
+		return 17.0 + Ui.face("strong").line + Ui.face("small").line * 2.0 + Ui.face("label").line
+
+	func _draw() -> void:
+		Ui.paper(self, Rect2(Vector2.ZERO, size), true, false)
+		var d := say if say else info if info else usual
+		if not d:
+			return
+		var warn: bool = d.get("warn", false)
+		var x := 10.0
+		var w := size.x - 20.0
+		var y := 10.0
+		if d.get("name"):
+			Ui.text(self, "strong", Vector2(x, y), Ui.fit("strong", d.name, w), Ui.TEXT)
+			y += Ui.face("strong").line + 1.0
+		if d.get("text"):
+			# On its own a sentence can be as large as anything else one reads.
+			var alone: bool = not d.get("name") and not d.get("sum")
+			var red: bool = warn and not d.get("sum")
+			if red and alone:
+				draw_rect(Rect2(x, y, 11, 11), Ui.RED)
+				Ui.text(self, "label", Vector2(x, y + 1.0), "!", Color.WHITE, 1, 12)
+				x += 17.0
+				w -= 17.0
+			var i := UiInk.lay(d.text, "read" if alone else "small", w)
+			i.draw(self, Vector2(x, y + 1.0), Ui.RED if red else Ui.TEXT)
+			y += i.size.y + 6.0
+		if d.get("sum"):
+			Ui.text(self, "label", Vector2(x, y), Ui.fit("label", d.sum, w), Ui.RED if warn else Ui.SOFT)
+
+
+class Due:
+	extends Control
+	## Who is on tonight's buses, printed and pinned to the back of the bay.
+	signal told(info: Dictionary)
+	var _who: Array[Dictionary] = []
+	var _known: Dictionary[String, bool] = {}
+	var _a: UiInk
+	var _b: UiInk
+	var _wide := 0.0
+
+	func _init(s: Save, w: float) -> void:
+		focus_mode = FOCUS_ALL
+		set_meta("spot", "due")
+		_wide = w
+		var f := Daytime.forecast(s)
+		_who = f.who
+		for q in _who:
+			_known[q.species] = s.met.has(q.species) or s.burned.has(q.species)
+		var no: Array[String] = []
+		for b in f.buses:
+			if not no.has(b.route.no):
+				no.append(b.route.no)
+		var wrong := Night.allowed_slips(f.people)
+		_a = UiInk.lay("[b]%d buses, %d people.[/b] %s." % [f.buses.size(), f.people, ", ".join(no)], "read", w - 18.0)
+		_b = UiInk.lay("Bonus of %s each if nobody misses the bus, you hand over at most %d wrong %s, and the floor is %d%% clean at dawn." % [
+			Ui.euro(Night.goal_pay(s.night)), wrong, "thing" if wrong == 1 else "things", roundi(Night.CLEAN_GOAL * 100.0)], "small", w - 18.0)
+		custom_minimum_size = Vector2(w, 12.0 + _a.size.y + 8.0 + 30.0 + Ui.face("tiny").line + 6.0 + _b.size.y + 11.0)
+
+	func _ready() -> void:
+		focus_exited.connect(queue_redraw)
+		mouse_entered.connect(func() -> void:
+			if not has_focus():
+				grab_focus()
+				Ui.cue("ui_move"))
+		focus_entered.connect(func() -> void:
+			queue_redraw()
+			var all: Array[String] = []
+			for q in _who:
+				all.append("%s ×%d" % [Data.SPECIES[q.species].name if _known[q.species] else "Somebody new", q.n])
+			told.emit({"text": ", ".join(all) + "."}))
+
+	func _draw() -> void:
+		var w := minf(size.x, _wide)
+		Ui.paper(self, Rect2(0, 0, w, size.y), true, true)
+		if has_focus():
+			for q: Rect2 in [Rect2(-1, 3, 2, size.y - 6.0), Rect2(w - 1.0, 3, 2, size.y - 6.0)]:
+				draw_rect(q, Ui.ORANGE)
+		var y := 11.0
+		_a.draw(self, Vector2(9, y), Ui.TEXT)
+		y += _a.size.y + 8.0
+		# They stand as they will stand at the stop: in a line, as close as it has to be.
+		var step := minf(36.0, floorf((w - 18.0 - 32.0) / maxf(1.0, _who.size() - 1.0)))
+		var x := 9.0
+		for q in _who:
+			Ui.stand(self, UiPhotos.or_piece("face_" + q.species, "nobody_face") if _known[q.species] else "nobody_face", Rect2(x, y, 30, 30))
+			x += step
+		Ui.dashes(self, Vector2(9, y + 31.0), w - 18.0)
+		x = 9.0
+		for q in _who:
+			Ui.text(self, "tiny", Vector2(x, y + 35.0), "×%d" % q.n, Ui.TEXT, 1, 30)
+			x += step
+		_b.draw(self, Vector2(9, y + 36.0 + Ui.face("tiny").line + 4.0), Ui.SOFT)
+
+
+class Head:
+	extends Control
+	## A picture of one thing in a niche, its name, and a sentence about it.
+	var picture: Variant
+	var title := ""
+	var words := ""
+	var warn := false
+	var _wide := 0.0
+	var _ink: UiInk
+
+	func _init(w: float) -> void:
+		_wide = w
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func lay() -> void:
+		_ink = UiInk.lay(words, "read", _wide - 60.0)
+		custom_minimum_size = Vector2(_wide, maxf(46.0, Ui.face("strong").line + 6.0 + _ink.size.y + 4.0))
+
+	func _draw() -> void:
+		draw_rect(Rect2(0, 0, 52, 46), Color("#0a1918"))
+		draw_rect(Rect2(1, 1, 50, 44), Color("#24504c"))
+		Ui.nine(self, "shelf", Rect2(1, 41, 50, 4))
+		Ui.stand(self, picture, Rect2(3, 2, 46, 39))
+		Ui.text(self, "strong", Vector2(60, 2), Ui.fit("strong", title, _wide - 60.0), Ui.LIGHT)
+		_ink.draw(self, Vector2(60, Ui.face("strong").line + 7.0), Ui.RED_LIGHT if warn else Ui.MINT)

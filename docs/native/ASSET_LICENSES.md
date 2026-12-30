@@ -14,7 +14,6 @@ These travel inside `NightShift.exe`, so their terms apply to the game we hand o
 | --- | --- | --- | --- | --- | --- |
 | [Godot Engine](https://godotengine.org/license) | Godot contributors | MIT | 4.8 stable | The engine itself | **Required.** Its licence has to be readable in the game, along with those of the parts inside it. `Engine.get_license_text()`, `Engine.get_copyright_info()` (104 entries) and `Engine.get_license_info()` (19 whole licences) return all of it for the credits screen |
 | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | Its project authors | OFL 1.1 | 2.001 | `native/assets/fonts` | **Required**, see below |
-| [Departure Mono](https://github.com/rektdeckard/departure-mono) | Helena Zhang | OFL 1.1 | 1.500 | `native/assets/fonts` | **Required**, see below |
 | [Galmuri](https://github.com/quiple/galmuri) 7, 9, 11, 11 Bold, 14 | Lee Minseo (quiple) | OFL 1.1. Trimmed by us to the letters we need, which it allows: it reserves no name | 2.404 | `native/assets/fonts` | **Required**, see below |
 | [Kalam](https://fonts.google.com/specimen/Kalam) | Indian Type Foundry | OFL 1.1 | 2.001 | `native/assets/fonts` | **Required**, see below |
 | [Playwrite PT](https://github.com/TypeTogether/Playwrite) | The Playwrite project authors | OFL 1.1 | 1.003 | `native/assets/fonts` | **Required**, see below |

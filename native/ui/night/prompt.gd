@@ -144,8 +144,9 @@ func _around(at: Vector2, what: String) -> Array[Vector2]:
 	var above := at + Vector2(-size.x / 2.0, -size.y - 5.0)
 	var left := at + Vector2(-size.x - 6.0, -size.y / 2.0)
 	var right := at + Vector2(6.0, -size.y / 2.0)
-	var out: Array[Vector2] = [left, above, right, below] if what == "guest" else [below, right, left, above]
-	return out
+	if what == "guest":
+		return [left, above, right, below]
+	return [below, right, left, above]
 
 
 func _in(p: Vector2, inside: Rect2) -> Vector2:

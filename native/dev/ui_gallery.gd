@@ -49,6 +49,8 @@ func _ready() -> void:
 	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	screen.add_child(back)
+	# The sheet as it is on the disk now, whether or not the project has taken it in again.
+	Ui.sheet = ImageTexture.create_from_image(Image.load_from_file("res://assets/ui/atlas.png"))
 	Ui.text_size = int(args.text)
 	Ui.motion = args.calm == "0"
 	UiKeys.device = args.device
@@ -363,3 +365,179 @@ func page_hud_tip() -> void:
 	var h := hud_on(n, "start")
 	h.hint(Data.TIPS.empty.shelf)
 	h.hear({"e": "restock", "ref": n.slots[3], "cost": 6.0})
+
+
+# ------------------------------------------------------------- screens
+
+var stack: UiStack
+var keeper: UiKeeperStandIn
+
+
+## A screen over a picture of the shop, with the night still there underneath if `n` is given.
+func sheet(s: UiScreen, d := {}, plate := "", n: Night = null) -> UiScreen:
+	if n:
+		hud_on(n, plate).quiet = true
+	elif plate:
+		shop(plate)
+	stack = UiStack.new()
+	ui.root.add_child(stack)
+	return stack.push(s, d)
+
+
+func page_receipt() -> void:
+	(sheet(UiReceipt.new(), UiShopStandIn.result(6), "busy") as UiReceipt).press("act")
+
+
+func page_receipt_half() -> void:
+	var r: UiReceipt = sheet(UiReceipt.new(), UiShopStandIn.result(6), "busy")
+	r.set_process(false)
+	for i in 13:
+		r._print()
+
+
+func page_note() -> void:
+	var o := Data.NOTES[1]
+	sheet(UiNote.new(), {"text": o.text, "ps": o.ps, "first": true}, "first")
+
+
+func page_note_more() -> void:
+	var o := Data.NOTES[5]
+	sheet(UiNote.new(), {"text": o.text, "ps": o.ps, "more": true}, "day")
+
+
+func page_note_long() -> void:
+	sheet(UiNote.new(), {"text": Data.REVEAL}, "day")
+
+
+func page_keepsake() -> void:
+	sheet(UiKeepsake.new(), {"species": "moth"}, "moth")
+
+
+func page_badge() -> void:
+	sheet(UiKeepsake.new(), {"species": "signal", "name": "Ines"}, "busy")
+
+
+func page_who() -> void:
+	var n := night_on("busy", 9)
+	sheet(UiWho.new(), {"save": UiShopStandIn.lived_in(9), "start": "moth"}, "busy", n)
+
+
+func page_who_new() -> void:
+	sheet(UiWho.new(), {"save": UiShopStandIn.lived_in(3, []), "start": "reservoir"}, "day1")
+
+
+func page_pause() -> void:
+	sheet(UiSettings.new(), {"where": "night"}, "busy", night_on("busy", 9))
+
+
+func page_settings_picture() -> void:
+	sheet(UiSettings.new(), {"where": "title", "tab": "picture", "start_over": true, "sizes": [["1280x720", "1280 × 720"], ["1600x900", "1600 × 900"]]}, "title")
+
+
+func page_settings_easier() -> void:
+	sheet(UiSettings.new(), {"where": "day", "tab": "easier"}, "day")
+
+
+func page_settings_keys() -> void:
+	sheet(UiSettings.new(), {"where": "title", "tab": "keys"}, "title")
+
+
+func _day(night: int, more := {}) -> UiDay:
+	var s: Save = more.get("save", UiShopStandIn.lived_in(night))
+	var d: UiDay = sheet(UiDay.new(), {"save": s, "tab": more.get("tab", "shelves")}, "day")
+	keeper = UiKeeperStandIn.new(s, d)
+	return d
+
+
+func page_day() -> void:
+	_day(6)
+
+
+func page_day_first() -> void:
+	var s := Shop.new_save(7)
+	s.night = 2
+	s.money = 61.0
+	s.met.assign(["person", "moth"])
+	_day(2, {"save": s})
+
+
+func page_day_one() -> void:
+	var d := _day(6)
+	d.pick((d.data.save as Save).fixtures[1].uid, 0)
+
+
+func page_day_fittings() -> void:
+	_day(6, {"tab": "fittings"})
+
+
+func page_day_kit() -> void:
+	_day(6, {"tab": "kit"})
+
+
+func page_day_look() -> void:
+	_day(6, {"tab": "look"})
+
+
+func page_day_move() -> void:
+	var d := _day(6, {"tab": "fittings"})
+	d.act("buy", {"kind": "bench"})
+
+
+func page_day_wrong() -> void:
+	var d := _day(6)
+	d.act("move", {"uid": (d.data.save as Save).fixtures[0].uid})
+	for i in 6:
+		d.press("up")
+
+
+func page_day_sure() -> void:
+	var s := UiShopStandIn.lived_in(8)
+	s.money = 22.0
+	var d := _day(8, {"save": s})
+	d.press("open")
+
+
+func page_title() -> void:
+	sheet(UiTitle.new(), {"night": 5, "saves": 2, "records": true, "version": "2.0.0"}, "title")
+
+
+func page_title_new() -> void:
+	sheet(UiTitle.new(), {}, "title")
+
+
+func page_saves() -> void:
+	sheet(UiCards.new(), {"cards": UiShopStandIn.cards(), "now": 2}, "title")
+
+
+func page_saves_new() -> void:
+	sheet(UiCards.new(), {"cards": UiShopStandIn.cards(), "mode": "new"}, "title")
+
+
+func page_records() -> void:
+	sheet(UiRecords.new(), {"save": UiShopStandIn.lived_in(9)}, "title")
+
+
+func page_credits() -> void:
+	sheet(UiCredits.new(), {}, "title")
+
+
+func page_ask() -> void:
+	sheet(UiAsk.new(), {"text": "This clears the shop on card 2, night 5. It can’t be put back together.", "yes": "Tear it up", "no": "Keep it", "red": true}, "title")
+
+
+func page_lines() -> void:
+	(sheet(UiLines.new(), {"lines": Data.ENDING_GO}, "title") as UiLines)._t = 1.0
+
+
+func page_manual() -> void:
+	sheet(UiManual.new(), {"save": UiShopStandIn.lived_in(6)}, "day")
+
+
+func page_shutter() -> void:
+	shop("day")
+	var s := UiShutter.new()
+	ui.root.add_child(s)
+	s.visible = true
+	s._word = "Night 6"
+	s._to = 14
+	s._n = 14

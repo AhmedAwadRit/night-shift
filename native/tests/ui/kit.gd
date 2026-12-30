@@ -1,0 +1,115 @@
+extends "res://tests/sim/kit.gd"
+## What the interface's tests start from: a place to put things up, every screen with something real in it, and hands.
+
+const MOVES: Array[String] = ["down", "right", "up", "left"]
+
+var tree: SceneTree
+var _up: Array[Node] = []
+
+
+## An empty screen of so many interface pixels.
+func place(size := Vector2(640, 360)) -> Control:
+	var c := Control.new()
+	tree.root.add_child(c)
+	c.size = size
+	_up.append(c)
+	return c
+
+
+## Everything put up by a test is taken down after it, and all settings are as they were.
+func sweep() -> void:
+	for n in _up:
+		if is_instance_valid(n):
+			n.free()
+	_up.clear()
+	Ui.text_size = 0
+	Ui.plain_hand = false
+	Ui.colours = ""
+	Ui.cut = null
+	UiKeys.device = "keys"
+	UiKeys.reset()
+
+
+func frames(n := 3) -> void:
+	for i in n:
+		await tree.process_frame
+
+
+## Every screen there is, by a name of its own: [class, data].
+func screens() -> Dictionary[String, Array]:
+	var sizes := [["1280x720", "1280 × 720"], ["1600x900", "1600 × 900"]]
+	var bought := UiShopStandIn.lived_in(6)
+	return {
+		"title": [UiTitle, {"night": 5, "saves": 2, "records": true, "version": "2.0.0"}],
+		"title, new": [UiTitle, {}],
+		"load": [UiCards, {"cards": UiShopStandIn.cards(), "now": 2}],
+		"new game": [UiCards, {"cards": UiShopStandIn.cards(), "mode": "new"}],
+		"records": [UiRecords, {"save": UiShopStandIn.lived_in(9)}],
+		"credits": [UiCredits, {}],
+		"pause": [UiSettings, {"where": "night"}],
+		"settings, picture": [UiSettings, {"where": "title", "tab": "picture", "sizes": sizes, "start_over": true}],
+		"settings, easier": [UiSettings, {"where": "day", "tab": "easier"}],
+		"settings, keys": [UiSettings, {"where": "title", "tab": "keys"}],
+		"day, shelves": [UiDay, {"save": bought}],
+		"day, fittings": [UiDay, {"save": bought, "tab": "fittings"}],
+		"day, improvements": [UiDay, {"save": bought, "tab": "kit"}],
+		"day, look": [UiDay, {"save": bought, "tab": "look"}],
+		"who wants what": [UiWho, {"save": UiShopStandIn.lived_in(9)}],
+		"who wants what, early": [UiWho, {"save": UiShopStandIn.lived_in(1, [])}],
+		"note": [UiNote, {"text": Data.NOTES[1].text, "ps": Data.NOTES[1].ps, "first": true}],
+		"the longest note": [UiNote, {"text": Data.REVEAL}],
+		"keepsake": [UiKeepsake, {"species": "moth"}],
+		"badge": [UiKeepsake, {"species": "signal"}],
+		"manual": [UiManual, {"save": UiShopStandIn.lived_in(6)}],
+		"receipt": [UiReceipt, UiShopStandIn.result(6)],
+		"are you sure": [UiAsk, {"text": "This clears the shop you have. It can’t be put back together.", "yes": "Tear it up", "red": true}],
+		"ending": [UiLines, {"lines": Data.ENDING_GO}],
+	}
+
+
+func put_up(what: Array, size := Vector2(640, 360)) -> UiStack:
+	var s := UiStack.new()
+	place(size).add_child(s)
+	s.push((what[0] as GDScript).new(), what[1])
+	return s
+
+
+func hand(s: UiStack) -> Control:
+	var f := tree.root.gui_get_focus_owner()
+	return f if f and s.top().is_ancestor_of(f) else null
+
+
+## Everything in it that a hand can rest on.
+static func holds(n: Node, out: Array[Control] = []) -> Array[Control]:
+	for c in n.get_children():
+		if c is Control and not c.visible:
+			continue
+		if c is Control and c.focus_mode == Control.FOCUS_ALL and not (c is BaseButton and c.disabled):
+			out.append(c)
+		holds(c, out)
+	return out
+
+
+static func called(c: Control) -> String:
+	if not c:
+		return "nothing"
+	var t := str(c.get_meta("spot")) if c.has_meta("spot") else ""
+	return t if t else str(c.get("text")) if c is UiTicket else str(c.get("label")) if c is UiGood or c is UiRow else c.get_class()
+
+
+## Names of everything arrows alone get to, starting from wherever the hand is.
+func reachable(s: UiStack) -> Array[Control]:
+	var seen: Array[Control] = []
+	var todo: Array[Control] = [hand(s)]
+	while todo:
+		var c: Control = todo.pop_back()
+		if not c or seen.has(c):
+			continue
+		seen.append(c)
+		for m in MOVES:
+			c.grab_focus()
+			s.key(m)
+			var to := hand(s)
+			if to and to != c and not seen.has(to):
+				todo.append(to)
+	return seen

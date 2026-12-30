@@ -21,12 +21,13 @@ const USUAL := {
 	"prev": [[], ["lb"]],
 	"turn": [[KEY_R], ["x"]],
 	"carry": [[KEY_M], ["y"]],
+	"open": [[KEY_O], ["rt"]],
 	"back": [[KEY_ESCAPE], ["b"]],
 }
 ## What each is called where they can be changed. At night, then in the day.
 const NAMES := {
 	"up": "Walk up", "left": "Walk left", "down": "Walk down", "right": "Walk right", "act": "Use", "mop": "Mop", "cycle": "Next item",
-	"skip": "Next bus, please", "notes": "Who wants what", "pause": "Pause", "next": "Next shelf", "prev": "Shelf before", "turn": "Turn", "carry": "Move",
+	"skip": "Next bus, please", "notes": "Who wants what", "pause": "Pause", "next": "Next shelf", "prev": "Shelf before", "turn": "Turn", "carry": "Move", "open": "Open up",
 }
 const PAD_BUTTONS := {
 	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y", JOY_BUTTON_LEFT_SHOULDER: "lb", JOY_BUTTON_RIGHT_SHOULDER: "rb",
@@ -58,9 +59,9 @@ static func pads() -> bool:
 	return device == "xbox" or device == "playstation"
 
 
-## Give something another key or button. Whatever had it before loses it, so that one press never means two things
-## in the same place. Returns the action it was taken from, or nothing.
-static func bind(action: String, code: Variant, second := false) -> String:
+## Give something another key or button, as its first or its second. Whatever had it before loses it, so that one press
+## never means two things in the same place. Returns the action it was taken from, or nothing.
+static func bind(action: String, code: Variant, place := 0) -> String:
 	var col := 1 if code is String else 0
 	var from := ""
 	for other: String in bound:
@@ -69,20 +70,51 @@ static func bind(action: String, code: Variant, second := false) -> String:
 			from = other
 	var mine: Array = bound[action][col]
 	mine.erase(code)
-	if second and mine:
-		mine.insert(1, code)
-		mine.resize(2)
+	if place < mine.size():
+		mine[place] = code
 	else:
-		if mine:
-			mine.remove_at(0)
-		mine.insert(0, code)
+		mine.append(code)
 	Ui.bus.changed.emit()
 	return from
 
 
+## Take one away again.
+static func unbind(action: String, pad: bool, place: int) -> void:
+	var mine: Array = bound[action][1 if pad else 0]
+	if place < mine.size():
+		mine.remove_at(place)
+		Ui.bus.changed.emit()
+
+
+## Whatever is not as usual, in a form that can be written to a file.
+static func dump() -> Dictionary:
+	var out := {}
+	for a: String in bound:
+		if bound[a] != USUAL[a]:
+			out[a] = (bound[a] as Array).duplicate(true)
+	return out
+
+
+## The same read back. Anything that makes no sense stays as usual.
+static func restore(d: Dictionary) -> void:
+	bound = USUAL.duplicate(true)
+	for a: Variant in d:
+		if not USUAL.has(a) or not d[a] is Array or (d[a] as Array).size() != 2:
+			continue
+		var now: Array = [[], []]
+		for k: Variant in d[a][0] if d[a][0] is Array else []:
+			if k is int or k is float:
+				now[0].append(int(k))
+		for k: Variant in d[a][1] if d[a][1] is Array else []:
+			if k is String and (PAD_BUTTONS.values().has(k) or k == "lt" or k == "rt"):
+				now[1].append(k)
+		bound[a] = now
+	Ui.bus.changed.emit()
+
+
 ## Whether two actions are ever wanted at the same moment. Day and night may use one key for two things.
 static func together(a: String, b: String) -> bool:
-	const DAY: Array[String] = ["next", "prev", "turn", "carry"]
+	const DAY: Array[String] = ["next", "prev", "turn", "carry", "open"]
 	const NIGHT: Array[String] = ["mop", "cycle", "skip"]
 	return not ((DAY.has(a) and NIGHT.has(b)) or (NIGHT.has(a) and DAY.has(b))) and a != "back" and b != "back"
 

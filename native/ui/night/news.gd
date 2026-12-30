@@ -54,7 +54,7 @@ func say(text: String, pictures := [], warn := false, secs := 4.2) -> void:
 		var old := get_child(0)
 		remove_child(old)
 		old.queue_free()
-	Ui.cue("print")
+	Ui.cue("print_line")
 	_place(0.0)
 
 
@@ -94,7 +94,7 @@ func _place(dt: float) -> void:
 		if s.left <= 0.0:
 			remove_child(s)
 			s.queue_free()
-			Ui.cue("tear")
+			Ui.cue("receipt_tear")
 			continue
 		y -= floorf(s.out / 4.0) * 4.0 if s.out < s.size.y else s.size.y
 		s.position = Vector2(0, y)

@@ -4,6 +4,10 @@ extends BaseButton
 ## ticket is edged in orange; what there is to say about it is for whoever listens to `told`.
 
 signal told(info: Dictionary)
+## Pressed, and that is possible.
+signal chosen
+## Pressed, and it is not.
+signal refused
 
 ## A drawn piece by name, or a texture.
 var picture: Variant = null
@@ -20,6 +24,10 @@ var info := {}
 var tint := Color.WHITE
 ## Only there to be read, not pressed.
 var shut := false
+## Costs more than there is in the till.
+var dear := false
+## Already yours: nothing left to press, and nothing wrong with it either.
+var owned := false
 ## How high the tickets on this shelf are. The shelf sets it.
 var high := 20.0
 var _press := 0.0
@@ -29,15 +37,21 @@ func _init(name_ := "", what: Variant = null, then := Callable()) -> void:
 	label = name_
 	picture = what
 	focus_mode = FOCUS_ALL
+	pressed.connect(func() -> void:
+		if disabled or shut or owned:
+			Ui.cue("ui_no")
+			refused.emit()
+		else:
+			chosen.emit())
 	if then.is_valid():
-		pressed.connect(then)
+		chosen.connect(then)
 
 
 func _ready() -> void:
 	mouse_entered.connect(func() -> void:
 		if not has_focus():
 			grab_focus()
-			Ui.cue("move"))
+			Ui.cue("ui_move"))
 	focus_entered.connect(func() -> void:
 		queue_redraw()
 		told.emit(info))
@@ -50,10 +64,7 @@ func named(id: String) -> UiGood:
 
 
 func push() -> void:
-	if disabled or shut:
-		Ui.cue("no")
-		return
-	_press = 0.08
+	_press = 0.0 if disabled or shut or owned else 0.08
 	queue_redraw()
 	pressed.emit()
 
@@ -105,10 +116,12 @@ func _draw() -> void:
 		soft = ink
 	elif look != "ticket":
 		face = "ticket_" + look
+	elif dear:
+		face = "ticket_behind"
 	Ui.nine(self, face, t)
 	if mine:
 		var e := t.grow(1.0)
-		var c := Ui.ORANGE if not (shut or disabled) else Color("#c0b8a0")
+		var c := Ui.ORANGE if not (shut or disabled or owned) else Color("#c0b8a0")
 		for q: Rect2 in [Rect2(e.position.x + 1, e.position.y, e.size.x - 2, 2), Rect2(e.position.x + 1, e.end.y - 2, e.size.x - 2, 2), Rect2(e.position.x, e.position.y + 1, 2, e.size.y - 2), Rect2(e.end.x - 2, e.position.y + 1, 2, e.size.y - 2)]:
 			draw_rect(q, c)
 	var f := Ui.face("tiny")
@@ -122,4 +135,4 @@ func _draw() -> void:
 			if r.at.y < 2.0 * f.line:
 				f.draw(self, (t.position + Vector2(3, 0) + r.at).floor() * Vector2(1, 0) + Vector2(0, top + r.at.y + f.cap), r.words, ink)
 	if note:
-		Ui.text(self, "tiny", Vector2(t.position.x, top + shown * f.line), Ui.fit("tiny", note, t.size.x - 4.0), soft if label else ink, 1, t.size.x)
+		Ui.text(self, "tiny", Vector2(t.position.x, top + shown * f.line), Ui.fit("tiny", note, t.size.x - 4.0), Color("#8f2a24") if dear else soft if label else ink, 1, t.size.x)

@@ -30,7 +30,7 @@ func nudge(d: String) -> bool:
 	if d != "left" and d != "right":
 		return false
 	set_to(snappedf(clampf(float(value) + (STEP if d == "right" else -STEP), 0.0, 1.0), STEP))
-	Ui.cue("tick")
+	Ui.cue("ui_slider")
 	return true
 
 
@@ -51,4 +51,4 @@ func _to(x: float) -> void:
 	var v := snappedf(clampf((x - r.position.x - w / 2.0) / (r.size.x - w), 0.0, 1.0), STEP)
 	if v != value:
 		set_to(v)
-		Ui.cue("tick")
+		Ui.cue("ui_slider")

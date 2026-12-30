@@ -1,0 +1,12 @@
+[
+	{"head": "Night Shift", "big": true, "lines": ["Nights at the shop in Bay 4."]},
+	{"head": "Lettering", "lines": [
+		"Galmuri by Lee Minseo",
+		"Atkinson Hyperlegible Next by the Braille Institute and its authors",
+		"Kalam by Indian Type Foundry",
+		"Playwrite Portugal by TypeTogether",
+		"All four under the SIL Open Font License 1.1"
+	]},
+	{"head": "Made with", "lines": ["Godot Engine, by Juan Linietsky, Ariel Manzur and everybody who has worked on it since"]},
+	{"head": "Served by", "lines": ["You"]}
+]

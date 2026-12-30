@@ -78,6 +78,17 @@ static func read(n: Night) -> Dictionary:
 	return o
 
 
+## Two lines of its own, when no bus is due.
+func lines(a: String, b: String, now := false) -> void:
+	if a + "|" + b == _was:
+		return
+	_was = a + "|" + b
+	lamps.clear()
+	lamps.write(a, 1, 1, AMBER)
+	lamps.write(b, 1, 10, AMBER)
+	lamps.turn(now)
+
+
 func refresh(n: Night, now := false) -> void:
 	var o := read(n)
 	# Twice a second it changes over, or stays inside out for anybody who asked for no blinking.

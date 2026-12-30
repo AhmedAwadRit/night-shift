@@ -10,6 +10,8 @@ var cols: int
 var rows: int
 ## How large one lamp is, in interface pixels. Always a whole number of real ones.
 var pitch := 4.0 / 3.0
+## The same before rounding. 2 for a sign that is read from across the road.
+var grain := 4.0 / 3.0
 
 var _want := PackedByteArray()
 var _shown := PackedByteArray()
@@ -42,7 +44,7 @@ func fit() -> void:
 	var f := 3.0
 	if is_inside_tree():
 		f = maxf(0.5, get_global_transform_with_canvas().get_scale().x)
-	var px := maxf(2.0, roundf(f * 4.0 / 3.0)) if f >= 1.5 else f * 4.0 / 3.0
+	var px := maxf(2.0, roundf(f * grain)) if f >= 1.5 else f * grain
 	pitch = px / f
 	_look.set_shader_parameter("px", px)
 	custom_minimum_size = Vector2(cols, rows) * pitch

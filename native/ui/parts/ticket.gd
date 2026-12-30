@@ -42,6 +42,8 @@ var picture: Variant = null:
 var foot := 0.0
 ## Stays in when pressed, as tabs and choices do.
 var stays := false
+## What pressing it sounds like, or nothing if whatever comes of it makes a sound of its own.
+var sound := "ui_press"
 ## Never narrower than this.
 var least := 0.0:
 	set(v):
@@ -53,6 +55,9 @@ var _press := 0.0
 func _init(words := "", then := Callable()) -> void:
 	text = words
 	focus_mode = FOCUS_ALL
+	pressed.connect(func() -> void:
+		if sound:
+			Ui.cue(sound))
 	if then.is_valid():
 		pressed.connect(then)
 
@@ -61,7 +66,7 @@ func _ready() -> void:
 	mouse_entered.connect(func() -> void:
 		if not disabled and focus_mode == FOCUS_ALL and not has_focus():
 			grab_focus()
-			Ui.cue("move"))
+			Ui.cue("ui_move"))
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
@@ -78,7 +83,7 @@ func _new() -> void:
 ## Pressed by a key or a pad.
 func push() -> void:
 	if disabled:
-		Ui.cue("no")
+		Ui.cue("ui_no")
 		return
 	_press = 0.08
 	queue_redraw()

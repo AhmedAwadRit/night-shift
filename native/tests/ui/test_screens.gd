@@ -1,0 +1,193 @@
+extends "res://tests/ui/kit.gd"
+
+
+const SIZES: Array[Vector2] = [Vector2(640, 360), Vector2(640, 400), Vector2(640, 480), Vector2(860, 360), Vector2(800, 450)]
+
+
+func test_something_is_under_your_hand_as_soon_as_a_screen_opens() -> void:
+	var all := screens()
+	for name in all:
+		if all[name][0] == UiLines:
+			continue
+		var s := put_up(all[name])
+		await frames()
+		check(hand(s) != null, "%s: nothing is" % name)
+		sweep()
+		await frames(1)
+
+
+func test_arrows_alone_get_to_everything() -> void:
+	var all := screens()
+	for name in all:
+		if all[name][0] == UiLines:
+			continue
+		var s := put_up(all[name])
+		await frames(4)
+		var got := reachable(s)
+		for c in holds(s.top()):
+			check(got.has(c), "%s: not %s" % [name, called(c)])
+		sweep()
+		await frames(1)
+
+
+func test_back_always_answers() -> void:
+	var all := screens()
+	for name in all:
+		if all[name][0] == UiLines:
+			continue
+		var s := put_up(all[name])
+		await frames()
+		var said: Array[String] = []
+		s.action_pressed.connect(func(_s: UiScreen, n: String, _d: Dictionary) -> void: said.append(n))
+		s.key("back")
+		match name:
+			"title", "title, new", "keepsake", "badge":
+				check(said.is_empty(), "%s: there is nowhere to go back to, but it said %s" % [name, said])
+			"receipt":
+				check((s.top() as UiReceipt).finished(), "receipt: the first press prints the rest")
+			_:
+				check(said.size() == 1, "%s: said %s" % [name, said])
+		sweep()
+		await frames(1)
+
+
+func test_what_was_under_your_hand_is_there_again_when_the_screen_above_goes() -> void:
+	var s := put_up(screens()["day, fittings"])
+	await frames(4)
+	s.key("down")
+	var was := called(hand(s))
+	s.push(UiWho.new(), {"save": UiShopStandIn.lived_in(6)})
+	await frames()
+	check(hand(s) != null and s.top() is UiWho, "the notes took it")
+	var got := reachable(s)
+	check(got.all(func(c: Control) -> bool: return s.top().is_ancestor_of(c)), "no key gets through to the screen below")
+	s.pop()
+	await frames()
+	same(called(hand(s)), was, "back in the day")
+
+
+func test_nothing_sticks_out_at_any_size_of_window_or_lettering() -> void:
+	var all := screens()
+	for big in 3:
+		for size in SIZES:
+			for name in all:
+				Ui.text_size = big
+				var s := put_up(all[name], size)
+				await frames(2)
+				_inside(s.top(), Rect2(Vector2.ZERO, size).grow(3.0), "%s at %s, lettering %d" % [name, size, big])
+				sweep()
+
+
+## Everything outside a scrolling list has to be on the screen as a whole.
+func _inside(n: Node, room: Rect2, where: String) -> void:
+	for c in n.get_children():
+		if c is ScrollContainer or not c is Control or not c.visible or c.clip_contents:
+			if not c is ScrollContainer:
+				continue
+		if (c is UiTicket or c is UiWords or c is UiBay or c is UiRail or c is ScrollContainer or c is UiWheels) and c.size.x > 0.0:
+			var r: Rect2 = c.get_global_rect()
+			check(room.encloses(r), "%s: %s is at %s" % [where, called(c) if not c is UiWords else str(c.text).left(24), r])
+		if not c is ScrollContainer:
+			_inside(c, room, where)
+
+
+func test_nothing_is_cut_short() -> void:
+	var all := screens()
+	for big in 3:
+		for name in all:
+			Ui.text_size = big
+			Ui.cut = []
+			var s := put_up(all[name])
+			await frames(3)
+			if s.top() is UiReceipt:
+				s.key("act")
+			# Whatever only shows for the thing under your hand, too.
+			for c in holds(s.top()):
+				if is_instance_valid(c) and c.is_inside_tree():
+					c.grab_focus()
+					await frames(1)
+			for t: String in Ui.cut:
+				check(false, "%s, lettering %d: “%s”" % [name, big, t])
+			check(true, name)
+			sweep()
+
+
+func test_changing_the_lettering_or_the_pad_keeps_your_place() -> void:
+	var s := put_up(screens()["settings, easier"])
+	await frames()
+	for i in 4:
+		s.key("down")
+	var was := called(hand(s))
+	Ui.text_size = 1
+	await frames()
+	same(called(hand(s)), was, "with larger letters")
+	UiKeys.device = "xbox"
+	await frames()
+	same(called(hand(s)), was, "with a pad")
+
+
+func test_what_cannot_be_undone_does_not_get_your_hand_first() -> void:
+	var s := put_up(screens()["are you sure"])
+	await frames()
+	same(called(hand(s)), "no", "the hand is on")
+
+
+func test_a_menu_works_whatever_was_done_to_the_keys() -> void:
+	for a: String in ["up", "down", "left", "right", "act", "back"]:
+		UiKeys.bound[a] = [[], []]
+	var s := put_up(screens()["title"])
+	await frames()
+	var said: Array[String] = []
+	s.action_pressed.connect(func(_s: UiScreen, n: String, _d: Dictionary) -> void: said.append(n))
+	for k: Key in [KEY_DOWN, KEY_DOWN, KEY_ENTER]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = true
+		s._input(e)
+	same(said, ["load"] as Array[String], "two down and Enter")
+
+
+func test_the_badge_takes_a_name_from_a_pad() -> void:
+	UiKeys.device = "xbox"
+	var s := put_up(screens()["badge"])
+	await frames()
+	var said: Array[Dictionary] = []
+	s.action_pressed.connect(func(_s: UiScreen, _n: String, d: Dictionary) -> void: said.append(d))
+	s.hand_on_name("name")
+	# Down from nothing goes to the end of the alphabet, up to its start.
+	s.key("up")
+	s.key("right")
+	s.key("up")
+	s.key("up")
+	s.key("act")
+	check(said.size() == 1 and str(said[0].name).length() == 2, "two letters and done: %s" % [said])
+
+
+func test_the_badge_will_not_stay_blank() -> void:
+	var s := put_up(screens()["badge"])
+	await frames()
+	var said: Array[String] = []
+	s.action_pressed.connect(func(_s: UiScreen, n: String, _d: Dictionary) -> void: said.append(n))
+	s.hand_on_name("go")
+	s.key("act")
+	check(said.is_empty(), "it has a name on it, so it has to be read")
+	for ch in "Zoë":
+		var e := InputEventKey.new()
+		e.unicode = ch.unicode_at(0)
+		e.keycode = KEY_Z
+		e.pressed = true
+		s._input(e)
+	s.hand_on_name("go")
+	s.key("act")
+	check(said.size() == 1, "Zoë")
+
+
+func test_an_ending_goes_through_all_its_lines() -> void:
+	var s := put_up(screens()["ending"])
+	var said: Array[String] = []
+	s.action_pressed.connect(func(_s: UiScreen, n: String, d: Dictionary) -> void: said.append(n + str(d.get("i", ""))))
+	for i in 12:
+		s.top()._process(0.4)
+		s.key("act")
+	same(said, ["line0", "line1", "line2", "line3", "line4", "done"] as Array[String], "five lines, then done")

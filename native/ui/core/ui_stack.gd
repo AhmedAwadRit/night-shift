@@ -7,7 +7,12 @@ signal changed(depth: int)
 signal action_pressed(screen: UiScreen, name: String, data: Dictionary)
 
 const MOVES := {"up": SIDE_TOP, "down": SIDE_BOTTOM, "left": SIDE_LEFT, "right": SIDE_RIGHT}
-const _ALL: Array[String] = ["up", "down", "left", "right", "back", "act", "pause", "next", "prev", "turn", "carry", "notes", "mop"]
+const _ALL: Array[String] = ["up", "down", "left", "right", "back", "act", "pause", "next", "prev", "turn", "carry", "open", "notes"]
+## Whatever the player has made of the keys, these work in a menu.
+const ALWAYS := {
+	KEY_UP: "up", KEY_DOWN: "down", KEY_LEFT: "left", KEY_RIGHT: "right", KEY_ENTER: "act", KEY_KP_ENTER: "act", KEY_SPACE: "act", KEY_ESCAPE: "back",
+	JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down", JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right", JOY_BUTTON_A: "act", JOY_BUTTON_B: "back",
+}
 const FIRST_REPEAT := 0.32
 const REPEAT := 0.11
 
@@ -15,6 +20,8 @@ var _list: Array[UiScreen] = []
 var _hand: Dictionary[UiScreen, Control] = {}
 var _held := ""
 var _wait := 0.0
+## A trigger counts once each time it is pulled.
+var _pulled: Dictionary[int, bool] = {}
 
 
 func _init() -> void:
@@ -29,6 +36,11 @@ func top() -> UiScreen:
 
 func depth() -> int:
 	return _list.size()
+
+
+## 0 is the lowest.
+func at(i: int) -> UiScreen:
+	return _list[i]
 
 
 func has(s: UiScreen) -> bool:
@@ -75,6 +87,12 @@ func clear() -> void:
 		pop()
 
 
+## Put the hand on something by its name, on the top screen.
+func hand_on_name(name_: String) -> void:
+	if top():
+		top().hand_on(name_)
+
+
 func _aim(s: UiScreen) -> void:
 	var f := s.first()
 	if f:
@@ -88,32 +106,33 @@ func _aim(s: UiScreen) -> void:
 func _input(e: InputEvent) -> void:
 	if not _list or not is_visible_in_tree():
 		return
-	if e is InputEventKey and top().has_method("wants") and top().wants(e):
+	if not e is InputEventMouseMotion and top().has_method("wants") and top().wants(e):
 		get_viewport().set_input_as_handled()
 		return
 	var on := get_viewport().gui_get_focus_owner()
-	if on is LineEdit and e is InputEventKey:
-		# Letters belong to the box being typed in.
-		var k: int = e.physical_keycode if e.physical_keycode else e.keycode
-		if not [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_TAB, KEY_UP, KEY_DOWN].has(k):
-			return
-		if k == KEY_KP_ENTER or k == KEY_ENTER:
-			if e.pressed and not e.echo:
-				key("act")
-			get_viewport().set_input_as_handled()
-			return
+	if e is InputEventKey and e.pressed and on and on.has_method("typed") and top().is_ancestor_of(on) and on.typed(e):
+		# Letters belong to the box being written in.
+		get_viewport().set_input_as_handled()
+		return
+	if e is InputEventJoypadMotion and (e.axis == JOY_AXIS_TRIGGER_LEFT or e.axis == JOY_AXIS_TRIGGER_RIGHT):
+		var far: bool = e.axis_value > 0.5
+		if far and not _pulled.get(e.axis, false):
+			var by := UiKeys.meaning(e, _ALL)
+			if by:
+				key(by)
+		_pulled[e.axis] = far
+		return
 	if e is InputEventKey or e is InputEventJoypadButton:
 		if not e.is_pressed():
-			var up := _undo(e)
-			if up == _held:
+			if _undo(e) == _held:
 				_held = ""
 			return
-		if e is InputEventKey and e.echo and not MOVES.has(UiKeys.meaning(e, _ALL)):
+		var a := UiKeys.meaning(e, _ALL)
+		if not a:
+			a = ALWAYS.get(e.keycode if e is InputEventKey else e.button_index, "")
+		if e is InputEventKey and e.echo and not MOVES.has(a):
 			get_viewport().set_input_as_handled()
 			return
-		var a := UiKeys.meaning(e, _ALL)
-		if e is InputEventKey and not a and (e.keycode == KEY_SPACE or e.keycode == KEY_KP_ENTER):
-			a = "act"
 		if e is InputEventKey and a == "next" and e.shift_pressed:
 			a = "prev"
 		if not a:
@@ -121,7 +140,7 @@ func _input(e: InputEvent) -> void:
 		if MOVES.has(a) and e is InputEventJoypadButton:
 			_held = a
 			_wait = FIRST_REPEAT
-		key("act" if a == "mop" and e is InputEventKey and e.keycode == KEY_SPACE else a)
+		key(a)
 		get_viewport().set_input_as_handled()
 
 
@@ -170,11 +189,9 @@ func key(a: String) -> void:
 		var to := on.find_valid_focus_neighbor(MOVES[a])
 		if to and to != on and t.is_ancestor_of(to):
 			to.grab_focus()
-			Ui.cue("move")
+			Ui.cue("ui_move")
 	elif a == "act":
 		if on.has_method("push"):
 			on.push()
 		elif on is BaseButton:
 			on.pressed.emit()
-		elif on is LineEdit:
-			on.text_submitted.emit(on.text)

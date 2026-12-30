@@ -20,6 +20,8 @@ class Run:
 
 var runs: Array[Run] = []
 var size := Vector2.ZERO
+## The width it was laid out in: what it is centred on.
+var wide := 0.0
 var letters := 0
 var lines := 0
 
@@ -32,8 +34,9 @@ var _row: Array[Run] = []
 
 
 ## `strong` is the lettering for what is between [b] and [/b].
-static func lay(s: String, role := "read", wide := 1e6, strong := "", align := 0) -> UiInk:
+static func lay(s: String, role := "read", room := 1e6, strong := "", align := 0) -> UiInk:
 	var out := UiInk.new()
+	out.wide = room
 	var face := Ui.face(role)
 	var heavy := Ui.face(strong if strong else "bold" if role == "read" or role == "small" else "hand_bold" if role == "hand" else role)
 	if role == "small":
@@ -50,24 +53,24 @@ static func lay(s: String, role := "read", wide := 1e6, strong := "", align := 0
 				c = UiKeys.cap(word.substr(1, word.length() - 2))
 				if not c:
 					continue
-			if out._x > 0.0 and out._x + (UiKeys.wide(c) if c else f.wide(word.strip_edges(false))) > wide:
-				out._close(face.line, wide, align)
+			if out._x > 0.0 and out._x + (UiKeys.wide(c) if c else f.wide(word.strip_edges(false))) > room:
+				out._close(face.line, align)
 			if not c and out._x == 0.0:
 				word = word.strip_edges(true, false)
 			if word:
 				out._put(word, f, bold, c)
-		out._close(face.line, wide, align)
+		out._close(face.line, align)
 	out.size.y = out._y - face.line + face.cap
 	return out
 
 
 ## The same in as many lines, but no wider than they need: no word is left alone on the last one.
-static func even(s: String, role := "read", wide := 1e6, strong := "", align := 0) -> UiInk:
-	var best := lay(s, role, wide, strong, align)
+static func even(s: String, role := "read", room := 1e6, strong := "", align := 0) -> UiInk:
+	var best := lay(s, role, room, strong, align)
 	if best.lines < 2 or s.contains("\n"):
 		return best
-	var lo := wide * 0.4
-	var hi := wide
+	var lo := room * 0.4
+	var hi := room
 	while hi - lo > 3.0:
 		var mid := (lo + hi) / 2.0
 		var other := lay(s, role, mid, strong, align)
@@ -100,7 +103,7 @@ func _put(word: String, f: Ui.Face, bold: bool, c: Dictionary) -> void:
 
 
 ## The line is full.
-func _close(line: int, wide: float, align: int) -> void:
+func _close(line: int, align: int) -> void:
 	# A key in a line needs more room than letters do.
 	if _tall and line < HIGH + 2:
 		var more := float(HIGH + 2 - line)

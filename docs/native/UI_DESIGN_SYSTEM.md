@@ -51,8 +51,8 @@ The lamps are lamps, not a font.
    finds its own place on the wall or the glass, with a thread back to whoever said it.
 2. **Orange means your turn**: the ticket under your hand, the key to press, the last ten
    seconds. Nothing else is orange.
-3. Colour never says anything alone. The last ten seconds also turn the board inside out;
-   a thing you can't do is struck through as well as dim, and says why.
+3. Colour never says anything alone. In the last ten seconds the board's figures also turn
+   inside out; a thing you can't do is struck through as well as dim, and says why.
 4. Movement is mechanical and short: a ticket is pushed in (3 steps), paper comes out a
    line at a time, lamps change column by column. All of it lands on whole pixels, and all
    of it can be interrupted. With reduced motion things are simply there.
@@ -64,21 +64,21 @@ The lamps are lamps, not a font.
 | --- | --- | --- | --- | --- |
 | Next bus | Lamp board: route, place, big minutes, time left as a row of lamps | Top left, over the dark corner | Lamps change column by column | `tick` in the last ten seconds |
 | Money | The till's display; the last sale shows above the total, then rolls into it | Bottom right | Digits roll | `coin`, `till` |
-| News | Till roll coming up out of the till | On the till | Feeds up, torn off after 4 s | `print`, `tear` |
+| News | Till roll coming up out of the till | On the till | Feeds up, torn off after 4 s | `print_line`, `receipt_tear` |
 | Right first time | A ticket punched once for each | In the rail, left of the till | Pushed in at two; torn when it ends | `streak`, `streak-lost` |
 | Speech | A passenger's bus ticket: what they need on the stub, what they say beside it | Beside the speaker, over wall or glass | Printed in two steps, dropped | the voices, not mine |
 | In your hands | Their price tickets, taken from the shelf with them. The front one is offered next | In the rail, left | Pushed in, pulled out | `take`, `putback` |
 | What the button does | A price ticket with the key on it | At the thing itself, never on a reflection | Pushed in | none |
-| Keys | Tickets lying in the rail | In the rail, middle | Go once you know them | none |
-| Hints | Small pink note | Stuck to the till's left side | Slapped on, peeled off | `stick`, `peel` |
+| Keys | Tickets lying in the rail | In the rail, middle | Each goes once you have used it a few times | none |
+| Hints | Small pink note | Stuck to the top of the till, under the news | Slapped on, peeled off | `ui_page` |
 | Odete's note | Large pink note | Middle, over a dark shop | The same | the same |
-| Receipt | The till prints the whole night | Up from the till, the full height | A line at a time; any key hurries it | `print`, `coin`, `tear` |
-| Who wants what | One strip of till roll for each customer, hung on a rail: photo, then five lines | Whole screen | Rail slides down | `open`, `learned` |
+| Receipt | The till prints the whole night | Up from the till, the full height | A line at a time; any key hurries it | `print_line`, `coin`, `receipt_tear` |
+| Who wants what | One strip of till roll for each customer, hung on a rail: photo, then five lines | Whole screen | Rail slides down | `ui_open` |
 | A keepsake | A lost-property tag on a string, then a hook | Middle | Swings in | `keepsake` |
-| The day | One bay of shelving | Right, the shop stays visible on the left | Rolls in | `open`, `tab`, `buy`, `sell`, `place` |
-| Settings, pause | A bay. A slider is a ticket pushed along its rail, a switch is a ticket that flips | Left | Rolls in | `move`, `tick` |
-| Saves, records | Time cards in the rack by the door. One stamped row a night | Middle | Card lifts, is stamped | `stamp` |
-| Between day and night | The shop's own shutter. `Open up` raises it, `Lock up` brings it down | Everything | Slat by slat | `shutter` |
+| The day | One bay of shelving | Right, the shop stays visible on the left | Rolls in | `ui_tab`; what comes of it is the game's |
+| Settings, pause | A bay. A slider is a ticket pushed along its rail, a switch is a ticket that flips | Left | Rolls in | `ui_slider`, `ui_on`, `ui_off` |
+| Saves, records | Time cards in the rack by the door. One stamped row a night | Middle | Card lifts, is stamped | `ui_clock_in` |
+| Between day and night | The shop's own shutter. `Open up` raises it, `Lock up` brings it down | Everything | Slat by slat | `shutter_down`, `shutter_up` |
 | Credits | Till roll | Middle | Prints | `print` |
 
 ## Tested against the owner's words, and against other games
@@ -92,3 +92,157 @@ The lamps are lamps, not a font.
 - *Could it belong to another game?* A till and tickets could sit in any shop game. A till
   that has no name to print, a menu that is a night bus, and customers filed upside down
   could not.
+
+# Part two: for whoever wires the game to it
+
+Everything is under `native/ui/`. Nothing in there knows about the 3D shop, changes the
+save, plays a sound or reads a file. It is handed data, and says what the player did.
+
+## In ten lines
+
+```gdscript
+var ui := UiRoot.new()
+add_child(ui)
+UiSettings.apply(settings)               # lettering, reduced motion, colours: before anything is drawn
+UiKeys.restore(settings.get("bound", {}))
+Ui.bus.cue.connect(Sound.play)           # every sound the interface asks for, by name
+ui.covered.connect(func(yes: bool) -> void: still = yes)   # a sheet is open: the shop stands still
+ui.action_pressed.connect(func(screen: String, name: String, data: Dictionary) -> void: ...)
+
+ui.hud.open({"night": night, "project": eye.see})
+ui.hud.visible = true
+for e in night.events: ui.hud.hear(e)    # every frame
+```
+
+`dev/ui_keeper.gd` is the game's side of a whole day, written out and tested. Copy from it.
+
+**Keep `eye` alive.** A Callable does not keep the object it belongs to. If `project` belongs
+to a RefCounted that nobody else holds, the interface is left with nothing to call.
+
+## The night: `ui.hud`
+
+| Call | What it wants |
+| --- | --- |
+| `open({night, project, tall, settings})` | `night`: the `Night`. `project`: a place in the shop (x east, y up, z south, one unit a tile) to a pixel of the viewport. `tall` (optional): how high somebody's coat reaches, from a `Guest`. `settings`: `need_icons`, `hints`, `keys` |
+| `hear(event)` | Each of `night.events`, unchanged |
+| `hint(text)` | The coach's `say`. `{act}`, `{mop}` and the like become the right key. Empty takes the note away |
+| `tell(text, pictures, warn, seconds)` | Anything else worth a line on the till roll |
+| `looking = true` | The camera is looking at somebody. The news steps aside |
+| `visible` | Off during a cut, the receipt and the endings. The shutter covers it meanwhile |
+
+It reads the rest from the `Night` by itself, every frame. **Out**, as screen `"night"`:
+`use` (the prompt was clicked), `hand {i}` (that one to the front), `mop {on}`, `notes`,
+`pause`, `skip`. `mop`, and `use` too, only come from a finger; keys and pads are the
+game's to read, with `UiKeys.meaning(event, ["act", "mop", ...])`, so that changed keys count.
+
+## The screens: `ui.open(name, data)`
+
+Whatever has "itself" in the last column is closed by the time you hear of it. The others
+wait for you, because you will want the dark first: `ui.close(name)`.
+
+| Name | In | Out | Closes |
+| --- | --- | --- | --- |
+| `title` | `night` (to continue to, 0 for nothing to continue), `money`, `saves` (how many cards are taken), `records` (are there any), `logo` (a texture), `version` | `continue` `new` `load` `records` `settings` `credits` `quit` | you |
+| `saves` | `cards`: `SaveIo.list()`; `mode`: `"load"` or `"new"`; `now`: the card being played | `take {slot, state}` `erase {slot}` | you; `back` itself |
+| `records` | `save` | `back` | itself |
+| `credits` | `lines`, or nothing for `credits.json` | `back` | itself |
+| `settings` | `values`, `where`: `"night"` `"day"` `"title"`, `sizes`, `without`, `start_over`. See below | `set {what, value}` `keys {bound}` `notes` `leave` `start_over` | `back` itself |
+| `ask` | `text`, `yes`, `no`, `red` (cannot be undone) | `yes` `no` | itself |
+| `day` | `save`. See below | see below | you |
+| `who` | `save`, `start`: a species to open at | `back` | itself |
+| `manual` | `save` | `back` | itself |
+| `note` | `text`, `ps`, `first` (the very first one, before the shop opens), `more` (another lies under it) | `done` | itself |
+| `keepsake` | `species`, `name` (the save's, for the badge) | `taken {name}` | itself |
+| `receipt` | `result`: the `Night.Result`; `save`; `met`: species first seen tonight; `poor`: `Daytime.top_up` had to help | `lock_up` | you |
+| `lines` | `lines`: `Data.ENDING_GO` or `ENDING_STAY`; `wait`: seconds before the first | `line {i}` for each, `done` | you |
+
+`await ui.shutter.down("Night 5")`, change everything behind it, `await ui.shutter.up()`.
+
+`Night.finish()` has already added the bonus and moved the save on a night. The receipt
+knows that; hand both over as they are.
+
+### The day
+
+`ui.open("day", {"save": save})`, and after every change `ui.screen("day").refresh({})`.
+
+| Out | What it asks for |
+| --- | --- |
+| `open_up` | Deliver, save, start the night. Something missing has already been asked about |
+| `notes`, `menu` | `who`, or `settings` with `where: "day"` |
+| `select {uid, index}` | This place is open now: light it up in the shop. `uid` -1 is the shelf behind the till, -2 nothing |
+| `put_out {id}` | `Daytime.put_out`. Nothing back means no room: `refresh({"say": "full"})` |
+| `assign {uid, index, id}` | `Shop.assign`. An empty `id` takes away what is there |
+| `buy {kind}`, `move {uid}` | Pick it up. While it is in the air: `refresh({"moving": {kind, uid, why}})`, `uid` -1 for something not paid for, `why` from `Shop.place_problem` |
+| `step {x, z}`, `spin`, `place`, `cancel` | Only while something is in the air. Afterwards `refresh({"moving": null})` |
+| `turn {uid}`, `sell {uid}`, `upgrade {id}` | The same as in `Daytime`. No room to turn: `refresh({"say": "no_turn"})` |
+| `style {what: value, ...}`, `sign {text}` | Into `save.style` |
+
+Too dear, or not sold until a later night, never leaves the screen. When something in the
+shop is clicked: `pick(uid, index)`, and `unpick()` for the bare floor. `takes()` says how
+many pixels are covered on the right and along the bottom; fit the shop into the rest.
+
+### Settings
+
+`UiSettings.USUAL` has every one of them with what it is until somebody changes it; store
+only `values`. The interface's own (`text_size` 0-2, `plain_hand`, `colours`, `motion`,
+`flicker`) work at once. The rest is yours to act on: `master` `music` `sfx` `voices`
+`ambience` `interface` (0-1), `detail` (300, 400 or 540 lines), `window` (`window`
+`borderless` `full`), `size`, `vsync`, `relaxed`, `need_icons`, `hints`, `keys`, `shake`, and
+`smaller` (pass it to `ui.layer.smaller`). `sizes` is `[["1600x900", "1600 × 900"], ...]`;
+`without: ["window", "size"]` leaves rows out.
+
+Keys: `UiKeys.bound` is what counts, `UiKeys.dump()` what to store, `UiKeys.restore()` what
+to call with it. Whatever the player does to them, arrows, Enter, Esc, the stick, A and B
+always work in a menu.
+
+## Pictures it would like: `UiPhotos.put(name, texture)`
+
+Taken once by the game from its own models, on nothing. Until then a drawn shape stands in.
+Sizes are in interface pixels; three or four times that is better on a large screen.
+
+| Name | Size | Of |
+| --- | --- | --- |
+| `coat_moth`, `truth_moth` | 44 x 60 | The whole figure, feet on the lower edge: as they stand, and what the floor shows, **the right way up** |
+| `coatface_moth`, `face_moth` | 30 x 30 | Head and shoulders of the same two |
+| `fixture_rack` | 40 x 36 | Every `Data.FIXTURES` |
+| `upgrade_mop_1` | 36 x 36 | Every step of every `Data.UPGRADES`, counted from 1; `upgrade_backbar_1` is also the shelf behind the till |
+| `floor_checker_0`, `wall_dado_0` | 128 x 128, 64 x 86 | Every kind in every set of colours |
+
+A customer nobody has seen in the floor yet is never drawn from their picture.
+
+## Sounds
+
+`Ui.bus.cue(name)`, in the names of `audio/data/sounds.json`. **What you touch** is mine:
+`ui_move` `ui_press` `ui_tab` `ui_slider` `ui_on` `ui_off` `ui_open` `ui_shut` `ui_page` `ui_pencil`
+`ui_stamp` `ui_clock_in` `ui_no`, the receipt's `print_line` `coin` `receipt_tear`, `keepsake`, and
+the shutter's two. **What comes of it** is yours: `buy`, `sell`, `restock`, `putback`, `lift`,
+`nudge`, `turn`, `place`, `paint`, and everything of the night. `shutter_down` does not exist yet.
+
+## Sizes
+
+Everything is laid out on 640 by 360 and enlarged by a whole number: 2 at 1280x720, 3 at
+1920x1080, 4 at 2560x1440, 6 at 3840x2160. Other windows get more room round the edges, never
+half pixels; below 1280x720 it shrinks. Lettering has its own scale of three.
+
+## Looking and checking
+
+```
+python tools/native/gd.py shot res://dev/ui_gallery.tscn --pages day,receipt --sizes 1280x720,3840x2160 --dir <folder>
+        --text 2 --device xbox --calm 0        every page: --pages all
+python tools/native/gd.py headless res://tests/ui/run.gd        everything reachable, Back, sizes, speech, a day by keys
+python native/tests/ui/words.py                                  every word of the browser version is still here
+```
+
+## What is not as in the browser version, and why
+
+- *Served by* on the receipt, empty until there is a name. The night and the hour stand on
+  the till.
+- What a thing is for is told when it is under your hand, not under every ticket.
+- *Open up* has a key of its own (O, right trigger). Enter does whatever is under your hand,
+  so it could not also open the shop.
+- Lettering has three sizes. Speech, notes and hints grow with it as well as buttons.
+- New words, because there was nothing there before: *It costs €34. There is €12.50 in the
+  till.*; the settings Window, Window size, V-sync, Moving paper, Everything on the screen,
+  Odete's hints, Keys on the counter, Plain letters, Red and green apart, Tickets and paper;
+  the page for keys; saves, records and credits.
+- Odete's notes can be read again, from the pause.

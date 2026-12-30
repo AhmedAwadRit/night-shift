@@ -25,7 +25,7 @@ func _ready() -> void:
 	mouse_entered.connect(func() -> void:
 		if not has_focus():
 			grab_focus()
-			Ui.cue("move"))
+			Ui.cue("ui_move"))
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
 

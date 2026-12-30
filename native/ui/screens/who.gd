@@ -1,0 +1,244 @@
+class_name UiWho
+extends UiScreen
+## Who wants what. Every regular has a strip of till roll on the rail, filled in as you work them out: their face, what
+## answers each need, and at the bottom the hook where the thing they brought back hangs. Beside them, whoever is under
+## your hand in full.
+##
+## In: save, start (a species to open at). Out: back.
+
+const NEEDS: Array[String] = ["hungry", "thirsty", "freezing", "sore", "bored"]
+const STRIP := 36.0
+const CELL := 28.0
+const CARD := 232.0
+
+var who := ""
+var _card: ScrollContainer
+var _names := 58.0
+
+
+func _init() -> void:
+	super()
+	veil = 0.78
+
+
+static func knows(s: Save, sp: String) -> bool:
+	return s.met.has(sp) or s.burned.has(sp) or Shop.has(s, sp)
+
+
+## Everybody known, and everybody the buses have started to bring.
+static func listed(s: Save) -> Array[String]:
+	var out: Array[String] = []
+	for sp in Data.SPECIES_IDS:
+		if knows(s, sp) or Data.SPECIES[sp].night <= s.night:
+			out.append(sp)
+	return out
+
+
+func open(d: Dictionary) -> void:
+	who = d.get("start", "") if d.get("start") else ""
+	super(d)
+
+
+func build() -> void:
+	var s: Save = data.save
+	var all := listed(s)
+	if not who:
+		who = "person"
+		for sp in all:
+			if knows(s, sp):
+				who = sp
+	var big := Ui.text_size > 0
+	_names = 18.0 if big else 58.0
+	var wide := _names + all.size() * (STRIP + 1.0)
+	var room := size.x - CARD - 12.0
+	var x := maxf(6.0, floorf((room - wide) / 2.0))
+	var top := 40.0
+	var head := UiWords.new("Who wants what", "head", Ui.LIGHT)
+	add_child(head)
+	head.position = Vector2(x + 4.0, 9)
+	var rows := Control.new()
+	rows.mouse_filter = MOUSE_FILTER_IGNORE
+	rows.position = Vector2(x, top)
+	rows.draw.connect(func() -> void:
+		for i in NEEDS.size():
+			var y := 41.0 + i * CELL
+			Ui.piece(rows, "need_" + NEEDS[i], Vector2(0, y + 5.0), Ui.MINT)
+			if not big:
+				Ui.text(rows, "tiny", Vector2(17, y + 8.0), Data.NEED_LABEL[NEEDS[i]], Ui.LIGHT))
+	add_child(rows)
+	var rail := Control.new()
+	rail.mouse_filter = MOUSE_FILTER_IGNORE
+	rail.draw.connect(func() -> void: Ui.nine(rail, "rail_lip", Rect2(0, 0, all.size() * (STRIP + 1.0) + 11.0, 9)))
+	for i in all.size():
+		var t := Strip.new()
+		t.species = all[i]
+		t.save = s
+		t.set_meta("spot", all[i])
+		t.focus_entered.connect(func() -> void: _show(t.species))
+		t.pressed.connect(func() -> void: _show(t.species))
+		add_child(t)
+		t.position = Vector2(x + _names + i * (STRIP + 1.0), top)
+		t.size = Vector2(STRIP, minf(41.0 + NEEDS.size() * CELL + 42.0, floor_y() - top - 4.0))
+	add_child(rail)
+	rail.position = Vector2(x + _names - 6.0, top - 4.0)
+	_card = ScrollContainer.new()
+	_card.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_card)
+	_card.position = Vector2(size.x - CARD - 6.0, 6)
+	_card.size = Vector2(CARD, floor_y() - 10.0)
+	_show(who)
+	var r := foot()
+	var t: UiTicket = r.add(UiTicket.new("Close", back))
+	t.key = "notes"
+	t.role = "strong"
+	t.focus_mode = FOCUS_NONE
+
+
+func first() -> Control:
+	return UiScreen._named(self, who)
+
+
+func _show(sp: String) -> void:
+	if who == sp and _card.get_child_count() > 0 and _card.get_child(0) is Page and (_card.get_child(0) as Page).species == sp:
+		return
+	who = sp
+	for c in _card.get_children():
+		_card.remove_child(c)
+		c.queue_free()
+	var p := Page.new()
+	p.species = sp
+	p.save = data.save
+	_card.add_child(p)
+	p.lay(CARD, _card.size.y)
+	_card.scroll_vertical = 0
+
+
+func press(a: String) -> bool:
+	if a == "notes":
+		back()
+		return true
+	if a == "up" or a == "down":
+		_card.scroll_vertical += -30 if a == "up" else 30
+		return true
+	return super(a)
+
+
+class Strip:
+	extends BaseButton
+	var species := ""
+	var save: Save
+
+	func _init() -> void:
+		focus_mode = FOCUS_ALL
+
+	func _ready() -> void:
+		mouse_entered.connect(func() -> void:
+			if not has_focus():
+				grab_focus()
+				Ui.cue("ui_move"))
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+
+	func push() -> void:
+		pressed.emit()
+
+	func _draw() -> void:
+		var mine := has_focus()
+		var y := 5.0 if mine else 0.0
+		var known := UiWho.knows(save, species)
+		Ui.paper(self, Rect2(0, y, size.x, size.y - y), false, true)
+		if mine:
+			for q: Rect2 in [Rect2(-1, y, 2, size.y - y - 3.0), Rect2(size.x - 1.0, y, 2, size.y - y - 3.0), Rect2(-1, size.y - 4.0, size.x + 2.0, 2)]:
+				draw_rect(q, Ui.ORANGE)
+		Ui.stand(self, UiPhotos.or_piece("face_" + species, "nobody_face") if known else "nobody_face", Rect2(3, y + 7.0, 30, 30))
+		var can := Routes.needs_of(species, save.night)
+		for i in UiWho.NEEDS.size():
+			var n := UiWho.NEEDS[i]
+			var b := Rect2(4, 41.0 + y + i * UiWho.CELL, size.x - 8.0, UiWho.CELL)
+			draw_rect(Rect2(b.position, Vector2(b.size.x, 1)), Color("#d8cdb0"))
+			if not Data.SPECIES[species].wants.has(n) or not can.has(n):
+				# They never ask for this.
+				draw_rect(Rect2(b.get_center() - Vector2(3, 0), Vector2(6, 1)), Color("#cbbb97"))
+			elif save.learned.has(Shop.learned_key(species, n)):
+				Ui.piece(self, "item_" + Data.SPECIES[species].wants[n].item, b.position + Vector2(2, 3))
+			else:
+				Ui.text(self, "strong", b.position + Vector2(0, 9), "?", Ui.FAINT, 1, b.size.x)
+		# A hook, with whatever they brought back on it.
+		var foot := 41.0 + y + UiWho.NEEDS.size() * UiWho.CELL
+		if size.y - foot > 30.0 and species != "person":
+			draw_rect(Rect2(4, foot, size.x - 8.0, 1), Color("#d8cdb0"))
+			Ui.piece(self, "hook", Vector2(floorf((size.x - Ui.size_of("hook").x) / 2.0), foot + 3.0), Ui.FAINT)
+			if Shop.has(save, species):
+				Ui.piece(self, "kept_" + species, Vector2(floorf((size.x - 24.0) / 2.0), foot + 6.0))
+
+
+class Page:
+	extends Control
+	## One customer in full.
+	var species := ""
+	var save: Save
+	var _bits: Array[Dictionary] = []
+
+	func _init() -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _say(s: String, role: String, y: float, x: float, w: float, c := Ui.TEXT) -> float:
+		var i := UiInk.lay(s, role, w)
+		_bits.append({"ink": i, "at": Vector2(x, y), "c": c})
+		return y + i.size.y
+
+	func lay(wide: float, least: float) -> void:
+		var d := Data.SPECIES[species]
+		var known := UiWho.knows(save, species)
+		var lv := 0 if species == "person" else Shop.trust_level(save, species)
+		var y := 11.0
+		var w := wide - 24.0
+		if not known:
+			y = _say("Not served yet", "head", y, 12, w) + 10.0
+			y = maxf(y + 126.0, _say("Somebody new is on the buses. Look down when they come in.", "read", y + 4.0, 66, w - 54.0))
+			_bits.append({"figure": Vector2(12, 11.0 + Ui.face("head").cap + 10.0)})
+		else:
+			var name_ := "%s, or “%s”" % [d.name, d.nick] if lv > 0 else d.name
+			y = _say(name_, "head" if Ui.face("head").wide(name_) <= w else "strong", y, 12, w) + 10.0
+			_bits.append({"figure": Vector2(12, y)})
+			var q := _say(d.tell, "small", y + 1.0, 66, w - 54.0) + 9.0
+			var can := Routes.needs_of(species, save.night)
+			for n in UiWho.NEEDS:
+				if d.wants.has(n) and can.has(n):
+					var got: bool = save.learned.has(Shop.learned_key(species, n))
+					_bits.append({"piece": "need_" + n, "at": Vector2(66, q - 2.0), "c": Ui.INK})
+					q = _say(Data.PRODUCTS[d.wants[n].item].name if got else "?", "label", q, 83, w - 71.0, Ui.TEXT if got else Ui.FAINT) + 7.0
+			y = maxf(y + UiFigure.H * 2.0 + 1.0, q) + 8.0
+			if species != "person":
+				_bits.append({"trust": lv, "at": Vector2(12, y)})
+				y = _say(["Hardly knows you", "Remembers you", "Likes it here", "Trusts you"][lv], "label", y, 58, w - 46.0) + 8.0
+			if d.harm:
+				if save.burned.has(species):
+					_bits.append({"piece": "eye", "at": Vector2(12, y), "c": Ui.RED, "warn": true})
+					y = _say(d.harm_note, "small", y, 26, w - 14.0, Ui.RED) + 8.0
+				else:
+					y = _say("Something sets them off. You haven’t found out what.", "small", y, 12, w, Ui.SOFT) + 8.0
+			for i in (1 if species == "person" else lv):
+				y = _say(d.notes[i], "small", y, 12, w) + 7.0
+			if d.keepsake and Shop.has(save, species):
+				_bits.append({"piece": "kept_" + species, "at": Vector2(10, y - 1.0), "c": Color.WHITE})
+				y = maxf(y + 24.0, _say("[b]%s.[/b] %s." % [d.keepsake.item, d.keepsake.perk], "small", y + 4.0, 40, w - 28.0)) + 6.0
+		custom_minimum_size = Vector2(wide, maxf(y + 10.0, least))
+		size = custom_minimum_size
+		queue_redraw()
+
+	func _draw() -> void:
+		Ui.paper(self, Rect2(Vector2.ZERO, size), true, true)
+		for b in _bits:
+			if b.has("ink"):
+				(b.ink as UiInk).draw(self, b.at, b.c)
+			elif b.has("figure"):
+				UiFigure.paint(self, b.figure, species, UiWho.knows(save, species))
+			elif b.has("trust"):
+				for i in 3:
+					Ui.piece(self, "punch", b.at + Vector2(i * 13.0, 1.0), Ui.INK if i < b.trust else Color("#d8cdb0"))
+			elif b.has("warn"):
+				draw_rect(Rect2(b.at, Vector2(10, 10)), Ui.RED)
+				Ui.text(self, "label", b.at + Vector2(0, 1), "!", Color.WHITE, 1, 11)
+			else:
+				Ui.piece(self, b.piece, b.at, b.c)

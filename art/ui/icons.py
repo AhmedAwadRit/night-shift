@@ -219,6 +219,11 @@ sign('pad', ['.##...##.', '#########', '#.#####.#', '...###..#', '#.######.', '#
 sign('bus', ['#########', '#.##.##.#', '#.##.##.#', '#########', '#########', '.##...##.'])
 sign('faces_hidden', ['.#####.', '#######', '##...##', '#######', '.#####.', '#######', '#######'])
 
+# An empty place on a shelf: a dashed outline, and that something can be added.
+_on = (0, 1, 2, 5, 6, 9, 10, 13, 14, 17, 18, 19)
+sign('empty', [''.join('#' if (i in (0, 19) and j in _on) or (j in (0, 19) and i in _on) or (i in (9, 10) and 6 <= j <= 13) or (j in (9, 10) and 6 <= i <= 13) else '.'
+                       for j in range(20)) for i in range(20)])
+
 # The smallest ones were drawn for the browser version and are good as they are.
 for name, rows in re.findall(r"(\w+): \[((?:'[.#]{9}',? ?){9})\]", (ROOT / 'src/ui/glyphs.ts').read_text('utf8')):
     sign('small_' + name, re.findall(r"'([.#]{9})'", rows))

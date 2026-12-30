@@ -58,6 +58,21 @@ func build() -> void:
 	pass
 
 
+## The rail along the lower edge, your side of the counter: the tickets of a screen stand in it.
+func foot() -> UiRail:
+	var r := UiRail.new()
+	r.align = 1
+	add_child(r)
+	r.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+	r.grow_vertical = GROW_DIRECTION_BEGIN
+	return r
+
+
+## Where the rail begins: everything else stays above it.
+func floor_y() -> float:
+	return size.y - 32.0 - (Ui.face("label").cap - 9.0)
+
+
 ## What gets your hand first.
 func first() -> Control:
 	return _find_first(self)

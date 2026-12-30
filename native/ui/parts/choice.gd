@@ -79,13 +79,13 @@ func nudge(d: String) -> bool:
 		return false
 	var i := clampi(_at() + (1 if d == "right" else -1), 0, options.size() - 1)
 	if options[i][0] != value:
-		Ui.cue("tick")
+		Ui.cue("ui_press")
 		set_to(options[i][0])
 	return true
 
 
 func push() -> void:
-	Ui.cue("tick")
+	Ui.cue("ui_press")
 	set_to(options[(_at() + 1) % options.size()][0])
 
 
@@ -97,7 +97,7 @@ func _gui_input(e: InputEvent) -> void:
 	for i in b.size():
 		if b[i].has_point(e.position):
 			if options[i][0] != value:
-				Ui.cue("tick")
+				Ui.cue("ui_press")
 				set_to(options[i][0])
 			return
 	if not b:

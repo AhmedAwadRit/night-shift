@@ -7,6 +7,7 @@ import sys
 
 from draw import Art, sheet
 from icons import ROUTES, SIGNS
+from kept import KEPT
 from kit import KIT
 from lamps import BIG, FACES, FONT
 from products import P
@@ -33,7 +34,7 @@ def pack(items):
 
 
 def main():
-    items = {**{k: p for k, (p, _) in KIT.items()}, **{'item_' + k: p for k, p in P.items()}, **ROUTES, **SIGNS}
+    items = {**{k: p for k, (p, _) in KIT.items()}, **{'item_' + k: p for k, p in P.items()}, **{'kept_' + k: p for k, p in KEPT.items()}, **ROUTES, **SIGNS}
     art, at = pack(items)
     out = ROOT / 'native/assets/ui/atlas.png'
     out.parent.mkdir(parents=True, exist_ok=True)

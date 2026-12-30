@@ -41,7 +41,7 @@ func _process(dt: float) -> void:
 
 func push() -> void:
 	_turn = 0.05 if Ui.motion else 0.0
-	Ui.cue("turn")
+	Ui.cue("ui_off" if value else "ui_on")
 	set_to(not value)
 	queue_redraw()
 
