@@ -22,6 +22,12 @@ const RECEPTION := ["plain", "keys", "slow", "whistle", "box"]
 const WRITTEN := 0.7
 ## Recordings begin this long before the first beat, which falls a second and a half after the start.
 const FIRST := 1.48
+## The clerk's own song, how loud it is, and how long the clerk has to have been at it, or to have
+## stopped, before the radio notices.
+const OWN := "own"
+const OWN_LEVEL := 0.46
+const OWN_AFTER := 1.5
+const OWN_UNTIL := 2.5
 ## The tape goes round this often, and is never quite even.
 const TURN := 0.63
 const EVEN := 0.00035
@@ -32,6 +38,9 @@ var hurry := 0.0
 var warm := 0.0
 ## Somebody is speaking, 0 to 1. The radio steps back a little.
 var talk := 0.0
+## The one who hears the clerk's song has been shown by the floor. Sound sees to it: before that
+## the song would give them away, and own() does nothing.
+var known := false
 ## What is on now: "bayFour", or "" for silence.
 var tune := ""
 ## plain, keys, slow, whistle or box.
@@ -67,6 +76,15 @@ var _hold_to := 1.0
 var _hold_ends := -1.0
 var _on := true
 var _since := 100.0
+var _q := AudioStreamPlayer.new()
+var _own := 0.0
+var _own_to := 0.0
+var _own_want := false
+var _own_since := 0.0
+var _own_at := 0.0
+
+## The dial has slipped onto the clerk's own song, or off it again.
+signal slipped
 
 
 func _init(desk: Desk) -> void:
@@ -76,6 +94,8 @@ func _init(desk: Desk) -> void:
 	_p.bus = "Radio"
 	add_child(_p)
 	_p.finished.connect(_ended)
+	_q.bus = "Radio"
+	add_child(_q)
 
 
 ## What a scene plays. `scene` is title, night, dawn, day or ending, or "" for silence.
@@ -111,6 +131,8 @@ func play(list: Array, how := "plain", tin := 0.92, level := 0.62) -> void:
 	_level = level
 	hurry = 0.0
 	warm = 0.0
+	own(false)
+	_own_since = OWN_UNTIL
 	if not _on:
 		_on = true
 		_since = 100.0
@@ -145,6 +167,37 @@ func power(on: bool) -> void:
 
 func freeze(on: bool) -> void:
 	_p.stream_paused = on or (not _on and _since > 1.6)
+	_q.stream_paused = on
+
+
+## Somebody who can hear such things is in the shop while the clerk mops: the radio slips off its
+## station onto the tune the clerk would whistle, quietly, and finds its way back afterwards.
+## "Plays your song when you're mopping. You didn't know you had one."
+func own(on: bool) -> void:
+	if on != _own_want:
+		_own_want = on
+		_own_since = 0.0
+
+
+func _slip(dt: float) -> void:
+	_own_since += dt
+	var to := _own_to
+	if not known or not _on or _list.is_empty() or (not _own_want and _own_since > OWN_UNTIL):
+		to = 0.0
+	elif _own_want and _own_since > OWN_AFTER:
+		to = 1.0
+	if to != _own_to:
+		_own_to = to
+		slipped.emit()
+		if to > 0.0 and not _q.playing:
+			if _q.stream == null:
+				_q.stream = Bank.new(FILES + OWN + ".bank").fetch("all")
+			_q.play(_own_at)
+	_own = move_toward(_own, _own_to, dt / 1.6)
+	if _q.playing and _own <= 0.0 and _own_to <= 0.0:
+		# Next time it goes on from here. Whoever is whistling never stopped.
+		_own_at = _q.get_playback_position()
+		_q.stop()
 
 
 ## On to the next tune in the list.
@@ -275,6 +328,7 @@ func tick(now: float, dt: float) -> void:
 		_hold_to = 1.0
 	_hold = lerpf(_hold_to, _hold, exp(-dt / (0.12 if _hold_to < _hold else 0.7)))
 	_desk.level("Radio", _hold * (1.0 - 0.33 * talk))
+	_slip(dt)
 
 	if not _p.playing:
 		return
@@ -291,6 +345,12 @@ func tick(now: float, dt: float) -> void:
 	elif _since < 1.4:
 		pace *= clampf(_since / 1.25, 0.02, 1.0)
 		loud *= clampf(_since / 0.5, 0.0, 1.0)
+	if _own > 0.0:
+		# Between two stations both of them sag.
+		pace *= 1.0 - 0.035 * sin(PI * _own)
+		_q.pitch_scale = maxf(0.02, pace)
+		_q.volume_db = _db(OWN_LEVEL * _fade / WRITTEN * smoothstep(0.25, 1.0, _own))
+		loud *= 1.0 - 0.96 * smoothstep(0.0, 0.8, _own)
 	_p.pitch_scale = maxf(0.02, pace)
 	_p.volume_db = _db(loud)
 	for i in _parts.size():

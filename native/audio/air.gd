@@ -156,9 +156,11 @@ func tick(now: float, dt: float, scene: String, n: Variant) -> void:
 	var run := power * _breath
 
 	# Rain, in the order you would notice it leaving: the road, the roof, the glass, the gutter.
-	_layer("street", "rain_street", null, wet * lerpf(0.55, 1.0, clampf(open, 0.0, 1.0)) * (1.3 if power < 0.5 else 1.0), 0.15)
-	_layer("roof", "rain_roof", null, wet if inside else 0.0, 0.4)
-	_layer("glass", "rain_glass", null, wet * (1.0 if inside else 0.6), 0.4)
+	# With the filter on its bus this is the browser version's rain, about as loud in every octave:
+	# -28.6 LUFS with the door shut, -23.3 with it open, -20 out in it.
+	_layer("street", "rain_street", null, wet * (0.6 + 0.44 * open + 0.15 * open * open) * (1.35 if power < 0.5 else 0.87 if out else 1.0), 0.15)
+	_layer("roof", "rain_roof", null, wet * (1.0 - 0.8 * away) if inside else 0.0, 0.4)
+	_layer("glass", "rain_glass", null, wet * (1.0 - 0.4 * away if inside else 0.6), 0.4)
 	_layer("gutter", "rain_gutter", Vector3(8.6, 1.0, -0.4), wet * (0.6 + 0.6 * open), 0.4)
 	var breeze := 0.5 + 0.5 * sin(now * 0.061) * sin(now * 0.023 + 1.0)
 	_layer("wind", "wind", null, (0.25 + 0.75 * breeze) * (0.7 + 0.6 * open) * (1.0 - 0.6 * morning), 0.8)
@@ -281,7 +283,7 @@ func _bus_stop(n: Variant, wet: float) -> void:
 	if _bus != was:
 		_bus_since = _now
 	var stands := _bus == "open" or _bus == "shut"
-	_layer("bus", "bus_idle", BUS, (0.62 + 0.38 * open / 0.55 if open < 0.55 else 1.0) if stands else 0.0, 0.5 if _bus == "leaving" else 0.35)
+	_layer("bus", "bus_idle", BUS, 0.92 + 0.08 * open if stands else 0.0, 0.5 if _bus == "leaving" else 0.35)
 	_layer("wipers", "bus_wipers", BUS, wet * 0.8 if stands else 0.0, 0.4)
 
 

@@ -152,9 +152,10 @@ static func _set_shelf(f: AudioEffectFilter, v: Array) -> void:
 
 
 ## How much of the street comes in (0 door shut, 0.55 door open, 1 out there), and whether the
-## one listening is out there themself.
+## one listening is out there themself. Shut glass leaves only the low half of the rain. As the
+## door slides, the top of it comes in: fitted to the browser version's two layers of rain.
 func doors(open: float, out: float) -> void:
-	_glass.cutoff_hz = 620.0 + open * 2600.0
+	_glass.cutoff_hz = 620.0 * pow(10.7, open / 0.55) if open < 0.55 else lerpf(6634.0, 8400.0, (open - 0.55) / 0.45)
 	_yard.cutoff_hz = 1700.0 + open * open * 17000.0
 	_kerb.cutoff_hz = 2300.0 + open * open * 17000.0
 	level("Outside", 0.8 + 0.2 * open)

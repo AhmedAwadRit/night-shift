@@ -30,6 +30,8 @@ extends Node
 #   Sound.radio.skip()                        next tune
 #   Sound.radio.scene("")                     silence
 #                                             All but skip() happen by themselves through event() and follow()
+#   Sound.radio.own(true)                     the clerk mops and a Signal is in the shop: the radio slips onto
+#                                             the clerk's own song. Only works once the floor has shown who it is
 #
 # PEOPLE AND GOODS
 #   Sound.voice("moth", "Is it wool?", guest, "upset")     plain, happy or upset
@@ -61,6 +63,8 @@ const DRAG := {"harm": [0.8, 1.6], "streak_lost": [0.4, 0.7], "strand": [0.5, 1.
 ## Moments the radio keeps quiet for, and moments the machines do.
 const DIP := {"reveal": 4.0, "keepsake": 3.2, "dawn": 2.0}
 const HOLD := {"reveal": 5.0, "keepsake": 3.0}
+## The rules count somebody as seen from here on.
+const SHOWN := 0.24
 
 var radio: Radio
 var where: Callable:
@@ -98,6 +102,8 @@ var _hushed := false
 var _power := true
 var _quiet := false
 var _left := 99
+## Signals the floor has shown since they came in.
+var _heard_by := {}
 
 
 func _init() -> void:
@@ -114,6 +120,7 @@ func _init() -> void:
 	for n: Node in [_players, radio, _throats, _air, _feet, _answers]:
 		add_child(n)
 	_answers.played.connect(_ripple)
+	radio.slipped.connect(func() -> void: play("under_signal", null, {"bus": "Radio", "gain": 1.4}))
 
 
 func _ready() -> void:
@@ -224,6 +231,8 @@ func mark(what: String, who: Variant) -> void:
 func follow(night: Variant, world := {}) -> void:
 	if night != _night:
 		_night = night
+		_heard_by.clear()
+		radio.known = false
 		_feet.change()
 		_power = true
 		_quiet = false
@@ -356,6 +365,14 @@ func _listen(dt: float) -> void:
 	if on != _power:
 		_power = on
 		radio.power(on)
+	# No sound may say who somebody is before the floor has, so the clerk's song has to wait for it.
+	var known := false
+	for g: Variant in n.guests:
+		if g.species == "signal":
+			if not _heard_by.has(g.id) and g.z > 0.0 and n.sight(g) > SHOWN:
+				_heard_by[g.id] = true
+			known = known or _heard_by.has(g.id)
+	radio.known = known
 	# The last bus comes in without the radio.
 	if n.phase == "last" and not _quiet:
 		_quiet = true

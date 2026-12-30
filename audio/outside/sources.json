@@ -7,6 +7,7 @@
   "sha256": "d1d5ebf72f0f0c6926da789207fb27189277adcabd430d9b4e1b5c2b80f7daf8",
   "title": "Metal Object Soft Hits.aif",
   "used_in": [
+   "shutter_down",
    "shutter_up"
   ]
  },
@@ -266,6 +267,7 @@
    "incident_statue",
    "lift",
    "place",
+   "shutter_down",
    "ui_clock_in",
    "under_fossil"
   ]
@@ -302,7 +304,8 @@
   "used_in": [
    "bucket",
    "lift",
-   "place"
+   "place",
+   "shutter_down"
   ]
  },
  "235541": {
@@ -2345,6 +2348,7 @@
    "place",
    "restock",
    "shelf_wire",
+   "shutter_down",
    "shutter_up"
   ]
  },

@@ -760,7 +760,7 @@
  },
  "fridge_run": {
   "bus": "ambience",
-  "db": -26.0,
+  "db": -24.2,
   "files": [
    "fittings/fridge_run"
   ],
@@ -793,7 +793,7 @@
  },
  "fridge_start": {
   "bus": "ambience",
-  "db": -25.6,
+  "db": -24.2,
   "files": [
    "fittings/fridge_start_1",
    "fittings/fridge_start_2"
@@ -809,7 +809,7 @@
  },
  "fridge_stop": {
   "bus": "ambience",
-  "db": -24.8,
+  "db": -23.9,
   "files": [
    "fittings/fridge_stop_1",
    "fittings/fridge_stop_2"
@@ -2236,7 +2236,7 @@
  },
  "rain_roof": {
   "bus": "ambience",
-  "db": -25.6,
+  "db": -23.1,
   "files": [
    "world/rain_roof"
   ],
@@ -2253,7 +2253,7 @@
  },
  "rain_street": {
   "bus": "ambience",
-  "db": -2.0,
+  "db": 2.0,
   "files": [
    "world/rain_street"
   ],

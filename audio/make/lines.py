@@ -1,6 +1,8 @@
 """Renders of the original code that the family scripts are built on.
 
-    python audio/make/lines.py <scratch folder> [effects|treads|speech ...]
+    python audio/make/lines.py <scratch folder> [effects|treads|speech|birds ...]
+    python audio/make/lines.py <scratch folder> whole        five scenes and two nights from end to
+                                                             end, to measure the native mix against
 
 Everything lands in <scratch folder>/orig, which is what NS_ORIG should point at."""
 import json
@@ -14,10 +16,21 @@ SECS = {'keepsake': 5, 'dawn': 5.5, 'reveal': 5, 'bus-in': 4.6, 'bus-out': 5, 's
 CALLS = ['the number seven to the reservoir', 'is now boarding at stand three', 'please keep hold of your belongings', 'the last service to lampworks', 'will not be calling at the coldstores', 'would the owner of the blue suitcase', 'come back to the information desk', 'this is a final announcement']
 
 
+def render(scratch, jobs):
+    os.makedirs(f'{scratch}/orig', exist_ok=True)
+    f = f'{scratch}/jobs_lines.json'
+    json.dump(jobs, open(f, 'w'))
+    return subprocess.run(['node', f'{ROOT}/audio/browser/render.mjs', f, f'{scratch}/orig', scratch, '5231']).returncode
+
+
 def main():
     scratch = sys.argv[1].rstrip('/\\').replace('\\', '/')
-    want = sys.argv[2:] or ['effects', 'treads', 'speech']
-    facts = json.load(open(f'{scratch}/orig/facts.json', encoding='utf-8'))
+    want = sys.argv[2:] or ['effects', 'treads', 'speech', 'birds']
+    known = f'{scratch}/orig/facts.json'
+    if not os.path.exists(known):
+        # The page tells what there is before it does anything. One short sound is enough to ask.
+        render(scratch, [{'id': 'first', 'kind': 'sfx', 'name': 'till', 'secs': 1}])
+    facts = json.load(open(known, encoding='utf-8'))
     jobs = []
     if 'effects' in want:
         for name in facts['sfx']:
@@ -34,9 +47,14 @@ def main():
         for i, text in enumerate(CALLS):
             for v in (3, 11):
                 jobs.append({'id': f'ref/call/{i}.{v}', 'kind': 'speak', 'sp': 'person', 'text': text, 'voice': v, 'secs': 2.6})
-    f = f'{scratch}/jobs_lines.json'
-    json.dump(jobs, open(f, 'w'))
-    sys.exit(subprocess.run(['node', f'{ROOT}/audio/browser/render.mjs', f, f'{scratch}/orig', scratch, '5231']).returncode)
+    if 'birds' in want:
+        jobs.append({'id': 'ref/now/birds', 'kind': 'now', 'what': 'birds', 'args': [1.0], 'secs': 25, 'seed': 3, 'room': True})
+    if 'whole' in want:
+        for sc, more, secs in [('title', {'door': 0.0}, 64), ('dawn', {'dawn': 0.8}, 50), ('day', {}, 50), ('ending', {}, 60), ('night', {'night': 1}, 30)]:
+            jobs.append({'id': f'ref/scene/{sc}', 'kind': 'scene', 'scene': sc, 'secs': secs, 'seed': 4, **more})
+        for n in (4, 8):
+            jobs.append({'id': f'ref/night/{n}', 'kind': 'night', 'night': n, 'secs': 300, 'seed': 2})
+    sys.exit(render(scratch, jobs))
 
 
 main()

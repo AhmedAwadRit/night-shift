@@ -43,20 +43,20 @@ func _go() -> void:
 			await kit.wait(3.0)
 		"scene":
 			kit.sound.scene(a[2], int(a[3]) if a.size() > 3 else 1)
-			var left := float(a[4]) if a.size() > 4 else 20.0
-			while left > 0.0:
-				await kit.wait(minf(5.0, left))
-				left -= 5.0
+			var secs := float(a[4]) if a.size() > 4 else 20.0
+			kit.clear()
+			while kit.clock() < secs:
+				await kit.wait(1.0)
 				all.append_array(kit.heard())
 		"night":
 			var r := Replay.new(a[2], float(a[4]) if a.size() > 4 else 0.0)
 			var until := (float(a[4]) if a.size() > 4 else 0.0) + (float(a[3]) if a.size() > 3 else 60.0)
 			kit.sound.scene("night", r.number)
-			var began := Time.get_ticks_usec()
+			kit.clear()
 			var kept := 0.0
 			while r.now < until:
 				await process_frame
-				r.go((Time.get_ticks_usec() - began) / 1e6, kit.sound)
+				r.go(kit.clock(), kit.sound)
 				if r.now - kept > 5.0:
 					kept = r.now
 					all.append_array(kit.heard())
@@ -71,14 +71,15 @@ func _go() -> void:
 			var players: Node = kit.sound.get_node("Players")
 			players.logging = true
 			kit.sound.scene("night", n.save.night, false)
-			var last := Time.get_ticks_usec()
+			kit.clear()
+			var last := 0.0
 			var kept := skip
 			var owed := 0.0
 			while n.t < until and n.phase != "over":
 				await process_frame
-				var t := Time.get_ticks_usec()
-				owed = minf(owed + (t - last) / 1e6, 0.3)
-				last = t
+				var t: float = kit.clock()
+				owed += maxf(t - last, 0.0)
+				last = maxf(t, last)
 				while owed > 1.0 / 60.0:
 					owed -= 1.0 / 60.0
 					n.update(1.0 / 60.0, bot.step(1.0 / 60.0))

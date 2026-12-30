@@ -43,6 +43,9 @@ SCENES = {
     'day_lampWorks': ('lampWorks', {'drums': 0.8, 'speed': 0.95}, {'all': None}),
     'day_twentyTwo': ('twentyTwo', {'drums': 0.8, 'speed': 0.95}, {'all': None}),
     'ending': ('bayFour', {'groove': 'slow', 'lead': 'vibes', 'comp': 'keys', 'drums': 0.45, 'pad': 1.1, 'speed': 0.6}, {'all': None}),
+    # The only one the browser version did not have: the tune of the title, as somebody would whistle
+    # it behind a mop. The radio finds it when a certain listener is in the shop.
+    'own': ('bayFour', {'groove': 'still', 'lead': 'whistle', 'comp': 'nylon', 'drums': 0, 'pad': 0.45, 'speed': 0.6, 'form': 'AB'}, {'all': None}),
 }
 
 

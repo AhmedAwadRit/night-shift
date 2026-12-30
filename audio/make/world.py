@@ -13,12 +13,15 @@ def bed(k, a, b, secs, seed, piece=5.0, step=1.7, lo=60, even_=0.8):
     return np.stack([patch(ps, secs, 1.2, seed), patch(ps, secs, 1.2, seed + 50)], 1)
 
 
-@sound('rain_street', bus='ambience', loud=-24, loop=True, stereo=True, vary=(0, 0), limit=1, weight=3, q=0.45, when='always: rain on the road outside. The game takes the top off it when the door is shut', made='Rain on concrete and rain on wet ground, recorded')
+@sound('rain_street', bus='ambience', loud=-18.7, loop=True, stereo=True, vary=(0, 0), limit=1, weight=3, q=0.45, when='always: rain on the road outside. The game takes the top off it when the door is shut', made='Rain on concrete and rain on wet ground, recorded')
 def rain_street(i):
     a = bed(398738, 1.2, 12.6, 24, 1, 4.0, 1.4)
     b = bed(392980, 0.2, 9.5, 24, 2, 3.6, 1.1)
     c = bed(398737, 1.0, 21.0, 24, 3, 5.0, 2.0, 400, 0.6)
-    return mix((level(a, 0), 0, -2), (level(b, 0), 0, -7), (level(c, 0), 0, -10))
+    x = mix((level(a, 0), 0, -2), (level(b, 0), 0, -7), (level(c, 0), 0, -10))
+    # What gets through a shut door is mostly what lies about 300 Hz, and the recordings have a hole
+    # there. The other two bring it to the browser version's rain, octave by octave.
+    return around(x, lambda y: peak(peak(peak(y, 300, 0.7, 6.5), 125, 1.2, -3.5), 2100, 0.9, 3))
 
 
 @sound('rain_glass', bus='ambience', loud=-42, loop=True, stereo=True, vary=(0, 0), limit=1, weight=1, when='always: drops on the shop window, from inside', made='Rain against a window pane, recorded indoors')
@@ -30,10 +33,13 @@ def rain_glass(i):
     return mix((level(a, 0), 0, 0), (level(b, 0), 0, -9))
 
 
-@sound('rain_roof', bus='ambience', loud=-38, loop=True, stereo=True, vary=(0, 0), limit=1, weight=1, when='always: rain on the flat roof overhead', made='Rain on a tin roof, recorded from under it, with felt laid over the tin')
+@sound('rain_roof', bus='ambience', loud=-37, loop=True, stereo=True, vary=(0, 0), limit=1, weight=1, when='always: rain on the flat roof overhead', made='Rain on a tin roof, recorded from under it, with felt laid over the tin and the low drumming a wide flat roof adds')
 def rain_roof(i):
     a = bed(415236, 0.2, 9.8, 20, 6, 3.8, 1.1, 70, 0.9)
-    return around(a, lambda x: low_shelf(high_shelf(lp(x, 2400, 1), 900, -5), 180, 3))
+    a = around(a, lambda x: low_shelf(high_shelf(lp(x, 2400, 1), 900, -5), 180, 3))
+    drum = np.stack([loop(coloured(21.5, -3, 60 + c, lo=45, hi=170), 20, 1.4) for c in range(2)], 1)
+    drum *= slow(20, 0.4, 3, 0.7, 1.0)[:, None]
+    return mix((level(a, 0), 0, 0), (level(drum, 0), 0, -1))
 
 
 @sound('rain_gutter', bus='ambience', loud=-45, loop=True, vary=(0, 0), limit=1, weight=0, when='always: the gutter at the corner of the shop', made='A gutter in the rain, from outside and through the metal')

@@ -56,10 +56,14 @@ def compressor(secs, start=2.0):
     hum = hp(clip(433998, start, start + secs), 42)
     air = bp(clip(413566, 0.5, 0.5 + min(secs, 15.0)), 180, 3500, 1)
     air = np.concatenate([air] * int(np.ceil(len(hum) / len(air))))[:len(hum)]
-    return level(mix((level(lp(hum, 2600, 1), 0), 0, 0), (level(air, 0), 0, -9)), -3)
+    # The recordings were made with small microphones: the motor's own turning is put back under
+    # them. It turns a little slower than the mains, and a whole number of times in twelve seconds.
+    s = t(secs)[:len(hum)]
+    turning = np.sin(TAU * 49.25 * s) * (1 + 0.08 * np.sin(TAU * 0.75 * s))
+    return level(mix((level(lp(hum, 2600, 1), 0), 0, 0), (level(turning, 0), 0, -3), (level(air, 0), 0, -9)), -3)
 
 
-@sound('fridge_run', bus='ambience', loud=-40, loop=True, vary=(0, 0), limit=4, when='while a fridge is cooling', made='Two old fridges recorded: one for the hum, one for the air')
+@sound('fridge_run', bus='ambience', loud=-38.5, loop=True, vary=(0, 0), limit=4, when='while a fridge is cooling', made='Two old fridges recorded: one for the hum, one for the air')
 def fridge_run(i):
     return even(loop(compressor(14.4), 12, 2), 1.0, 0.7)
 

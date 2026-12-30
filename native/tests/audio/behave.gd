@@ -50,7 +50,7 @@ func _go() -> void:
 	_s = _kit.sound
 	await _kit.wait(0.3)
 	var only := OS.get_cmdline_user_args()
-	for t: Callable in [_desk, _places, _loops, _crowds, _wall, _stops, _tunes, _cuts, _mouths, _events, _scenes]:
+	for t: Callable in [_desk, _places, _loops, _crowds, _wall, _stops, _tunes, _cuts, _song, _mouths, _events, _scenes]:
 		if only and not t.get_method().trim_prefix("_") in only:
 			continue
 		var had := _bad
@@ -73,10 +73,11 @@ func _is(yes: bool, what: String) -> void:
 		print("  wrong: ", what)
 
 
-## How loud the next stretch is, in decibels: both ears, left, right.
+## How loud the next stretch of sound is, in decibels: both ears, left, right. So many seconds of
+## sound, however long the machine takes to make them.
 func _hear(secs: float) -> Vector3:
 	_kit.clear()
-	await _kit.wait(secs)
+	await _until(func() -> bool: return _kit.clock() >= secs, 9.0)
 	var l := 1e-12
 	var r := 1e-12
 	var b := _kit.heard()
@@ -97,6 +98,17 @@ func _until(what: Callable, most := 3.0) -> bool:
 	return false
 
 
+## Listen until there is nothing to hear: how loud it still is at the end.
+func _silent(most := 4.0) -> float:
+	var end := Time.get_ticks_msec() + most * 1000.0
+	var now := 0.0
+	while Time.get_ticks_msec() < end:
+		now = (await _hear(0.3)).x
+		if now < -100.0:
+			break
+	return now
+
+
 func _desk() -> void:
 	for b: String in ["Master", "Music", "Ambience", "Effects", "Voices", "Interface", "World"]:
 		_is(AudioServer.get_bus_index(b) >= 0, "there is a bus called " + b)
@@ -114,8 +126,10 @@ func _places() -> void:
 	var b: Vector3 = await _hear(0.5)
 	_is(a.y - a.z > 3.0, "what is on the left is heard there (%.1f dB)" % (a.y - a.z))
 	_is(b.z - b.y > 3.0, "what is on the right is heard there (%.1f dB)" % (b.z - b.y))
+	await _silent()
 	_s.play("ui_stamp", LEFT)
 	var c: Vector3 = await _hear(0.3)
+	await _silent()
 	_is(absf(c.y - c.z) < 0.1, "menus are in the middle")
 	_s.where = func(_p: Vector3) -> Vector2: return Vector2(0, 100)
 	_s.play("till_open", RIGHT)
@@ -133,15 +147,13 @@ func _loops() -> void:
 	var a: Vector3 = await _hear(1.0)
 	_is(a.x > -70.0, "and is heard (%.0f dB)" % a.x)
 	n.free()
-	await _kit.wait(0.4)
-	var b: Vector3 = await _hear(0.4)
-	_is(b.x < -100.0, "and is gone with whatever it belonged to (%.0f dB)" % b.x)
+	var b: float = await _silent()
+	_is(b < -100.0, "and is gone with whatever it belonged to (%.0f dB)" % b)
 	var again: int = _s.loop("coffee_brew")
 	await _kit.wait(0.3)
 	_s.stop(again)
-	await _kit.wait(0.3)
-	b = await _hear(0.3)
-	_is(b.x < -100.0, "a loop stops when told")
+	b = await _silent()
+	_is(b < -100.0, "a loop stops when told (%.0f dB)" % b)
 
 
 func _crowds() -> void:
@@ -191,9 +203,8 @@ func _stops() -> void:
 	var id: int = _s.loop("grill_sizzle", Vector3(4, 1, 4))
 	await _kit.wait(0.4)
 	_s.hush(true)
-	await _kit.wait(0.3)
-	var a: Vector3 = await _hear(0.4)
-	_is(a.x < -90.0, "nothing goes on while the window is away (%.0f dB)" % a.x)
+	var a: float = await _silent()
+	_is(a < -100.0, "nothing goes on while the window is away (%.0f dB)" % a)
 	_s.hush(false)
 	await _kit.wait(0.3)
 	var b: Vector3 = await _hear(0.4)
@@ -230,9 +241,8 @@ func _tunes() -> void:
 	await _until(func() -> bool: return r.position() > 0.1 and r._starts < 0.0, 9.0)
 	_is(r.tune == "reservoir", "the jukebox has its own list")
 	r.scene("")
-	await _kit.wait(2.6)
-	var b: Vector3 = await _hear(0.4)
-	_is(b.x < -80.0, "silence is silence (%.0f dB)" % b.x)
+	var b: float = await _silent(8.0)
+	_is(b < -100.0, "silence is silence (%.0f dB)" % b)
 
 
 func _cuts() -> void:
@@ -241,10 +251,8 @@ func _cuts() -> void:
 	await _until(func() -> bool: return r.position() > 0.8, 9.0)
 	var at: float = r.position()
 	r.power(false)
-	await _until(func() -> bool: return r._p.stream_paused, 5.0)
-	await _kit.wait(0.4)
-	var a: Vector3 = await _hear(0.3)
-	_is(a.x < -80.0, "the radio dies with the power (%.0f dB)" % a.x)
+	var a: float = await _silent(6.0)
+	_is(a < -100.0, "the radio dies with the power (%.0f dB)" % a)
 	var held: float = r.position()
 	_is(held > at and held < at + 1.6, "winding down on the way (from %.2f to %.2f s)" % [at, held])
 	r.power(true)
@@ -258,6 +266,23 @@ func _cuts() -> void:
 	await _until(func() -> bool: return r._p.stream_paused, 5.0)
 	r.scene("day", 3)
 	_is(await _until(func() -> bool: return r.position() > 0.3, 9.0) and r._p.playing, "a new scene has power of its own")
+
+
+## The clerk's own song: not before the floor has shown who hears it, and then there and back.
+func _song() -> void:
+	var r: Node = _s.radio
+	r.scene("night", 2)
+	await _until(func() -> bool: return r.position() > 0.3, 9.0)
+	r.own(true)
+	await _kit.wait(2.4)
+	_is(not r._q.playing, "the radio keeps to its station while nobody knows who is there")
+	r.known = true
+	_is(await _until(func() -> bool: return r._q.playing and r._own >= 1.0, 6.0), "it slips onto the clerk's own song")
+	_is(r._p.volume_db < -20.0 and r._q.volume_db > -9.0, "and off its station (%.0f and %.0f dB)" % [r._p.volume_db, r._q.volume_db])
+	r.own(false)
+	_is(await _until(func() -> bool: return not r._q.playing, 8.0) and r._own_at > 1.0, "and finds its way back")
+	_is(r.tune == "lampWorks" and r._p.volume_db > -6.0, "to where it was (%.0f dB)" % r._p.volume_db)
+	r.known = false
 
 
 func _mouths() -> void:
@@ -323,6 +348,5 @@ func _scenes() -> void:
 		_is(a.x > -65.0, "%s has air in it (%.0f dB)" % [w, a.x])
 		_is(_s.radio.tune != "", "%s has its music" % w)
 	_s.silence()
-	await _kit.wait(2.8)
-	var b: Vector3 = await _hear(0.4)
-	_is(b.x < -80.0, "and then nothing (%.0f dB)" % b.x)
+	var b: float = await _silent(8.0)
+	_is(b < -100.0, "and then nothing (%.0f dB)" % b)

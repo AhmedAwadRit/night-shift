@@ -399,5 +399,18 @@
     ]
    }
   }
+ },
+ "own": {
+  "song": "bayFour",
+  "bpm": 126,
+  "bar": 8,
+  "sets": {
+   "plain": {
+    "secs": 53.1937,
+    "parts": [
+     "all"
+    ]
+   }
+  }
  }
 }

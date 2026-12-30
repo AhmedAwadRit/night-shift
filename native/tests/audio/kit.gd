@@ -7,6 +7,7 @@ const KINDS := ["person", "moth", "reservoir", "beetroot", "pigeons", "frost", "
 var sound: Node
 var _cap := AudioEffectCapture.new()
 var _tree: SceneTree
+var _had := 0
 
 
 ## The game's own Sound if there is one, else a new one.
@@ -27,11 +28,19 @@ func wait(secs: float) -> void:
 
 func clear() -> void:
 	_cap.clear_buffer()
+	_had = 0
 
 
 ## Everything that came out since the last time.
 func heard() -> PackedVector2Array:
+	_had += _cap.get_frames_available()
 	return _cap.get_buffer(_cap.get_frames_available())
+
+
+## Seconds of sound since the last clear(). On a busy machine this runs slower than the clock on
+## the wall, and whoever wants pictures and sound to match goes by this one.
+func clock() -> float:
+	return (_had + _cap.get_frames_available()) / float(RATE) + clampf(AudioServer.get_time_since_last_mix(), 0.0, 0.09)
 
 
 func missed() -> int:
