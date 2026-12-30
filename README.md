@@ -52,6 +52,7 @@ npm run dev
 | `npm run build` | Checks the types and builds the site into `dist` |
 | `npm test` | Tests the shop, the nights, the writing and the music, and has bots play two weeks of shifts |
 | `npx tsx tests/balance.ts 16 all` | Bots of three abilities play 480 nights and report how the money goes |
+| `npm run deploy` | Builds the game and puts it on the `gh-pages` branch, which is what the link above serves |
 
 While the dev server is running, `?night=8` starts on that night, `?day=8` on the day before it, and `?night=8&bot=expert` lets a bot work the shift.
 

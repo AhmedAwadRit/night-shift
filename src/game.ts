@@ -59,6 +59,7 @@ export class Game {
   /** Dev runs from the address bar never touch the real save. */
   private readonly scratch = ['night', 'day', 'fresh', 'bot'].some((k) => this.q.has(k));
   private readonly gifts: { species: Species; g: Guest }[] = [];
+  private readonly view = document.getElementById('view') as HTMLCanvasElement;
   private met: Species | null = null;
   private poor = false;
   private pace!: Pace;
@@ -70,7 +71,7 @@ export class Game {
     this.save = this.saved ?? newSave(this.scratch ? 7 : Date.now() & 0xffff);
     if (DEV && this.q.has('night')) this.jump(Number(this.q.get('night')), true);
     if (DEV && this.q.has('day')) this.jump(Number(this.q.get('day')), false);
-    const view = document.getElementById('view') as HTMLCanvasElement;
+    const view = this.view;
     this.world = new World(view);
     this.photo = new Photographer(this.world.stage.pipe.renderer);
     this.sound = new Sound(this.settings);
@@ -146,6 +147,7 @@ export class Game {
     };
     c.onPoint = (k, x, y) => {
       if (this.mode === 'day' && !this.stack.depth && !this.cue) this.day.point(k, x, y);
+      else if (k === 'hover') this.view.style.cursor = this.mode === 'night' && !c.touch && !this.cue && !this.night?.frozen && this.under(x, y) ? 'pointer' : '';
     };
     this.stack.onChange = (n) => {
       c.release();
@@ -590,7 +592,7 @@ export class Game {
 
   private readonly px = { x: 0, y: 0 };
 
-  /** The usable thing nearest to a point on the screen. */
+  /** The usable thing at a point on the screen: people and small jobs first, then whatever it is on, then whatever it only just missed. */
   private under(x: number, y: number): Target | null {
     const n = this.night!;
     const u = this.hud.u;
@@ -605,6 +607,16 @@ export class Game {
       near({ kind: 'guest', guest: g }, g.x, 1.1, g.z, 1.1);
       near({ kind: 'guest', guest: g }, g.x, 0.5, g.z, 1.1);
     }
+    if (n.clerk.hands.includes('bulb')) n.tubes.forEach((v, i) => v < 0.5 && near({ kind: 'tube', i }, n.tubeAt[i][0], 0, n.tubeAt[i][1], 1.6));
+    if (n.clerk.hands.includes('salt')) for (const o of n.zones) if (o.kind === 'ice') near({ kind: 'ice', zone: o }, o.x, 0, o.z, 1.8);
+    if (n.phase === 'last' && n.bus.phase === 'open') {
+      for (const wx of [BUS.off, BUS.on]) near({ kind: 'board', x: wx }, wx, 1, -3.4, 2.2);
+      near({ kind: 'stay' }, 1.4, 1, 1.4, 1.2);
+    }
+    if (best && bd < 15 * u) return best;
+    const on = this.world.at(x, y);
+    const ref = on && n.slots.find((s) => s.uid === on.uid && s.index === on.index);
+    if (ref) return { kind: 'slot', ref };
     for (const s of n.slots) {
       if (s.uid < 0) near({ kind: 'slot', ref: s }, s.x + 0.1, 1.7, s.z);
       else {
@@ -612,13 +624,7 @@ export class Game {
         if (s.kind === 'fridge' || s.kind === 'coffee' || s.kind === 'grill') near({ kind: 'slot', ref: s }, s.x, 1.2, s.z + 0.2);
       }
     }
-    near({ kind: 'stock' }, 0.2, 1, n.dm.d - 0.85, 1.2);
-    if (n.clerk.hands.includes('bulb')) n.tubes.forEach((v, i) => v < 0.5 && near({ kind: 'tube', i }, n.tubeAt[i][0], 0, n.tubeAt[i][1], 1.6));
-    if (n.clerk.hands.includes('salt')) for (const o of n.zones) if (o.kind === 'ice') near({ kind: 'ice', zone: o }, o.x, 0, o.z, 1.8);
-    if (n.phase === 'last' && n.bus.phase === 'open') {
-      for (const wx of [BUS.off, BUS.on]) near({ kind: 'board', x: wx }, wx, 1, -3.4, 2.2);
-      near({ kind: 'stay' }, 1.4, 1, 1.4, 1.2);
-    }
+    for (const wy of [0.5, 1.1, 1.7]) near({ kind: 'stock' }, 0.1, wy, n.dm.d - 0.85, 1.2);
     return best;
   }
 
