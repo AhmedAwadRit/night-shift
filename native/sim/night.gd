@@ -3,8 +3,18 @@ extends RefCounted
 ## One night, from the first bus to dawn. No drawing in here: the view and the sound read this,
 ## and so does the bot that checks whether the money works.
 ##
-## What happens is written into `events` as it happens, for whoever reads and empties it:
+## What happens is written into `events` as it happens, for whoever reads and empties it. Each is
+## a Dictionary with its name under "e":
 ## {"e": "serve", "g": guest, "id": "sandwich", "price": 4.0, "tip": 1.5, "streak": 2, "perfect": true}
+##
+## bus-coming (i), bus-stop, bus-honk, bus-shut, bus-gone, last-bus, dawn, over
+## alight (g), ask (g), talk (g), refuse (g, id), serve (above), harm (g, id), strand (g), walkout (g)
+## incident (g, species, x, z), help (g), impulse (g, id, ref, price), coin (g, x, z, amount)
+## met (species), learned (species, need), trust (species, level, g), keepsake (species, g)
+## take (id, ref), putback (id, ref or null), empty (ref), restock (ref, cost), broke, ready (ref)
+## crate (on), tube (i, on), power (on), knock (id, ref), salted, streak-lost (was), board, stay
+##
+## g is a Guest, ref a SlotRef, id a product, i a bus of the plan or a tube.
 
 const BUS := {"off": 4.4, "on": 7.85, "side": -3.15, "coming": 3.4, "leaving": 3.2}
 const DAWN := 16.0
