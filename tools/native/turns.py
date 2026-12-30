@@ -106,9 +106,11 @@ def start(cmd, limit=None, unseen=False, **kw):
     if unseen:
         p.go()
 
-    def stop():
-        print(f'[stopped after {limit}s]', flush=True)
+    def stop(why=None):
+        print(f'[stopped: {why or f"still running after {limit}s"}]', flush=True)
         k.TerminateJobObject(wintypes.HANDLE(job), 124)
+
+    p.stop = stop
 
     if limit:
         p.timer = threading.Timer(limit, stop)

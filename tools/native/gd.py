@@ -14,6 +14,7 @@ NS_LIMIT is the longest a run may take, in seconds (600, or 240 for a shot). NS_
 import os
 import re
 import sys
+import threading
 import time
 
 from turns import ROOT, alone, slot, start
@@ -26,13 +27,18 @@ NOISE = ('Godot Engine v', 'Vulkan 1.', '[   ', '[  ', '[ DONE', 'OpenGL API')
 
 
 def run(args, limit, unseen=True):
-    t, bad = time.time(), 0
+    t, bad, doomed = time.time(), 0, None
     p = start([GODOT, '--path', PROJECT, *args], limit, unseen)
     for line in p.stdout:
         s = ANSI.sub('', line).rstrip()
         if s and not s.startswith(NOISE):
             bad += 'ERROR' in s
             print(s, flush=True)
+            if 'Failed to load script' in s and not doomed:
+                # A scene without its script waits for ever and keeps everybody else out.
+                doomed = threading.Timer(25, p.stop, ['a script does not parse'])
+                doomed.daemon = True
+                doomed.start()
     p.wait()
     print(f'[godot {time.time() - t:.0f}s, exit {p.returncode}, {bad} error lines]')
     return p.returncode or 0
