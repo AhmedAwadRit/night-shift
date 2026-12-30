@@ -2,11 +2,13 @@
 
     python tools/native/gd.py import                       bring new files into the project
     python tools/native/gd.py headless res://tests/x.gd [args]   run a script with no picture
+    python tools/native/gd.py check res://x.gd             does this script parse? No waiting
     python tools/native/gd.py shot res://dev/viewer.tscn [args]  run a scene in a window nobody sees
     python tools/native/gd.py play [args]                  run the game where the owner can see it
     python tools/native/gd.py export [debug|release]       build the Windows program
 
-Two run at a time. Importing and exporting wait for the others and then run alone.
+Two pictures are drawn at a time, and three scripts run beside them. Importing and
+exporting wait for the pictures, not for the scripts.
 `shot` is silent and runs on a desktop of its own, so nothing reaches the screen. Scripts see their arguments in OS.get_cmdline_user_args().
 NS_LIMIT is the longest a run may take, in seconds (600, or 240 for a shot). NS_PROJECT uses another project folder."""
 import os
@@ -42,10 +44,12 @@ if mode == 'import':
     with alone('godot import', 'godot', N):
         code = run(['--headless', '--import'], limit)
 elif mode == 'headless':
-    with slot('godot', N, 'godot import'):
+    with slot('script', 3):
         code = run(['--headless', '-s', rest[0], '--', *rest[1:]], limit)
+elif mode == 'check':
+    code = max(run(['--headless', '--check-only', '-s', f], 60) for f in rest)
 elif mode == 'shot':
-    with slot('godot', N, 'godot import'):
+    with slot('godot', N):
         code = run(['--audio-driver', 'Dummy', rest[0], '--', '--quiet-window', *rest[1:]], limit)
 elif mode == 'play':
     code = run([*rest], 86400, unseen=False)

@@ -128,29 +128,22 @@ def _wait(what, ready, limit=3600):
         time.sleep(0.4)
 
 
-@contextlib.contextmanager
-def slot(kind, count, gate=None):
-    """One of `count` places. With a gate, nobody new starts while the gate is held."""
-    held = []
-
+def _grab(name, held):
     def ready():
-        g = Lock(gate) if gate else None
-        if g and not g.grab():
-            g.f.close()
-            return False
-        try:
-            for i in range(count):
-                l = Lock(f'{kind}-{i}')
-                if l.grab():
-                    held.append(l)
-                    return True
-                l.f.close()
-            return False
-        finally:
-            if g:
-                g.drop()
+        l = Lock(name)
+        if l.grab():
+            held.append(l)
+            return True
+        l.f.close()
+        return False
+    return ready
 
-    _wait(f'a free {kind} place', ready)
+
+@contextlib.contextmanager
+def slot(kind, count):
+    """One of `count` places, once there is memory for it."""
+    held = []
+    _wait(f'a free {kind} place', lambda: any(_grab(f'{kind}-{i}', held)() for i in range(count)))
     t = time.time()
     while not roomy() and time.time() - t < 240:
         time.sleep(2)
@@ -161,23 +154,13 @@ def slot(kind, count, gate=None):
 
 
 @contextlib.contextmanager
-def alone(gate, kind=None, count=0):
-    """The gate, and every place behind it: nobody else is running."""
+def alone(what, kind=None, count=0):
+    """Nobody else is doing `what`, and every place of a kind is ours. Places are collected
+    one by one as they come free; the others keep theirs until they are done."""
     held = []
-
-    def one(name):
-        def ready():
-            l = Lock(name)
-            if l.grab():
-                held.append(l)
-                return True
-            l.f.close()
-            return False
-        return ready
-
-    _wait(gate, one(gate))
+    _wait(what, _grab(what, held))
     for i in range(count):
-        _wait(f'{kind} {i} to finish', one(f'{kind}-{i}'))
+        _wait(f'{kind} {i} to finish', _grab(f'{kind}-{i}', held))
     try:
         yield
     finally:

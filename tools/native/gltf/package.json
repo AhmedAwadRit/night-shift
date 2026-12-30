@@ -1,0 +1,11 @@
+{
+  "name": "night-shift-model-check",
+  "description": "Checks our .glb models. Kept apart from the browser version's package.json on purpose.",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "gltf-validator": "2.0.0-dev.3.10"
+  }
+}
