@@ -57,9 +57,7 @@ void fragment() {
 	vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ALBEDO = c.rgb;
-	// What glows in people is not electric, but in a dark shop it sinks to an ember.
-	float own = glow * (body > 0.5 ? 0.15 + 0.85 * ns_lit : 1.0);
-	EMISSION = c.rgb * ns_bounce(at, wn) * (1.0 + lift * 0.8) + texture(emission_texture, UV).rgb * emission.rgb * emission_energy * own + c.rgb * lift * 0.12;
+	EMISSION = c.rgb * ns_bounce(at, wn) * (1.0 + lift * 0.8) + texture(emission_texture, UV).rgb * emission.rgb * emission_energy * glow + c.rgb * lift * 0.12;
 #ifdef HOUSE_GLASS
 	float f = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 3.0);
 	ALPHA = clamp(c.a + f * 0.35, 0.0, 1.0);

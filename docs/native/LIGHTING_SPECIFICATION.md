@@ -54,6 +54,12 @@ the bounced light instead.
 fixed to the window, so with the camera moving 4% of the picture crawled in every penumbra.
 Hard ones stand still and look painted.
 
+**What stands still throws one shadow.** A lamp draws all its shadows again whenever anybody near
+it moves, which is always, and that costs by the piece. So walls, shopfront and fittings are
+gathered into a few large pieces for the lamps' use only (`shade.gd`), a third of a second after
+the last `stage.furnish()` or `stage.still()`. A thing that is being carried must be left out of
+those lists, or its shadow stays behind.
+
 ## Light that has bounced
 
 What a lamp cannot reach directly is filled from a grid of 27 × 7 × 29 points, half a tile
@@ -99,7 +105,7 @@ faint cone under each street lamp.
 | --- | --- | --- |
 | A tube fails | `stage.tube(i, level)` | its pool, its share of the bounced light and its reflection go together |
 | Closing | `tube` one after the other | the browser game waits 0.9 s, then one every 0.34 s |
-| Power cut | `stage.power(0)` | everything electric goes, `wire()`d screens and signs too. Street light and the fallen glare of the shopfront are left |
+| Power cut | `stage.power(0)` | everything electric goes, `wire()`d screens and signs too. What is left comes from the street, through the glass |
 | Morning | `stage.dawn(t)` | sky first, then a low sun through the shopfront from 0.35 on; street lamps fade |
 | The bus | `stage.bus(x, windows, headlights)` | warm light on kerb and shopfront wherever it stands |
 | A fade | `stage.cover(colour, seconds)` | |

@@ -7,6 +7,7 @@ extends Node
 #                 wide      a step further back, street and bus
 #                 counter, fridge, rack    closer, where things are bought
 #                 mirror    a customer's reflection, as when first seen
+#                 clerk     the clerk out on the floor: what it shows of them
 #                 street    out of the shopfront
 #                 dirty     an hour without a mop
 #                 feet      everybody's footprints side by side
@@ -27,7 +28,8 @@ extends Node
 #   --set name=value   any setting of the screen, ink or floor shader, to compare looks
 #   --compare name=v,v,v   the views once with each value; the value is added to the name. Again for
 #                 another setting; everything else stays as it is.
-#                 Also: floor=lino,checker…  quality=0,1,2  pixels=0,1,2
+#                 Also: floor=lino,checker…  quality=0,1,2  pixels=0,1,2  shadow=0 to 1 (how much
+#                 of a tube's light a shadow takes away)
 #   --shadows 0 to 5   how soft the engine makes shadow edges, to compare
 #   --floor NAME --tier N   another floor
 #
@@ -39,13 +41,13 @@ const ROOT := "res://assets/models/"
 const W := 9
 const D := 8
 
-## id, tile x, tile z, tiles wide, turn, what is on it
+## id, tile x, tile z, tiles wide, turn, what is on it. Nothing for a place that has sold out.
 const FITTINGS := [
 	["coffee", 0, 0, 1, 0, []],
 	["fridge", 7, 0, 1, 0, ["sandwich"]],
 	["fridge", 8, 0, 1, 0, ["water"]],
 	["rack", 5, 2, 2, 0, ["socks", "bulb"]],
-	["rack", 5, 4, 2, 0, ["newspaper", "painkillers"]],
+	["rack", 5, 4, 2, 0, ["newspaper", ""]],
 	["plant", 8, 7, 1, 0, []],
 ]
 ## The floors the game sells, and which tier each belongs to.
@@ -57,19 +59,14 @@ const FLOORS := {
 }
 ## Where the mop has been: from the door to the till, down the counter, past the fridges.
 const MOPPED := [[Vector2(4.2, 0.4), Vector2(3.0, 2.6)], [Vector2(3.0, 2.6), Vector2(3.1, 6.6)], [Vector2(4.2, 1.2), Vector2(8.3, 1.5)]]
-const PAINT := {coffee = "#6b7678", fridge = "#8fc3aa", rack = "#7d8a80", plant = "#2f7337"}
-const GLOW := {fridge = Color(0.16, 0.24, 0.3), coffee = Color(0.05, 0.03, 0.01)}
-
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(1920, 1200), Vector2i(2560, 1080), Vector2i(2560, 1440), Vector2i(3440, 1440), Vector2i(3840, 2160), Vector2i(1023, 767), Vector2i(701, 933)]
 
-## who, seen in the floor as, x, z, heading, height, half width, holding
+## Who, what the floor shows if that is something else, where, which way they face, what they are
+## doing, their face, and how high and half as wide as this the floor's picture of them is.
 const PEOPLE := [
-	["clerk", "clerk", 0.62, 3.1, 1.57, 1.6, 0.3, ""],
-	["moth", "moth", 2.6, 1.9, -1.5, 1.9, 0.5, "bulb"],
-	["person_2", "", 2.6, 3.5, -1.4, 1.62, 0.3, "newspaper"],
-	["person_5", "", 4.6, 6.0, 0.5, 1.66, 0.3, ""],
-	["reservoir", "reservoir", 6.3, 1.2, 2.9, 1.85, 0.42, ""],
-	["person_7", "", 6.4, -1.7, 0.4, 1.7, 0.3, ""],
+	{id = "clerk", at = Vector2(0.62, 2.55), faces = 1.8, does = "idle", face = ["", ""], tall = 1.6, half = 0.3},
+	{id = "moth", below = "moth", at = Vector2(2.6, 1.9), faces = -1.5, does = "wait", face = ["", ""], tall = 1.9, half = 0.5, wants = "bulb"},
+	{id = "moth", at = Vector2(4.35, 5.9), faces = 0.75, does = "idle", face = ["tired", "frown"], tall = 1.66, half = 0.3},
 ]
 
 var stage := Stage.new()
@@ -85,6 +82,10 @@ var crowd := []
 var extra: Array[Node3D] = []
 var fittings: Array[Node3D] = []
 var goods: Array[Node3D] = []
+var fixed: Array = []
+var who := {}        # body -> its line in PEOPLE
+var served := 0
+var counter: Node3D
 var bus: Node3D
 var front: Node3D     # roof, sign and the walls the play view leaves out
 
@@ -167,6 +168,9 @@ func tune(what: String, value: String) -> void:
 			stage.quality(int(value))
 		"pixels":
 			stage.pixels = int(value)
+		"shadow":
+			for l in stage.lamps._tubes:
+				l.shadow_opacity = float(value)
 		_:
 			for m: ShaderMaterial in [stage.screen_look, stage.ink_look, stage._floor_mat]:
 				m.set_shader_parameter(what, float(value))
@@ -186,13 +190,14 @@ func build() -> void:
 	if FileAccess.file_exists(ROOT + "fixtures/counter.glb"):
 		if "shop/shell_9x8" in stands:
 			trim(shell, AABB(Vector3(0.98, 0.0, 0.9), Vector3(1.05, 1.6, 5.2)))
-		stage.lamp("counter", put("fixtures", "counter", Vector3(1.485, 0, 3.5)))
+		counter = put("fixtures", "counter", Vector3(1.485, 0, 3.5))
+		stage.lamp("counter", counter)
 	if FileAccess.file_exists(ROOT + "shop/ceiling_9x8.glb"):
 		stage.ceiling(load_model("shop", "ceiling_9x8"))
 	front = put("shop", "shell_front", Vector3.ZERO)
-	put("street", "stop", Vector3.ZERO)
+	fixed = [shell, front, put("street", "stop", Vector3.ZERO)]
 	bus = put("street", "bus", Vector3(4.1, 0, -4.55))
-	var solids := [{from = Vector3(1.05, 0, 1.0), to = Vector3(1.92, 1.0, 6.0), paint = Color("#c8553d").srgb_to_linear()}]
+	var solids := [stage.box("counter", counter)]
 	for f in FITTINGS:
 		var n := put("fixtures", f[0], Vector3(f[1] + f[3] / 2.0, 0, f[2] + 0.5), f[4])
 		fittings.append(n)
@@ -200,34 +205,63 @@ func build() -> void:
 			stock(n, s, f[5][s])
 		if Stage.Lamps.KINDS.has(f[0]):
 			stage.lamp(f[0], n)
-		var b := Viewer.box_of(n)
-		solids.append({from = b.position, to = b.end, paint = Color(PAINT.get(f[0], "#6b7678")).srgb_to_linear(), glow = GLOW.get(f[0], Color.BLACK)})
+		solids.append(stage.box(f[0], n))
+		# Jokes are told once, on the first of a kind.
+		for o in n.find_children("once_*", "", true, false) + n.find_children("some_*", "", true, false):
+			o.visible = f == FITTINGS.filter(func(x): return x[0] == f[0])[0]
 	var till := Node3D.new()
 	till.position = Vector3(1.45, 1.05, 1.42)
 	stage.world.add_child(till)
 	stage.lamp("till", till)
 	stage.furnish(solids)
-	var who := []
+	stage.still(fixed)
+	Body.from_disk = true
 	for p in PEOPLE:
-		var at := Vector3(p[2], 0, p[3])
-		var up := put("people", p[0], at, rad_to_deg(p[4]))
-		var hand := ""
-		folk.append(up)
-		if p[1] != "":
-			var low := put("creatures", p[1], at, rad_to_deg(p[4]))
-			folk.append(low)
-			Stage.show_only(low, Stage.BELOW)
-			Stage.show_only(up, Stage.ABOVE)
-		if p[7] != "":
-			var g := put("products", p[7], at + Vector3(sin(p[4]), 0, cos(p[4])) * 0.4 + Vector3.UP * 0.85, rad_to_deg(p[4]))
-			g.scale = Vector3.ONE * 0.9
-			folk.append(g)
-		if p[0] == "clerk":
-			stage.hero(up)
-		who.append(Vector4(p[2], p[3], p[5], p[6]))
-	stage.set_people(who)
-	crowd = who
+		join(p)
+	crowd = standing()
 	grime(0)
+
+
+## Somebody comes in, in the pose they hold, and what they asked for is put on the counter.
+func join(p: Dictionary) -> Array:
+	var all := [Body.make(p.id)]
+	if p.has("below"):
+		all.append(Body.make(p.below, true))
+	for b: Body in all:
+		stage.world.add_child(b)
+		b.set_process(false)
+		b.position = Vector3(p.at.x, 0, p.at.y)
+		b.turn_to(p.faces, true)
+		b.loop(p.does)
+		if p.face[0]:
+			b.face(p.face[0], p.face[1])
+		for i in 40:
+			b.advance(1.0 / 15.0)
+		folk.append(b)
+		who[b] = p
+	Stage.show_only(all[0], Stage.ABOVE if p.has("below") else Stage.BOTH)
+	if p.has("below"):
+		Stage.show_only(all[1], Stage.BELOW)
+	if p.id == "clerk":
+		# The floor shows an apron with nobody in it.
+		for m: Node3D in all[0].find_children("*", "MeshInstance3D", true, false):
+			Stage.show_only(m, Stage.BOTH if m.name.begins_with("apron") else Stage.ABOVE)
+		stage.hero(all[0])
+	if p.get("wants"):
+		var place := counter.find_child("serve_%d" % served, true, false) as Node3D
+		served += 1
+		var g := load_model("products", p.wants)
+		place.add_child(g)
+	return all
+
+
+## Everybody who is there, for the floor: x, z, height, half width.
+func standing() -> Array:
+	var out := []
+	for b: Body in folk:
+		if b.visible and not b.truth:
+			out.append(Vector4(b.position.x, b.position.z, who[b].tall, who[b].half))
+	return out
 
 
 ## Take out of a model whatever lies in this box.
@@ -261,9 +295,9 @@ func lay(pattern: String, tier := -1) -> void:
 func grime(guests: int, mopped := 0.15) -> void:
 	var g := Grime.new(W, D)
 	var r := Rng.new(5)
-	var who: Array = Data.SPECIES_IDS
+	var all: Array = Data.SPECIES_IDS
 	for i in guests:
-		var kind := Data.SPECIES[who[i % who.size()]].print if i % 3 == 0 else "shoe"
+		var kind := Data.SPECIES[all[i % all.size()]].print if i % 3 == 0 else "shoe"
 		var x := r.range(3.6, 4.8)
 		walk(g, kind, [Vector2(x, 0.1), Vector2(r.range(3.4, 7.6), r.range(1.6, 2.0)), Vector2(r.range(3.4, 8.4), r.range(3.4, 7.2)), Vector2(2.5, r.range(1.6, 5.4)), Vector2(x, 0.1)], 1.0 if kind == "wet" or kind == "frost" else 0.9, r)
 	for leg: Array in MOPPED if mopped >= 0.0 else []:
@@ -306,7 +340,13 @@ static func walk(g: Grime, kind: String, path: Array, mud: float, r: Rng) -> voi
 
 
 
+## Fill a place, as it is some way into the evening. The card that says it has sold out shows
+## only when it has.
 func stock(n: Node3D, place: int, id: String) -> void:
+	for e in n.find_children("empty_%d" % place, "", true, false):
+		e.visible = id == ""
+	if id == "":
+		return
 	for s in n.find_children("slot_%d_*" % place, "", true, false):
 		var j := int(String(s.name).get_slice("_", 2))
 		if j >= 5 and place == 0 or j >= 6:
@@ -350,22 +390,34 @@ func load_model(group: String, id: String) -> Node3D:
 
 # ------------------------------------------------------------------ pictures
 
-func shoot(v: String, more := "") -> void:
+## An ordinary early night again, whatever was looked at last.
+func calm() -> void:
 	stage.power(1.0)
 	stage.dawn(0.0)
+	stage.rain(1.0)
 	stage.bus(4.1, 0.0)
 	stage.close_up(0.0)
 	for i in 6:
 		stage.tube(i, 1.0)
-	for n in fittings + folk:
+	for n: Node3D in fittings + folk:
 		n.visible = true
+	for b: Body in folk:
+		b.position = Vector3(who[b].at.x, 0, who[b].at.y)
+		b.turn_to(who[b].faces, true)
+	crowd = standing()
+	stage._floor_mat.set_shader_parameter("thing_count", fittings.size() + 1)
 	for n in extra:
 		n.queue_free()
 	extra.clear()
 	bus.visible = false
-	front.visible = v == "title"
+	front.visible = false
 	grime(0)
 	stage.go(Stage.play(W, D))
+
+
+func shoot(v: String, more := "") -> void:
+	calm()
+	front.visible = v == "title"
 	match v:
 		"night":
 			pass
@@ -382,6 +434,15 @@ func shoot(v: String, more := "") -> void:
 		"mirror":
 			stage.go({target = Vector3(3.1, 0.4, 2.9), view = 4.4})
 			stage.close_up(1.0)
+			folk[-1].visible = false
+			crowd = standing()
+		"clerk":
+			stage.go({target = Vector3(3.5, 0.45, 4.6), view = 4.4})
+			stage.close_up(1.0)
+			folk[-1].visible = false
+			folk[0].position = Vector3(3.5, 0, 4.5)
+			folk[0].turn_to(0.75, true)
+			crowd = standing()
 		"street":
 			stage.go({target = Vector3(5.0, 0.6, -1.6), view = 7.4})
 			bus.visible = true
@@ -392,11 +453,14 @@ func shoot(v: String, more := "") -> void:
 			feet()
 			for n in fittings + folk:
 				n.visible = false
+			crowd = []
+			stage._floor_mat.set_shader_parameter("thing_count", 1)
 			stage.go({target = Vector3(5.8, 0.0, 3.6), view = 6.0})
 		"dark":
 			stage.power(0.0)
 		"dawn":
 			stage.dawn(1.0)
+			stage.rain(0.0)
 		"tubes":
 			stage.tube(1, 0.0)
 			stage.tube(2, 0.3)
@@ -408,6 +472,11 @@ func shoot(v: String, more := "") -> void:
 		_:
 			push_error("bench: no view called %s" % v)
 			return
+	stage.set_people(crowd)
+	for b: Body in folk:
+		for i in 30:
+			b.advance(1.0 / 15.0)
+	stage.shade.make()
 	stage.clock = 12.0
 	for i in 4:
 		await RenderingServer.frame_post_draw
@@ -459,17 +528,22 @@ static func numbers(im: Image) -> String:
 func perf() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	calm()
 	bus.visible = true
-	front.visible = false
 	stage.bus(4.1, 1.0)
 	print("perf: %s, %s" % [RenderingServer.get_video_adapter_name(), Engine.get_version_info().string])
 	for vp in ports():
 		RenderingServer.viewport_set_measure_render_time(vp, true)
 	var street := func(): stage.go({target = Vector3(5.0, 0.6, -1.6), view = 7.4})
+	# A late night: everybody has a coat and something in it.
+	var late: Array = []
+	for i in 6:
+		late += join({id = "moth", below = "moth", at = Vector2(2.7 + i % 3 * 1.9, 3.1 + i / 3 * 3.6), faces = 1.1 * i, does = "wait", face = ["", ""], tall = 1.9, half = 0.5})
 	var cases := [["1280x720", func(): screen.size = Vector2i(1280, 720)], ["1920x1080", func(): pass],
 		["2560x1440", func(): screen.size = Vector2i(2560, 1440)], ["3840x2160", func(): screen.size = Vector2i(3840, 2160)],
 		["quality 1", func(): stage.quality(1)], ["quality 0", func(): stage.quality(0)],
-		["chunky", func(): stage.pixels = Stage.CHUNKY], ["2560x1440 fine", func(): screen.size = Vector2i(2560, 1440); stage.pixels = Stage.FINE], ["street", street]]
+		["chunky", func(): stage.pixels = Stage.CHUNKY], ["2560x1440 fine", func(): screen.size = Vector2i(2560, 1440); stage.pixels = Stage.FINE], ["street", street],
+		["eight people", func(): for b in late: b.visible = true]]
 	if opt.cost:
 		var all := func(list: Array, on: bool): for n: Node3D in list: n.visible = on
 		cases = [["everything", func(): pass], ["no goods", func(): all.call(goods, false)], ["no fittings", func(): all.call(fittings, false)],
@@ -483,9 +557,11 @@ func perf() -> void:
 			stage.pixels = Stage.STANDARD
 			stage.weather.visible = true
 			for n: Node3D in goods + fittings + folk:
-				n.visible = true
+				n.visible = not n in late
 			stage.go(Stage.play(W, D))
 			c[1].call()
+			crowd = standing()
+			stage.shade.make()
 			await burst(got.get_or_add(c[0], {}))
 	for c in cases:
 		var g: Dictionary = got[c[0]]
@@ -518,8 +594,10 @@ func burst(into: Dictionary) -> void:
 	for i in 60:
 		stage.tube(1, 0.5 + 0.5 * sin(i * 0.3))
 		stage.follow(Vector3(4.2 + sin(i * 0.05), 0.6, 3.4))
-		for n in folk:
-			n.position.x += cos(i * 0.05) * 0.01
+		for b: Body in folk:
+			if b.visible:
+				b.position.x += cos(i * 0.05) * 0.01
+				b.advance(1.0 / 60.0)
 		stage.set_people(crowd)
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()

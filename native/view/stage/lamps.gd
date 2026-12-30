@@ -13,6 +13,7 @@ const Bounce := preload("res://view/stage/bounce.gd")
 const LIT := 1 | 2      # the shop and everybody's coat
 const TRUTH := 4        # what only the floor shows
 const CASTERS := 0xFFFFF & ~TRUTH
+const SOMEBODY := 32    # whoever looks the same above and below, besides the 1 they have
 const HERO := 8         # the clerk, besides whatever else the clerk is
 
 const TUBE := Color("#d9f5e2")
@@ -23,6 +24,8 @@ const TUBE_REACH := 7.5
 const TUBE_FALL := 1.0
 const TUBE_WIDE := 79.0     # half the cone, degrees
 const TUBE_SOFT := 0.7      # how the cone fades towards its rim
+const SHADOW := 0.85        # how much of a lamp's light its shadow takes away. Never all of it:
+                            # white paper in the shade of a shelf has to stay white paper
 const SODIUM := Color("#ffa040")
 const BUS := Color("#ffd08a")
 
@@ -90,6 +93,7 @@ func _init() -> void:
 		s.spot_attenuation = 1.0
 		s.light_energy = 7.0 if i < 2 else 5.0
 		s.shadow_enabled = i < 2
+		s.shadow_opacity = SHADOW
 		s.shadow_caster_mask = CASTERS
 		s.shadow_blur = 1.5
 		add_child(s)
@@ -116,6 +120,7 @@ func _init() -> void:
 	add_child(_head)
 	_sun.light_color = Color("#ff9a4a")
 	_sun.shadow_enabled = true
+	_sun.shadow_opacity = SHADOW
 	_sun.shadow_caster_mask = CASTERS
 	_sun.light_cull_mask = LIT
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -124,13 +129,14 @@ func _init() -> void:
 	_sun.look_at_from_position(Vector3(0.5, 0.33, -0.84), Vector3.ZERO)
 	_sun.visible = false
 	add_child(_sun)
-	# What the floor shows is seen from below, where tubes do not reach. This is its key.
+	# What the floor shows is seen from below, where tubes do not reach. This is its key. It never
+	# changes: darkness hides people in the floor's own shader, by the rules' own sum.
 	_truth.light_color = Color("#e4fff0")
-	_truth.light_energy = 1.0
-	_truth.light_cull_mask = TRUTH
+	_truth.light_energy = 0.85
+	_truth.light_cull_mask = TRUTH | SOMEBODY
 	_truth.layers = TRUTH
 	_truth.shadow_enabled = true
-	_truth.shadow_caster_mask = TRUTH
+	_truth.shadow_caster_mask = TRUTH | SOMEBODY
 	_truth.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_truth.directional_shadow_max_distance = 40.0
 	_truth.shadow_blur = 0.6
@@ -161,6 +167,7 @@ func _tube(at: Vector2) -> SpotLight3D:
 	l.position = Vector3(at.x, TUBE_Y, at.y)
 	l.rotation_degrees = Vector3(-90, 0, 0)
 	l.shadow_enabled = _shadows
+	l.shadow_opacity = SHADOW
 	l.shadow_bias = 0.06
 	l.shadow_normal_bias = 1.0
 	l.shadow_blur = 1.4
@@ -181,6 +188,7 @@ func small(kind: String, on: Node3D) -> Light3D:
 		l.omni_attenuation = k.get("fall", 1.3)
 		l.shadow_enabled = k.get("shadow", false) and _shadows
 		l.shadow_caster_mask = CASTERS
+		l.shadow_opacity = SHADOW
 		l.shadow_bias = 0.05
 		if marks:
 			marks[i].add_child(l)
@@ -245,7 +253,7 @@ func tick(dt: float, bounce: Bounce) -> void:
 		bounce.level[i] = 0.0
 	bounce.level[Bounce.GLOW] = power
 	bounce.level[Bounce.NIGHT] = 1.0 - 0.6 * dawn
-	bounce.level[Bounce.DAWN] = dawn * dawn
+	bounce.level[Bounce.DAWN] = 2.0 * dawn * dawn
 	bounce.level[Bounce.BUS] = bus_lit
 	var lin := TUBE.srgb_to_linear()
 	bounce.tint = lin
@@ -265,9 +273,8 @@ func tick(dt: float, bounce: Bounce) -> void:
 	_head.position = Vector3(bus_at + 5.25, 0.75, -5.2)
 	_head.light_energy = 9.0 * head_lit
 	_head.visible = head_lit > 0.003
-	_sun.light_energy = 1.5 * smoothstep(0.35, 1.0, dawn)
+	_sun.light_energy = 2.4 * smoothstep(0.35, 1.0, dawn)
 	_sun.visible = dawn > 0.35
-	_truth.light_energy = 0.05 + 0.8 * all      # darkness hides
 	RenderingServer.global_shader_parameter_set("ns_lit", all)
 	_small = _small.filter(func(s): return is_instance_valid(s.light))
 	for s in _small:

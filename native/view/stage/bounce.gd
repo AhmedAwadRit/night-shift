@@ -113,7 +113,8 @@ func _image(at: int, i: int) -> RDUniform:
 	return u
 
 
-## solids: [{from, to: Vector3, paint, glow: Color}], everything light can meet, in room units.
+## solids: [{from, to: Vector3, paint, glow: Color, open: 0 to 1}], everything light can meet, in
+## room units. `open` is how much gets through.
 ## lamps: [{at: Vector3, half: float, reach, fall, into: int, strength, wide, soft: float}].
 func build(solids: Array, lamps: Array, room: Vector2) -> void:
 	_room = room
@@ -121,7 +122,7 @@ func build(solids: Array, lamps: Array, room: Vector2) -> void:
 	for s: Dictionary in solids:
 		var p: Color = s.get("paint", Color(0.3, 0.3, 0.3))
 		var g: Color = s.get("glow", Color.BLACK)
-		b.append_array([s.from.x, s.from.y, s.from.z, 0, s.to.x, s.to.y, s.to.z, 0, p.r, p.g, p.b, 0, g.r, g.g, g.b, 0])
+		b.append_array([s.from.x, s.from.y, s.from.z, s.get("open", 0.0), s.to.x, s.to.y, s.to.z, 0, p.r, p.g, p.b, 0, g.r, g.g, g.b, 0])
 	var l := PackedFloat32Array()
 	for m: Dictionary in lamps:
 		l.append_array([m.at.x, m.at.y, m.at.z, m.half, m.reach, m.fall, m.into, m.strength, cos(deg_to_rad(m.wide)), 1.0 / m.soft, 0, 0])

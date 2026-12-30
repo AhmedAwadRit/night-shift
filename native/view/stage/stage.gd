@@ -19,8 +19,11 @@ extends Node
 #   stage.walls(colour)                   the walls' average colour, for the light they throw back
 #   stage.ceiling(node)                   a modelled ceiling instead of the plain one, after room().
 #                                         Only the floor shows it. The burning tubes stay the stage's
-#   stage.furnish(list)                   what stands where, whenever a fitting is put down or moved:
-#                                         [{from = Vector3, to = Vector3, paint = Color, glow = Color}]
+#   stage.furnish(list)                   what stands where, whenever a fitting is put down, moved or
+#                                         taken away: [stage.box("rack", node), …]. Leave out what is
+#                                         being carried
+#   stage.still([nodes])                  walls, shopfront, shelter: what never moves at all. Again
+#                                         when one of them is shown or hidden
 #   stage.lamp("fridge", node)            a fitting that gives light. Kinds are in lamps.gd
 #   stage.wire(node)                      whatever glows in there goes out in a power cut
 #                                         (lamp() does this for you)
@@ -63,10 +66,14 @@ extends Node
 const Bounce := preload("res://view/stage/bounce.gd")
 const Lamps := preload("res://view/stage/lamps.gd")
 const Weather := preload("res://view/stage/weather.gd")
+const Shade := preload("res://view/stage/shade.gd")
 
 const BOTH := 1    ## above the floor, and in it
 const ABOVE := 2   ## what everybody can see. The floor never shows it
 const BELOW := 4   ## what the floor shows. Never seen directly, and its shadow is never seen either
+
+const SOMEBODY := 32   ## set by show_only itself on whoever has bones: the light they are recognised by
+const HUNG := 16   ## ceiling, tubes and fan: like BELOW, but the light on people does not fall on them
 
 const TITLE := {target = Vector3(4.4, 2.15, 0.0), yaw = 192.0, pitch = 5.0, view = 7.6}
 const FOV := 24.0
@@ -86,11 +93,37 @@ const BROKEN := [2.0, 1.4, 0.8, 0.0]
 const FLOOR_BRIGHT := 0.34
 const FLOOR_APART := 0.13
 
+## What bounced light has to know of each fitting: its average colour, the light it gives off,
+## and how much gets through it. A kind that is not here is grey and solid.
+const STUFF := {
+	counter = {paint = "#76907e"},
+	rack = {paint = "#7d8a80", open = 0.65},
+	stand = {paint = "#8a8f84", open = 0.5},
+	fridge = {paint = "#8fc3aa", glow = Color(0.16, 0.24, 0.3)},
+	freezer = {paint = "#c3d3ce", glow = Color(0.08, 0.12, 0.15)},
+	coffee = {paint = "#8a6a58", glow = Color(0.05, 0.03, 0.01)},
+	grill = {paint = "#a0573f", glow = Color(0.08, 0.03, 0.01)},
+	plant = {paint = "#3f7a45", open = 0.6},
+	cactus = {paint = "#4f7a4a", open = 0.7},
+	bench = {paint = "#9a6a3f", open = 0.6},
+	lamp = {paint = "#c9b27a", open = 0.9},
+	umbrellas = {open = 0.6},
+	gumball = {paint = "#a8473a", open = 0.3},
+	heater = {glow = Color(0.15, 0.05, 0.01), open = 0.3},
+	aquarium = {paint = "#4a7f8a", glow = Color(0.05, 0.2, 0.25)},
+	cat = {paint = "#c8a56a", open = 0.8},
+	jukebox = {paint = "#a0483a", glow = Color(0.2, 0.08, 0.12)},
+	claw = {paint = "#a8556a", glow = Color(0.2, 0.18, 0.12)},
+	photobooth = {paint = "#8a8f9a", glow = Color(0.12, 0.11, 0.09)},
+	trolley = {open = 0.7},
+}
+
 ## Put things in here.
 var world := Node3D.new()
 var lamps := Lamps.new()
 var weather := Weather.new(Lamps.HEADS)
 var bounce: Bounce
+var shade := Shade.new()
 var pixels := STANDARD : set = _set_pixels
 ## Screen pixels to one drawn pixel.
 var pixel := 2
@@ -109,6 +142,7 @@ var _paper := ColorRect.new()
 var _cam := Camera3D.new()
 var _mcam := Camera3D.new()
 var _env := Environment.new()
+var _sky: Environment        # the mirror's: puddles show the sky, the picture itself never does
 var _layer := CanvasLayer.new()
 var _screen := TextureRect.new()
 var _floor := MeshInstance3D.new()
@@ -121,6 +155,7 @@ var _fan: MeshInstance3D
 var _wall := Color(0.42, 0.58, 0.5)     # linear
 var _size := Vector2i(9, 8)
 var _solids: Array = []
+var _fixed: Array = []
 var _host := Vector2(1920, 1080)
 var _pose := play(9, 8)
 var _from := {}
@@ -171,12 +206,14 @@ func _init() -> void:
 	_env.ambient_light_color = Color("#2c625c")
 	_env.ambient_light_energy = 0.4
 	_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_sky = _env.duplicate()
+	_mcam.environment = _sky
 	for c: Camera3D in [_cam, _mcam]:
 		c.projection = Camera3D.PROJECTION_FRUSTUM
 		c.near = NEAR
 		c.far = FAR
 	_cam.cull_mask = BOTH | ABOVE
-	_mcam.cull_mask = BOTH | BELOW
+	_mcam.cull_mask = BOTH | BELOW | HUNG
 	world.name = "World"
 	_view.add_child(world)
 	_view.add_child(_cam)
@@ -234,7 +271,11 @@ func room(w: int, d: int) -> void:
 	_swept.fill(Color(0.5, 1.0, 0.0))
 	_swept_pic = ImageTexture.create_from_image(_swept)
 	_floor_mat.set_shader_parameter("swept", _swept_pic)
-	lamps.room(tube_spots(w, d))
+	var tubes := tube_spots(w, d)
+	lamps.room(tubes)
+	_floor_mat.set_shader_parameter("tube_count", tubes.size())
+	tubes.resize(6)
+	_floor_mat.set_shader_parameter("tube_at", PackedVector2Array(tubes))
 	_hang(w, d)
 	furnish(_solids)
 
@@ -297,9 +338,10 @@ func floor_look(pattern: String, colours: Array, tier: int) -> void:
 
 
 ## What stands in the room, so that light bounces off it and the floor darkens under it.
-## Boxes in room units: {from, to, paint = its average colour, glow = light it gives off}.
+## The nodes among them throw their shadows as one until this is called again.
 func furnish(solids: Array) -> void:
 	_solids = solids
+	still(_fixed)
 	var feet := PackedVector4Array()
 	for s: Dictionary in solids:
 		if s.from.y < 0.15 and feet.size() < 40:
@@ -308,6 +350,34 @@ func furnish(solids: Array) -> void:
 	feet.resize(40)
 	_floor_mat.set_shader_parameter("things", feet)
 	bounce.build(_shell() + solids, lamps.for_bounce(), Vector2(_size))
+
+
+## One entry for furnish(): a fitting of this kind, where its node is now. Another colour than
+## usual can be given. Anything that is not a node can be written out by hand, in room units:
+## {from, to = Vector3, paint, glow = Color (linear), open = 0 to 1}.
+func box(kind: String, node: Node3D, paint := "") -> Dictionary:
+	var k: Dictionary = STUFF.get(kind, {})
+	var b := bounds(node)
+	return {
+		node = node, from = b.position, to = b.end, open = k.get("open", 0.0), glow = k.get("glow", Color.BLACK),
+		paint = Color(paint if paint else k.get("paint", "#6b7678")).srgb_to_linear(),
+	}
+
+
+## The room a node takes up, in world units.
+static func bounds(n: Node3D) -> AABB:
+	var out := AABB()
+	for m: Node in [n] + n.find_children("*", "MeshInstance3D", true, false):
+		if m is MeshInstance3D and m.mesh:
+			var b: AABB = m.global_transform * m.get_aabb()
+			out = out.merge(b) if out.has_surface() else b
+	return out
+
+
+## What never moves: its shadows and those of the fittings are drawn as one from now on.
+func still(nodes: Array) -> void:
+	_fixed = nodes
+	shade.still(nodes + _solids.map(func(s): return s.get("node")))
 
 
 ## A fitting's own light, hung on its node. Returns the light, to dim or remove.
@@ -459,11 +529,12 @@ func only_mirror(on: bool) -> void:
 
 
 ## Show something only above the floor, only in it, or in both.
-static func show_only(n: Node, layers: int) -> void:
+static func show_only(n: Node, layers: int, body := false) -> void:
+	body = body or n is Skeleton3D or n is MeshInstance3D and n.skin != null
 	if n is VisualInstance3D and not n is Light3D:
-		n.layers = layers
+		n.layers = layers | (SOMEBODY if body and layers & BOTH else 0)
 	for c in n.get_children():
-		show_only(c, layers)
+		show_only(c, layers, body)
 
 
 # ------------------------------------------------------------------ settings
@@ -482,6 +553,7 @@ func quality(level: int) -> void:
 func settle() -> void:
 	while bounce.work(8):
 		pass
+	shade.make()
 
 
 # ------------------------------------------------------------------ inside
@@ -518,6 +590,7 @@ func _furniture() -> void:
 	_ceiling.name = "Ceiling"
 	world.add_child(_ceiling)
 	world.add_child(lamps)
+	world.add_child(shade)
 	world.add_child(weather)
 	var q := QuadMesh.new()
 	q.custom_aabb = AABB(Vector3.ONE * -500, Vector3.ONE * 1000)
@@ -589,26 +662,49 @@ func _hang(w: int, d: int) -> void:
 			t.material_override = glow
 			t.position = Vector3(at.x, 2.73, at.y + s)
 			_ceiling.add_child(t)
-	# Four blades and a hub, in one piece.
-	var st := SurfaceTool.new()
-	var hub := BoxMesh.new()
-	hub.size = Vector3(0.2, 0.12, 0.2)
-	st.append_from(hub, 0, Transform3D())
-	var blade := BoxMesh.new()
-	blade.size = Vector3(0.66, 0.02, 0.19)
-	for i in 4:
-		st.append_from(blade, 0, Transform3D(Basis(), Vector3(0.44, 0, 0)).rotated(Vector3.UP, i * PI / 2.0))
-	_fan = MeshInstance3D.new()
-	_fan.mesh = st.commit()
-	_fan.material_override = HouseMaterial.plain(Color("#86a598"))
+	_fan = _make_fan()
 	_fan.position = Vector3(tube_spots(w, d)[0].x + 2.05, 2.5, d / 2.0)
 	_ceiling.add_child(_fan)
 	_unseen(_ceiling)
 
 
+## Three paddles on a round hub. Four plain ones made a cross that looked painted on the floor.
+static func _make_fan() -> MeshInstance3D:
+	const EDGE := [Vector2(0.1, 0.035), Vector2(0.24, 0.05), Vector2(0.36, 0.125), Vector2(0.62, 0.15), Vector2(0.72, 0.12), Vector2(0.77, 0.05)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.DOWN)
+	for i in 3:
+		# A little askew, so that air and light take hold of it.
+		var turn := Transform3D(Basis(Vector3.UP, i * TAU / 3.0) * Basis(Vector3.RIGHT, 0.2))
+		for k in EDGE.size() - 1:
+			var a: Vector2 = EDGE[k]
+			var b: Vector2 = EDGE[k + 1]
+			for v in [Vector3(a.x, 0, -a.y), Vector3(b.x, 0, -b.y), Vector3(b.x, 0, b.y), Vector3(a.x, 0, -a.y), Vector3(b.x, 0, b.y), Vector3(a.x, 0, a.y)]:
+				st.add_vertex(turn * v)
+	var fan := MeshInstance3D.new()
+	fan.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("#4d6f66")
+	m.resource_name = "fan_two"
+	fan.material_override = HouseMaterial.dress(m)
+	for r in [[0.15, 0.1, 0.0, "#7fa091"], [0.07, 0.06, -0.07, "#b9cdbb"]]:
+		var hub := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = r[0]
+		c.bottom_radius = r[0] * 0.85
+		c.height = r[1]
+		c.radial_segments = 10
+		hub.mesh = c
+		hub.position.y = r[2]
+		hub.material_override = HouseMaterial.plain(Color(r[3]))
+		fan.add_child(hub)
+	return fan
+
+
 ## Only the floor shows it, and it throws no shadow.
 static func _unseen(n: Node) -> void:
-	show_only(n, BELOW)
+	show_only(n, HUNG)
 	for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -682,11 +778,17 @@ func _process(dt: float) -> void:
 	_fan.rotation.y = clock * 1.3
 	_fan.set_instance_shader_parameter("lift", lamps.shop * 0.8)    # no lamp reaches its underside
 	weather.tick(lamps.street, lamps.shop, lamps.bus_at, lamps.bus_lit)
+	var now := PackedFloat32Array()
+	now.resize(6)
 	for i in _tube_mats.size():
-		var k: float = lamps.levels[i] * lamps.power
-		_tube_mats[i].albedo_color = Color("#16302b").lerp(Color("#e8fff2"), k)
-	RenderingServer.global_shader_parameter_set("ns_night", Vector3(0.012, 0.022, 0.028).lerp(Vector3(0.5, 0.34, 0.24), lamps.dawn * lamps.dawn))
+		now[i] = lamps.levels[i] * lamps.power
+		_tube_mats[i].albedo_color = Color("#16302b").lerp(Color("#e8fff2"), now[i])
+	_floor_mat.set_shader_parameter("tube_level", now)
+	var early := lamps.dawn * lamps.dawn
+	RenderingServer.global_shader_parameter_set("ns_night", Vector3(0.012, 0.022, 0.028).lerp(Vector3(0.88, 0.8, 0.88), early))
+	_sky.background_color = Color("#04080a").lerp(Color("#d3a894"), early)
 	bounce.work(3)
+	shade.tick(dt)
 	_settling += dt
 	if _settling > 0.5:
 		_settling = 0.0

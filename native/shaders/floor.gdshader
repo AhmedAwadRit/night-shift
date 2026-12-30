@@ -34,9 +34,25 @@ uniform int who_count = 0;
 uniform vec4 things[THINGS];
 uniform int thing_count = 0;
 
+// The ceiling tubes: where they hang and how bright each is now.
+uniform vec2 tube_at[6];
+uniform float tube_level[6];
+uniform int tube_count = 0;
+
 varying vec3 at;
 
 void vertex() { at = VERTEX; }
+
+// Light on the floor here, 0 to 1. The rules' own sum: light_at in sim/night.gd.
+float light_here(vec2 p) {
+	float s = 0.0, n = 0.0;
+	for (int i = 0; i < tube_count; i++) {
+		float near = max(0.0, 1.0 - length(p - tube_at[i]) / 4.4);
+		s += near * tube_level[i];
+		n += near;
+	}
+	return n > 0.0 ? s / n : 1.0;
+}
 
 // How much of the floor within a third of a tile of here has somebody reflected in it.
 float company(ivec2 px) {
@@ -92,7 +108,8 @@ void fragment() {
 	float dull = mix(mine, 1.0 - k / max(clean, 0.05) * mix(0.78, 0.985, deep), 0.6 * smoothstep(0.12, 0.3, dirt));
 	// Where somebody is reflected the floor forgets its own pattern, tiles, joints and all,
 	// and goes on forgetting it for a third of a tile around them.
-	float near = smoothstep(0.0, 0.42, company(px) * clean);
+	float lit = light_here(at.xz);
+	float near = smoothstep(0.0, 0.42, company(px) * clean) * smoothstep(0.0, 0.4, lit);
 	near = floor(near * 4.0 + ns_bayer(ivec2(still)) * 0.9 + 0.5) / 4.0;
 	own = mix(own, (colour_a + colour_b) * 0.5 * 0.5, near);
 	joint *= 1.0 - near;
@@ -116,7 +133,8 @@ void fragment() {
 	float who = max(whole.a * torn.a, torn.a * 0.5);
 	vec3 r = whole.a * torn.a > 0.5 ? whole.rgb : torn.rgb;
 	float lum = dot(r, vec3(0.3, 0.59, 0.11));
-	float theirs = k * mix(things_shine + 0.34 * smoothstep(0.6, 1.0, lum), 1.18, who);
+	// No light, no reflection of anybody: an ember is left of them.
+	float theirs = k * mix(things_shine + 0.34 * smoothstep(0.6, 1.0, lum), 1.18 * (0.03 + 0.97 * lit), who);
 	r = max(mix(vec3(lum), r, mix(1.3, 1.12, who)), vec3(0.0));
 
 	// Contact: the floor darkens where something heavy stands on it, and along the walls.
@@ -136,7 +154,8 @@ void fragment() {
 	float patch_ = smoothstep(0.32, 0.4, mud);
 	vec3 mud_colour = own * mix(vec3(0.5, 0.39, 0.25), vec3(0.74, 0.61, 0.43), speck) + vec3(0.014, 0.009, 0.004);
 	vec3 paint = own * dull * (1.0 - 0.3 * wet);
-	paint += own * vec3(0.3, 0.28, 0.24) * smoothstep(0.03, 0.12, dirt) * (1.0 - smoothstep(0.2, 0.4, dirt));
+	// Too little to be mud is dust: pale, and only where it is dry.
+	paint += own * vec3(0.3, 0.28, 0.24) * smoothstep(0.03, 0.12, dirt) * (1.0 - smoothstep(0.2, 0.4, dirt)) * (1.0 - gr.g);
 	paint = mix(paint, mud_colour, max(mud * 0.55, patch_ * 0.85));
 
 	// Where it is drying the film has gone from the high places first: blotches a shade

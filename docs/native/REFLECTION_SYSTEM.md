@@ -23,8 +23,8 @@ treated like furniture and breaks up on a dry floor.
 
 ## The rules
 
-These lines are the browser game's, number for number, and `Grime.clarity_at()` in
-`native/sim/grime.gd` uses the same ones to decide how well somebody is seen. The picture may
+These lines are the browser game's, number for number, except the one marked. `Grime.clarity_at()`
+in `native/sim/grime.gd` uses the same ones to decide how well somebody is seen. The picture may
 change; these may not, or the game would say one thing and show another.
 
 The grid has two bytes a cell, dirt then water, sixteen cells to a tile (the brief says eight;
@@ -38,13 +38,17 @@ the game has always had sixteen, and the shader takes any number).
 | gloss of the four floors, dry | 0.70 lino, 0.81, 0.90, 0.97 marble |
 | what is left of the floor's own colour | `1 - k * 0.78`, or `1 - k * 0.985` in the close-up |
 | strength of a reflected person | `k * 1.18` |
+| strength of everything else | `k * 0.72`, lamps up to `k * 1.06` (**changed**: it was 1.06 for all. The counter in the floor was louder than the customers) |
 | mud | `smoothstep(0.1, 0.62, dirt + speckle)` |
 | forgetting | where somebody is reflected, the floor drops its own pattern and joints |
 
 Footprints come from the rules too. Soles, claws, birds' feet and the Moth's dust are drawn
-into the grid by `Grime.stamp()`, and **they are clues**, so the shader reads the grid exactly
-where it is and never bends it. (An earlier version let the edges of puddles wander by moving
-the lookup. It looked good and made every footprint unreadable.)
+into the grid by `Grime.stamp()`, and **they are clues**, so the shader reads each cell exactly
+where it is: no bending, no smoothing between cells. (An earlier version let the edges of puddles
+wander by moving the lookup. It looked good and made every footprint unreadable. Smoothing gave
+each print a pale halo.) Mud is brown and matt, dust is pale and only shows where it is dry, and
+the wet prints of the Reservoir and the Frost are darker and shinier than the floor around them.
+`bench --view feet` lays all nine kinds side by side.
 
 ## How the mirror works
 

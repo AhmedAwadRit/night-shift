@@ -6,7 +6,8 @@
 // turning one off, flickering it or changing its colour later costs next to nothing.
 layout(local_size_x = 64) in;
 
-// Four vectors a box: low corner + 0, high corner + 0, paint colour + 0, glow colour + 0.
+// Four vectors a box: low corner + how much gets through it, high corner + 0, paint colour + 0,
+// glow colour + 0. A wire rack is a box that lets most of the light through.
 layout(set = 0, binding = 0, std430) restrict readonly buffer Boxes { vec4 box[]; };
 // Three vectors a lamp: place + half length, reach + falloff + where it is counted +
 // strength, cosine of half its cone + how the cone fades.
@@ -37,7 +38,7 @@ vec2 slab(vec3 o, vec3 inv, vec3 lo, vec3 hi) {
 	return vec2(max(max(s.x, s.y), s.z), min(min(l.x, l.y), l.z));
 }
 
-Hit trace(vec3 o, vec3 d) {
+Hit trace(vec3 o, vec3 d, float luck) {
 	Hit h;
 	h.t = 60.0;
 	h.sky = true;
@@ -54,7 +55,7 @@ Hit trace(vec3 o, vec3 d) {
 	}
 	for (int i = 0; i < p.n.x; i++) {
 		vec2 s = slab(o, inv, box[i * 4].xyz, box[i * 4 + 1].xyz);
-		if (s.x < s.y && s.x > 0.001 && s.x < h.t) {
+		if (s.x < s.y && s.x > 0.001 && s.x < h.t && fract(luck + float(i) * 0.7548777) >= box[i * 4].w) {
 			h.t = s.x;
 			h.sky = false;
 			vec3 q = o + d * s.x;
@@ -68,14 +69,17 @@ Hit trace(vec3 o, vec3 d) {
 	return h;
 }
 
-bool clear(vec3 a, vec3 b) {
+// How much of what sets out from a arrives at b.
+float clear(vec3 a, vec3 b) {
+	float left = 1.0;
 	vec3 d = b - a;
 	vec3 inv = 1.0 / (d + vec3(equal(d, vec3(0.0))) * 1e-6);
 	for (int i = 0; i < p.n.x; i++) {
 		vec2 s = slab(a, inv, box[i * 4].xyz, box[i * 4 + 1].xyz);
-		if (s.x < s.y && s.y > 0.001 && s.x < 0.995 && s.x > -0.001) return false;
+		if (s.x < s.y && s.y > 0.001 && s.x < 0.995 && s.x > -0.001) left *= box[i * 4].w;
+		if (left < 0.01) return 0.0;
 	}
-	return true;
+	return left;
 }
 
 // How much of a lamp falls on a point, by the same sum the engine does for the lamp itself:
@@ -93,8 +97,7 @@ float falls(vec3 at, vec3 n, int i, float along) {
 	r = max(1.0 - r, 0.0);
 	float cone = 1.0 - pow(max(1e-4, (1.0 - w.y) / (1.0 - m.x)), m.y);
 	float e = r * r * pow(dist, -k.y) * facing * cone * k.w;
-	if (e < 0.0005 || !clear(at + n * 0.01, l.xyz + vec3(along * l.w, -0.02, 0.0))) return 0.0;
-	return e;
+	return e < 0.0005 ? 0.0 : e * clear(at + n * 0.01, l.xyz + vec3(along * l.w, -0.02, 0.0));
 }
 
 int place(ivec3 c, int s) { return ((c.z * p.dim.y + c.y) * p.dim.x + c.x) * SOURCES * 12 + s * 12; }
@@ -109,7 +112,7 @@ void main() {
 	// A point inside something solid moves to its nearest way out.
 	for (int j = 0; j < p.n.x; j++) {
 		vec3 lo = box[j * 4].xyz, hi = box[j * 4 + 1].xyz;
-		if (all(greaterThan(o, lo)) && all(lessThan(o, hi))) {
+		if (box[j * 4].w < 0.3 && all(greaterThan(o, lo)) && all(lessThan(o, hi))) {
 			vec3 a = o - lo, b = hi - o;
 			float m = min(min(min(a.x, b.x), min(a.z, b.z)), b.y);
 			if (m == b.y) o.y = hi.y + 0.03;
@@ -130,7 +133,7 @@ void main() {
 		float turn = float(order) * 2.39996322973;
 		float level = sqrt(max(0.0, 1.0 - up * up));
 		vec3 d = vec3(cos(turn) * level, up, sin(turn) * level);
-		Hit h = trace(o, d);
+		Hit h = trace(o, d, fract(float(order) * 0.61803399 + float(i) * 0.5698403));
 		vec3 rad[SOURCES];
 		for (int s = 0; s < SOURCES; s++) rad[s] = vec3(0.0);
 		if (h.sky) {
