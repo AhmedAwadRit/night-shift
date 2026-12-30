@@ -15,6 +15,11 @@ extends RefCounted
 ## crate (on), tube (i, on), power (on), knock (id, ref), salted, streak-lost (was), board, stay
 ##
 ## g is a Guest, ref a SlotRef, id a product, i a bus of the plan or a tube.
+##
+## Two mistakes that nothing would warn about. While a night runs, what belongs on each shelf and
+## where things stand must not change: the lists of shelves and the routes are made once, at the
+## start. And nothing in this folder may run on two threads at the same time: JsMath has one
+## buffer for everybody.
 
 const BUS := {"off": 4.4, "on": 7.85, "side": -3.15, "coming": 3.4, "leaving": 3.2}
 const DAWN := 16.0
