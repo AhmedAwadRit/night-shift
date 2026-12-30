@@ -3,7 +3,7 @@ extends Node
 # on one sheet. It lives outside the Godot project and is not shipped.
 #
 #   python tools/native/gd.py shot C:/.../art/creatures/floor.tscn --model native/assets/models/creatures/moth.glb --out sheet.png
-#       --turn -90 --turn 0      headings (default: at the counter, walking in, leaving, back to the door)
+#       --turn -45 --turn 0      headings (default: at the counter, walking in, leaving, back to the door)
 #       --anim wait --at 0       an action, and moments in it, in seconds
 #       --wet 0 --wet 0.5        how wet the floor is (default 1)
 #       --above                  show the creature above the floor as well, as when it drops its coat
@@ -13,7 +13,7 @@ extends Node
 # Cells go through wet, then heading, then moment.
 
 const ROOT := "res://../"
-const AT := Vector3(4.2, 0, 3.1)
+const AT := Vector3(2.55, 0, 3.3)   # the middle place at the counter
 
 var stage := Stage.new()
 var screen := SubViewport.new()
@@ -35,7 +35,7 @@ func _ready() -> void:
 			else:
 				o[k] = float(a[i]) if o[k] is float else a[i]
 		i += 1
-	for d: Array in [["turn", [-90.0, 0.0, 180.0, 90.0]], ["at", [0.0]], ["wet", [1.0]]]:
+	for d: Array in [["turn", [-45.0, 0.0, 180.0, 90.0]], ["at", [0.0]], ["wet", [1.0]]]:
 		if o[d[0]].is_empty():
 			o[d[0]] = d[1]
 	get_window().size = Vector2i(64, 64)

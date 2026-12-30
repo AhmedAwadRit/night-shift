@@ -6,7 +6,7 @@
     python art/creatures/show.py moth out.jpg sheet            its texture
     python art/creatures/show.py moth out.jpg strip walk [every] [counter+front]
                                                                 an action, one picture every so many frames,
-                                                                in the floor (counter in out east) or upright
+                                                                in the floor (counter in out east west) or upright
                                                                 (front back, its left, three quarters, behind)
 
 The creature's own file says how it is built (build), painted (paint) and moved (ACTIONS)."""
@@ -62,7 +62,7 @@ def close(m, at, span, direction, k, scale=384):
     return look.upright(look.shoot(m, d, scale, box=(x - h, y - h, x + h, y + h)))
 
 
-FLOOR = {'counter': -90, 'in': 0, 'out': 180, 'east': 90}
+FLOOR = {'counter': -45, 'in': 0, 'out': 180, 'east': 90, 'west': -90}   # at the counter the rules turn everybody to -0.78
 
 
 def main(name, out, what='sides', *a):

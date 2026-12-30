@@ -66,7 +66,7 @@ def body(fl):
     ts = lambda z: float(np.interp(-z, -TRUNK.c[:, 2], TRUNK.t))
     # Chest: long loose fur, laid like tiles. It parts a little down the front.
     pelt(fl, TRUNK, [dict(t=ts(z), n=n, L=L, W=W, lift=lift, big=True) for z, n, L, W, lift in (
-        (.985, 16, .14, .095, .22), (1.055, 17, .145, .095, .24), (1.125, 17, .145, .095, .26), (1.195, 17, .145, .095, .28), (1.265, 17, .14, .095, .32), (1.32, 15, .12, .09, .40))], SPINE, part='chest', drop=.22, mess=.075)
+        (.965, 16, .13, .085, .20), (1.015, 17, .13, .085, .22), (1.065, 18, .13, .085, .23), (1.115, 18, .13, .085, .24), (1.165, 18, .13, .085, .26), (1.215, 18, .13, .085, .28), (1.27, 17, .125, .085, .32), (1.32, 15, .11, .085, .40))], SPINE, part='chest', drop=.22, mess=.06)
     # Tail: one fringe to each ring, so the rings show.
     for i, z in enumerate((.915, .825, .735, .645, .56, .475, .395)):
         t = ts(z)
@@ -88,11 +88,11 @@ def ruff(fl):
             o = V(s, -c * .94, 0)
             front, back = max(0, c), max(0, -c)
             # In front it sinks to leave the face free; behind it climbs.
-            e = math.radians(tilt - 14 * front * (li > 2) + 20 * back * (li > 1) + g.uniform(-13, 13))
-            p = o * r * (1 - .12 * front * (li > 3)) + V(0, .005, z - .05 * front * (li > 1) + .02 * back)
+            e = math.radians(tilt - 14 * front * (li > 2) + (0, 6, 4, 26, 26)[li] * back + g.uniform(-17, 17))
+            p = o * r * (1 - .12 * front * (li > 3)) + V(0, .005, z - .05 * front * (li > 1) + .02 * back + g.uniform(-.012, .012))
             aim = o * math.cos(e) + V(0, 0, math.sin(e))
             out = unit(o * math.cos(e + 1.2) + V(0, 0, math.sin(e + 1.2)))
-            l = L * g.uniform(.78, 1.22) * (1 - .25 * front * (li > 2))
+            l = L * g.uniform(.72, 1.25) * (1 - .25 * front * (li > 2))
             w = {'chest': .3 if li < 2 else .1, 'neck': .2, 'ruff_l' if s > 0 else 'ruff_r': .55 * s * s, 'ruff_f' if c > 0 else 'ruff_b': .55 * c * c}
             tuft(fl, p, out, o, l, W * g.uniform(.85, 1.1), w, aim=aim, drop=.10 if li < 2 else .05, part='ruff', layer=li, a=math.degrees(a) % 360, smooth=.45)
 
@@ -113,12 +113,12 @@ def head(fl):
     pelt(fl, sk, [dict(t=t, n=n, L=L, W=.075, lift=lift, arc=arc) for t, n, L, lift, arc in ((.74, 7, .10, .45, (95, 265)), (.55, 8, .11, .42, (90, 270)), (.36, 8, .11, .42, (88, 272)), (.18, 7, .105, .45, (85, 275)))], w, part='mane', drop=.2)
 
     def one():
-        dome(fl, up(.074, -.12, 1.505), (.80, -.60, .05), .086 * HS, w, 'eye', 5, 16, deep=.92, cover=104, mat=WET)
+        dome(fl, up(.074, -.12, 1.505), (.80, -.60, .05), .086 * HS, w, 'eye', 5, 16, deep=.92, cover=104, mat=WING)
         # Brows that stand up from the forehead and droop at the outer end; a cheek of fur below.
         for (x, y, z), out, aim, L, part in (((.030, -.160, 1.598), (.1, -.8, .6), (.50, -.45, .55), .075, 'brow'), ((.062, -.140, 1.612), (.3, -.5, .8), (.72, -.30, .42), .085, 'brow'), ((.092, -.105, 1.606), (.5, -.2, .8), (.88, -.05, .16), .09, 'brow'),
                                              ((.118, -.060, 1.585), (.8, .1, .6), (.85, .35, -.18), .09, 'brow'),
                                              ((.050, -.180, 1.428), (.3, -.8, -.3), (.62, -.20, -.50), .08, 'cheek'), ((.088, -.150, 1.418), (.6, -.5, -.5), (.72, .15, -.55), .085, 'cheek'), ((.122, -.095, 1.432), (.9, 0, -.4), (.60, .60, -.35), .085, 'cheek')):
-            tuft(fl, up(x, y, z), out, aim, L * HS, .066, w, aim=aim, big=False, drop=.06, part=part)
+            tuft(fl, up(x, y, z), out, aim, L * HS * (.86 if part == 'brow' else 1), .086 if part == 'brow' else .07, w, aim=aim, big=False, drop=.06, part=part)
         # Two soft feelers either side of the mouth, turned up.
         P = along([up(*q) for q in ((.022, -.165, 1.432), (.032, -.203, 1.415), (.036, -.224, 1.432), (.032, -.222, 1.462))], np.linspace(0, 1, 6))
         hose(fl, P, np.array([.02, .025, .025, .022, .016, .006]) * HS, w, 'palp', 6, mat=FUR)
@@ -158,14 +158,14 @@ def antennae(fl):
     comb(fl, P, lambda t: reach(t) * .84, w, face, pairs=16, fold=(62, -62), width=.025, shift=.5, layer=1)
 
 
-def hooks(fl, at, along_, palm, size, bone):
-    """A small careful hand: two hooks and a thumb."""
+def hooks(fl, at, along_, palm, size, bone, grip=1.0):
+    """A small careful hand: two hooks and a thumb. grip: how far they close."""
     e, f = unit(along_), unit(palm)
     s = np.cross(e, f)
     for k, (sp, ln, r) in enumerate(((.42, 1.0, .0105), (-.42, 1.0, .0105), (0, .62, .009))):
         b = np.asarray(at, float) + s * sp * size * .28
         o = unit(e + s * sp * .55)
-        q = [b, b + o * size * ln * .45 - f * size * .04, b + o * size * ln * .8 + f * size * .10, b + o * size * ln * .88 + f * size * .34] if k < 2 else [b + f * size * .1, b + (e * .3 + f * .55) * size * .7, b + (e * .75 + f * .85) * size * .7]
+        q = [b, b + o * size * ln * .45 - f * size * .04, b + o * size * ln * .8 + f * size * .10 * grip, b + o * size * ln * (1.14 - .26 * grip) + f * size * .34 * grip] if k < 2 else [b + f * size * .1 * grip, b + (e * .3 + f * .55 * grip) * size * .7, b + (e * .75 + f * .85 * grip) * size * .7]
         P = along(q, np.linspace(0, 1, 5))
         hose(fl, P, [r, r * .92, r * .75, r * .5, 0], {bone: 1}, 'claw', 4, mat=WET)
 
@@ -183,12 +183,12 @@ def limbs(fl):
     # The pair it stands on: trousers to below the knee, then shin, then foot.
     limb(fl, [(.10, .005, .95), (.15, -.045, .73), (.178, -.08, .54), (.152, -.02, .33), (.132, .035, .125), (.139, .0, .045), (.154, -.09, .026), (.162, -.15, .02)],
          [.105, .095, .058, .032, .025, .023, .02, .015], ['leg_l_1', 'leg_l_2', 'leg_l_3'], [.16, .45, .8],
-         [(.70, 5, .05, .035, .30), (.42, 9, .15, .075, .40), (.34, 10, .15, .08, .40), (.26, 11, .15, .085, .38), (.18, 11, .15, .09, .36), (.10, 11, .14, .09, .32)], 'leg', 17)
-    hooks(fl, (.162, -.155, .022), (.12, -1, .05), (0, 0, -1), .06, 'leg_l_3')
+         [(.655, 5, .045, .035, .30), (.435, 8, .125, .062, .36), (.40, 9, .125, .065, .38), (.36, 10, .125, .068, .38), (.32, 10, .125, .07, .37), (.28, 11, .125, .072, .36), (.235, 11, .125, .075, .35), (.19, 12, .125, .078, .34), (.14, 12, .125, .08, .32), (.09, 12, .12, .08, .30)], 'leg', 17)
+    hooks(fl, (.162, -.155, .024), (.12, -1, -.05), (0, 0, -1), .066, 'leg_l_3', .15)
     # The pair it uses.
     limb(fl, [(.165, -.085, 1.185), (.25, -.115, 1.08), (.30, -.15, .985), (.25, -.27, .985), (.175, -.36, 1.02), (.14, -.40, 1.04)],
          [.065, .062, .042, .032, .024, .021], ['arm_l_1', 'arm_l_2', 'arm_l_3'], [.18, .6, .95],
-         [(.60, 5, .065, .04, .30), (.48, 7, .09, .05, .34), (.36, 8, .11, .06, .36), (.24, 9, .12, .07, .38), (.12, 9, .12, .075, .38)], 'arm', 13)
+         [(.60, 5, .065, .04, .30), (.50, 7, .08, .048, .33), (.41, 8, .09, .054, .34), (.32, 9, .10, .06, .35), (.23, 9, .105, .065, .36), (.13, 9, .11, .07, .36)], 'arm', 13)
     hooks(fl, (.137, -.405, 1.043), (-.42, -.80, .36), (-.75, .1, -.35), .075, 'arm_l_3')
     # The pair it keeps folded.
     limb(fl, [(.15, -.10, 1.05), (.205, -.15, .95), (.232, -.18, .868), (.16, -.245, .875), (.078, -.285, .905), (.04, -.298, .922)],
@@ -401,7 +401,8 @@ def paint_wing(c, wing, kind, face, eye, line, base):
     band = q & (L <= -4.2 * px)
     t = np.clip(m / (line - .03), 0, 1)
     c.lay(DUSK, (1.1 + t * 2.0 if top else 2.4 + t * 1.6) + soft_ * .9 + scale * .8, band, .9)
-    c.lay(PLUM, 2.4 + scale, band & (t > .72) & ((w['i'] + w['j']) % 2 == 0), .5)
+    late = t + soft_ * .25
+    c.lay(PLUM, 2.5 + scale * .6 - (late - .8) * 2, band & ((late > .80) | ((late > .70) & ((w['i'] + w['j']) % 2 == 0))), .3)
     # A lit window in every cell.
     k = np.hypot((f - .5) * np.maximum(v / np.maximum(np.minimum(f, 1 - f), 1e-3), 1e-3) / 1.35, (m - .074) * 1.15)
     size = .0215 if not hind else .023
@@ -487,18 +488,19 @@ def paint(fl, rays=42):
     c.lay(PLUM, 2.4 + (o - .5) * 2 + np.where((j // 2) % 3 == 0, -.8, 0), c.of('tongue'), .4)
     # ---- the front rod of the wing
     c.lay(PLUM, 2.0 + deep * .5 + hair * .9 + np.where(np.abs(s - .5) < .2, .5, 0), c.of('edge'), .5)
-    # ---- eyes: dark, deep, and each of them holds the light
+    # ---- eyes: dark, deep, and each of them holds the light. The lights are painted, because the
+    # engine's own shine spreads into a grey patch at this size: one above, and a smaller one below
+    # its middle, which is the one the floor sees.
     e = c.of('eye')
     d = np.hypot(s, t)
-    net = np.where((i + (j % 2) * 2) % 4 == 0, .55, 0)
-    c.lay(EYE, 1.0 + np.clip(d - .45, 0, 1) * 3.4 + np.clip(-t, 0, 1) * .9 + net, e, .5)
-    c.lay(DUSK, 1.6 + net, e & (np.hypot(s + .05, t - .16) < .52) & (t > .20 - s * .3) & ((i + j) % 2 == 0), .5)
+    net = np.where((i + (j % 2) * 2) % 4 == 0, .4, 0)
+    c.lay(EYE, .6 + np.clip(d - .45, 0, 1) * 3.0 + np.clip(-t, 0, 1) * .5 + net, e, .5)
+    c.lay(EYE, 2.5 + net, e & (np.hypot(s + .02, t - .20) < .56) & (t > .16 - s * .3), .5)
+    c.lay(DUSK, 2.2, e & (np.abs(d - .72) < .07) & (t < -.12) & (np.abs(s - .02) < .46), .5)
     c.flat(CREAM[2], e & (d > .93))
-    tube = e & (np.hypot((s + .13) / 1.25, t - .27) < .115)
-    low = e & (np.hypot((s - .44) / 1.3, t + .34) < .085)
-    front = e & (np.hypot((s + .28) / 1.3, t + .42) < .075)
-    c.flat('#fffaee', tube)
-    c.flat('#ffe2a8', low | front)
+    tube = e & (np.hypot((s + .10) / 1.1, t - .24) < .13)
+    low = e & (np.hypot((s + .16) / 1.1, t + .20) < .105)
+    c.flat('#fffaee', tube | low)
     # ---- wings
     for kind, wing, eye, line, base in (('fore', FORE, ((.445, -.115), .097), .205, .20), ('hind', HIND, ((.395, -.365), .120), .185, .16)):
         for face in (1, -1):
@@ -512,8 +514,15 @@ def paint(fl, rays=42):
     # ---- a little light of its own everywhere, more where the air gets in
     rest = c.on & ~c.of('fore', 'hind')
     c.shine(.17 + .15 * np.clip(o * 1.3, 0, 1), rest)
-    c.shine(1.0, tube)
-    c.shine(.8, low | front)
+    # Down there the shop is green and dim, and cream in green shade is khaki. So the fur answers:
+    # warm at its tips, plum wherever little air gets in.
+    fuzz = c.of('tuft') | trunk
+    c.shine(.14 + .36 * np.clip(o * 1.3 - .2, 0, 1) * np.clip(.55 + t * .6, 0, 1), fuzz)
+    c.lum[fuzz] *= (1.12, .94, .70)
+    pale = fuzz & ~tail & ~(trunk & (c.z < .95) & c.of('core', part='trunk'))
+    k = np.clip((.70 - o) / .5, 0, 1)[pale][:, None]
+    c.lum[pale] = c.lum[pale] * (1 - k) + np.array((.29, .13, .28)) * k
+    c.shine(1.0, tube | low)
     return c
 
 
@@ -521,7 +530,7 @@ import moth_acts as acts  # noqa: E402
 
 acts.RIG, acts.HINGE = RIG, HINGE
 ACTIONS = acts.ACTIONS
-STAND = {'half open': {}, 'waiting': spread(42, 16)}
+STAND = {'half open': {}, 'waiting': spread(24, 48)}
 MATERIALS = ('fur_cut_two_emit', 'shell_wet_emit', 'wing_emit', 'edge_glass_emit')
 SLOTS = (('', True), ('wet', False), ('', False), ('glass', False))
 REVIEW = {'face': ((0, -.12, 1.5), .7), 'chest': ((0, 0, 1.15), .9)}

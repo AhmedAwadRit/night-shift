@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'lib'))
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-HEADINGS = {'at the counter': -90, 'walking in': 0, 'leaving': 180, 'to the door': 135, 'facing east': 90}
+HEADINGS = {'at the counter': -45, 'facing west': -90, 'walking in': 0, 'leaving': 180, 'to the door': 135, 'facing east': 90}
 _x = np.arange(256) / 255
 LIN = np.where(_x <= .04045, _x / 12.92, ((_x + .055) / 1.055) ** 2.4)
 
