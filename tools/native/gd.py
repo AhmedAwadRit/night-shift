@@ -2,13 +2,13 @@
 
     python tools/native/gd.py import                       bring new files into the project
     python tools/native/gd.py headless res://tests/x.gd [args]   run a script with no picture
-    python tools/native/gd.py shot res://dev/viewer.tscn [args]  run a scene in a window off screen
+    python tools/native/gd.py shot res://dev/viewer.tscn [args]  run a scene in a window nobody sees
     python tools/native/gd.py play [args]                  run the game where the owner can see it
     python tools/native/gd.py export [debug|release]       build the Windows program
 
 Two run at a time. Importing and exporting wait for the others and then run alone.
-`shot` is silent and unfocused. Scripts see their arguments in OS.get_cmdline_user_args().
-NS_LIMIT is the longest a run may take, in seconds (600). NS_PROJECT uses another project folder."""
+`shot` is silent and runs on a desktop of its own, so nothing reaches the screen. Scripts see their arguments in OS.get_cmdline_user_args().
+NS_LIMIT is the longest a run may take, in seconds (600, or 240 for a shot). NS_PROJECT uses another project folder."""
 import os
 import re
 import sys
@@ -23,9 +23,9 @@ ANSI = re.compile(r'\x1b\[[0-9;]*m')
 NOISE = ('Godot Engine v', 'Vulkan 1.', '[   ', '[  ', '[ DONE', 'OpenGL API')
 
 
-def run(args, limit):
+def run(args, limit, unseen=True):
     t, bad = time.time(), 0
-    p = start([GODOT, '--path', PROJECT, *args], limit)
+    p = start([GODOT, '--path', PROJECT, *args], limit, unseen)
     for line in p.stdout:
         s = ANSI.sub('', line).rstrip()
         if s and not s.startswith(NOISE):
@@ -37,7 +37,7 @@ def run(args, limit):
 
 
 mode, rest = (sys.argv[1] if len(sys.argv) > 1 else ''), sys.argv[2:]
-limit = int(os.environ.get('NS_LIMIT', 600))
+limit = int(os.environ.get('NS_LIMIT', 240 if mode == 'shot' else 600))
 if mode == 'import':
     with alone('godot import', 'godot', N):
         code = run(['--headless', '--import'], limit)
@@ -46,9 +46,9 @@ elif mode == 'headless':
         code = run(['--headless', '-s', rest[0], '--', *rest[1:]], limit)
 elif mode == 'shot':
     with slot('godot', N, 'godot import'):
-        code = run(['--audio-driver', 'Dummy', '--position', '-6000,-6000', rest[0], '--', '--quiet-window', *rest[1:]], limit)
+        code = run(['--audio-driver', 'Dummy', rest[0], '--', '--quiet-window', *rest[1:]], limit)
 elif mode == 'play':
-    code = run([*rest], 86400)
+    code = run([*rest], 86400, unseen=False)
 elif mode == 'export':
     kind = rest[0] if rest else 'release'
     out = ROOT / 'builds' / ('NightShift.exe' if kind == 'release' else 'NightShift-debug.exe')

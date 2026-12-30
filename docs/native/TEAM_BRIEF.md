@@ -41,7 +41,8 @@ Claude sessions and the owner are using it too.
 - In Blender render with Cycles or Workbench; EEVEE crashes on this graphics driver.
 - Never stop, kill or reconfigure a process you did not start. You will see other
   Blender, Godot, node, python and Edge processes. They are not ours.
-- Never open a window on the owner's screen, take focus, or make a noise.
+- Never open a window on the owner's screen, take focus, or make a noise. `gd.py` runs
+  everything on a separate desktop nobody sees; that is why Godot is never started directly.
 - Commit your own paths often: `python tools/native/save.py "what changed" path path`.
   Never `git add -A`, never switch branch, never push.
 - Scratch files go in `C:/Users/ghost/AppData/Local/Temp/claude/s/456369044899/scratchpad/<your name>/`.
@@ -112,6 +113,9 @@ Products are drawn large so they read: a sandwich is 0.41 × 0.36 × 0.25, a bot
   `drawer`, `fan`. Places for things to go are empties: `slot_0_00` … `slot_1_07`,
   `light_0`, `hand_r`, `scan`, `cup_0`.
 - Rigs are armature objects named `rig`. Human bones use MPFB's `game_engine` names.
+- **A mark must be at least 2 × 2 pixels at 64 a unit, or 4 × 4 at 128, starting on an even
+  number, or it flickers and vanishes at play distance** (measured). Smaller marks are a
+  bonus for the title screen, never the only thing that says what something is.
 - Textures are point-sampled, never blurred: 64 pixels a unit for the building, floor,
   street and big fittings; 128 a unit for people, creatures, products and anything held.
 
