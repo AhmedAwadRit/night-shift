@@ -142,14 +142,16 @@ func _ready() -> void:
 			await shoot(v)
 	for c in compares:
 		var what := c.get_slice("=", 0)
-		var was: Variant = stage._floor_mat.get_shader_parameter(what)
-		for m: ShaderMaterial in [stage.screen_look, stage.ink_look]:
+		var was: Variant = null
+		for m: ShaderMaterial in [stage._floor_mat, stage.screen_look, stage.ink_look]:
 			was = was if was != null else m.get_shader_parameter(what)
+			# What nobody has set yet is as the shader itself has it.
+			was = was if was != null else RenderingServer.shader_get_parameter_default(m.shader.get_rid(), what)
 		for value in c.get_slice("=", 1).split(","):
 			tune(what, value)
 			for v in views:
 				await shoot(v, "_%s_%s" % [what, value])
-		tune(what, {floor = opt.floor, quality = str(opt.quality), pixels = "1"}.get(what, str(was)))
+		tune(what, {floor = opt.floor, quality = str(opt.quality), pixels = "1", shadow = str(stage.lamps.SHADOW)}.get(what, str(was)))
 	if opt.check:
 		await check()
 	if opt.perf or opt.cost:
@@ -189,7 +191,7 @@ func build() -> void:
 	var shell := put("shop", "shell_9x8", Vector3.ZERO)
 	if FileAccess.file_exists(ROOT + "fixtures/counter.glb"):
 		if "shop/shell_9x8" in stands:
-			trim(shell, AABB(Vector3(0.98, 0.0, 0.9), Vector3(1.05, 1.6, 5.2)))
+			Viewer.trim(shell, Viewer.OLD_COUNTER)
 		counter = put("fixtures", "counter", Vector3(1.485, 0, 3.5))
 		stage.lamp("counter", counter)
 	if FileAccess.file_exists(ROOT + "shop/ceiling_9x8.glb"):
@@ -264,27 +266,6 @@ func standing() -> Array:
 	return out
 
 
-## Take out of a model whatever lies in this box.
-func trim(n: Node, box: AABB) -> void:
-	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		var to := m.global_transform
-		var out := ArrayMesh.new()
-		for i in m.mesh.get_surface_count():
-			var a := m.mesh.surface_get_arrays(i)
-			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array(range(v.size()))
-			var keep := PackedInt32Array()
-			for t in range(0, idx.size(), 3):
-				if not box.has_point(to * ((v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0)):
-					keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
-			if keep.is_empty():
-				continue
-			a[Mesh.ARRAY_INDEX] = keep
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-			out.surface_set_material(out.get_surface_count() - 1, m.get_active_material(i))
-		m.mesh = out
-
-
 func lay(pattern: String, tier := -1) -> void:
 	stage.floor_look(pattern, FLOORS[pattern][0], FLOORS[pattern][1] if tier < 0 else tier)
 
@@ -351,7 +332,8 @@ func stock(n: Node3D, place: int, id: String) -> void:
 		var j := int(String(s.name).get_slice("_", 2))
 		if j >= 5 and place == 0 or j >= 6:
 			continue
-		var g := load_model("products", id)
+		# Every other one is the second copy, where there is one: no two alike side by side.
+		var g := load_model("products", id + "_b" if j % 2 and FileAccess.file_exists(ROOT + "products/%s_b.glb" % id) else id)
 		s.add_child(g)
 		goods.append(g)
 		g.rotation.y = (j % 3) * 0.1 - 0.1
@@ -473,8 +455,9 @@ func shoot(v: String, more := "") -> void:
 			push_error("bench: no view called %s" % v)
 			return
 	stage.set_people(crowd)
+	# Two seconds to get into their poses. When looks are compared nobody stirs.
 	for b: Body in folk:
-		for i in 30:
+		for i in 30 if compares.is_empty() else 1:
 			b.advance(1.0 / 15.0)
 	stage.shade.make()
 	stage.clock = 12.0
@@ -578,6 +561,12 @@ func perf() -> void:
 	for i in 100:
 		stage.set_people(crowd)
 		stage._process(0.0)
+	# What has holes cut into it cannot share its shadow with the rest and costs a draw a lamp.
+	var alone := {}
+	for m: MeshInstance3D in stage.world.find_children("*", "MeshInstance3D", true, false):
+		if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and m.is_visible_in_tree() and not folk.any(func(b): return b.is_ancestor_of(m)):
+			alone[m.name] = alone.get(m.name, 0) + m.mesh.get_surface_count()
+	print("perf: still things that throw a shadow of their own: ", alone)
 	print("perf: the stage's own script takes %.2f ms a frame" % ((Time.get_ticks_usec() - t) / 100000.0))
 
 

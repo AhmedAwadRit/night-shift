@@ -155,7 +155,7 @@ void fragment() {
 	vec3 mud_colour = own * mix(vec3(0.5, 0.39, 0.25), vec3(0.74, 0.61, 0.43), speck) + vec3(0.014, 0.009, 0.004);
 	vec3 paint = own * dull * (1.0 - 0.3 * wet);
 	// Too little to be mud is dust: pale, and only where it is dry.
-	paint += own * vec3(0.3, 0.28, 0.24) * smoothstep(0.03, 0.12, dirt) * (1.0 - smoothstep(0.2, 0.4, dirt)) * (1.0 - gr.g);
+	paint += own * vec3(0.48, 0.45, 0.38) * smoothstep(0.03, 0.12, dirt) * (1.0 - smoothstep(0.2, 0.4, dirt)) * (1.0 - gr.g);
 	paint = mix(paint, mud_colour, max(mud * 0.55, patch_ * 0.85));
 
 	// Where it is drying the film has gone from the high places first: blotches a shade

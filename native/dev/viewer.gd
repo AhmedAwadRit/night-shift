@@ -27,6 +27,8 @@ extends Node
 
 const ROOT := "res://../"
 const AT := Vector3(4.55, 0, 3.9)
+## Where the stand-in for the shop has a counter of its own.
+const OLD_COUNTER := AABB(Vector3(0.98, 0.0, 0.9), Vector3(1.05, 1.6, 5.2))
 
 var stage := Stage.new()
 var screen := SubViewport.new()
@@ -106,6 +108,27 @@ static func model(path: String) -> Node3D:
 	return n
 
 
+## Take out of a model whatever lies in this box.
+static func trim(n: Node, box: AABB) -> void:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var to := m.global_transform
+		var out := ArrayMesh.new()
+		for i in m.mesh.get_surface_count():
+			var a := m.mesh.surface_get_arrays(i)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] else PackedInt32Array(range(v.size()))
+			var keep := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				if not box.has_point(to * ((v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0)):
+					keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			if keep.is_empty():
+				continue
+			a[Mesh.ARRAY_INDEX] = keep
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			out.surface_set_material(out.get_surface_count() - 1, m.get_active_material(i))
+		m.mesh = out
+
+
 static func box_of(n: Node, to := Transform3D()) -> AABB:
 	var out := AABB()
 	if n is Node3D:
@@ -141,6 +164,8 @@ func shoot() -> void:
 			stand.add_child(low)
 			Stage.show_only(up, Stage.ABOVE)
 			Stage.show_only(low, Stage.BELOW)
+		else:
+			Stage.show_only(up, Stage.BOTH)
 		stand.rotation.y = deg_to_rad(turns[i % turns.size()])
 		for p in stand.find_children("*", "AnimationPlayer", true, false):
 			if args.anim != "" and p.has_animation(args.anim):
@@ -229,12 +254,24 @@ func shoot() -> void:
 ## The shop around it: walls and shopfront, the real ones as soon as they exist, a clean wet
 ## floor, and a block to stand on if one was asked for.
 func surround(row: Array[Node3D], widest: float) -> void:
+	var solids := []
+	var fixed := []
 	for f in ["shop/shell_9x8", "stand_in/shop/shell_9x8"]:
 		var p := "res://assets/models/%s.glb" % f
 		if FileAccess.file_exists(p):
-			stage.world.add_child(model(ProjectSettings.globalize_path(p)))
+			var shell := model(ProjectSettings.globalize_path(p))
+			stage.world.add_child(shell)
+			fixed.append(shell)
+			var c := "res://assets/models/fixtures/counter.glb"
+			if FileAccess.file_exists(c):
+				if f.begins_with("stand_in"):
+					trim(shell, OLD_COUNTER)
+				var counter := model(ProjectSettings.globalize_path(c))
+				counter.position = Vector3(1.485, 0, 3.5)
+				stage.world.add_child(counter)
+				stage.lamp("counter", counter)
+				solids.append(stage.box("counter", counter))
 			break
-	var solids: Array = [{from = Vector3(1.05, 0, 1.0), to = Vector3(1.92, 1.0, 6.0), paint = Color("#c8553d").srgb_to_linear()}]
 	if args.up > 0.0:
 		for n in row:
 			var side := maxf(0.3, widest * 1.05)
@@ -249,6 +286,7 @@ func surround(row: Array[Node3D], widest: float) -> void:
 			var half := Vector3(side, 0, side) / 2.0
 			solids.append({from = n.position * Vector3(1, 0, 1) - half, to = n.position + half, paint = Color("#2f4f49").srgb_to_linear()})
 	stage.furnish(solids)
+	stage.still(fixed)
 	var wet := PackedByteArray()
 	wet.resize(9 * 8 * 512)
 	for i in range(1, wet.size(), 2):
