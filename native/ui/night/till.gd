@@ -4,12 +4,12 @@ extends Control
 ## it rang up. News comes out of the slot on top as till roll.
 
 const GREEN := Color("#b9f2cf")
-const DIM := Color("#5fa582")
+const DIM := Color("#7cc49e")
 const UP := Color("#e9ffd0")
 const DOWN := Color("#ffb27a")
 const HOLD := 2.6
 
-var lamps := UiLamps.new(92, 23, Color("#0b1b14"))
+var lamps := UiLamps.new(92, 25, Color("#0b1b14"))
 ## Wider than its display by this much, for wider paper.
 var more := 0.0
 var _money := 0.0
@@ -121,7 +121,7 @@ func _paint(now := false) -> void:
 		var cut := top.rfind(" ")
 		top = top.left(cut - 1).strip_edges() + top.substr(cut) if cut > 1 else top.left(-1)
 	l.write(top, 1, 1, _tone if _for > 0.0 else _idle_tone)
-	l.write_big(sum, 91 - UiLamps.big_wide(sum), 9, DOWN if _no > 0.0 else GREEN)
+	l.write_big(sum, 91 - UiLamps.big_wide(sum), 11, DOWN if _no > 0.0 else GREEN)
 	if _no > 0.0:
-		l.invert(89 - UiLamps.big_wide(sum), 8, 92, 15, DOWN)
+		l.invert(89 - UiLamps.big_wide(sum), 10, 92, 15, DOWN)
 	l.turn(now or not is_equal_approx(_shown, _money))

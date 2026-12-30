@@ -167,8 +167,13 @@ for i in range(7):
         a.cut((i, j), (25 - i, j))
     a.px(i, 6 - i, INK).px(25 - i, 6 - i, INK)
     a.px(i, 7 - i, INK).px(25 - i, 7 - i, INK)
-a.disc(13, 7, 3.6, '#c94b42').disc(13, 7, 1.7, INK)
 add('tag', a, (8, 14, 8, 4))
+a = Art(11, 11)                                                             # The ring its string goes through. It is not stretched with the tag.
+a.disc(5.5, 5.5, 5.2, INK).disc(5.5, 5.5, 4.2, '#c94b42').on(2, 2, 5, 1, '#e8857a').disc(5.5, 5.5, 2.2, INK)
+add('tag_ring', a)
+a = Art(7, 7)                                                               # A nail in the wall, with nothing on it.
+a.disc(3.5, 3.5, 3.4, INK).disc(3.5, 3.5, 2.4, '#8d979a').dots('#d7dde0', (2, 2), (3, 2), (2, 3))
+add('nail', a)
 a = Art(16, 12)                                                             # One slat of the shutter.
 a.rect(0, 0, 16, 12, '#6b7678').rect(0, 0, 16, 1, '#1b2023').rect(0, 1, 16, 1, '#939d9c').rect(0, 2, 16, 2, '#7d898a').rect(0, 8, 16, 2, '#4a5457').rect(0, 10, 16, 2, '#2e3639')
 add('slat', a)

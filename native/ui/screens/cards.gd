@@ -143,8 +143,11 @@ class Card:
 		var usable: bool = of.state == "good" or of.state == "backup" or (fresh and of.state != "newer")
 		Ui.nine(self, "card", b, Color.WHITE if usable else Color(0.78, 0.76, 0.72))
 		if mine:
-			for q: Rect2 in [Rect2(b.position - Vector2.ONE, Vector2(b.size.x + 2, 2)), Rect2(b.position - Vector2.ONE, Vector2(2, b.size.y)), Rect2(b.end.x - 1, b.position.y - 1, 2, b.size.y)]:
+			for q: Rect2 in [Rect2(b.position - Vector2.ONE, Vector2(b.size.x - 3, 2)), Rect2(b.position - Vector2.ONE, Vector2(2, b.size.y)), Rect2(b.end.x - 1, b.position.y + 4, 2, b.size.y - 5)]:
 				draw_rect(q, Ui.ORANGE)
+			# Round the notch.
+			for i in 5:
+				draw_rect(Rect2(b.end.x - 5.0 + i, b.position.y - 1.0 + i, 2, 2), Ui.ORANGE)
 		var ink := Color("#3a2f1c")
 		var soft := Color("#6a583a")
 		var w := size.x - 16.0
@@ -158,7 +161,7 @@ class Card:
 		y += 7.0
 		if of.state == "empty":
 			Ui.text(self, "label", Vector2(8, y + 40.0), "Nobody yet", soft, 1, w)
-			_lines(y + 66.0, w, 6)
+			_lines(y + 66.0, w, floori((b.end.y - 84.0 - y) / 11.0) + 1)
 			return
 		if of.state == "damaged" or of.state == "newer":
 			UiInk.lay(of.problem, "small", w).draw(self, Vector2(8, y + 6.0), Color("#7c2620"))
@@ -186,7 +189,12 @@ class Card:
 			Ui.text(self, "tiny", Vector2(8, y), "%d h %02d min worked" % [int(of.minutes / 60.0), int(of.minutes) % 60], soft)
 		y += 12.0
 		if of.state == "backup" and of.problem:
-			UiInk.lay(of.problem, "tiny", w).draw(self, Vector2(8, y), Color("#7c2620"))
+			var i := UiInk.lay(of.problem, "tiny", w)
+			i.draw(self, Vector2(8, y), Color("#7c2620"))
+			y += i.size.y + 6.0
+		# Lines for the shifts still to come, down to the rack.
+		y += 6.0
+		_lines(y, w, maxi(0, floori((b.end.y - 18.0 - y) / 11.0) + 1))
 
 	func _lines(y: float, w: float, n: int) -> void:
 		for i in n:

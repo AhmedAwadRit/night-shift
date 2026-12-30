@@ -49,8 +49,12 @@ func _measure(w: float) -> PackedFloat64Array:
 				pic = maxf(pic, c.room.y)
 		for c in all.slice(i, i + columns):
 			if c is UiGood:
-				c.high = t
-				c.room.y = pic
+				# Whatever is too wide for its place is drawn smaller, not over the edge.
+				var room := Vector2(minf(c.room.x, cell), pic)
+				if c.high != t or c.room != room:
+					c.high = t
+					c.room = room
+					c.update_minimum_size()
 		out.append(pic + BOARD + t + LIP)
 	return out
 

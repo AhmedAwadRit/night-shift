@@ -1,12 +1,8 @@
 [
 	{"head": "Night Shift", "big": true, "lines": ["Nights at the shop in Bay 4."]},
-	{"head": "Lettering", "lines": [
-		"Galmuri by Lee Minseo",
-		"Atkinson Hyperlegible Next by the Braille Institute and its authors",
-		"Kalam by Indian Type Foundry",
-		"Playwrite Portugal by TypeTogether",
-		"All four under the SIL Open Font License 1.1"
-	]},
+	{"head": "Lettering", "lines": ["Galmuri, by Lee Minseo", "Atkinson Hyperlegible Next, by the Braille Institute and its authors", "Kalam, by Indian Type Foundry", "Playwrite Portugal, by TypeTogether", "All four under the SIL Open Font License 1.1"]},
+	{"head": "Figures", "lines": ["MakeHuman, by Data Collection AB, Joel Palmius and Jonas Hauquier"]},
+	{"head": "Recordings", "lines": ["172 of them, given away on freesound.org by", "13FPanska_Sychra_Petr, 13GPanska_Jirova_Tereza, 14G_Panska_Vagnerova_Adela, Adam_N, aldenroth2, AlexanderChe, amholma, AMTR, Anthousai, apinasaundi, azumarill, bbrocer, Bernardomatasoto, CapsLok, Cheeseness, chripei, ciaranm758, DCPoke, derjuli, dmk67, dr19, draftcraft, DrMaysta, dster777, Ethanred1, FairhavenCollection, Fugeni, galoomayeepos, gerardcatala, giddster, greenvwbeetle, hintringer, Iamgiorgio, ivolipa, J0hnLang, j1987, Jamsponge, jasper_sounds, jochen1988, jodybruchon, JoeNovice, JohnLaVine333, jokallset, jongrubbs, KieranKeegan, kijjaz, kmyers1316, kretopi, LamaMakesMusic, LanooskiProductions, lauramellis, lwdickens, Maajora, macdaddyno1, mattoad, Maxyspb, megashroom, meggiepie, mffm, milpower, monotraum, newagesoup, NHumphrey, nickyg11p, noisesounds, OBXJohn, Ownederd, p0lter, pbharri, Pipe98x, Plexant, qubodup, rambler52, RoofDog, RutgerMuller, samplecat, Sclolex, sethlind, Sethroph, settings, shnur_, simosco, singingmonk02, Snake16547, Soundscape_Leuphana, SoundsForHim, SpliceSound, spookymodem, ssierra1202, sturmankin, supersplat1, swordofkings128, tec studios, temawas, TheNightingale, ToddBradley, toiletrolltube, totalcult, trullilulli, TylerAM, vmgraw, Voicebox, Vortichez, weaveofk, wormer2, yotamorimoto, Yoyodaman234, zembacraftworks, ZhorbE, zouzmusic"]},
 	{"head": "Made with", "lines": ["Godot Engine, by Juan Linietsky, Ariel Manzur and everybody who has worked on it since"]},
 	{"head": "Served by", "lines": ["You"]}
 ]

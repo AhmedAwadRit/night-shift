@@ -52,7 +52,7 @@ func build() -> void:
 	p.ps = o.ps
 	p.by = "Odete, days"
 	add_child(p)
-	p.lay([270.0, 310.0, 350.0][Ui.text_size])
+	p.lay([236.0, 280.0, 330.0][Ui.text_size])
 	p.position = Vector2(floorf((size.x - p.size.x) / 2.0), maxf(34.0, floorf((floor_y() - p.size.y) / 2.0) + 8.0))
 	var head := UiWords.new(o.name, "head", Ui.LIGHT)
 	add_child(head)

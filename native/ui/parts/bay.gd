@@ -7,6 +7,28 @@ const POST := 10.0
 var pad := Vector4(5, 6, 5, 6)
 
 
+class List:
+	extends ScrollContainer
+	## More than fits between the posts: what is under your hand is always scrolled to. Its edges keep clear of the cut
+	## on the left and of the bar on the right.
+	var rows := VBoxContainer.new()
+
+	func _init(between := 4) -> void:
+		horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		follow_focus = true
+		size_flags_vertical = SIZE_EXPAND_FILL
+		var m := MarginContainer.new()
+		m.size_flags_horizontal = SIZE_EXPAND_FILL
+		m.mouse_filter = MOUSE_FILTER_IGNORE
+		for q: Array in [["left", 2], ["right", 5], ["top", 1], ["bottom", 1]]:
+			m.add_theme_constant_override("margin_" + q[0], q[1])
+		rows.size_flags_horizontal = SIZE_EXPAND_FILL
+		rows.mouse_filter = MOUSE_FILTER_IGNORE
+		rows.add_theme_constant_override("separation", between)
+		m.add_child(rows)
+		add_child(m)
+
+
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_STOP
 

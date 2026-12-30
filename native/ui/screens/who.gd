@@ -1,7 +1,7 @@
 class_name UiWho
 extends UiScreen
 ## Who wants what. Every regular has a strip of till roll on the rail, filled in as you work them out: their face, what
-## answers each need, and at the bottom the hook where the thing they brought back hangs. Beside them, whoever is under
+## answers each need, and at the bottom the nail where the thing they brought back hangs. Beside them, whoever is under
 ## your hand in full.
 ##
 ## In: save, start (a species to open at). Out: back.
@@ -109,7 +109,7 @@ func _show(sp: String) -> void:
 	p.species = sp
 	p.save = data.save
 	_card.add_child(p)
-	p.lay(CARD, _card.size.y)
+	p.lay(CARD, 176.0)
 	_card.scroll_vertical = 0
 
 
@@ -163,11 +163,11 @@ class Strip:
 				Ui.piece(self, "item_" + Data.SPECIES[species].wants[n].item, b.position + Vector2(2, 3))
 			else:
 				Ui.text(self, "strong", b.position + Vector2(0, 9), "?", Ui.FAINT, 1, b.size.x)
-		# A hook, with whatever they brought back on it.
+		# A nail, with whatever they brought back on it.
 		var foot := 41.0 + y + UiWho.NEEDS.size() * UiWho.CELL
 		if size.y - foot > 30.0 and species != "person":
 			draw_rect(Rect2(4, foot, size.x - 8.0, 1), Color("#d8cdb0"))
-			Ui.piece(self, "hook", Vector2(floorf((size.x - Ui.size_of("hook").x) / 2.0), foot + 3.0), Ui.FAINT)
+			Ui.piece(self, "nail", Vector2(floorf(size.x / 2.0) - 3.0, foot + 5.0))
 			if Shop.has(save, species):
 				Ui.piece(self, "kept_" + species, Vector2(floorf((size.x - 24.0) / 2.0), foot + 6.0))
 

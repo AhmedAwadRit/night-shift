@@ -19,7 +19,7 @@ var project: Callable
 var tall: Callable
 ## The camera is looking at somebody: the news steps aside.
 var looking := false
-## Something is open on top: only the board, the till and the counter stay.
+## A sheet lies on top of the counter: everything of the night is put away until it is gone.
 var quiet := false
 ## need_icons, hints: true or false. keys: "always", "learn" (gone once used a few times) or "never".
 var settings := {"need_icons": true, "hints": true, "keys": "learn"}
@@ -144,9 +144,9 @@ func _process(dt: float) -> void:
 	streak.hold(n.streak)
 	hands.refresh(n)
 	news.visible = not looking and not quiet
-	streak.visible = streak._n > 0 or streak._gone > 0.0
+	streak.visible = (streak._n > 0 or streak._gone > 0.0) and not quiet
 	hands.visible = hands.get_child_count() > 0 and not quiet
-	for c: Control in [keys, speech, pays]:
+	for c: Control in [board, till, keys, speech, pays]:
 		c.visible = not quiet
 	pink.modulate.a = 0.0 if quiet else 1.0
 	if quiet:
@@ -204,6 +204,8 @@ func _people(n: Night, keep: Array) -> Array[Dictionary]:
 		var h: float = tall.call(g) if tall.is_valid() else 1.72
 		var body := _body(g.x, g.z, h)
 		keep.append([body, 4.0])
+		# Whoever is spoken over may well be speaking too: heads before anything else.
+		keep.append([Rect2(body.position, Vector2(body.size.x, body.size.y * 0.4)), 14.0])
 		keep.append([_body(g.x, g.z, h, -1.0), 7.0 if g.state == "waiting" or g.state == "stranded" else 3.0])
 		who.append({"guest": g, "head": _spot(Vector3(g.x, h - 0.12, g.z)), "body": body})
 	keep.append([_body(n.clerk.x, n.clerk.z, 1.7), 1.6])

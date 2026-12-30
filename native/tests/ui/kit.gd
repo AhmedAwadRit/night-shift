@@ -46,6 +46,7 @@ func screens() -> Dictionary[String, Array]:
 		"new game": [UiCards, {"cards": UiShopStandIn.cards(), "mode": "new"}],
 		"records": [UiRecords, {"save": UiShopStandIn.lived_in(9)}],
 		"credits": [UiCredits, {}],
+		"licences": [preload("res://ui/screens/licences.gd"), {}],
 		"pause": [UiSettings, {"where": "night"}],
 		"settings, picture": [UiSettings, {"where": "title", "tab": "picture", "sizes": sizes, "start_over": true}],
 		"settings, easier": [UiSettings, {"where": "day", "tab": "easier"}],

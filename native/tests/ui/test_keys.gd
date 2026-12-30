@@ -43,6 +43,12 @@ func test_the_next_key_pressed_is_the_new_one() -> void:
 	check(s.depth() == 1, "and does not close the page either")
 
 
+func test_letters_are_typed_so_the_badge_shows_enter() -> void:
+	same(UiKeys.cap("enter"), {"text": "Enter"}, "on a keyboard")
+	UiKeys.device = "xbox"
+	same(UiKeys.cap("enter"), UiKeys.cap("act"), "on a pad the usual button does")
+
+
 func test_every_action_has_a_picture_on_every_pad() -> void:
 	for d: String in ["xbox", "playstation"]:
 		UiKeys.device = d

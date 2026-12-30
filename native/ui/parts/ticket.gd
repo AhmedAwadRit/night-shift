@@ -44,6 +44,11 @@ var foot := 0.0
 var stays := false
 ## What pressing it sounds like, or nothing if whatever comes of it makes a sound of its own.
 var sound := "ui_press"
+## How far it still has to come up out of its rail.
+var rise := 0.0:
+	set(v):
+		rise = v
+		queue_redraw()
 ## Never narrower than this.
 var least := 0.0:
 	set(v):
@@ -104,6 +109,14 @@ func named(id: String) -> UiTicket:
 	return self
 
 
+## Pushed up out of the rail, where there was none before.
+func come_up() -> void:
+	visible = true
+	rise = 0.0
+	if Ui.motion and is_inside_tree():
+		create_tween().tween_method(func(k: float) -> void: rise = floorf(30.0 * (1.0 - ceilf(k * 4.0) / 4.0)), 0.0, 1.0, 0.13)
+
+
 func _parts() -> Dictionary:
 	var f := Ui.face(role)
 	var cap := UiKeys.cap(key) if key else {}
@@ -133,6 +146,8 @@ func _get_minimum_size() -> Vector2:
 
 
 func _draw() -> void:
+	if rise:
+		draw_set_transform(Vector2(0, rise))
 	var p := _parts()
 	var mine := has_focus() or (is_hovered() and not disabled)
 	var down := _press > 0.0 or (button_pressed and not toggle_mode) or is_pressed() and not toggle_mode

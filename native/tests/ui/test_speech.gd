@@ -74,14 +74,13 @@ func test_with_everybody_talking_at_random_places() -> void:
 		sweep()
 
 
-func test_a_sheet_on_top_leaves_only_what_is_always_true() -> void:
+func test_a_sheet_on_top_puts_the_night_away() -> void:
 	var q := _hud("busy")
 	var h: UiNightHud = q[0]
 	h.hint("Hold {mop} and walk.")
 	h.quiet = true
 	await frames(3)
-	check(h.board.visible and h.till.visible, "board and till stay")
-	check(not h.speech.visible and not h.prompt.visible and not h.hands.visible and not h.keys.visible and not h.news.visible, "everything said or asked goes")
+	check(not h.board.visible and not h.till.visible and not h.streak.visible and not h.speech.visible and not h.prompt.visible and not h.hands.visible and not h.keys.visible and not h.news.visible, "everything goes")
 	h.quiet = false
 	await frames(3)
-	check(h.speech.visible and h.pink.visible, "and comes back")
+	check(h.board.visible and h.till.visible and h.speech.visible and h.pink.visible, "and comes back")

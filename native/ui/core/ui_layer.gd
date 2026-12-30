@@ -28,6 +28,8 @@ static func factor_for(px: Vector2, steps_down := 0) -> float:
 func _init() -> void:
 	root.name = "Root"
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Drawn pieces are sampled hard. In a SubViewport they would not be: those have a soft filter of their own.
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(root)
 
 

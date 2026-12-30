@@ -44,7 +44,7 @@ func hear(name: String, d: Dictionary) -> void:
 		"turn":
 			_turn(_fixture(d.uid))
 		"upgrade":
-			_done("buy" if Daytime.buy_upgrade(save, d.id) else "no")
+			_done("buy" if Daytime.buy_upgrade(save, d.id) else "ui_no")
 		"style":
 			for k: String in d:
 				save.style.set(k, d[k])
@@ -84,7 +84,7 @@ func _done(sound: String) -> void:
 
 
 func _cannot(why: String) -> void:
-	Ui.cue("no")
+	Ui.cue("ui_no")
 	day.refresh({"say": why})
 
 
@@ -117,7 +117,7 @@ func _place() -> void:
 	if was.uid < 0:
 		var p := Daytime.place(save, was.kind, was.x, was.z, was.rot)
 		if not p:
-			Ui.cue("no")
+			Ui.cue("ui_no")
 			return
 		mv = {}
 		Ui.cue("buy")

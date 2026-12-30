@@ -18,6 +18,8 @@ const WHY := {
 }
 const FLOOR_NEEDS := ["", "Needs ceramic tile", "Needs terrazzo", "Needs marble"]
 const NOWHERE := -2
+## What the posts, the bar and the air beside it take of the bay.
+const INNER := 43.0
 ## What the slip says when something could not be done: refresh({"say": "full"}). Any other words can be handed in too.
 const SAYS := {
 	"full": "No room left on the floor for another one. Move something first.",
@@ -33,7 +35,7 @@ var sure := false
 
 var _board := UiBoard.new()
 var _till := UiTill.new()
-var _scroll: ScrollContainer
+var _scroll: UiBay.List
 var _slip: Slip
 var _go: UiTicket
 var _top := 0
@@ -149,15 +151,10 @@ func build() -> void:
 	bay.position = Vector2(x, 27)
 	bay.size = Vector2(w, _slip.position.y - 25.0)
 	bay.pad = Vector4(5, 7, 3, 2)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true
+	_scroll = UiBay.List.new(6)
 	_scroll.get_v_scroll_bar().value_changed.connect(func(v: float) -> void: _top = int(v))
 	bay.add_child(_scroll)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 6)
-	_scroll.add_child(col)
+	var col := _scroll.rows
 	var tabs := UiRail.new()
 	tabs.gap = 3.0
 	tabs.side = 4.0
@@ -243,7 +240,7 @@ func _ticket(r: UiRail, words: String, key: String, id: String, then: Callable) 
 	return t
 
 
-## What gets your hand first: something that is missing, else the first thing on the shelves, else the way on.
+## What gets your hand first: who is coming tonight, else the first thing on the shelves, else the way on.
 func first() -> Control:
 	if moving():
 		return _go if not _go.disabled else UiScreen._named(self, "spin")
@@ -251,6 +248,22 @@ func first() -> Control:
 		var here := UiScreen._named(_scroll, "here")
 		var any := here if here else UiScreen._find_first(_scroll)
 		return any if any else UiScreen._named(self, "move")
+	var due := UiScreen._named(_scroll, "due")
+	return due if due else _next_good()
+
+
+## What was under your hand may have gone out: the next thing of its kind is where it was.
+func hand_on(name_: String) -> void:
+	var at := UiScreen._named(self, name_)
+	if at:
+		at.grab_focus()
+	elif name_.contains(".") and _next_good():
+		_next_good().grab_focus()
+	else:
+		super(name_)
+
+
+func _next_good() -> Control:
 	var good := _first_good(_scroll)
 	return good if good else _go
 
@@ -328,7 +341,7 @@ static func crop(name_: String, to: Vector2) -> Variant:
 # ------------------------------------------------------------- shelves
 
 func _shelves(col: VBoxContainer, s: Save) -> void:
-	var due := Due.new(s, wide() - 40.0)
+	var due := Due.new(s, wide() - INNER)
 	due.told.connect(func(d: Dictionary) -> void: _slip.info = d)
 	col.add_child(due)
 	var miss := Shop.missing_stock(s)
@@ -391,7 +404,7 @@ func _one(col: VBoxContainer, s: Save) -> bool:
 	if uid >= 0 and not f:
 		sel = {}
 		return false
-	var head := Head.new(wide() - 40.0)
+	var head := Head.new(wide() - INNER)
 	head.picture = UiPhotos.take("fixture_" + f.kind if f else "upgrade_backbar_1")
 	head.title = Data.FIXTURES[f.kind].name if f else "Shelf behind the till"
 	head.words = Data.FIXTURES[f.kind].blurb if f else "An arm’s length from the counter. The best place for whatever sells most."
@@ -585,7 +598,7 @@ func _moving(col: VBoxContainer, _s: Save) -> void:
 	var m: Dictionary = data.moving
 	var f := Data.FIXTURES[m.kind]
 	var why: String = m.get("why", "")
-	var head := Head.new(wide() - 40.0)
+	var head := Head.new(wide() - INNER)
 	head.picture = UiPhotos.take("fixture_" + m.kind)
 	head.title = f.name
 	head.words = "%s." % WHY[why] if why else "Drag it where you want it." if UiKeys.device == "touch" else "Move it with the mouse or the arrow keys."
@@ -752,15 +765,18 @@ class Due:
 		_who = f.who
 		for q in _who:
 			_known[q.species] = s.met.has(q.species) or s.burned.has(q.species)
-		var no: Array[String] = []
-		for b in f.buses:
-			if not no.has(b.route.no):
-				no.append(b.route.no)
 		var wrong := Night.allowed_slips(f.people)
-		_a = UiInk.lay("[b]%d buses, %d people.[/b] %s." % [f.buses.size(), f.people, ", ".join(no)], "read", w - 18.0)
+		_a = UiInk.lay("[b]%d buses, %d people.[/b]" % [f.buses.size(), f.people], "read", w - 18.0)
 		_b = UiInk.lay("Bonus of %s each if nobody misses the bus, you hand over at most %d wrong %s, and the floor is %d%% clean at dawn." % [
 			Ui.euro(Night.goal_pay(s.night)), wrong, "thing" if wrong == 1 else "things", roundi(Night.CLEAN_GOAL * 100.0)], "small", w - 18.0)
-		custom_minimum_size = Vector2(w, 12.0 + _a.size.y + 8.0 + 30.0 + Ui.face("tiny").line + 6.0 + _b.size.y + 11.0)
+		custom_minimum_size = Vector2(w, 12.0 + _a.size.y + 8.0 + 30.0 + Ui.face("tiny").line + 6.0 + _b.size.y + 17.0)
+
+	## There is nothing to do with it but read on.
+	func push() -> void:
+		var to := find_valid_focus_neighbor(SIDE_BOTTOM)
+		if to:
+			to.grab_focus()
+			Ui.cue("ui_move")
 
 	func _ready() -> void:
 		focus_exited.connect(queue_redraw)

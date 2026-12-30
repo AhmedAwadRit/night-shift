@@ -5,7 +5,7 @@ extends Control
 
 signal changed(value: Variant)
 
-const HIGH := 23.0
+const HIGH := 22.0
 
 var label := ""
 var under := ""
@@ -36,7 +36,7 @@ func named(id: String) -> UiRow:
 
 
 func _get_minimum_size() -> Vector2:
-	return Vector2(120, maxf(HIGH, Ui.face("read").line + (Ui.face("tiny").line + 1.0 if under else 0.0) + 7.0))
+	return Vector2(120, maxf(HIGH, Ui.face("read").line + (Ui.face("tiny").line + 1.0 if under else 0.0) + 5.0))
 
 
 func set_to(v: Variant) -> void:

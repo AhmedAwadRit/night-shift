@@ -45,6 +45,9 @@ func _ready() -> void:
 		Engine.max_fps = 60
 	get_window().size = Vector2i(64, 64)
 	add_child(screen)
+	# As the project has it. A SubViewport is soft unless told otherwise.
+	screen.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -210,6 +213,8 @@ func page_parts() -> void:
 		Ui.nine(o, "case_till", Rect2(176, 34, 40, 26))
 		Ui.nine(o, "card", Rect2(222, 32, 40, 30))
 		Ui.nine(o, "tag", Rect2(268, 28, 34, 36))
+		Ui.piece(o, "tag_ring", Vector2(280, 32))
+		Ui.piece(o, "nail", Vector2(281, 50))
 		Ui.tile(o, "slat", Rect2(308, 34, 32, 24))
 		Ui.tile(o, "slat_foot", Rect2(308, 58, 32, 14))
 		Ui.piece(o, "slat_grip", Vector2(312, 62))), 306, 158)
@@ -486,14 +491,19 @@ func page_day_move() -> void:
 func page_day_wrong() -> void:
 	var d := _day(6)
 	d.act("move", {"uid": (d.data.save as Save).fixtures[0].uid})
-	for i in 6:
-		d.press("up")
+	for i in 20:
+		if keeper.mv.get("why", ""):
+			break
+		d.press(["left", "down"][i % 2])
 
 
 func page_day_sure() -> void:
 	var s := UiShopStandIn.lived_in(8)
 	s.money = 22.0
 	var d := _day(8, {"save": s})
+	# Its lists need a few frames to know their sizes, and then take the hand.
+	for i in 10:
+		await get_tree().process_frame
 	d.press("open")
 
 
@@ -521,8 +531,18 @@ func page_credits() -> void:
 	sheet(UiCredits.new(), {}, "title")
 
 
+func page_licences() -> void:
+	sheet(preload("res://ui/screens/licences.gd").new(), {}, "title")
+
+
+func page_licences_parts() -> void:
+	var l: UiScreen = sheet(preload("res://ui/screens/licences.gd").new(), {}, "title")
+	for i in 5:
+		l.press("right")
+
+
 func page_ask() -> void:
-	sheet(UiAsk.new(), {"text": "This clears the shop on card 2, night 5. It can’t be put back together.", "yes": "Tear it up", "no": "Keep it", "red": true}, "title")
+	sheet(UiAsk.new(), {"text": "This clears the shop on card 2, night 5. It can’t be put back together.", "yes": "Tear it up", "no": "Keep it", "red": true}, "title")
 
 
 func page_lines() -> void:
@@ -541,3 +561,13 @@ func page_shutter() -> void:
 	s._word = "Night 6"
 	s._to = 14
 	s._n = 14
+
+
+func page_shutter_down() -> void:
+	shop("day")
+	var s := UiShutter.new()
+	ui.root.add_child(s)
+	s.visible = true
+	s._word = "Night 6"
+	s._to = s._all()
+	s._n = s._all()

@@ -59,13 +59,19 @@ class Face:
 		fat = fat_
 
 	func wide(s: String) -> float:
-		return font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + (1.0 if fat else 0.0)
+		return font.get_string_size(Ui.nice(s), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + (1.0 if fat else 0.0)
 
 	## `at` is where the letters stand, on the left.
 	func draw(on: CanvasItem, at: Vector2, s: String, c: Color) -> void:
+		s = Ui.nice(s)
 		on.draw_string(font, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 		if fat:
 			on.draw_string(font, at + Vector2(1, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
+
+
+## The words come with typewriter apostrophes. Nobody writes a note or prints a ticket with those.
+static func nice(s: String) -> String:
+	return s.replace("'", "’") if s.contains("'") else s
 
 
 static func _weight(w: int) -> Font:

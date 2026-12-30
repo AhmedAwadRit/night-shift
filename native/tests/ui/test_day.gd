@@ -108,11 +108,10 @@ func test_too_dear_goes_no_further() -> void:
 	await _open(6, 5.0)
 	s.key("next")
 	await frames(4)
-	if _walk("f.photobooth") or true:
-		_walk("f.rack")
+	if _walk("f.rack"):
 		s.key("act")
 	check(not k.heard.has("buy"), "nothing was bought")
-	check(sounds.has("no"), "and it said so")
+	check(sounds.has("ui_no"), "and it said so: %s" % [sounds])
 
 
 func test_what_is_not_sold_yet_can_be_looked_at_but_not_bought() -> void:

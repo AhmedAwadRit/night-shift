@@ -6,6 +6,7 @@ extends UiScreen
 ## open), signed. Out: done. Back does the same.
 
 const WIDE := 250.0
+const LEAST := 170.0
 
 
 func _init() -> void:
@@ -20,7 +21,7 @@ func build() -> void:
 	p.by = data.get("signed", "Odete, days")
 	p.more = data.get("more", false)
 	add_child(p)
-	p.lay([WIDE, 290.0, 330.0][Ui.text_size])
+	p.lay([WIDE, 290.0, 330.0][Ui.text_size], LEAST)
 	p.position = Vector2(floorf((size.x - p.size.x) / 2.0), maxf(8.0, floorf((floor_y() - p.size.y) / 2.0)))
 	if not _built:
 		Ui.cue("ui_page")
@@ -51,9 +52,15 @@ class Paper:
 	func _init() -> void:
 		mouse_filter = MOUSE_FILTER_IGNORE
 
-	func lay(wide: float) -> void:
-		_a = UiInk.even(text, "hand", wide - 30.0)
-		_b = UiInk.even(ps, "hand", wide - 30.0) if ps else null
+	## No wider than its words, down to `least`. Without that it is as wide as it is told to be.
+	func lay(wide: float, least := 0.0) -> void:
+		if least:
+			_a = UiInk.even(text, "hand", wide - 30.0)
+			_b = UiInk.even(ps, "hand", wide - 30.0) if ps else null
+			wide = maxf(least, ceilf(maxf(_a.size.x, _b.size.x if _b else 0.0)) + 30.0)
+		else:
+			_a = UiInk.lay(text, "hand", wide - 30.0)
+			_b = UiInk.lay(ps, "hand", wide - 30.0) if ps else null
 		size = Vector2(wide, 18.0 + _a.size.y + (12.0 + _b.size.y if _b else 0.0) + (Ui.face("signed").line + 12.0 if by else 12.0))
 		custom_minimum_size = size
 		queue_redraw()

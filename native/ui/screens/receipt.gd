@@ -1,7 +1,7 @@
 class_name UiReceipt
 extends UiScreen
-## The end of a shift: the till prints the whole night, a line at a time. Any press prints the rest at once; the next
-## one locks up.
+## The end of a shift: the till prints the whole night, a line at a time. Any press prints the rest at once. When all of
+## it is out, the ticket that locks up comes up in the rail.
 ##
 ## In: result (Night.Result), save (Save), and if there is anything to say, met: the species first seen tonight, and
 ## poor: Odete had to put something in the till afterwards, so there was nothing in it.
@@ -169,6 +169,7 @@ func build() -> void:
 	_go.role = "strong"
 	_go.key = "act"
 	_go.named("go")
+	_go.visible = finished()
 	_place()
 
 
@@ -209,7 +210,15 @@ func _print() -> void:
 	if _n >= _roll.rows.size():
 		_roll.torn = true
 		Ui.cue("receipt_tear")
+		_go.come_up()
+		if is_inside_tree() and focus_behavior_recursive != FOCUS_BEHAVIOR_DISABLED:
+			_go.grab_focus()
 	_place()
+
+
+## Nothing to press until the paper is out: any key only hurries it.
+func first() -> Control:
+	return _go if finished() else null
 
 
 func finished() -> bool:

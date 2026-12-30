@@ -49,7 +49,11 @@ func build() -> void:
 		var row := Row.new()
 		row.of = h
 		list.add_child(row)
-	if not all:
+	# Room for the nights to come.
+	if all:
+		for i in floori(_scroll.size.y / (Ui.face("label").line + 4.0)) - all.size():
+			list.add_child(Row.new())
+	else:
 		var w := UiWords.new("Nothing stamped yet.", "read", ink)
 		w.lead = 10.0
 		list.add_child(w)
@@ -81,6 +85,9 @@ class Row:
 	func _draw() -> void:
 		var ink := Color("#2c3f8f")
 		var y := 3.0
+		draw_rect(Rect2(6, size.y - 1.0, size.x - 12.0, 1), Color("#cfb87e"))
+		if not of:
+			return
 		Ui.text(self, "label", Vector2(COLUMNS[0] - 8.0, y), str(of.night), ink)
 		Ui.text(self, "label", Vector2(COLUMNS[1] - 8.0, y), "%d of %d" % [of.served, of.total], ink)
 		Ui.text(self, "label", Vector2(COLUMNS[2] - 8.0, y), Ui.euro2(of.takings), ink)
@@ -88,4 +95,3 @@ class Row:
 			var at := Vector2(COLUMNS[3] - 8.0 + i * 13.0, y)
 			draw_rect(Rect2(at, Vector2(10, 10)), Color("#6a583a"))
 			draw_rect(Rect2(at + Vector2.ONE, Vector2(8, 8)), ink if i < of.goals else Color("#f0dfb4"))
-		draw_rect(Rect2(6, size.y - 1.0, size.x - 12.0, 1), Color("#cfb87e"))

@@ -28,7 +28,10 @@ func build() -> void:
 	card.perk = UiInk.even("The badge has a name on it. You can read it now." if badge() else d.keepsake.perk + ".", "read" if badge() else "small", words)
 	add_child(card)
 	var h := card.words_high() + (Ui.face("strong").cap + 36.0 if badge() else 0.0)
-	card.size = Vector2(words + 96.0, maxf(158.0, h + 40.0))
+	var w := maxf(maxf(card.line.size.x, card.perk.size.x), 38.0 + Ui.face("strong").wide(card.item))
+	if badge():
+		w = maxf(w, UiWheels.CELL * UiWheels.MOST + 6.0)
+	card.size = Vector2(ceilf(w) + 100.0, maxf(158.0, h + 40.0))
 	card.position = Vector2(floorf((size.x - card.size.x) / 2.0), floorf(maxf(24.0, (floor_y() - card.size.y) / 2.0 + 6.0)))
 	if badge():
 		_wheels = UiWheels.new(_wheels.value if is_instance_valid(_wheels) else data.get("name", ""), false, "Your name")
@@ -39,7 +42,7 @@ func build() -> void:
 		_wheels.size = _wheels.get_combined_minimum_size()
 	var r := foot()
 	var t: UiTicket = r.add(UiTicket.new("That’s me" if badge() else "Take it", _take))
-	t.key = "act"
+	t.key = "enter" if badge() else "act"
 	t.role = "strong"
 	t.look = "go"
 	t.named("go")
@@ -73,10 +76,11 @@ class Tag:
 
 	func _draw() -> void:
 		var mid := floorf(size.x / 2.0)
-		# The string it hangs by.
-		for x: float in [mid - 1.0, mid + 1.0]:
-			draw_rect(Rect2(x, -position.y, 1, position.y + 8.0), Color("#e6d2a4") if x < mid else Color("#8a7443"))
 		Ui.nine(self, "tag", Rect2(Vector2.ZERO, size))
+		# The string it hangs by goes through the ring.
+		Ui.piece(self, "tag_ring", Vector2(mid - 5.0, 5))
+		for x: float in [mid - 1.0, mid + 1.0]:
+			draw_rect(Rect2(x, -position.y, 1, position.y + 11.0), Color("#e6d2a4") if x < mid else Color("#8a7443"))
 		var pic := Vector2(16, floorf((size.y - UiFigure.H * 2.0 - 1.0) / 2.0) + 3.0)
 		draw_rect(Rect2(pic - Vector2(4, 4), Vector2(UiFigure.W + 8.0, UiFigure.H * 2.0 + 9.0)), Color("#8a7443"))
 		draw_rect(Rect2(pic - Vector2(3, 3), Vector2(UiFigure.W + 6.0, UiFigure.H * 2.0 + 7.0)), Ui.LIGHT)

@@ -22,7 +22,7 @@ const DAY_KEYS: Array[String] = ["carry", "turn", "next", "prev", "open"]
 
 var tab := "sound"
 var _sure := false
-var _scroll: ScrollContainer
+var _scroll: UiBay.List
 var _top := 0
 var _taken := ""
 
@@ -136,18 +136,10 @@ func build() -> void:
 	head.position = Vector2(x + 3.0, 7)
 	bay.position = Vector2(x, tabs.position.y + tabs.size.y - 4.0)
 	bay.size = Vector2(w, floor_y() - bay.position.y - 2.0)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true
-	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	_scroll = UiBay.List.new(2)
 	_scroll.get_v_scroll_bar().value_changed.connect(func(v: float) -> void: _top = int(v))
 	bay.add_child(_scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 3)
-	_scroll.add_child(list)
+	var list := _scroll.rows
 	if tab == "keys":
 		_key_rows(list, w)
 	else:
@@ -161,12 +153,12 @@ func build() -> void:
 
 func _key_rows(list: VBoxContainer, w: float) -> void:
 	var say := UiWords.new("%s had that, and has nothing now." % UiKeys.NAMES.get(_taken, _taken) if _taken else "Two keys and two buttons each. Press one, then whatever it should be. Delete takes it away.", "small",
-		Ui.RED_LIGHT if _taken else Ui.MINT, w - 60.0)
+		Ui.RED_LIGHT if _taken else Ui.MINT, w - 66.0)
 	say.size_flags_horizontal = SIZE_EXPAND_FILL
 	list.add_child(say)
 	for part: Array in [["At night", NIGHT_KEYS], ["By day", DAY_KEYS]]:
 		var t := UiWords.new(part[0], "strong", Ui.LIGHT)
-		t.lead = 2.0
+		t.lead = 5.0
 		list.add_child(t)
 		for a: String in part[1]:
 			var b := UiBind.new(a)

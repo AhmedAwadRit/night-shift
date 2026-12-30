@@ -75,8 +75,8 @@ func build() -> void:
 	_case.position = Vector2(24, minf(size.y - _case.size.y - 18.0, maxf(logo_place.end.y + 8.0, floorf(size.y * 0.42))))
 	_lamps.position = Vector2(8, 8)
 	_case.draw.connect(func() -> void:
-		for x: float in [30.0, _case.size.x - 34.0]:
-			Ui.tile(_case, "hanger", Rect2(x, -_case.position.y, 4, _case.position.y + 3.0))
+		for x: float in [26.0, 30.0, _case.size.x - 34.0, _case.size.x - 30.0]:
+			Ui.tile(_case, "hanger", Rect2(x, _case.size.y - 3.0, 4, size.y - _case.position.y - _case.size.y + 3.0))
 		Ui.nine(_case, "case_board", Rect2(Vector2.ZERO, _case.size)))
 	var step := _lamps.pitch * ROW
 	for i in _rows.size():

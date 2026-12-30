@@ -37,7 +37,7 @@ const PAD_BUTTONS := {
 const _XBOX := {"a": "xbox_a", "b": "xbox_b", "x": "xbox_x", "y": "xbox_y", "lb": "xbox_lb", "rb": "xbox_rb", "lt": "xbox_lt", "rt": "xbox_rt", "start": "xbox_menu", "select": "xbox_view"}
 const _PS := {"a": "ps_cross", "b": "ps_circle", "x": "ps_square", "y": "ps_triangle", "lb": "ps_l1", "rb": "ps_r1", "lt": "ps_l2", "rt": "ps_r2", "start": "ps_options", "select": "ps_create"}
 const _PAD := {"l3": "pad_l3", "r3": "pad_r3", "up": "pad_up", "down": "pad_down", "left": "pad_left", "right": "pad_right", "stick": "pad_l"}
-const _SHORT := {"Escape": "Esc", "Enter": "Enter", "Kp Enter": "Enter", "Shift": "Shift", "Ctrl": "Ctrl", "Backspace": "Back", "Delete": "Del", "Insert": "Ins", "PageUp": "PgUp", "PageDown": "PgDn", "CapsLock": "Caps", "QuoteLeft": "`"}
+const _SHORT := {"Escape": "Esc", "Enter": "Enter", "Kp Enter": "Enter", "Shift": "Shift", "Ctrl": "Ctrl", "Backspace": "Back", "Delete": "Del", "Insert": "Ins", "PageUp": "PgUp", "PageDown": "PgDn", "CapsLock": "Caps", "QuoteLeft": "`", "Apostrophe": "'", "Comma": ",", "Period": ".", "Slash": "/", "Semicolon": ";", "BracketLeft": "[", "BracketRight": "]", "BackSlash": "\\", "Minus": "-", "Equal": "="}
 const _ARROWS := {KEY_UP: "arrow_up", KEY_DOWN: "arrow_down", KEY_LEFT: "arrow_left", KEY_RIGHT: "arrow_right"}
 
 ## keys, xbox, playstation or touch: whatever was used last.
@@ -168,6 +168,9 @@ static func kind_of(joy_name: String) -> String:
 static func cap(action: String) -> Dictionary:
 	if device == "touch":
 		return {}
+	if action == "enter":
+		# Where letters are being typed, the usual key is only a letter.
+		return cap("act") if pads() else {"text": "Enter"}
 	if action == "walk":
 		return {"piece": "pad_l"} if pads() else {"text": "".join(["up", "left", "down", "right"].map(func(a: String) -> String: return letter(bound[a][0][0]) if bound[a][0] else ""))}
 	var codes: Array = bound[action][1 if pads() else 0]

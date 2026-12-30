@@ -11,6 +11,10 @@ func test_something_is_under_your_hand_as_soon_as_a_screen_opens() -> void:
 			continue
 		var s := put_up(all[name])
 		await frames()
+		if s.top() is UiReceipt:
+			# Until all of it is printed there is nothing to press.
+			check(hand(s) == null, "%s: something is, before it is printed" % name)
+			s.key("act")
 		check(hand(s) != null, "%s: nothing is" % name)
 		sweep()
 		await frames(1)
@@ -23,6 +27,8 @@ func test_arrows_alone_get_to_everything() -> void:
 			continue
 		var s := put_up(all[name])
 		await frames(4)
+		if s.top() is UiReceipt:
+			s.key("act")
 		var got := reachable(s)
 		for c in holds(s.top()):
 			check(got.has(c), "%s: not %s" % [name, called(c)])

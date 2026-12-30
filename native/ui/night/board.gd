@@ -102,7 +102,8 @@ func refresh(n: Night, now := false) -> void:
 	l.clear()
 	var x := l.write(o.left, 1, 1, o.tint if o.late else AMBER)
 	if o.right:
-		x = l.write(o.right, x + 2, 1, o.tint if o.late or o.right == "LEAVING" else AMBER)
+		# With faces behind it there is only just room.
+		x = l.write(o.right, x + (2 if o.who else 4), 1, o.tint if o.late or o.right == "LEAVING" else AMBER)
 	if o.place:
 		l.write(o.place, 1, 10, o.tint if o.late else AMBER)
 	if o.clock:

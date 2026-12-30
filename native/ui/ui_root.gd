@@ -22,6 +22,7 @@ const SCREENS: Dictionary[String, GDScript] = {
 	"saves": preload("res://ui/screens/cards.gd"),
 	"records": preload("res://ui/screens/records.gd"),
 	"credits": preload("res://ui/screens/credits.gd"),
+	"licences": preload("res://ui/screens/licences.gd"),
 	"settings": preload("res://ui/screens/settings.gd"),
 	"day": preload("res://ui/screens/day.gd"),
 	"who": preload("res://ui/screens/who.gd"),
@@ -34,11 +35,11 @@ const SCREENS: Dictionary[String, GDScript] = {
 }
 ## These put themselves away. Everything else waits for the game, which may want the dark first.
 const CLOSES := {
-	"saves": ["back"], "records": ["back"], "credits": ["back"], "settings": ["back"], "who": ["back"], "manual": ["back"], "note": ["done"],
+	"saves": ["back"], "records": ["back"], "credits": ["back"], "licences": ["back"], "settings": ["back"], "who": ["back"], "manual": ["back"], "note": ["done"],
 	"keepsake": ["taken"], "ask": ["yes", "no"],
 }
 ## The rest come with a sound of their own.
-const PAPERS: Array[String] = ["saves", "records", "credits", "settings", "who", "manual"]
+const PAPERS: Array[String] = ["saves", "records", "credits", "licences", "settings", "who", "manual"]
 
 var layer := UiLayer.new()
 var hud := UiNightHud.new()
@@ -108,4 +109,7 @@ func _acted(s: UiScreen, n: String, d: Dictionary) -> void:
 			Ui.cue("ui_shut")
 		_names.erase(s)
 		stack.pop(s)
+	if which == "credits" and n == "licences":
+		# Nothing the game would have to know about.
+		open("licences")
 	action_pressed.emit(which, n, d)
