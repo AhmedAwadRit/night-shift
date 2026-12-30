@@ -9,6 +9,7 @@ global uniform vec3 ns_gi_size;
 global uniform vec2 ns_room;
 global uniform vec3 ns_night;
 global uniform float ns_time;
+global uniform float ns_lit;       // how much of the shop's light is on, 0 to 1
 
 // The road lies a kerb's height below everything else.
 const float ROAD = -0.12;

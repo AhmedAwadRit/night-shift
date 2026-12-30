@@ -69,17 +69,21 @@ static func sharp(t: Texture2D) -> Texture2D:
 	return t
 
 
-## Every material under a node, including ones worn as overrides.
-static func dress_all(n: Node, done := {}) -> void:
+## Every material under a node, including ones worn as overrides. Whatever hangs on a
+## skeleton is somebody, and is marked so: the floor treats their reflection with care.
+static func dress_all(n: Node, done := {}, body := false) -> void:
+	body = body or n is Skeleton3D
 	if n is MeshInstance3D and n.mesh:
 		for i in n.mesh.get_surface_count():
 			var m: Material = n.get_active_material(i)
 			if m is BaseMaterial3D:
 				if not done.has(m):
 					done[m] = dress(m)
+					if body or n.skin:
+						done[m].set_shader_parameter("body", 1.0)
 				if n.get_surface_override_material(i):
 					n.set_surface_override_material(i, done[m])
 				else:
 					n.mesh.surface_set_material(i, done[m])
 	for c in n.get_children():
-		dress_all(c, done)
+		dress_all(c, done, body)

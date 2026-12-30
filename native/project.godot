@@ -93,3 +93,7 @@ ns_rain={
 "type": "float",
 "value": 1.0
 }
+ns_lit={
+"type": "float",
+"value": 1.0
+}

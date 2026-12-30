@@ -158,6 +158,8 @@ func build() -> void:
 		if p[7] != "":
 			var g := put("products", p[7], at + Vector3(sin(p[4]), 0, cos(p[4])) * 0.4 + Vector3.UP * 0.85, rad_to_deg(p[4]))
 			g.scale = Vector3.ONE * 0.9
+		if p[0] == "clerk":
+			stage.hero(up)
 		who.append(Vector4(p[2], p[3], p[5], p[6]))
 	stage.set_people(who)
 	grime(0.0)

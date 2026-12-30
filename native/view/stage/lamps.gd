@@ -13,6 +13,7 @@ const Bounce := preload("res://view/stage/bounce.gd")
 const LIT := 1 | 2      # the shop and everybody's coat
 const TRUTH := 4        # what only the floor shows
 const CASTERS := 0xFFFFF & ~TRUTH
+const HERO := 8         # the clerk, besides whatever else the clerk is
 
 const TUBE := Color("#d9f5e2")
 const TUBE_Y := 3.05
@@ -20,7 +21,7 @@ const TUBE_LONG := 1.5
 const TUBE_POWER := 2.6
 const TUBE_REACH := 7.5
 const TUBE_FALL := 1.0
-const TUBE_WIDE := 74.0     # half the cone, degrees
+const TUBE_WIDE := 79.0     # half the cone, degrees
 const TUBE_SOFT := 0.7      # how the cone fades towards its rim
 const SODIUM := Color("#ffa040")
 const BUS := Color("#ffd08a")
@@ -28,7 +29,7 @@ const BUS := Color("#ffd08a")
 ## Small lights that belong to fittings: colour, strength, reach, height above the origin,
 ## how far in front, and how much they waver.
 const KINDS := {
-	fridge = {colour = Color("#9fd4ff"), power = 1.5, reach = 2.9, up = 1.3, ahead = 0.2, cone = 62.0, down = 38.0},
+	fridge = {colour = Color("#aadcff"), power = 0.85, reach = 2.6, up = 1.42, ahead = 0.24},
 	freezer = {colour = Color("#a8dcff"), power = 0.4, reach = 1.8, up = 0.85, ahead = 0.0},
 	coffee = {colour = Color("#ffb45e"), power = 0.32, reach = 1.5, up = 1.15, ahead = 0.4},
 	grill = {colour = Color("#ff8a3c"), power = 0.5, reach = 1.6, up = 1.25, ahead = 0.25},
@@ -58,9 +59,18 @@ var _street: Array[SpotLight3D] = []
 var _head := SpotLight3D.new()
 var _sun := DirectionalLight3D.new()
 var _truth := DirectionalLight3D.new()
+var _desk: Array[OmniLight3D] = []
+var _hero := OmniLight3D.new()
+var _hero_on: Node3D
 var _small: Array[Dictionary] = []
+var _wires: Array = []
+var _wired_at := 1.0
 var _t := 0.0
 var _shadows := true
+
+## Two small lamps over the staff side of the counter: faces, shoulders and the wall behind.
+const DESK := [Vector3(0.72, 2.3, 1.9), Vector3(0.72, 2.3, 4.4)]
+const DESK_COLOUR := Color("#ffeccc")
 
 ## Where the street lamps' heads are.
 const HEADS := [Vector3(-3.2, 4.6, -3.6), Vector3(13.2, 4.6, -3.6), Vector3(4.6, 4.6, -9.5)]
@@ -83,6 +93,20 @@ func _init() -> void:
 		s.shadow_blur = 1.5
 		add_child(s)
 		_street.append(s)
+	for at: Vector3 in DESK:
+		var d := OmniLight3D.new()
+		d.light_color = DESK_COLOUR
+		d.position = at
+		d.omni_range = 2.7
+		d.omni_attenuation = 1.0
+		add_child(d)
+		_desk.append(d)
+	_hero.light_color = Color("#fff0da")
+	_hero.omni_range = 2.4
+	_hero.omni_attenuation = 0.8
+	_hero.light_cull_mask = HERO
+	_hero.visible = false
+	add_child(_hero)
 	_head.light_color = Color("#ffeac0")
 	_head.spot_range = 11.0
 	_head.spot_angle = 24.0
@@ -169,6 +193,23 @@ func small(kind: String, on: Node3D) -> Light3D:
 	return l
 
 
+## The one the player follows carries a little light that falls on nobody else, so that a
+## white shirt and an orange visor are the first thing you see wherever they are.
+func hero(n: Node3D) -> void:
+	_hero_on = n
+	for v in n.find_children("*", "VisualInstance3D", true, false):
+		if not v is Light3D:
+			v.layers |= HERO
+
+
+## Everything that glows under this node goes out when the power does.
+func wire(n: Node) -> void:
+	if n is GeometryInstance3D:
+		_wires.append(n)
+	for c in n.get_children():
+		wire(c)
+
+
 ## Everything the bounced light has to know about lamps.
 func for_bounce() -> Array:
 	var out := []
@@ -208,15 +249,28 @@ func tick(dt: float, bounce: Bounce) -> void:
 		street[i] = f * (1.0 - 0.85 * dawn)
 		_street[i].light_energy = (7.0 if i < 2 else 5.0) * street[i]
 	shop = all
+	for d in _desk:
+		d.light_energy = 0.55 * (0.25 * power + 0.75 * all)
+		d.visible = power > 0.003
+	_hero.visible = is_instance_valid(_hero_on)
+	if _hero.visible:
+		_hero.position = _hero_on.global_position + Vector3(-0.15, 2.0, 0.95)
+		_hero.light_energy = 0.16 + 0.5 * all
 	_head.position = Vector3(bus_at + 5.25, 0.75, -5.2)
 	_head.light_energy = 9.0 * head_lit
 	_head.visible = head_lit > 0.003
 	_sun.light_energy = 1.5 * smoothstep(0.35, 1.0, dawn)
 	_sun.visible = dawn > 0.35
-	_truth.light_energy = 0.35 + 0.65 * all
+	_truth.light_energy = 0.05 + 0.8 * all      # darkness hides
+	RenderingServer.global_shader_parameter_set("ns_lit", all)
 	for s in _small:
 		var l: Light3D = s.light
 		if is_instance_valid(l):
 			var w: float = 1.0 + s.waver * (sin(_t * 1.7) * 0.6 + sin(_t * 3.9 + 1.0) * 0.4)
 			l.light_energy = s.power * s.level * w * power
+	if absf(_wired_at - power) > 0.01:
+		_wired_at = power
+		_wires = _wires.filter(func(g): return is_instance_valid(g))
+		for g in _wires:
+			g.set_instance_shader_parameter("glow", power)
 	_small = _small.filter(func(s): return is_instance_valid(s.light))

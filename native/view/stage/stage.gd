@@ -19,6 +19,10 @@ extends Node
 #   stage.furnish(list)                   what stands where, whenever a fitting is put down or moved:
 #                                         [{from = Vector3, to = Vector3, paint = Color, glow = Color}]
 #   stage.lamp("fridge", node)            a fitting that gives light. Kinds are in lamps.gd
+#   stage.wire(node)                      whatever glows in there goes out in a power cut
+#                                         (lamp() does this for you)
+#   stage.hero(clerk)                     the one the player follows: a little light goes along.
+#                                         Call it after show_only
 #
 # EVERY FRAME OR WHENEVER IT CHANGES
 #   stage.set_grime(bytes, w, h)          the rules' own grid, two bytes a cell: dirt, wet
@@ -71,7 +75,7 @@ enum { FINE, STANDARD, CHUNKY }
 ## How shiny each flooring tier is when clean and dry, and how far it breaks reflections up,
 ## in drawn pixels. The first row is the game's own (sim), and decides how well anybody is seen.
 const GLOSS := [0.7, 0.81, 0.9, 0.97]
-const BROKEN := [2.6, 1.7, 0.9, 0.0]
+const BROKEN := [2.0, 1.4, 0.8, 0.0]
 
 ## How bright the floor's paint is, and how far apart its colours may be (0 to 1, as painted).
 const FLOOR_BRIGHT := 0.34
@@ -129,6 +133,7 @@ var _grime: ImageTexture
 var _swept: Image
 var _swept_pic: ImageTexture
 var _swept_new := false
+var _settling := 0.0
 var _people: Array = []
 var _knock := 0.0
 var _cover_from := Color(0, 0, 0, 0)
@@ -280,7 +285,18 @@ func furnish(solids: Array) -> void:
 
 ## A fitting's own light, hung on its node. Returns the light, to dim or remove.
 func lamp(kind: String, on: Node3D) -> Light3D:
+	lamps.wire(on)
 	return lamps.small(kind, on)
+
+
+## The clerk: a little light of their own goes with them.
+func hero(n: Node3D) -> void:
+	lamps.hero(n)
+
+
+## Whatever glows under this node runs on the shop's electricity: it goes dark in a power cut.
+func wire(on: Node) -> void:
+	lamps.wire(on)
 
 
 # ------------------------------------------------------------------ as the night goes on
@@ -626,9 +642,24 @@ func _process(dt: float) -> void:
 		_tube_mats[i].albedo_color = Color("#16302b").lerp(Color("#e8fff2"), k)
 	RenderingServer.global_shader_parameter_set("ns_night", Vector3(0.012, 0.022, 0.028).lerp(Vector3(0.5, 0.34, 0.24), lamps.dawn * lamps.dawn))
 	bounce.work(3)
+	_settling += dt
+	if _settling > 0.5:
+		_settling = 0.0
+		_fade_streaks()
 	if _swept_new:
 		_swept_new = false
 		_swept_pic.update(_swept)
+
+
+## The film a mop leaves settles in about a quarter of a minute.
+func _fade_streaks() -> void:
+	var d := _swept.get_data()
+	for i in range(2, d.size(), 3):
+		if d[i] > 0:
+			d[i] = maxi(0, d[i] - 9)
+			_swept_new = true
+	if _swept_new:
+		_swept.set_data(_swept.get_width(), _swept.get_height(), false, Image.FORMAT_RGB8, d)
 
 
 func _aim() -> void:

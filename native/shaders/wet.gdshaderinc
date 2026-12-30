@@ -33,14 +33,14 @@ Wet ns_wet(vec3 at, ivec2 px, vec3 eye, mat4 view, mat4 proj, vec2 size) {
 	float down = sign(at.y) * abs(b.y / b.w - a.y / a.w) * 0.5 * size.y;
 	vec3 one = ns_drop(p, 0.0), two = ns_drop(p, 1.0);
 	vec2 ring = (one.xy + two.xy) * ns_rain;
-	vec3 whole = ns_reflect(px, ivec2(round(vec2(ring.x * 4.0, down + ring.y * 3.0))));
+	vec3 whole = ns_reflect(px, ivec2(round(vec2(ring.x * 4.0, down + ring.y * 3.0)))).rgb;
 	// The film: look straight up the picture at five places and keep the brightest.
 	float jag = ns_hash(floor(p * 9.0));
 	vec3 film = vec3(0.0);
 	float best = 0.0;
 	for (int i = 0; i < 5; i++) {
 		float up = (float(i) + jag) * 13.0;
-		vec3 c = ns_reflect(px, ivec2(int(round((jag - 0.5) * 3.0)), int(round(down - up)))) * (1.0 - float(i) * 0.13);
+		vec3 c = ns_reflect(px, ivec2(int(round((jag - 0.5) * 3.0)), int(round(down - up)))).rgb * (1.0 - float(i) * 0.13);
 		float l = max(c.r, max(c.g, c.b));
 		if (l > best) { best = l; film = c; }
 	}
@@ -49,6 +49,6 @@ Wet ns_wet(vec3 at, ivec2 px, vec3 eye, mat4 view, mat4 proj, vec2 size) {
 	float rim = smoothstep(-0.012, 0.0, deepness) * (1.0 - smoothstep(0.0, 0.014, deepness));
 	w.dull = mix(1.0, mix(0.72, 0.3, w.puddle), soak);
 	w.shine = mix(film * 0.42 * (0.55 + 0.6 * jag), whole * 0.82, w.puddle) * (0.7 + 0.6 * slant) * soak;
-	w.shine += (length(ring) * 0.028 * w.puddle + (one.z + two.z) * 0.07 * ns_rain + rim * 0.02) * vec3(0.75, 0.95, 1.0) * (0.35 + best);
+	w.shine += (length(ring) * 0.028 * w.puddle + (one.z + two.z) * 0.07 * ns_rain + rim * 0.02 * step(0.6, ns_noise(p * 4.0))) * vec3(0.75, 0.95, 1.0) * (0.35 + best);
 	return w;
 }
