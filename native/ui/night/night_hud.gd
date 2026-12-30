@@ -1,0 +1,345 @@
+class_name UiNightHud
+extends Control
+## Everything on the screen while the shop is open. Hand it the night, a way to turn a place in the shop into a place on
+## the screen, and what happens as it happens; it draws the rest by itself, every frame.
+##
+##   hud.open({"night": night, "project": func(p: Vector3) -> Vector2: return camera.unproject_position(p)})
+##   coach.say.connect(hud.hint)
+##   for e in night.events: hud.hear(e)
+
+## use (the prompt was clicked), hand {i}, mop {on}, notes, pause, skip.
+signal action_pressed(name: String, data: Dictionary)
+
+const EDGE := 8.0
+
+var night: Night
+## A place in the shop (x east, y up, z south, one unit a tile) to a pixel of the viewport.
+var project: Callable
+## How high somebody's coat reaches, from a Guest. Optional.
+var tall: Callable
+## The camera is looking at somebody: only the words stay.
+var looking := false
+## need_icons, hints: true or false. keys: "always", "learn" (gone once used a few times) or "never".
+var settings := {"need_icons": true, "hints": true, "keys": "learn"}
+
+var board := UiBoard.new()
+var till := UiTill.new()
+var news := UiNews.new()
+var streak := UiStreak.new()
+var hands := UiHands.new()
+var prompt := UiPrompt.new()
+var speech := UiSpeech.new()
+var pays := UiPays.new()
+var pink := UiHint.new()
+var keys := UiRail.new()
+
+var _strip := Control.new()
+var _lip := Control.new()
+var _used: Dictionary[String, int] = {}
+var _tips: Array[Dictionary] = []
+var _keys_was := ""
+var _mopping := false
+var _met := ""
+
+
+func _init() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	theme = Ui.theme()
+	for c: Control in [_strip, _lip]:
+		c.mouse_filter = MOUSE_FILTER_IGNORE
+	_strip.draw.connect(func() -> void: Ui.nine(_strip, "rail_back", Rect2(0, 0, _strip.size.x, 5)))
+	_lip.draw.connect(func() -> void: Ui.nine(_lip, "rail_lip", Rect2(Vector2.ZERO, _lip.size)))
+	for r: UiRail in [hands, keys]:
+		r.bare_strip()
+	for c: Control in [speech, prompt, pays, board, _strip, hands, streak, keys, _lip, news, pink, till]:
+		add_child(c)
+	prompt.used.connect(func() -> void: act("use"))
+	hands.picked.connect(func(i: int) -> void: act("hand", {"i": i}))
+
+
+func _ready() -> void:
+	resized.connect(refit)
+	Ui.bus.changed.connect(refit)
+	refit()
+
+
+func act(name_: String, d := {}) -> void:
+	action_pressed.emit(name_, d)
+
+
+func open(d: Dictionary) -> void:
+	night = d.night
+	project = d.project
+	tall = d.get("tall", Callable())
+	settings.merge(d.get("settings", {}), true)
+	pays.project = _spot
+	news.forget()
+	speech.forget()
+	pays.forget()
+	pink.say("")
+	_tips.clear()
+	_used.clear()
+	till.hold(night.save.money, true)
+	board.refresh(night, true)
+	refit()
+
+
+## New settings, by themselves.
+func refresh(d: Dictionary) -> void:
+	settings.merge(d.get("settings", {}), true)
+	_keys_was = ""
+
+
+# ------------------------------------------------------------- where everything goes
+
+## The part of a very wide screen everything keeps to, so that nobody has to look from one end of a table to the other.
+func _wide() -> Rect2:
+	var w := minf(size.x, size.y * 2.0)
+	return Rect2(floorf((size.x - w) / 2.0), 0, w, size.y)
+
+
+func refit() -> void:
+	if not is_inside_tree():
+		return
+	var a := _wide()
+	board.position = Vector2(a.position.x + EDGE, 6)
+	board.refit()
+	till.refit()
+	till.position = Vector2(a.end.x - till.size.x - EDGE, size.y - till.size.y + 3.0)
+	var s := till.slot()
+	news.size = Vector2(s.size.x, till.position.y - 60.0)
+	news.position = Vector2(till.position.x + s.position.x, till.position.y + s.position.y + 1.0 - news.size.y)
+	news.refit()
+	pink.size.x = maxf(till.size.x + 6.0, [138.0, 160.0, 190.0][Ui.text_size])
+	pink.lay()
+	streak.lay()
+	_strip.position = Vector2(0, size.y - 13)
+	_strip.size = Vector2(size.x, 5)
+	_lip.position = Vector2(0, size.y - 9)
+	_lip.size = Vector2(size.x, 9)
+	_strip.queue_redraw()
+	_lip.queue_redraw()
+	speech.area = Rect2(4, 4, size.x - 8.0, size.y - 60.0)
+	speech.relay()
+	_keys_was = ""
+	hands._was = "again"
+
+
+## From the shop to interface pixels.
+func _spot(p: Vector3) -> Vector2:
+	var k := get_global_transform_with_canvas().get_scale().x
+	return (project.call(p) as Vector2) / (k if k else 1.0)
+
+
+func _process(dt: float) -> void:
+	if not night or not is_visible_in_tree():
+		return
+	var n := night
+	board.refresh(n)
+	till.hold(n.save.money)
+	till.idle("NIGHT %d  %s" % [n.save.night, Ui.clock(n.clock)])
+	streak.hold(n.streak)
+	hands.refresh(n)
+	var all := not looking
+	for c: Control in [board, till, streak, hands, keys, _strip, _lip, news]:
+		c.visible = all and not (c == streak and not streak._n and streak._gone <= 0.0) and not (c == hands and not hands.get_child_count())
+	hands.size = hands.get_combined_minimum_size()
+	hands.position = Vector2(_wide().position.x + 2.0, size.y - hands.size.y)
+	_keys(n)
+	keys.size = keys.get_combined_minimum_size()
+	streak.position = Vector2(till.position.x - streak.size.x - 6.0, size.y - 9.0 + 4.0 - streak.size.y) if not (streak.has_meta("shove") and (streak.get_meta("shove") as Tween).is_running()) else streak.position
+	streak.set_meta("shove_to", Vector2(till.position.x - streak.size.x - 6.0, size.y - 5.0 - streak.size.y))
+	var from := hands.position.x + hands.size.x if hands.visible else _wide().position.x + 2.0
+	var to := streak.position.x if streak.visible else till.position.x
+	keys.position = Vector2(clampf(floorf((from + to - keys.size.x) / 2.0), from, maxf(from, to - keys.size.x)), size.y - keys.size.y)
+	if pink.visible and pink._gone <= 0.0 and not (pink.has_meta("shove") and (pink.get_meta("shove") as Tween).is_running()):
+		pink.position = Vector2(till.position.x + till.size.x - pink.size.x + 2.0, till.position.y + 4.0 - pink.size.y - news.high()).round()
+		pink.set_meta("shove_to", pink.position)
+	for i in range(_tips.size() - 1, -1, -1):
+		_tips[i].t -= dt
+		if _tips[i].t <= 0.0:
+			till.ring(_tips[i].what, _tips[i].sum)
+			_tips.remove_at(i)
+	var keep: Array = []
+	var who := _people(n, keep)
+	_things(n, keep)
+	var o := UiPrompt.describe(n) if all else {}
+	if UiKeys.device == "touch" and o:
+		# By the thumb, not at the thing.
+		prompt.show_for(o, Vector2(till.position.x - 20.0, size.y - 80.0), Rect2(4, 4, size.x - 8.0, size.y - 8.0))
+	else:
+		prompt.show_for(o, _spot(o.at) if o else Vector2.ZERO, Rect2(4, 4, size.x - 8.0, size.y - 60.0), keep)
+	if prompt.visible:
+		keep.append([Rect2(prompt.position, prompt.size).grow(3.0), 9.0])
+	speech.keep = keep
+	speech.icons = settings.need_icons
+	speech.refresh(who, dt)
+
+
+# ------------------------------------------------------------- who is speaking, and what has to stay clear
+
+## A box round somebody standing at x, z and `h` high, and the same upside down in the floor.
+func _body(x: float, z: float, h: float, up := 1.0) -> Rect2:
+	var a := _spot(Vector3(x, 0, z))
+	var b := _spot(Vector3(x, h * up, z))
+	var w := absf(_spot(Vector3(x + 0.3, 0, z)).x - _spot(Vector3(x - 0.3, 0, z)).x)
+	return Rect2(minf(a.x, b.x) - w / 2.0, minf(a.y, b.y), maxf(w, absf(a.x - b.x) + w), absf(a.y - b.y))
+
+
+## Everybody in the shop, with what of them has to stay clear.
+func _people(n: Night, keep: Array) -> Array[Dictionary]:
+	var who: Array[Dictionary] = []
+	for g in n.guests:
+		if g.state == "riding" or g.state == "gone":
+			continue
+		var h: float = tall.call(g) if tall.is_valid() else 1.72
+		var body := _body(g.x, g.z, h)
+		keep.append([body, 4.0])
+		keep.append([_body(g.x, g.z, h, -1.0), 7.0 if g.state == "waiting" or g.state == "stranded" else 3.0])
+		who.append({"guest": g, "head": _spot(Vector3(g.x, h - 0.12, g.z)), "body": body})
+	keep.append([_body(n.clerk.x, n.clerk.z, 1.7), 1.6])
+	return who
+
+
+## The counter, the door, and the rest of what is on the screen.
+func _things(n: Night, keep: Array) -> void:
+	for i in n.dm.counter:
+		var r := Rect2(_spot(Vector3(1.0, 1.0, 1.0 + i)), Vector2.ZERO)
+		for q: Vector2 in [Vector2(2, 2 + i), Vector2(2, 1 + i), Vector2(1, 2 + i)]:
+			r = r.expand(_spot(Vector3(q.x, 1.0, q.y)))
+		keep.append([r.grow(-r.size.x * 0.12), 2.0])
+	var door := Rect2(_spot(Vector3(Shop.DOOR.x - 0.8, 0, 0)), Vector2.ZERO)
+	for q: Vector2 in [Vector2(0.8, 0), Vector2(-0.8, 2.1), Vector2(0.8, 2.1)]:
+		door = door.expand(_spot(Vector3(Shop.DOOR.x + q.x, q.y, 0)))
+	keep.append([door, 1.2])
+	for c: Control in [board, till, pink]:
+		if c.visible:
+			keep.append([Rect2(c.position, c.size).grow(3.0), 9.0])
+	var h := news.high()
+	if h:
+		keep.append([Rect2(news.position.x, news.position.y + news.size.y - h, news.size.x, h), 9.0])
+
+
+# ------------------------------------------------------------- the keys in the rail
+
+## What the bell would do: hurry the next bus along, or shut up shop at dawn. Nothing if it would do nothing.
+static func skippable(n: Night) -> String:
+	if n.phase == "dawn":
+		return "Close up now"
+	var idle := n.phase == "shift" and n.bus.phase == "away" and n.bus.wait > 3.0 and not n.guests.any(func(g: Guest) -> bool: return g.state != "helping" and g.state != "leaving")
+	return "Next bus, please" if idle and n.save.taught.has("basics") else ""
+
+
+func _wants(action: String) -> bool:
+	if UiKeys.device == "touch" or settings.keys == "always":
+		return true
+	if settings.keys == "never":
+		return false
+	return night.save.night <= 3 and _used.get(action, 0) < 3
+
+
+func _keys(n: Night) -> void:
+	var touch := UiKeys.device == "touch"
+	var skip := skippable(n)
+	var show_: Array[String] = []
+	if skip:
+		show_.append("skip")
+	for a: String in ["mop", "notes", "pause"]:
+		if _wants(a):
+			show_.append(a)
+	var room := floorf((streak.position.x if streak.visible else till.position.x) - (hands.position.x + hands.size.x if hands.visible else 2.0))
+	var key := "%s|%s|%s|%d|%s|%d" % [",".join(show_), skip, UiKeys.device, Ui.text_size, _mopping, room]
+	if key == _keys_was:
+		return
+	_keys_was = key
+	for c in keys.get_children():
+		keys.remove_child(c)
+		c.queue_free()
+	for a in show_:
+		var t := UiTicket.new({"skip": skip, "mop": "Mop", "notes": "Notes" if touch else "Who wants what", "pause": "Pause"}[a])
+		t.focus_mode = FOCUS_NONE
+		t.role = "label"
+		if touch:
+			t.picture = {"mop": "small_mop", "notes": "small_book", "pause": "small_pause"}.get(a)
+			t.least = 44.0
+		else:
+			t.key = a
+		if a == "mop" and _mopping:
+			t.look = "mint"
+		t.pressed.connect(func() -> void:
+			if a == "mop":
+				_mopping = not _mopping
+				act("mop", {"on": _mopping})
+			else:
+				act(a))
+		keys.add(t)
+	while keys.get_child_count() > 1 and keys.get_combined_minimum_size().x > room:
+		var last := keys.get_child(-1)
+		keys.remove_child(last)
+		last.queue_free()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	# Only counting: the game itself listens to these.
+	if night and not e.is_echo():
+		var a := UiKeys.meaning(e, ["mop", "notes", "pause"] as Array[String])
+		if a:
+			_used[a] = _used.get(a, 0) + 1
+
+
+# ------------------------------------------------------------- what just happened
+
+## One instruction at a time, or nothing.
+func hint(s: String) -> void:
+	pink.say(s if settings.hints else "")
+
+
+func tell(text: String, pictures := [], warn := false, secs := 4.2) -> void:
+	news.say(text, pictures, warn, secs)
+
+
+func _face(species: String) -> Variant:
+	return UiPhotos.or_piece("face_" + species, "nobody_face")
+
+
+## Straight from night.events.
+func hear(e: Dictionary) -> void:
+	match e.e:
+		"talk":
+			speech.again(e.g)
+		"broke":
+			tell(Data.NOTICES.broke, [], true, 2.5)
+		"strand":
+			tell(Data.NOTICES.strand, [], true)
+		"walkout":
+			tell(Data.NOTICES.walkout, [], true)
+		"restock":
+			pays.pay(Vector3(e.ref.x, 1.3, e.ref.z), -e.cost)
+			till.ring("STOCK", -e.cost)
+		"serve":
+			var g: Guest = e.g
+			var at := Vector3(1.7, 1.25, Shop.spot_z(g.spot, night.dm)) if g.spot >= 0 else Vector3(g.x, 1.25, g.z)
+			pays.pay(at, e.price, "+%s tip" % Ui.euro(e.tip) if e.tip else "", 1.0)
+			till.ring(Data.PRODUCTS[e.id].name, e.price)
+			if e.tip:
+				_tips.append({"what": "TIP", "sum": e.tip, "t": 0.9})
+		"impulse":
+			pays.pay(Vector3(e.ref.x, 1.2, e.ref.z), e.price)
+			till.ring(Data.PRODUCTS[e.id].name, e.price)
+		"coin":
+			pays.pay(Vector3(e.x, 1.5, e.z), e.amount)
+			till.ring("COINS", e.amount)
+		"met":
+			_met = e.species
+		"learned":
+			var item := "item_" + Data.SPECIES[e.species].wants[e.need].item
+			if _met:
+				tell(Data.NOTICES.met, [_face(_met), item], false, 3.6)
+			else:
+				tell(Data.NOTICES.learned, [item], false, 2.6)
+			_met = ""
+		"trust":
+			if e.level <= 2:
+				var words: Array = Data.NOTICES.trust["many" if e.species == "pigeons" else "one"]
+				tell(words[e.level - 1].replace("{name}", Data.SPECIES[e.species].name.to_lower()), [_face(e.species)], false, 4.0)

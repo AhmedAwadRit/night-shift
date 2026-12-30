@@ -1,0 +1,83 @@
+class_name UiHands
+extends UiRail
+## What you are carrying: their tickets, taken off the shelf with them, standing at your left hand. The first is the
+## one you would give; the rest are in the order they come up.
+
+signal picked(i: int)
+
+var _was := ""
+
+
+class Held:
+	extends UiTicket
+	var id := ""
+	var ahead := false
+
+	func _get_minimum_size() -> Vector2:
+		if not ahead:
+			return Vector2(32, 30 + foot)
+		var w := maxf(Ui.face("label").wide(text), Ui.face("tiny").wide(under) + (UiKeys.wide(UiKeys.cap(key)) + 3.0 if key else 0.0))
+		return Vector2(36.0 + ceilf(w) + 6.0, maxf(36.0, Ui.face("label").line + (18.0 if under else 0.0) + 8.0) + foot)
+
+	func _draw() -> void:
+		var y := -2.0 if is_hovered() else 0.0
+		Ui.nine(self, "ticket" if ahead else "ticket_behind", Rect2(0, y, size.x, size.y - y))
+		var room := size.y - foot
+		Ui.piece(self, "item_" + id, Vector2(4, y + floorf((room - 24.0) / 2.0)), Color.WHITE if ahead else Color(0.86, 0.86, 0.82))
+		if not ahead:
+			return
+		var high := Ui.face("label").cap + (16.0 if under else 0.0)
+		var top := y + floorf((room - high) / 2.0)
+		Ui.text(self, "label", Vector2(34, top), text)
+		if under:
+			var x := 34.0
+			top += Ui.face("label").cap + 2.0
+			if key:
+				x += UiKeys.draw(self, UiKeys.cap(key), Vector2(x, top)) + 3.0
+			Ui.text(self, "tiny", Vector2(x, top + 8.0 - floorf(Ui.face("tiny").cap / 2.0) - 1.0), under, Ui.SOFT)
+
+
+func _init() -> void:
+	super()
+	side = 6.0
+	gap = 3.0
+
+
+func refresh(n: Night) -> void:
+	var c := n.clerk
+	var key := "%s|%d|%s|%d" % [",".join(c.hands), c.crate, UiKeys.device, Ui.text_size]
+	if key == _was:
+		return
+	var came := _was.count(",") < key.count(",") or (not _was.get_slice("|", 0) and c.hands) or (c.crate and _was.get_slice("|", 1) == "0")
+	_was = key
+	for t in get_children():
+		remove_child(t)
+		t.queue_free()
+	if c.crate:
+		var t := Held.new("Stock crate")
+		t.id = "crate"
+		t.ahead = true
+		t.under = "Fills %d shelves" % c.crate if c.crate > 1 else "Fills one shelf"
+		_stand(t, came)
+	elif c.hands:
+		for i in range(c.hands.size() - 1, -1, -1):
+			var id: String = c.hands[i]
+			var t := Held.new(Data.PRODUCTS[id].name)
+			t.id = id
+			t.ahead = i == c.hands.size() - 1
+			if t.ahead and c.hands.size() > 1 and UiKeys.device != "touch":
+				t.key = "cycle"
+				t.under = "next item"
+			t.pressed.connect(func() -> void: picked.emit(i))
+			_stand(t, came and t.ahead)
+	visible = get_child_count() > 0
+
+
+func _stand(t: Held, came: bool) -> void:
+	t.focus_mode = FOCUS_NONE
+	add(t)
+	if came:
+		# Pushed in from above, once the row has been laid out.
+		(func() -> void:
+			if is_instance_valid(t) and t.is_inside_tree():
+				Ui.shove(t, Vector2(0, -8), 0.1)).call_deferred()

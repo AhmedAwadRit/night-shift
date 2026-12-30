@@ -1,0 +1,100 @@
+class_name UiNews
+extends Control
+## Till roll with something that has just happened on it. It feeds up out of the slot, pushes the one before it higher,
+## and is torn off when it has been read. Its lower left corner is the slot.
+
+const MOST := 3
+
+class Strip:
+	extends Control
+	var text := ""
+	var pictures: Array = []
+	var warn := false
+	var left := 4.2
+	var out := 0.0
+	var _ink: UiInk
+
+	func lay(wide: float) -> void:
+		_ink = UiInk.lay(text, "label", wide - 14.0 - (14.0 if warn else 0.0))
+		size = Vector2(wide, maxf(_ink.size.y + 15.0, 0.0) + (34.0 if pictures else 0.0))
+
+	func _draw() -> void:
+		Ui.paper(self, Rect2(Vector2.ZERO, size), true, false)
+		var y := 9.0
+		if pictures:
+			var x := 7.0
+			for p: Variant in pictures:
+				var w := 30.0
+				Ui.stand(self, p, Rect2(x, y - 2.0, w, 30))
+				x += w + 6.0
+			y += 33.0
+		if warn:
+			# A till's own way of saying something is wrong.
+			draw_rect(Rect2(5, y - 1, 11, 11), Ui.RED)
+			Ui.text(self, "label", Vector2(5, y), "!", Color.WHITE, 1, 12)
+		_ink.draw(self, Vector2(7.0 + (14.0 if warn else 0.0), y), Ui.RED if warn else Ui.TEXT)
+
+
+func _init() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	clip_contents = true
+
+
+## `pictures` are drawn pieces by name, or textures.
+func say(text: String, pictures := [], warn := false, secs := 4.2) -> void:
+	var s := Strip.new()
+	s.mouse_filter = MOUSE_FILTER_IGNORE
+	s.text = text
+	s.pictures = pictures
+	s.warn = warn
+	s.left = secs
+	add_child(s)
+	s.lay(size.x)
+	while get_child_count() > MOST:
+		var old := get_child(0)
+		remove_child(old)
+		old.queue_free()
+	Ui.cue("print")
+	_place(0.0)
+
+
+func forget() -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+
+
+func refit() -> void:
+	for s: Strip in get_children():
+		s.lay(size.x)
+	_place(0.0)
+
+
+## How much of the screen above the slot is paper right now.
+func high() -> float:
+	var h := 0.0
+	for s: Strip in get_children():
+		h += s.out
+	return h
+
+
+func _process(dt: float) -> void:
+	if get_child_count():
+		_place(dt)
+
+
+func _place(dt: float) -> void:
+	var y := size.y
+	var all := get_children()
+	all.reverse()
+	for s: Strip in all:
+		# A till feeds in jerks, a third of a line at a time.
+		s.out = minf(s.size.y, s.out + dt * 260.0) if Ui.motion else s.size.y
+		s.left -= dt
+		if s.left <= 0.0:
+			remove_child(s)
+			s.queue_free()
+			Ui.cue("tear")
+			continue
+		y -= floorf(s.out / 4.0) * 4.0 if s.out < s.size.y else s.size.y
+		s.position = Vector2(0, y)

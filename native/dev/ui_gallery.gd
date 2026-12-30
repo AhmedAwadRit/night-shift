@@ -1,0 +1,365 @@
+extends Node
+# Every piece of the interface, in every state, with real words, over a picture of the real shop, at any size.
+#
+#   python tools/native/gd.py shot res://dev/ui_gallery.tscn --page hud --size 1920x1080 --out hud.png
+#   python tools/native/gd.py shot res://dev/ui_gallery.tscn --pages hud,receipt --sizes 1280x720,1920x1080 --dir some/folder
+#
+# --text 0..2 the lettering, --device keys|xbox|playstation|touch, --calm 1 without movement, --wait seconds before the
+# picture is taken, --dry 1 no picture at all, only whatever goes wrong. Paths may be absolute, or from the repository
+# root. Pages are the page_* methods below; "all" is every one of them.
+
+const ROOT := "res://../"
+const STANDINS := "res://tests/ui/standins/"
+
+var args := {page = "", pages = "", size = "", sizes = "", out = "", dir = "", wait = "0.4", text = "0", device = "keys", calm = "1", dry = "0"}
+var screen := SubViewport.new()
+var back := TextureRect.new()
+var ui: UiLayer
+## Kept here because a Callable does not keep what it belongs to alive.
+var eye: UiShopStandIn.Eye
+
+
+var worst := 0
+var _last := 0
+
+
+func _process(_dt: float) -> void:
+	var now := Time.get_ticks_usec()
+	if _last:
+		worst = maxi(worst, now - _last)
+	_last = now
+
+
+func _init() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	for i in a.size():
+		var k := a[i].trim_prefix("--")
+		if a[i].begins_with("--") and args.has(k) and i + 1 < a.size():
+			args[k] = a[i + 1]
+	print("started after %d ms" % Time.get_ticks_msec())
+	if args.dry == "1":
+		Engine.max_fps = 60
+	get_window().size = Vector2i(64, 64)
+	add_child(screen)
+	screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	screen.add_child(back)
+	Ui.text_size = int(args.text)
+	Ui.motion = args.calm == "0"
+	UiKeys.device = args.device
+	photos()
+	print("pictures after %d ms" % Time.get_ticks_msec())
+	var pages: PackedStringArray = (args.pages if args.pages else args.page).split(",", false)
+	if pages == PackedStringArray(["all"]):
+		pages.clear()
+		for m in get_script().get_script_method_list():
+			if m.name.begins_with("page_"):
+				pages.append(m.name.trim_prefix("page_"))
+	var sizes: PackedStringArray = (args.sizes if args.sizes else args.size if args.size else "1920x1080").split(",", false)
+	for s in sizes:
+		var wh := s.split("x")
+		screen.size = Vector2i(int(wh[0]), int(wh[1]))
+		back.size = screen.size
+		for p in pages:
+			await take(p, args.out if args.out else "%s/%s-%s.png" % [args.dir, p, s])
+	# Closing in the ordinary way can hang after drawing, and keep a place others are waiting for.
+	OS.kill(OS.get_process_id())
+
+
+static func place(path: String) -> String:
+	return path if path.is_absolute_path() else ProjectSettings.globalize_path(ROOT).simplify_path().path_join(path)
+
+
+## Pictures of the browser version's own models, until the game takes its own.
+func photos() -> void:
+	for f in DirAccess.get_files_at(STANDINS):
+		if f.ends_with(".png"):
+			UiPhotos.put(f.get_basename(), ImageTexture.create_from_image(Image.load_from_file(STANDINS + f)))
+
+
+## The shop behind it: start, first, moth, busy, day, day1 or title. Nothing is a plain dark ground.
+func shop(name_ := "") -> void:
+	back.texture = ImageTexture.create_from_image(Image.load_from_file(STANDINS + "plates/%s.png" % name_)) if name_ else null
+
+
+func take(page: String, file: String) -> void:
+	if ui:
+		ui.free()
+	shop()
+	ui = UiLayer.new()
+	screen.add_child(ui)
+	var f := "page_" + page
+	if not has_method(f):
+		push_error("no page called " + page)
+		return
+	var t := Time.get_ticks_msec()
+	await call(f)
+	var up := Time.get_ticks_msec() - t
+	worst = 0
+	_last = 0
+	await get_tree().create_timer(float(args.wait)).timeout
+	if args.dry == "1":
+		print("%-14s %d ms to put up, slowest frame %d ms" % [page, up, worst / 1000.0])
+		return
+	await RenderingServer.frame_post_draw
+	var im := screen.get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute(place(file).get_base_dir())
+	if file.ends_with(".jpg"):
+		if im.get_width() > 1600:
+			im.resize(1600, roundi(im.get_height() * 1600.0 / im.get_width()), Image.INTERPOLATE_LANCZOS)
+		im.save_jpg(place(file), 0.92)
+	else:
+		im.save_png(place(file))
+	print("%s  %dx%d  x%s" % [file, im.get_width(), im.get_height(), ui.factor])
+
+
+## A control somewhere on the screen.
+func at(c: Control, x: float, y: float, w := 0.0, h := 0.0) -> Control:
+	ui.root.add_child(c)
+	c.position = Vector2(x, y)
+	if w:
+		c.size = Vector2(w, h)
+	return c
+
+
+class Board extends Control:
+	var paint: Callable
+
+	func _init(p: Callable) -> void:
+		paint = p
+		set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		paint.call(self)
+
+
+# ------------------------------------------------------------- the parts
+
+func page_parts() -> void:
+	ui.root.add_child(Board.new(func(o: Board) -> void:
+		o.draw_rect(Rect2(Vector2.ZERO, o.size), Color("#163233"))
+		for d: Array in [["keys", 8], ["xbox", 28], ["playstation", 48]]:
+			UiKeys.device = d[0]
+			var x := 8.0
+			for a: String in ["walk", "act", "mop", "cycle", "skip", "notes", "pause", "next", "prev", "turn", "carry", "back", "up", "down", "left", "right"]:
+				x += UiKeys.draw(o, UiKeys.cap(a), Vector2(x, d[1])) + 3
+		UiKeys.device = args.device
+		var y := 262.0
+		Ui.text(o, "tiny", Vector2(8, y), "Tiny 0123 €4.50 Señor, maçã, café −€3 ABCDEFG", Ui.MINT)
+		Ui.text(o, "label", Vector2(8, y + 11), "Label 0123 €4.50 Señor, maçã, café −€3", Ui.LIGHT)
+		Ui.text(o, "strong", Vector2(8, y + 25), "Strong 0123 €4.50 Señor −€3", Ui.LIGHT)
+		Ui.text(o, "head", Vector2(8, y + 41), "Head 0123 €4.50 Señor", Ui.LIGHT)
+		UiInk.lay("Read. The driver [b]won’t wait[/b]. Anyone who isn’t served in time misses the bus. Press {act} by them, or {mop} to mop.", "read", 190).draw(o, Vector2(250, y), Ui.LIGHT)
+		Ui.nine(o, "pink", Rect2(452, y - 6, 180, 92))
+		UiInk.lay("Hold {mop} and walk. The floor by the counter first: they’ll be standing on it in a minute.", "hand", 164).draw(o, Vector2(460, y + 6), Ui.PEN)
+		Ui.text(o, "signed", Vector2(546, y + 66), "Odete, days", Ui.PEN)))
+	var r: UiRail = at(UiRail.new(), 8, 70, 620, 36)
+	r.add(UiTicket.new("Got it")).key = "act"
+	var hot: UiTicket = r.add(UiTicket.new("Under your hand"))
+	hot.key = "act"
+	r.add(UiTicket.new("Can’t be done")).disabled = true
+	var go: UiTicket = r.add(UiTicket.new("Open up"))
+	go.look = "go"
+	go.role = "strong"
+	var n: UiTicket = r.add(UiTicket.new("Socks"))
+	n.look = "need"
+	n.price = "€1.20"
+	n.picture = "item_socks"
+	r.add(UiTicket.new("Start over")).look = "red"
+	var r2: UiRail = at(UiRail.new(), 8, 112, 620, 36)
+	for i in 4:
+		var t: UiTicket = r2.add(UiTicket.new(["Shelves", "Fittings", "Improvements", "Look"][i]))
+		t.toggle_mode = true
+		t.button_pressed = i == 0
+		t.role = "strong"
+	var two: UiTicket = r2.add(UiTicket.new("Patient drivers"))
+	two.under = "Buses wait half as long again"
+	var l := UiLamps.new(120, 20)
+	at(l, 8, 160)
+	l.write("N12 LEAVES", 1, 1)
+	l.write("LAMP WORKS", 1, 10)
+	l.write_big("1:07", 88, 2)
+	l.bar(1, 18, 80, 2)
+	l.turn(true)
+	var l2 := UiLamps.new(88, 23, Color("#0c1a14"))
+	at(l2, 180, 160)
+	l2.write("NIGHT 4  23:40", 1, 1, Color("#b6e4c5"))
+	l2.write_big("€128.50", 24, 9, Color("#b6e4c5"))
+	l2.turn(true)
+	at(Board.new(func(o: Board) -> void:
+		Ui.paper(o, Rect2(0, 0, 120, 60), true, true)
+		Ui.text(o, "label", Vector2(6, 10), "Served 14 of 16", Ui.TEXT)
+		Ui.text(o, "label", Vector2(6, 24), "€61.00", Ui.TEXT, 2, 108)
+		Ui.dashes(o, Vector2(6, 38), 108)
+		Ui.text(o, "tiny", Vector2(6, 43), "Right first time", Ui.SOFT)
+		var x := 130.0
+		for t: String in ["ask", "hint", "thanks", "upset", "note"]:
+			Ui.nine(o, "stub_" + t, Rect2(x, 0, 20, 26))
+			Ui.nine(o, "slip", Rect2(x + 20, 0, 30, 26))
+			Ui.piece(o, "need_hungry", Vector2(x + 4, 6), Ui.INK)
+			x += 56.0
+		Ui.nine(o, "case_board", Rect2(130, 34, 40, 26))
+		Ui.nine(o, "case_till", Rect2(176, 34, 40, 26))
+		Ui.nine(o, "card", Rect2(222, 32, 40, 30))
+		Ui.nine(o, "tag", Rect2(268, 28, 34, 36))
+		Ui.tile(o, "slat", Rect2(308, 34, 32, 24))
+		Ui.tile(o, "slat_foot", Rect2(308, 58, 32, 14))
+		Ui.piece(o, "slat_grip", Vector2(312, 62))), 306, 158)
+	hot.grab_focus.call_deferred()
+
+
+func page_shelves() -> void:
+	shop("day")
+	var bay: UiBay = at(UiBay.new(), 372, 8, 262, 330)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	bay.add_child(col)
+	var a := UiShelf.new(3)
+	col.add_child(a)
+	var looks := ["ticket", "need", "ticket", "mint", "ticket", "behind", "ticket", "ticket"]
+	var i := 0
+	for id: String in ["sandwich", "socks", "plantfood", "candles", "hotdog", "painkillers", "bulb", "salt"]:
+		var g := UiGood.new(Data.PRODUCTS[id].name, "item_" + id)
+		g.look = looks[i]
+		g.note = ["", "Needed tonight", "", "Here now", "", "Already out", "", "Sells itself"][i]
+		g.shut = i == 6
+		a.add(g)
+		i += 1
+	var f := UiShelf.new(3)
+	col.add_child(f)
+	for k: String in ["rack", "fridge", "coffee"]:
+		var g := UiGood.new(Data.FIXTURES[k].name, UiPhotos.take("fixture_" + k))
+		g.room = Vector2(70, 38)
+		g.note = Ui.euro(Data.FIXTURES[k].price)
+		f.add(g)
+	var c := UiRail.new()
+	c.gap = 3.0
+	col.add_child(c)
+	for hex: String in Data.COUNTERS:
+		(c.add(UiSample.new([Color(hex)] as Array[Color])) as UiSample).button_pressed = hex == Data.COUNTERS[2]
+	var c2 := UiRail.new()
+	c2.gap = 3.0
+	col.add_child(c2)
+	for pal: Variant in Data.FLOORS[1].pals:
+		var of: Array[Color] = []
+		for h: String in pal:
+			of.append(Color(h))
+		(c2.add(UiSample.new(of.slice(0, 3))) as UiSample).least = 40.0
+	var bay2: UiBay = at(UiBay.new(), 10, 8, 340, 330)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 2)
+	bay2.add_child(rows)
+	rows.add_child(UiSlide.new("Everything", 0.8))
+	rows.add_child(UiSlide.new("Music", 0.35))
+	rows.add_child(UiSlide.new("Rain and hum", 0.0))
+	rows.add_child(UiFlip.new("Pictures in speech", true, "Shows what kind of thing they’re after"))
+	rows.add_child(UiFlip.new("Patient drivers", false, "Buses wait half as long again"))
+	rows.add_child(UiChoice.new("Picture", 400, [[300, "Chunky"], [400, "Normal"], [540, "Fine"]]))
+	rows.add_child(UiChoice.new("Window", 1, [[0, "In a window"], [1, "Without a frame"], [2, "Full screen"]]))
+	(a.get_child(1) as Control).grab_focus.call_deferred()
+
+
+func page_icons() -> void:
+	ui.root.add_child(Board.new(func(o: Board) -> void:
+		o.draw_rect(Rect2(Vector2.ZERO, o.size), Color("#163233"))
+		var i := 0
+		for id: String in Data.PRODUCT_IDS + (["crate"] as Array[String]):
+			var p := Vector2(10 + i % 9 * 69, 8 + i / 9 * 62)
+			Ui.piece(o, "item_" + id, p + Vector2(18, 0))
+			Ui.text(o, "tiny", p + Vector2(0, 28), Ui.fit("tiny", Data.PRODUCTS[id].name if Data.PRODUCTS.has(id) else "Stock crate", 66), Ui.LIGHT, 1, 60)
+			i += 1
+		i = 0
+		for id: String in Data.ROUTES:
+			var p := Vector2(10 + i * 78, 204)
+			Ui.piece(o, "route_" + id, p + Vector2(20, 0))
+			Ui.text(o, "tiny", p + Vector2(0, 28), Data.ROUTES[id].no + " " + Data.ROUTES[id].name.capitalize(), Ui.LIGHT, 1, 64)
+			i += 1
+		i = 0
+		for id: String in Data.NEED_LABEL:
+			Ui.piece(o, "need_" + id, Vector2(20 + i * 78, 262), Ui.AMBER)
+			Ui.text(o, "label", Vector2(38 + i * 78, 264), Data.NEED_LABEL[id], Ui.LIGHT)
+			i += 1))
+
+
+# ------------------------------------------------------------- the night
+
+func night_on(plate: String, night: int, says := {}) -> Night:
+	shop(plate)
+	var n := Night.new(UiShopStandIn.shop_on(night), 11)
+	UiShopStandIn.people(n, plate, says)
+	n.bus.phase = "open"
+	n.bus.dwell = 60.0
+	n.bus.left = 41.0
+	n.clock = 23 * 60.0 + 40
+	return n
+
+
+func hud_on(n: Night, plate: String, more := {}) -> UiNightHud:
+	var h := UiNightHud.new()
+	ui.root.add_child(h)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	eye = UiShopStandIn.eye(plate, screen.size)
+	h.open({"night": n, "project": eye.see, "settings": more})
+	return h
+
+
+func guest(n: Night, species: String) -> Guest:
+	for g in n.guests:
+		if g.species == species:
+			return g
+	return null
+
+
+## Four at the counter, all talking, something in your hands.
+func page_hud() -> void:
+	var n := night_on("busy", 9)
+	n.bus.i = 1
+	n.clerk.hands.assign(["bulb", "socks", "hotdog"])
+	n.clerk.target = {"kind": "guest", "guest": guest(n, "pigeons")}
+	n.streak = 5
+	hud_on(n, "busy")
+
+
+## The last ten seconds, somebody upset, news, the shelf that is empty.
+func page_hud_late() -> void:
+	var n := night_on("busy", 9, {"moth": ["I’m not a towel.", "upset"], "pigeons": ["Oh! That’s the one. All of us thank you.", "thanks"], "reservoir": ["Something that doesn’t mind getting wet. I do go through things.", "hint"]})
+	n.bus.i = 1
+	n.bus.left = 7.4
+	n.clerk.crate = 3
+	n.clerk.target = {"kind": "slot", "ref": n.slots[3]}
+	n.streak = 3
+	n.slots[3].state.qty = 1
+	guest(n, "fossil").state = "stranded"
+	guest(n, "fossil").patience = 30.0
+	var h := hud_on(n, "busy")
+	h.tell(Data.NOTICES.strand, [], true)
+	h.tell(Data.NOTICES.met, ["face_frost" if not UiPhotos.has("face_frost") else UiPhotos.take("face_frost"), "item_salt"])
+
+
+## The first minutes of the first night.
+func page_hud_first() -> void:
+	var n := night_on("first", 1)
+	n.save.money = 40.0
+	n.bus.phase = "away"
+	n.bus.wait = 21.0
+	n.clock = 22 * 60 + 4
+	var h := hud_on(n, "first")
+	h.hint(Data.HINTS.keys.mop)
+
+
+func page_hud_tip() -> void:
+	var n := night_on("start", 2)
+	n.bus.phase = "away"
+	n.bus.wait = 12.0
+	n.save.found.append("pigeons")
+	n.clerk.target = {"kind": "stock"}
+	n.clerk.hands.assign(["sandwich"])
+	var h := hud_on(n, "start")
+	h.hint(Data.TIPS.empty.shelf)
+	h.hear({"e": "restock", "ref": n.slots[3], "cost": 6.0})
