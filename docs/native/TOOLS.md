@@ -1,8 +1,112 @@
 # Tools
 
-What we use to make the native version, and how. Everything here was run on this machine
-before it was written down. *This page is still being filled in: the human-body section
-came first because people are waiting for it.*
+What we use to make the native version, and how. Checked on 30 December 2026. **"Proven" means
+it was run on this machine on something real.** Downloaded is never called working.
+
+## Use these
+
+| What | For | Licence, version | Proven by | How |
+| --- | --- | --- | --- | --- |
+| **Blender**, unseen | Every model and movement | GPL-3.0, 5.2.2 LTS. What it makes is ours | All the model work on this page ran in it | `python tools/native/bl.py [--mpfb] script.py [args]` |
+| **Godot**, unseen | Import, tests, pictures, the finished program | MIT, 4.8 stable | The owner's desktop was watched through a whole 50 second run: 5,233 looks, none of its windows ever there | `python tools/native/gd.py` with `import` `headless` `check` `shot` `export` |
+| **`check.mjs`** | Finding faults in a finished `.glb` | Ours, standing on [glTF-Validator](https://github.com/KhronosGroup/glTF-Validator) 2.0.0-dev.3.10 (Apache-2.0) and [glTF-Transform](https://github.com/donmccurdy/glTF-Transform) 4.5.1 (MIT) | Its own 17 tests. Seven models broken on purpose: Godot refused five and spoiled two, and it calls all seven wrong | [Checking a .glb](#checking-a-glb) |
+| **[MPFB](https://github.com/makehumancommunity/mpfb2)** and MakeHuman's wardrobe | Bodies, skeletons, clothes | GPLv3 code, CC0 shapes, 2.0.18 | People dressed, rigged and exported in 21 seconds, then seen in Godot | [People](#people-mpfb-and-its-wardrobe) |
+| **[blender-image-to-3d](https://github.com/majidmanzarpour/blender-game-skills)** (a skill) | Measuring a model against a reference picture | MIT, `f5a1a73` | All eight of its scripts run here. The checking ones were also given models that should fail | [Measuring against a picture](#measuring-against-a-picture) |
+| **Four [specialist skills](https://github.com/arjun988/blender-skills)** | Props, machines, vehicles, people | MIT, `7867ac6` | All 29 listed ones read, and what looked doubtful tried in Blender where it could be. These four are offered by name; one was loaded and read back | [Who reads what](#who-reads-what) |
+| **Real people** (CMU) and **free clips** (Mesh2Motion) | Walks, waiting, mopping, sitting, lifting | CMU's own terms, allowed by the lead on conditions · CC0 | Opened in Blender, measured, drawn and looked at | [Movement](#movement-real-people-to-learn-from) |
+| **Pillow** with `art/lib/pix.py` | Pixel art | MIT-CMU, 12.2.0 | The interface, the shop's labels and the faces are painted with it | Read `art/lib/pix.py`, then `art/lib/example_jar.py` |
+
+## Left out, and why
+
+| What | Licence, version | Why |
+| --- | --- | --- |
+| [mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) | GPL-3.0, `b4b723b` | **The owner already has it**, so no second copy. It drives an open Blender window and nobody here opens one: asked today, it said it could not connect. Its picture, video, 3D-generating and cloud-render tools can cost the owner money. Never without asking |
+| [mpfb-mcp](https://github.com/makehumancommunity/mpfb-mcp) | GPL-3.0-or-later, `e0656e3` | Read, not run. Careful but young, and its bridge has to go into the owner's own Blender settings. Our scripts call the same MPFB code without it |
+| [OREBRON/godot-mcp](https://github.com/OREBRON/godot-mcp) | **None**, `ff65bf1` | Read, not run. Well made, but without a licence nobody may use it. It also has to be built with Go, which is not here, and it starts Godot by itself, on the owner's screen |
+| [slangwald/godot-mcp](https://github.com/slangwald/godot-mcp) | MIT, `95532c4` | **Tried.** Installed as its page says, it cannot start: it needs `mcp` older than 2. With that put right, 3 of its 24 tools worked on a running game (node tree, click, picture). The one editor tool I tried failed for want of the editor's window. It also needs an open port with no password inside our game. `gd.py` and a script do the same |
+| [godot-claude-skills](https://github.com/alexmeckes/godot-claude-skills) | MIT, `881ff9d` | **All five read, all 15 shaders tried.** 14 compile, but the vignette and the old-television one paint the screen white when used as shown, and one line sets the wrong collision layers without a word. Nothing on reflections or sharp pixels, which is what we need. `godot-interactive` and `godot-live-edit` want the author's other program and the editor open |
+| The other 25 specialist skills | MIT, `7867ac6` | [Who reads what](#who-reads-what) |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer), `gltfpack` | MIT, 1.3.0 | **Tried.** Godot 4.8 refuses its files, both as they come and with `-c`. With `-noq` they open, but parts without a picture lose their unwrapping |
+| [LibreSprite](https://github.com/LibreSprite/LibreSprite), [Krita](https://krita.org), [Pixelorama](https://github.com/Orama-Interactive/Pixelorama), Aseprite | GPL-2.0, GPL-3.0, MIT, paid | None is installed. They are for drawing by hand in a window. The day a person wants to do that, Pixelorama 1.2.5 or LibreSprite 1.3 |
+| [Reaper-MCP](https://github.com/xDarkzx/Reaper-MCP) | Apache-2.0, 0.8.3 | Read, not run. It drives REAPER, which is not here and has to be bought after its trial |
+| [freesound-mcp](https://github.com/MuShan-bit/freesound-mcp) | MIT, 1.3.2 | Read, not run. Does nothing without the key of a Freesound account |
+| GhazaGG/Game-Sound-Effect-for-Claude | | The page does not exist, and nothing like it is in that account |
+| [Sonniss bundles](https://sonniss.com/gdc-bundle-license/) | Their own | Free in games that are sold, no credit owed. Not on our approved list, forbids use with AI, 9 to 48 GB a year. We have not needed it |
+
+**There is no `.mcp.json`.** No server passed and helped, so there is nothing to put in it.
+
+## Who reads what
+
+| You make | Read first |
+| --- | --- |
+| Products and small things | the `prop-artist` skill |
+| Fridge, coffee machine, till, other fittings | `hard-surface` |
+| The bus | `vehicle-artist`, then `hard-surface` |
+| People | `character-artist`, then [People](#people-mpfb-and-its-wardrobe) |
+| Any of these from a reference picture | `blender-image-to-3d`, but its scripts more than its budgets |
+| Creatures, movement | [Movement](#movement-real-people-to-learn-from) and `REFERENCE_BOARD.md`. No outside skill |
+| Light, shaders, the wet floor | `ART_DIRECTION.md` and `native/shaders`. No outside skill |
+| Interface, sound, feel | `game-ui-ux`, `audio-design`, `game-feel`. They were here before me and I have not checked them |
+
+**House rules win over all of them.** They are also written at the top of the four specialist pages:
+the brief and `ART_DIRECTION.md` decide sizes, names and style. Build with `house.py` through `bl.py`,
+and skip every step that says MCP. No LODs, no collision shapes, no `SM_` names, no bump, shine or
+shade pictures. Finish undersides and backs, because the wet floor shows them. Bevels are one
+step, 0.006 to 0.012 on big edges and 0.003 to 0.007 on small parts. A line that has to be read is painted,
+two pixels or more, not cut: one pixel in play is 0.016.
+
+The 25 we left out:
+
+- **Wrong in Blender 5.2, tried:** `rendering` and `compositing` (settings that no longer exist),
+  `blender-modeler` (bevels before it cuts, which spoils the edges), `cloth-sim` (its stiff
+  coat is set the wrong way round), `export-pipeline` (Draco, which Godot refuses).
+- **Wrong as far as I know, not tried:** `creature-artist` (how animals carry weight), `animation` (the
+  contact pose), `materials` (worn edges), `rigging` (twist bones).
+- **Against our art direction:** `blender-director`, `environment-artist`, `uv-workflow`, `texture-workflow`.
+- **Fair, but for another way of working:** `sculpting`, `retopology`, `hair-groom`, `lighting`, `camera-cinematography`,
+  `lookdev`, `geometry-nodes`, `vfx-fx`, `physics-sim`, `archviz`, `vegetation-artist`, `character-archetypes`.
+- **Never:** `meshy-3d` from the same place, and the owner's own `image-to-3d` and `multi-image-to-3d`. They send pictures to a paid service.
+
+## Checking a .glb
+
+```
+npm ci --ignore-scripts --prefix tools/native/gltf                          once on a new machine
+node tools/native/gltf/check.mjs native/assets/models/products              a folder and all inside it
+node tools/native/gltf/check.mjs moth.glb --tall 1.61 --tris 6000           with what it ought to be
+node tools/native/gltf/check.mjs native/assets/models --brief               one line each
+```
+
+Prints size, triangles for each part, pixels a unit for each material, pictures, bones, how long
+each movement is and whether it ends as it began. It only reads: nothing is ever shrunk,
+squeezed or smoothed.
+
+- **WRONG** (exit 1): any error by the official validator. A file cut short. Something Godot 4.8 cannot read
+  (Draco, meshopt, quantized). A picture kept outside the file, or on a part that was never unwrapped.
+  Points that follow no bone. Height more than 5% off `--tall`. More triangles than `--tris`.
+- **NOTE**: worth a look. See-through, two-sided or glowing in Blender without `_glass` or `_cut`, `_two`,
+  `_emit` in the material's name, which is all the game goes by. Not 64 or 128 pixels a unit. Under the
+  floor. Smoothed pictures. A movement in which nothing moves.
+
+## Measuring against a picture
+
+The scripts of `blender-image-to-3d`, in `.claude/skills/blender-image-to-3d/scripts/`. All but `compose_review.py` run through
+`bl.py`. **They only look in the collections you name**: on a file from our own kit, which has no `LOW`,
+`validate.py` checks nothing and says it is fine. For that, use `check.mjs` on the `.glb`.
+
+| Script | What you get | Call |
+| --- | --- | --- |
+| `init_master.py` | A new file with a ruler, a door, a person's outline and a camera | `--out F.blend --name PR_JAR --height 0.36` |
+| `review_render.py` | The model from each side, as clay, outline, wire, checker or itself, and at game size | `--blend F --out DIR --collections LOW --views front,side,threequarter,top --ref-cam 28 35 0 --mode silhouette --gameplay-px 100` |
+| `compose_review.py` | Reference and model side by side, and how much they overlap: 1.000 for the same shape, 0.729 for a wrong one. It evens out size, so it will not see a wrong height | `python …/compose_review.py --ref A.png --render B.png --out C.png --measure` |
+| `world_gate.py` | The same at true size: 0.999 and 0.618. It always exits 0, so read the number | `--blend F --out DIR --matte outline.png --az 0 --m-per-px M --axis-col C --ground-row R --collections LOW --name N` |
+| `validate.py` | Holes, loose points, missing unwrapping. Exit 1 when it fails | `--blend F --collections LOW --out x.json --budget-tris 6000 --require-uv` |
+| `roundtrip.py` | Opens an exported file again and compares | `--file X.glb --out DIR --expect-height 1.61` |
+| `bake_maps.py` | Runs, but we bake nothing, and its shade map came out mostly black on a dressed figure. I did not look into why | |
+| `export_delivery.py` | Works, but it smooths pictures. **Export with `H.export()`** | |
+
+`review_render.py` at `--res 700` writes the model's size in `render_info.json`. For `world_gate.py`: the span is the larger of width and height
+times 1.15; `M` is the span over 700, `C` is 350 minus the middle's x over `M`, `R` is 350 plus the middle's z over `M`.
+Its budgets (2k pictures, bump maps, 60,000 triangles) are not ours.
 
 ## People: MPFB and its wardrobe
 
@@ -234,4 +338,94 @@ at landing, `push` heel up on leaving, `out` toes turned outwards. Middle values
 speed agree only within about a fifth for the unsteady ones. Old age here is not slowness:
 the steps are quick, tiny and flat, the knees never straighten and the body stays bent.
 
-Other libraries, checked and not needed yet: see *Free sources*.
+### Free clips: sitting down, lifting, reaching, a sleeping cat
+
+[Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) gives away 250 human movements, and some for a
+fox, a bird, a dinosaur, a snake and a spider. They are **CC0: no conditions and nothing owed**. They look
+made by hand, not recorded, so for how a real body moves use the recordings above. About 60 KB each:
+
+```
+curl -L -o sit.glb https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/342da14/static/assets/human/animations/sitting-enter.glb
+```
+```python
+bpy.ops.import_scene.gltf(filepath=f)        # Blender opens them. Godot cannot: they are squeezed with meshopt
+```
+
+Drawn in `docs/native/evidence/tools/clips-people.jpg` and `clips-animals.jpg`. The white line from hips to floor is only their root bone.
+
+| Ours | Theirs | What it does |
+| --- | --- | --- |
+| `sit` | `sitting-enter` `sitting-exit` | 1.6 s down, 1.3 s up. The chest tips well forward before the hips leave the seat |
+| `lift` `take_low` | `pick-up` | 2.3 s. Squats, both hands, comes up holding it |
+| `take` | `pickup-table` | 1.0 s. Leans in, and the other arm swings back to balance |
+| `fridge` `pay` | `interact` `open-door` | One arm straight out and back, 2.5 s. A hand to the handle, then a lean and a step through, 4.5 s |
+| `crate` | `walk-carry` | 2.0 s. Leans back under the load, short arms |
+| `talk` `worry` `wave` | `idle-talking` `confused` `help-one-arm` | A hand that keeps moving. A hand up behind the head. An arm held high, waving |
+| turning round | `turn-left-90` | 2.0 s, on the spot |
+| the shop cat | `fox/animations/` `sit` `scratch-ear` `sleep` | Sits, tail moving. Scratches for 3.3 s. Lies flat for 7.5 s, hardly moving |
+| the Fossil | `kaiju/animations/` `idle` `walk` | Upright, long tail, 3.1 s a stride |
+| the Pigeons | `bird/animations/` `walk` `hop` | Usable legs, but **no head-bob**, and that is what makes a pigeon |
+
+**52 of our 56 bones have the same names as theirs** (we alone have `Root`, `crown`, `grip_l`, `grip_r`). The resting pose is not
+the same: their arms lie straight out, ours hang 48 degrees lower, and thighs, feet and hands are rolled
+differently. So carry over places, the way `art/anim/real.py` does, never turns. I have not done one.
+
+## Free sources
+
+Nothing here is downloaded. Add a line to [`ASSET_LICENSES.md`](ASSET_LICENSES.md) the moment you use something.
+
+**Movement**, besides the two above: [Quaternius](https://quaternius.com/packs/universalanimationlibrary.html) (CC0, 45 free clips, by its page), [KayKit](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0)
+(CC0), [100STYLE](https://zenodo.org/records/8127870) (a hundred ways of walking, CC BY 4.0: ask the lead first). **Not allowed in a game that is sold:** Ubisoft's LaFAN1
+(CC BY-NC-ND) and Bandai Namco's (CC BY-NC). Mixamo needs an Adobe account.
+
+**Sound.** The game already has 172 clips from [FSD50K](https://zenodo.org/records/4060432). If something is missing:
+
+| Where | Licence | What is there |
+| --- | --- | --- |
+| [BigSoundBank](https://bigsoundbank.com/licenses.html) | CC0. No account: `https://bigsoundbank.com/UPLOAD/flac/1579.flac`, with the number from the page | [Mop and bucket](https://bigsoundbank.com/mop-and-bucket-set-s1579.html), [fridge door](https://bigsoundbank.com/fridge-door-s1158.html), [fluorescent tube](https://bigsoundbank.com/neon-or-transformer-1-s2118.html) (2118 to 2120), [rain under an umbrella](https://bigsoundbank.com/rain-under-an-umbrella-s2679.html), [on a puddle](https://bigsoundbank.com/rain-on-puddle-s1290.html), [coins](https://bigsoundbank.com/coins-1-s0193.html), [a till's beep](https://bigsoundbank.com/beep-of-a-cash-register-s1417.html), [a coffee machine](https://bigsoundbank.com/electric-coffee-machine-s2446.html), [a bus](https://bigsoundbank.com/london-bus-s0644.html) |
+| [US National Park Service](https://www.nps.gov/subjects/sound/gallery.htm) | Public domain | [Rain](https://www.nps.gov/subjects/sound/sounds-rain.htm), [thunder](https://www.nps.gov/subjects/sound/sounds-thunder.htm), [crickets](https://www.nps.gov/subjects/sound/sounds-crickets.htm) |
+| Kenney | CC0 | [130 impacts](https://kenney.nl/assets/impact-sounds), [50 handling sounds](https://kenney.nl/assets/rpg-audio), [100 interface sounds](https://kenney.nl/assets/interface-sounds) |
+
+I read the licences and did not listen to any of them.
+
+**Pixel letters.** All OFL. "Exact" is the size at which one drawn pixel is one pixel on screen; use that or a whole number of times it.
+Drawn side by side in `docs/native/evidence/tools/fonts.jpg`.
+
+| Letters | Exact | Good to know |
+| --- | --- | --- |
+| **Departure Mono**, in the game | 11 | Every alphabet I tried, Greek and Cyrillic too |
+| **Galmuri 7, 9, 11, 14**, in the game | 8, 10, 12, 15 | As trimmed for us, no Greek or Cyrillic. The bold one also lacks Polish, Czech and Turkish letters |
+| [Tiny5](https://fonts.google.com/specimen/Tiny5) | 8 | Capitals 5 pixels high. The smallest that still reads. Every alphabet |
+| [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) | 8 | Wide and loud. Every alphabet |
+| [Micro 5](https://fonts.google.com/specimen/Micro+5) | 11 | Capitals 5 pixels high, narrow |
+| [Silkscreen](https://fonts.google.com/specimen/Silkscreen) | 8 | Capitals only |
+| [Jersey 10, 15, 20, 25](https://fonts.google.com/specimen/Jersey+10) | 18.67, 27, 34, 41 | The browser version's. Jersey 10 has no exact whole size, so it greys |
+| [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) | about 11 | **Not for us.** It greys even there, and its 2, 5 and 8 look alike in a game of prices and clocks |
+| [VT323](https://fonts.google.com/specimen/VT323) | 16 | **Not for us.** Made of round dots, so it greys |
+
+## This machine
+
+Windows 10 Pro 19045. 8 cores, 16 GB. AMD Radeon Pro 5500M, Vulkan 1.2. Screen 3072 × 1920. Blender 5.2.2 LTS, Godot 4.8 and
+4.7.2, Python 3.11.5, Node 24.19, git 2.43. No ffmpeg, uv, Go, REAPER or drawing program. The browser version's own parts
+(`three` `vite` `vitest` `tsx` `typescript`) are in the root `package.json`; nothing of ours is. Our branch is `native`. The browser
+version is whole on `main` and under the tag `browser-1.0`; every branch was read back today without a fault.
+
+**What Godot 4.8 can read in a `.glb`** besides the basics: WebP and Basis pictures, `KHR_texture_transform`, emissive strength, unlit, lights,
+node visibility, animation pointers. Not Draco, not meshopt, not quantized.
+
+## Getting it all again
+
+`.claude/` and the downloads are not in git. The wardrobe has [its own steps](#getting-the-pack-again). For the rest, clone somewhere else and copy in:
+
+```
+npm ci --ignore-scripts --prefix tools/native/gltf
+
+git clone https://github.com/majidmanzarpour/blender-game-skills      then: git checkout f5a1a73aad4a
+    skills/blender-image-to-3d  ->  .claude/skills/                   without evals/, with the LICENSE
+
+git clone https://github.com/arjun988/blender-skills                  then: git checkout 7867ac6d76b2
+    .claude/skills/{prop-artist,hard-surface,vehicle-artist,character-artist}  ->  .claude/skills/, each with the LICENSE
+```
+
+Then put the house rules above at the top of those four. Do not use `npx skills`: it reports home. New skills are found
+when a session starts, and here they were found within the session too.

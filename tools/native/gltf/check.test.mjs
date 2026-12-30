@@ -103,18 +103,28 @@ test('pixels a unit follow the size it is drawn at', async () => {
   says((await check(await save('coarse', sheet(({ node }) => node.setScale([4, 4, 4]))))).note, 'label at 32');
 });
 
+function turning({ doc, acc }, node, name, angles) {
+  const s = doc.createAnimationSampler().setInput(acc('SCALAR', new Float32Array(angles.map((_, i) => i / 2)))).setOutput(acc('VEC4', new Float32Array(angles.flatMap((a) => [Math.sin((a * Math.PI) / 360), 0, 0, Math.cos((a * Math.PI) / 360)]))));
+  doc.createAnimation(name).addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(node).setTargetPath('rotation').setSampler(s));
+}
+
 test('movement: loops, stops short, and does nothing', async () => {
   const kit = sheet((k) => {
-    const bone = rigged(k), turn = (name, angles) => {
-      const s = k.doc.createAnimationSampler().setInput(k.acc('SCALAR', new Float32Array(angles.map((_, i) => i / 2)))).setOutput(k.acc('VEC4', new Float32Array(angles.flatMap((a) => [Math.sin((a * Math.PI) / 360), 0, 0, Math.cos((a * Math.PI) / 360)]))));
-      k.doc.createAnimation(name).addSampler(s).addChannel(k.doc.createAnimationChannel().setTargetNode(bone).setTargetPath('rotation').setSampler(s));
-    };
-    turn('walk', [0, 30, 0]); turn('sit', [0, 40, 90]); turn('frozen', [10, 10, 10]);
+    const bone = rigged(k);
+    turning(k, bone, 'walk', [0, 30, 0]); turning(k, bone, 'sit', [0, 40, 90]); turning(k, bone, 'frozen', [10, 10, 10]);
   });
   const c = await check(await save('moves', kit));
   assert.deepEqual(c.wrong, []);
   says(c.say.map(String), 'walk: 1.00 s, ends as it began', 'sit: 1.00 s, ends 90 degrees', 'frozen: 1.00 s, nothing moves', 'bones,2, at most 4');
   says(c.note, 'nothing moves in "frozen"');
+});
+
+test('movement without a body is fine, unless a size was asked for', async () => {
+  const f = await save('moves_only', sheet((k) => { k.node.setMesh(null); turning(k, k.node, 'nod', [0, 30, 0]); }));
+  const c = await check(f);
+  assert.deepEqual([c.wrong, c.note], [[], []]);
+  says(c.say.map(String), 'only movement', 'nod: 1.00 s, ends as it began');
+  says((await check(f, { tall: 1.6 })).wrong, 'nothing to draw');
 });
 
 test('from the command line: 1 for anything wrong, and for finding nothing', async () => {
@@ -124,6 +134,7 @@ test('from the command line: 1 for anything wrong, and for finding nothing', asy
   assert.equal(run(good).status, 0);
   assert.equal(run('--brief', good).status, 0);
   assert.equal(run('--brief', good, bad).status, 1);
+  assert.doesNotMatch(run('--brief', await save('empty', sheet(({ node }) => node.setMesh(null)))).stdout, /undefined/);
   assert.equal(run(none).status, 1);
   assert.equal(run(path.join(DIR, 'no such file.glb')).status, 1);
   assert.equal(run().status, 1);

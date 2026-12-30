@@ -141,7 +141,8 @@ export async function check(file, want = {}) {
     tris += own;
     parts.push([node.getName() || '(no name)', own]);
   });
-  if (!tris) wrong.push('has nothing to draw in it');
+  if (!tris && (want.tall || want.tris || !root.listAnimations().length)) wrong.push('has nothing to draw in it');
+  else if (!tris) say.push(['size', 'nothing to draw, only movement']);
   else {
     const [w, tall, d] = reach.hi.map((x, i) => x - reach.lo[i]);
     row.tall = r(tall);
@@ -213,7 +214,7 @@ async function main(args) {
     const name = path.relative('.', f).replaceAll('\\', '/'), short = name.startsWith('..') ? f.replaceAll('\\', '/') : name;
     if (brief) {
       const w = c.row;
-      console.log(`${c.wrong.length ? 'WRONG' : 'ok   '} ${short}${w.tris === undefined ? '' : `  ${n(w.tris)} tris, ${w.tall} tall, ${w.materials} materials, ${w.pictures.length ? w.pictures.join(' ') : 'no pictures'}${w.bones ? `, ${w.bones} bones` : ''}${w.moves ? `, ${w.moves} moves` : ''}`}${c.note.length ? `  (${c.note.length} notes)` : ''}`);
+      console.log(`${c.wrong.length ? 'WRONG' : 'ok   '} ${short}${w.tris === undefined ? '' : `  ${w.tris ? `${n(w.tris)} tris, ${w.tall} tall, ${w.materials} materials, ${w.pictures.length ? w.pictures.join(' ') : 'no pictures'}` : 'nothing to draw'}${w.bones ? `, ${w.bones} bones` : ''}${w.moves ? `, ${w.moves} moves` : ''}`}${c.note.length ? `  (${c.note.length} notes)` : ''}`);
       for (const x of c.wrong) console.log(`      ${x}`);
       continue;
     }
