@@ -146,6 +146,22 @@ describe('buses', () => {
   });
 });
 
+describe('the bonuses', () => {
+  const few = (served: number, refused = 0) => {
+    const { n } = visit('person', 'hungry');
+    Object.assign(n.tally, { total: 10, served, refused });
+    return n.goals().find((g) => g.id === 'first-time')!;
+  };
+
+  it('does not reward getting nothing wrong by doing nothing', () => {
+    expect(few(0)).toMatchObject({ done: false, missed: '0 served' });
+    expect(few(4)).toMatchObject({ done: false, missed: '4 served' });
+    expect(few(5).done).toBe(true);
+    expect(few(9, 1).done).toBe(true);
+    expect(few(9, 2)).toMatchObject({ done: false, missed: '2 wrong' });
+  });
+});
+
 describe('the last bus', () => {
   const ready = () => {
     const s = newSave(4);

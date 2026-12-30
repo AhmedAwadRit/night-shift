@@ -1286,9 +1286,11 @@ export class Night {
     const slips = allowedSlips(t.total);
     const wrong = t.refused + t.harmed;
     const clean = this.cleanShare();
+    // Never being wrong is easy if you never serve anybody.
+    const tried = t.served * 2 >= t.total;
     return [
       { id: 'nobody-left', name: 'Nobody missed the bus', missed: t.stranded ? `${t.stranded} did` : `${t.total - t.served} left`, done: t.stranded === 0 && t.served === t.total, pay },
-      { id: 'first-time', name: `At most ${slips} wrong item${slips === 1 ? '' : 's'}`, missed: `${wrong} wrong`, done: wrong <= slips, pay },
+      { id: 'first-time', name: `At most ${slips} wrong item${slips === 1 ? '' : 's'}`, missed: wrong > slips ? `${wrong} wrong` : `${t.served} served`, done: wrong <= slips && tried, pay },
       { id: 'clean-floor', name: `Floor ${CLEAN_GOAL * 100}% clean`, missed: `${Math.floor(clean * 100)}%`, done: clean >= CLEAN_GOAL, pay },
     ];
   }

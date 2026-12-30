@@ -251,6 +251,7 @@ button.row.on::after { background: #fff; }
 .paper::before { bottom: 100%; }
 .paper::after { top: 100%; }
 .ln { display: flex; justify-content: space-between; gap: calc(8 * var(--u)); }
+.ln span + span { white-space: nowrap; }
 .ln.mid { justify-content: center; }
 .ln.rule { height: calc(9 * var(--u)); background: repeating-linear-gradient(90deg, #1b2422 0 calc(4 * var(--u)), transparent calc(4 * var(--u)) calc(7 * var(--u))) 0 50% / 100% var(--u) no-repeat; }
 .ln.not { color: #8b9893; }
