@@ -31,8 +31,8 @@ unit. "Follows" says what turns it down.
 | Street lamps, 3 | spot straight down from 4.6 at (-3.2, -3.6), (13.2, -3.6), (4.6, -9.5), 58° | `#ffa040` | 7, 7, 5 | 8 | first two | dawn. The first has been failing for years |
 | Bus headlights | spot, 24°, with the bus | `#ffeac0` | 9 | 11 | no | `bus(x, windows, headlights)` |
 | Bus windows | not a lamp: bounced light only | `#ffd08a` | | | | `bus()` |
-| Morning | sun, low from the north-east through the shopfront | `#ff9a4a` | 1.5 | | yes | `dawn`, from 0.35 on |
-| What the floor shows | sun, from low and to one side, on `BELOW` things only | `#e4fff0` | 0.05 to 0.85 | | on each other | tubes. This is "darkness hides" |
+| Morning | sun, low from the north-east through the shopfront | `#ff9a4a` | 2.4 | | yes | `dawn`, from 0.35 on |
+| What the floor shows | sun, low and to one side; only the mirror's camera has it, and only people are lit by it | `#e4fff0` | 0.85, always | | on each other | nothing: how dark it gets is worked out in the floor (`REFLECTION_SYSTEM.md`) |
 
 Fittings that shine (`Stage.lamp(kind, node)`), hung at the model's `light_0`, `light_1` … if it
 has them:
@@ -54,19 +54,29 @@ the bounced light instead.
 fixed to the window, so with the camera moving 4% of the picture crawled in every penumbra.
 Hard ones stand still and look painted.
 
+**A shadow takes away 85% of its lamp, never all of it** (`SHADOW`). With all of it gone, white
+paper under a shelf has black holes in it; at 70% the shadows begin to lose their shape. Picture:
+`evidence/stage/shadow_share.jpg`.
+
 **What stands still throws one shadow.** A lamp draws all its shadows again whenever anybody near
 it moves, which is always, and that costs by the piece. So walls, shopfront and fittings are
 gathered into a few large pieces for the lamps' use only (`shade.gd`), a third of a second after
-the last `stage.furnish()` or `stage.still()`. A thing that is being carried must be left out of
-those lists, or its shadow stays behind.
+the last `stage.furnish()` or `stage.still()`. On the benchmark night that took the draws in
+shadows from 763 a frame to 329, and to 186 once the people were real models of a few parts each.
+
+- A thing that is being carried must be left out of those lists, or its shadow stays behind.
+- What has holes cut into it by its texture (`…_cut`) cannot join in and costs a draw a lamp.
+- What moves should be few pieces. Most of the 186 are the stand-in bus, which is over thirty.
 
 ## Light that has bounced
 
 What a lamp cannot reach directly is filled from a grid of 27 × 7 × 29 points, half a tile
 apart, worked out on the graphics card (`bounce.gd`, `bounce.glsl`). Walls, floor, counter and
-fittings are plain boxes with one average colour (`Stage.furnish`), so a fitting that is moved
-takes its colour along: orange from the counter on the floor beside it, mint on the back of a
-coat, blue beside the fridge.
+fittings are plain boxes with one average colour, so a fitting that is moved takes its colour
+along: orange from the counter on the floor beside it, mint on the back of a coat, blue beside
+the fridge. The game says `stage.furnish([stage.box("rack", node), …])`; each kind's colour, its
+glow, and how much light gets through it are in `Stage.STUFF`. A rack is mostly air (`open` 0.65).
+As a solid box it kept its own goods in the dark.
 
 It takes about half a second, spread over frames, whenever something is moved, and nothing at
 all in between. Each tube, the fittings' glow, the night, the dawn and the bus are kept apart
@@ -86,18 +96,36 @@ the small size, so every pixel stays one clean square:
 2. **`screen.gdshader`**: strong light rolls off towards white, colour up by 12%, 44 steps of
    brightness, and a 4 × 4 ordered dither.
 
-Each was chosen from pictures side by side:
+Each was chosen from pictures side by side (`evidence/stage/pixel_choices.jpg`):
 
 | | Tried | Kept | Because |
 | --- | --- | --- | --- |
-| Dither | none, soft slopes only, everywhere | **soft slopes only** | none leaves bands on the wall; everywhere puts dots on faces and labels |
-| Steps | 24, 32, 44, 64, no limit | **44** | at 24 and 32 coats and the dark floor turn to dots; from 64 on it is no longer pixel art |
-| Outline | none, 0.7, 0.5, 0.3 | **0.5** | none loses dark coats against the dark floor; at 0.3 wire racks turn black |
-| Edge light | none, 0.35, 0.7 | **0.35** | none leaves boxes without a front; at 0.7 it reads as a drawn line |
+| Dither | none, soft slopes only, everywhere | **soft slopes only** | none leaves bands on the plain wall; everywhere lays a net of dots over coats, counter and tiles |
+| Steps | 24, 32, 44, 64 | **44** | at 24 the tiles fall into green and grey patches and the coats into dots, at 32 still a little; 64 looks the same as 44 |
+| Outline | none, 0.7, 0.5, 0.3 (darker) | **0.5** | they are hard to tell apart at play distance. 0.5 still parts a dark coat from a dark floor; 0.3 fills the gaps in wire racks |
+| Edge light | none, 0.35, 0.7 | **0.35** | none leaves the counter and boxes without a front edge; at 0.7 the sill has a white line drawn on it |
 | Shadows | soft, hard | **hard** | soft ones crawl |
+| A shadow takes | 100%, 85%, 70% | **85%** | above |
 
 There is no bloom, blur, grain, scan lines or colour fringing anywhere, and no fog beyond a
 faint cone under each street lamp.
+
+**How large a pixel is** comes from `Stage.sizes(height of the window)`: always a whole number of
+screen pixels, and what is left over at the edges shows more of the world instead of a border.
+
+| Window | Fine | Standard | Chunky |
+| --- | --- | --- | --- |
+| 1280 × 720 | 1 (720 lines) | 2 (360) | 3 (240) |
+| 1920 × 1080 | 2 (540) | 2 (540) | 3 (360) |
+| 2560 × 1440 | 2 (720) | 3 (480) | 4 (360) |
+| 3840 × 2160 | 3 (720) | 4 (540) | 6 (360) |
+
+At 1080 lines fine and standard are the same, so the settings screen should offer two there.
+
+**Quality** (`stage.quality`): 2 is the picture as meant. 1 throws shadows from every other tube,
+coarser, and none in the street. 0 throws none, gathers no shade in corners and thins the rain.
+The floor, the lamps and the colours are the same in all three, so nobody is seen better or worse
+for a slow machine. Picture: `evidence/stage/quality.jpg`.
 
 ## States of the night
 
@@ -105,8 +133,8 @@ faint cone under each street lamp.
 | --- | --- | --- |
 | A tube fails | `stage.tube(i, level)` | its pool, its share of the bounced light and its reflection go together |
 | Closing | `tube` one after the other | the browser game waits 0.9 s, then one every 0.34 s |
-| Power cut | `stage.power(0)` | everything electric goes, `wire()`d screens and signs too. What is left comes from the street, through the glass |
-| Morning | `stage.dawn(t)` | sky first, then a low sun through the shopfront from 0.35 on; street lamps fade |
+| Power cut | `stage.power(0)` | everything electric goes, `wire()`d screens and signs too. What is left comes from the street, through the glass, and of people in the floor an ember: 3% |
+| Morning | `stage.dawn(t)`, and `stage.rain(0)` | the sky first, in the puddles too, then a low sun through the shopfront from 0.35 on; street lamps fade |
 | The bus | `stage.bus(x, windows, headlights)` | warm light on kerb and shopfront wherever it stands |
 | A fade | `stage.cover(colour, seconds)` | |
 
@@ -144,8 +172,10 @@ pattern is sold in three or four sets of colours:
 **A ceiling** goes in with `stage.ceiling(node)`. Only the floor shows it, from below, at 2.82:
 tiles and lamp housings at each of `Stage.tube_spots(w, d)`, with room for two burning tubes 1.5
 long at 2.73, which are the stage's. A node called `fan` turns. The bench takes
-`assets/models/shop/ceiling_9x8.glb` as soon as it is there. **Walls**: tell the bounced light
-their average colour with `stage.walls(colour)`.
+`assets/models/shop/ceiling_9x8.glb` as soon as it is there. Two things we got wrong first: a
+brown stain overhead looks, in the floor, like dirt no mop reaches, so stains are only darker; and
+a fan with four blades looked like a cross of tape stuck to the floor, so it has three round
+ones. **Walls**: tell the bounced light their average colour with `stage.walls(colour)`.
 
 ## Do not change
 
@@ -160,4 +190,38 @@ their average colour with `stage.walls(colour)`.
 
 ## Measured
 
-NUMBERS
+`bench --perf`, 30 December 2026, Radeon Pro 5500M, i9-9880H, 16 GB, Windows 10, Godot 4.8. **The
+machine was never free**: other work on it (2 to 5 Blenders, about ten Godots, 25 Pythons, two
+browsers, the virus scanner) kept the processor at 100% throughout. Each line is 200 frames, in four
+turns, with the bus at the stop, a tube flickering, the camera leaning and everybody moving.
+Milliseconds, best tenth to middle:
+
+| | Drawn | A frame | Graphics card | Processor, drawing | Draws + in shadows |
+| --- | --- | --- | --- | --- | --- |
+| 1280 × 720 | 642 × 362 | 9.0 to 10.8 | 4.2 | 3.4 to 4.9 | 317 + 190 |
+| 1920 × 1080 | 962 × 542 | 9.3 to 11.5 | 3.1 to 6.5 | 3.4 to 5.0 | 317 + 190 |
+| 2560 × 1440 | 856 × 482 | 9.0 to 10.7 | 2.3 to 5.4 | 3.4 to 5.1 | 317 + 190 |
+| 3840 × 2160 | 962 × 542 | 8.8 to 10.6 | 3.0 to 4.9 | 3.4 to 5.4 | 317 + 190 |
+| fine at 2560 × 1440 | 1282 × 722 | 9.0 to 11.2 | 4.3 to 5.5 | 3.5 to 4.6 | 317 + 190 |
+| chunky | 642 × 362 | 8.9 to 10.9 | 3.9 to 4.3 | 3.5 to 4.8 | 317 + 190 |
+| the street, bus and all | 962 × 542 | 8.9 to 10.8 | 3.2 to 5.9 | 3.5 to 5.5 | 295 + 190 |
+| eight customers, seven of them something else in the floor | 962 × 542 | 11.7 to 15.6 | 5.1 to 8.4 | 4.9 to 7.0 | 367 + 321 |
+| quality 1 | 962 × 542 | 7.9 to 10.0 | 2.6 to 4.9 | 2.9 to 4.1 | 317 + 85 |
+| quality 0 | 962 × 542 | 6.6 to 9.1 | 2.4 to 4.6 | 2.5 to 3.2 | 317 + 4 |
+
+Of a frame at 1080 lines, best tenth, card and processor: the mirror 1.1 and 1.2, the view with its
+shadows 1.7 and 1.8, colours and steps 0.2 and 0.1, enlarging 0.1 and 0.1; the stage's own script 0.3.
+
+- The first lines have the clerk and two customers. A frame has 16.7 ms, so there is room to spare
+  for them even on a machine this busy, and a little for eight.
+- **A steady 60 is not proven.** Single frames of 100 to 700 ms came in every run, from the other
+  programs, and in the busiest run of the day the same code took 15 to 26 ms, and 20 to 31 with
+  eight customers. Measure again when the machine is free.
+- What costs is people who move: 4 of the 10 ms, 3 of them because every lamp near them draws its
+  shadows again (`--cost`). Goods are nearly free. So keep people to few pieces, and use
+  `quality(1)` before anything else.
+- How large the window is hardly matters, because the drawing is always about 540 lines.
+
+`bench --check`: every pixel is square in ten window sizes at all three pixel sizes, and there is
+never a border. Sliding the camera changes 0.3% of the pixels a step. 0.000% of the picture is a
+frame late. `bench --secret`: see `REFLECTION_SYSTEM.md`.

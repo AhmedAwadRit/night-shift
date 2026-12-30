@@ -70,7 +70,7 @@ var _small: Array[Dictionary] = []
 var _wires: Array = []
 var _wired_at := 1.0
 var _t := 0.0
-var _shadows := true
+var _shadows := 2
 
 ## Two small lamps over the staff side of the counter: faces, shoulders and the wall behind.
 const DESK := [Vector3(0.72, 2.3, 1.9), Vector3(0.72, 2.3, 4.4)]
@@ -154,6 +154,7 @@ func room(at_spots: Array[Vector2]) -> void:
 		var a := _tube(at)
 		a.shadow_caster_mask = CASTERS
 		_tubes.append(a)
+	shadows(_shadows)
 
 
 func _tube(at: Vector2) -> SpotLight3D:
@@ -166,7 +167,6 @@ func _tube(at: Vector2) -> SpotLight3D:
 	l.light_specular = 0.5
 	l.position = Vector3(at.x, TUBE_Y, at.y)
 	l.rotation_degrees = Vector3(-90, 0, 0)
-	l.shadow_enabled = _shadows
 	l.shadow_opacity = SHADOW
 	l.shadow_bias = 0.06
 	l.shadow_normal_bias = 1.0
@@ -186,7 +186,7 @@ func small(kind: String, on: Node3D) -> Light3D:
 		l.light_color = k.colour
 		l.omni_range = k.reach
 		l.omni_attenuation = k.get("fall", 1.3)
-		l.shadow_enabled = k.get("shadow", false) and _shadows
+		l.shadow_enabled = k.get("shadow", false) and _shadows > 0
 		l.shadow_caster_mask = CASTERS
 		l.shadow_opacity = SHADOW
 		l.shadow_bias = 0.05
@@ -231,11 +231,15 @@ func for_bounce() -> Array:
 	return out
 
 
-## 2 every shadow, 1 none from the street lamps, 0 none.
+## 2 every shadow; 1 from every other tube and none from the street lamps; 0 none. Somebody who
+## moves makes every lamp near them draw its shadows again, so what counts is how many do.
+## The one that shows people in the floor keeps its own: they look the same at every level.
 func shadows(level: int) -> void:
-	_shadows = level > 0
-	for l in _tubes + [_sun, _truth]:
-		l.shadow_enabled = level > 0
+	_shadows = level
+	var row := maxi(1, _tubes.size() / 2)
+	for i in _tubes.size():
+		_tubes[i].shadow_enabled = level > 1 or level == 1 and (i % row + i / row) % 2 == 0
+	_sun.shadow_enabled = level > 0
 	for i in 2:
 		_street[i].shadow_enabled = level > 1
 

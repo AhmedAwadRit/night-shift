@@ -26,7 +26,7 @@ uniform float things_shine = 0.72;    // how strongly fittings are reflected; la
 uniform vec2 anchor = vec2(0.0);  // drawn pixels the picture has been slid by
 // Which way the mop last went over a place: red and green the direction, blue how lately.
 uniform sampler2D swept : filter_linear, repeat_disable;
-// x, z, height, half width; and how briskly each is walking.
+// x, z (the rest is not used); and how briskly each is walking.
 uniform vec4 who_at[CROWD];
 uniform float who_moves[CROWD];
 uniform int who_count = 0;
@@ -144,8 +144,9 @@ void fragment() {
 		float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
 		shade *= 1.0 - 0.6 * exp(-max(d + 0.02, 0.0) * 8.0);
 	}
+	// The same round everybody: how wide they really are would tell on a floor too dirty to.
 	for (int i = 0; i < who_count; i++) {
-		float d = length((at.xz - who_at[i].xy) / vec2(1.0, 0.8)) - who_at[i].w * 0.35;
+		float d = length((at.xz - who_at[i].xy) / vec2(1.0, 0.8)) - 0.11;
 		shade *= 1.0 - 0.55 * exp(-max(d, 0.0) * 14.0);
 	}
 	shade *= 1.0 - 0.4 * exp(-at.x * 5.0) - 0.25 * exp(-at.z * 5.0);

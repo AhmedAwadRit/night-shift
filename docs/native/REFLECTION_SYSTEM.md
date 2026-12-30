@@ -11,7 +11,8 @@ break it. The code is `native/shaders/floor.gdshader`, `mirror.gdshaderinc`,
 | --- | --- | --- | --- |
 | `Stage.BOTH` (1) | yes | yes | the shop, goods, ordinary people |
 | `Stage.ABOVE` (2) | yes | no | a coat; also the floor itself, rain and lamp haze |
-| `Stage.BELOW` (4) | no | yes | what is really wearing the coat; also the ceiling, tubes and fan |
+| `Stage.BELOW` (4) | no | yes | what is really wearing the coat |
+| `Stage.HUNG` (16) | no | yes | ceiling, tubes and fan. The stage sets it; the light on people does not fall on them |
 
 `Stage.show_only(node, layers)` sets it for a node and everything under it. A coat and its
 truth are two models in the same place, facing the same way, each with its own animation: the
@@ -20,6 +21,13 @@ Moth's wings may move while the parka stands still.
 A **skeleton makes somebody**. `HouseMaterial.dress_all()` marks every mesh that hangs on a
 `Skeleton3D`, and only marked things get the care described below. A person without a rig is
 treated like furniture and breaks up on a dry floor.
+
+**Call `show_only` for everybody, strangers too**: `Stage.show_only(stranger, Stage.BOTH)`. It
+finds whoever has bones and lets the light in the floor fall on them (`Stage.SOMEBODY`, 32). Without
+the call a stranger's reflection is a dark shape beside a well-lit moth.
+
+**The clerk** is an apron with nobody in it: in `people/clerk.glb` the part called `apron` is
+`BOTH` and all the rest `ABOVE` (`bench --view clerk`).
 
 ## The rules
 
@@ -37,7 +45,8 @@ the game has always had sixteen, and the shader takes any number).
 | how strongly the floor reflects, `k` | `clean * mix(gloss, max(gloss, 0.93), wet)` |
 | gloss of the four floors, dry | 0.70 lino, 0.81, 0.90, 0.97 marble |
 | what is left of the floor's own colour | `1 - k * 0.78`, or `1 - k * 0.985` in the close-up |
-| strength of a reflected person | `k * 1.18` |
+| light on this spot | `light_at()` in `native/sim/night.gd`: every tube within 4.4 tiles, by distance and by how bright it is now |
+| strength of a reflected person | `k * 1.18 * (0.03 + 0.97 * light)` |
 | strength of everything else | `k * 0.72`, lamps up to `k * 1.06` (**changed**: it was 1.06 for all. The counter in the floor was louder than the customers) |
 | mud | `smoothstep(0.1, 0.62, dirt + speckle)` |
 | forgetting | where somebody is reflected, the floor drops its own pattern and joints |
@@ -48,7 +57,8 @@ where it is: no bending, no smoothing between cells. (An earlier version let the
 wander by moving the lookup. It looked good and made every footprint unreadable. Smoothing gave
 each print a pale halo.) Mud is brown and matt, dust is pale and only shows where it is dry, and
 the wet prints of the Reservoir and the Frost are darker and shinier than the floor around them.
-`bench --view feet` lays all nine kinds side by side.
+`bench --view feet` lays all nine kinds side by side; `evidence/stage/footprints.jpg` has them
+under the browser game's own. Dust and water are the faintest, as they were there.
 
 ## How the mirror works
 
@@ -68,7 +78,8 @@ the wet prints of the Reservoir and the Frost are darker and shinier than the fl
 
 The mirror draws people, fittings, the shell, lights and the ceiling. It has no shadow maps
 (`positional_shadow_atlas_size = 0`): with them it redrew every shadow whenever anybody moved,
-and a moth stood in the shade of its own parka.
+and a moth stood in the shade of its own parka. The one light people are recognised by is a sun of
+its own that only this camera has (`_truth` in `lamps.gd`), and people shade each other in it.
 
 ## What the floor does with it
 
@@ -88,24 +99,28 @@ and a moth stood in the shade of its own parka.
 - **Drying** starts in blotches a shade lighter than wet or dry. There is no line round a wet
   place at any time.
 - **Dirt is matt.** It is not brown paint on a mirror: there is no mirror there.
-- **Darkness hides.** The light that shows what is in the floor (`_truth` in `lamps.gd`) follows
-  the tubes, from 0.85 with all of them on down to 0.05 in a power cut, and what glows in
-  people sinks to 15%.
+- **Darkness hides**, by the same sum as in the rules, worked out for every pixel of floor: under
+  a dead tube somebody fades, two steps further on they are back. The bed around them fades with
+  them. With every tube out 3% is left, an ember, which the player can find but not read.
 - **Joints do not reflect** until water fills them, and tubes are broken at every joint. Two or
   three hard reflections of tubes are what says "wet"; keep them.
 - **Seen more slantwise everything shines more**, by up to a quarter.
 
 ## What keeps the secret
 
-Nothing may give a customer away except the floor (and puddles, below).
+Nothing may give a customer away except the floor (and puddles, below). `bench --secret` puts the
+same coat in the same three places, once as a stranger and once with a moth in it, at night, in a
+power cut and in the morning, without a floor and with a filthy one, and compares every pixel.
+All six are 0.000% different. Run it after any change to lamps, layers or the floor.
 
 - What is `BELOW` casts no shadow above. Every lamp's `shadow_caster_mask` leaves it out.
-- Rings, the dark bed and contact shade are the same for everybody and come from position,
-  height and width only.
+- The light people are recognised by is not in the play camera's picture at all: its own `layers`
+  is `BELOW`.
+- Rings and contact shade are the same for everybody. They come from where somebody stands and
+  how fast they walk, never from how large they are. (They did once: a moth stood in a wider
+  smudge than a stranger, and a dirty floor told on it.)
 - The floor never shows a coat from below, not even for a frame: `ABOVE` is not in the
   mirror camera's mask.
-- The clerk's reflection is a customer of this system like any other. How it is shown is the
-  game's decision, not the stage's.
 
 **Puddles outside tell the truth too.** That is the browser game's behaviour and was confirmed
 as a decision. Road and pavement (`ground.gdshader`, and any model material ending in
@@ -136,9 +151,11 @@ exists only in the floor, an apron that moves by itself.
 ## Looking at it
 
 ```
-python tools/native/gd.py shot res://dev/bench.tscn --view mirror --view feet --view dirty --view dark --out look_{view}.png
+python tools/native/gd.py shot res://dev/bench.tscn --view mirror --view clerk --view feet --view dirty --view dark --out look_{view}.png
 python tools/native/gd.py shot res://dev/bench.tscn --check
+python tools/native/gd.py shot res://dev/bench.tscn --secret
 python tools/native/gd.py shot res://dev/viewer.tscn --model COAT.glb --below TRUTH.glb --out look.png
 ```
 
-Pictures: `docs/native/evidence/stage/`.
+Pictures, in `docs/native/evidence/stage/`: `states.jpg` (the same place clean, dirty, dark and in
+the morning), `footprints.jpg`, `floors.jpg` (the eight patterns), `then_and_now.jpg`.

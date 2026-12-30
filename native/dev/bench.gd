@@ -23,8 +23,10 @@ extends Node
 #   --quality 0 to 2
 #   --perf        frame times at several window sizes and settings instead of pictures
 #   --cost        the same with one kind of thing left out at a time: what does each cost?
+#   --only WORDS  with either: only the cases whose names have one of these in them (street,eight)
 #   --check       is every pixel square and still, at any window size? Does the floor keep up?
 #   --still       with --check: only the second half of that
+#   --secret      does anything but a clean lit floor give somebody away? Part of --check
 #   --set name=value   any setting of the screen, ink or floor shader, to compare looks
 #   --compare name=v,v,v   the views once with each value; the value is added to the name. Again for
 #                 another setting; everything else stays as it is.
@@ -71,7 +73,7 @@ const PEOPLE := [
 
 var stage := Stage.new()
 var screen := SubViewport.new()
-var opt := {out = "", size = "1920x1080", drawn = false, pixels = "standard", quality = 2, perf = false, cost = false, check = false, still = false, floor = "lino", tier = -1, shadows = -1}
+var opt := {out = "", size = "1920x1080", drawn = false, pixels = "standard", quality = 2, perf = false, cost = false, check = false, still = false, secret = false, only = "", floor = "lino", tier = -1, shadows = -1}
 var views: Array[String] = []
 var sets: Array[String] = []
 var compares: Array[String] = []
@@ -109,7 +111,7 @@ func _ready() -> void:
 			"compare":
 				i += 1
 				compares.append(a[i])
-			"drawn", "perf", "cost", "check", "still":
+			"drawn", "perf", "cost", "check", "still", "secret":
 				opt[k] = true
 			"quiet-window":
 				pass
@@ -120,7 +122,7 @@ func _ready() -> void:
 				else:
 					push_error("bench: what is %s?" % a[i])
 		i += 1
-	if views.is_empty() and not (opt.perf or opt.cost or opt.check) or compares and views.is_empty():
+	if views.is_empty() and not (opt.perf or opt.cost or opt.check or opt.secret) or compares and views.is_empty():
 		views = ["night"]
 	get_window().size = Vector2i(64, 64)
 	var wh: PackedStringArray = opt.size.split("x")
@@ -154,6 +156,8 @@ func _ready() -> void:
 		tune(what, {floor = opt.floor, quality = str(opt.quality), pixels = "1", shadow = str(stage.lamps.SHADOW)}.get(what, str(was)))
 	if opt.check:
 		await check()
+	if opt.check or opt.secret:
+		await tells()
 	if opt.perf or opt.cost:
 		await perf()
 	print("bench: stand-ins used: %s" % ", ".join(stands) if stands else "bench: every model is a real one")
@@ -532,6 +536,9 @@ func perf() -> void:
 		cases = [["everything", func(): pass], ["no goods", func(): all.call(goods, false)], ["no fittings", func(): all.call(fittings, false)],
 			["nobody", func(): all.call(folk, false)], ["no shadows", func(): stage.lamps.shadows(0)], ["no weather", func(): stage.weather.visible = false],
 			["no edges", func(): stage.ink_look.set_shader_parameter("shade", 0.0)]]
+	if opt.only:
+		var words: PackedStringArray = opt.only.split(",")
+		cases = cases.filter(func(c): return Array(words).any(func(w): return w in c[0]))
 	var got := {}
 	for round in 4:
 		for c in cases:
@@ -555,7 +562,10 @@ func perf() -> void:
 		var line := "perf: %-15s drawn %4dx%-4d frame %.1f to %.1f ms, worst of 100 %.0f  |  card %.2f to %.2f  |  processor %.2f to %.2f  | " % [
 			c[0], g.size.x, g.size.y, at.call("frame", 0.1), at.call("frame", 0.5), at.call("frame", 0.99), at.call("card", 0.1), at.call("card", 0.5), at.call("cpu", 0.1), at.call("cpu", 0.5)]
 		for p in PORTS:
-			line += " %s %.2f/%.2f, %d draws + %d in shadows;" % [p, at.call("card " + p, 0.1), at.call("cpu " + p, 0.1), at.call("draws " + p, 0.5), at.call("shadow " + p, 0.5)]
+			line += " %s %.2f/%.2f" % [p, at.call("card " + p, 0.1), at.call("cpu " + p, 0.1)]
+			if at.call("draws " + p, 0.5):
+				line += ", %d draws of %dk triangles + %d of %dk in shadows" % [at.call("draws " + p, 0.5), at.call("corners " + p, 0.5), at.call("shadow " + p, 0.5), at.call("shaded " + p, 0.5)]
+			line += ";"
 		print(line.trim_suffix(";"))
 	var t := Time.get_ticks_usec()
 	for i in 100:
@@ -599,6 +609,8 @@ func burst(into: Dictionary) -> void:
 				row["cpu " + p] = RenderingServer.viewport_get_measured_render_time_cpu(vp)
 				row["draws " + p] = RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 				row["shadow " + p] = RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+				row["corners " + p] = RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000.0
+				row["shaded " + p] = RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000.0
 				row.card += row["card " + p]
 				row.cpu += row["cpu " + p]
 				k += 1
@@ -673,6 +685,51 @@ func check() -> void:
 			first.save_png(String(opt.out).replace("{view}", "first"))
 			settled.save_png(String(opt.out).replace("{view}", "settled"))
 	print("check: %.3f%% of the picture is a frame late when people move" % late)
+
+
+## Only the floor may say what somebody is. So the same coat in the same place, once as somebody
+## ordinary and once with a moth in it, has to be the same picture to the pixel, whatever the
+## light: with the floor taken away, and with one so dirty that it shows nothing.
+func tells() -> void:
+	calm()
+	Engine.time_scale = 0.0
+	stage.rain(0.0)
+	stage.go({target = Vector3(4.4, 0.9, 3.6), view = 7.0})
+	var coat: Body = folk[-1]
+	var inside: Body = folk.filter(func(b): return b.truth)[0]
+	for b in folk:
+		b.visible = b == coat
+	var filth := PackedByteArray()
+	filth.resize(W * D * 16 * 16 * 2)
+	for i in range(0, filth.size(), 2):
+		filth[i] = 255
+	stage.set_grime(filth, W * 16, D * 16)
+	for bare in [true, false]:
+		stage._floor.visible = not bare
+		for light in ["night", "power cut", "morning"]:
+			stage.power(0.0 if light == "power cut" else 1.0)
+			stage.dawn(1.0 if light == "morning" else 0.0)
+			var most := 0.0
+			for at in [Vector2(4.35, 5.9), Vector2(2.6, 1.9), Vector2(6.6, 1.5)]:
+				coat.position = Vector3(at.x, 0, at.y)
+				inside.position = coat.position
+				inside.visible = false
+				Stage.show_only(coat, Stage.BOTH)
+				stage.set_people([Vector4(at.x, at.y, 1.66, 0.3)])
+				var plain := await drawing()
+				inside.visible = true
+				Stage.show_only(coat, Stage.ABOVE)
+				stage.set_people([Vector4(at.x, at.y, 1.9, 0.5)])
+				var secret := await drawing()
+				var d := differ(plain, secret, Vector2i.ZERO)
+				if d > most and opt.out != "":
+					plain.save_png(String(opt.out).replace("{view}", "plain"))
+					secret.save_png(String(opt.out).replace("{view}", "secret"))
+				most = maxf(most, d)
+			print("secret: %s, %s: %.3f%% of the picture %s" % [light, "without a floor" if bare else "on a filthy floor", most, "TELLS" if most > 0.0 else "tells"])
+	stage._floor.visible = true
+	Engine.time_scale = 1.0
+	calm()
 
 
 func drawing(frames := 3) -> Image:

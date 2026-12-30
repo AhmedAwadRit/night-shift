@@ -63,6 +63,9 @@ static func _spirv(path: String) -> RDShaderSPIRV:
 
 func _start() -> void:
 	_rd = RenderingServer.get_rendering_device()
+	if not _rd:
+		_failed = true    # No graphics card: a test without a picture. Everything else goes on.
+		return
 	var a := _spirv("res://shaders/bounce.glsl")
 	var b := _spirv("res://shaders/bounce_mix.glsl")
 	for s: RDShaderSPIRV in [a, b]:
@@ -200,7 +203,7 @@ func close() -> void:
 	for c in GLOBALS:
 		RenderingServer.global_shader_parameter_set(c, _blank)
 	for r in [_mix_set, _set, _boxes, _lamps, _store, _pipe, _mix_pipe, _shader, _mix_shader]:
-		if r.is_valid():
+		if _rd and r.is_valid():
 			_rd.free_rid(r)
 	_wrap.clear()
 	for t in _tex:

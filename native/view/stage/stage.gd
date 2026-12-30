@@ -32,8 +32,8 @@ extends Node
 #
 # EVERY FRAME OR WHENEVER IT CHANGES
 #   stage.set_grime(bytes, w, h)          the rules' own grid, two bytes a cell: dirt, wet
-#   stage.set_people(list)                [Vector4(x, z, height, half width)] of whatever the floor
-#                                         shows of each: the moth, not the parka
+#   stage.set_people(list)                [Vector4(x, z, height, half width)] of everybody. Only the
+#                                         place is used: a size would tell on a floor too dirty to
 #   stage.mop(at, heading)                while the mop is on the floor: its streaks
 #   stage.tube(i, level)                  one tube, 0 dead to 1. Flicker by changing it
 #   stage.power(level)                    0 is a power cut
@@ -408,7 +408,7 @@ func set_grime(bytes: PackedByteArray, w: int, h: int) -> void:
 		_floor_mat.set_shader_parameter("grime", _grime)
 
 
-## Everybody standing on the floor, as the floor shows them: x, z, height, half width.
+## Everybody standing on the floor: x, z, height, half width. Sizes are not used, on purpose.
 func set_people(list: Array) -> void:
 	var at := PackedVector4Array()
 	var moves := PackedFloat32Array()
@@ -539,9 +539,10 @@ static func show_only(n: Node, layers: int, body := false) -> void:
 
 # ------------------------------------------------------------------ settings
 
-## 2 is the picture as it is meant. 1 throws smaller shadows, and none in the street. 0 throws
-## none at all, gathers no shade in corners and lets less rain fall. The floor, the light and
-## the colours are the same in all three: how well anybody is seen never depends on this.
+## 2 is the picture as it is meant. 1 throws shadows from every other tube, coarser ones, and
+## none in the street. 0 throws none at all, gathers no shade in corners and lets less rain fall.
+## The floor, the light and the colours are the same in all three: how well anybody is seen never
+## depends on this.
 func quality(level: int) -> void:
 	level = clampi(level, 0, 2)
 	lamps.shadows(level)
