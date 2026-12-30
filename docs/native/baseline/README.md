@@ -25,9 +25,9 @@ explained at the top of [take.mjs](take.mjs).
   the friendships are the same every time. Rain, sparks and blinking are not seeded.
 - `?look` is the model viewer page. Nothing in it is random: seeds of disguises are in
   `shots.mjs` (10 to 18), strangers are numbered in the picture.
-- Any address with `night`, `day`, `fresh` or `bot` in it plays a throwaway save. The three with
-  no address (`title-continue`, `note-first`, `settings`) touch the page's real save; the recipe
-  puts it back to nothing afterwards.
+- Any address with `night`, `day`, `fresh` or `bot` in it plays a throwaway save. The four with
+  no address use the page’s real save, which has to be empty to begin with; the recipes
+  that write to it empty it again afterwards.
 - At 1920 × 1080 the browser version draws 640 × 360 and enlarges it three times. The model
   pictures (`px=540`) are drawn at 960 × 540 and enlarged twice.
 - `measured.json` is not a picture: widths, heights, depths and shelf places measured from the
