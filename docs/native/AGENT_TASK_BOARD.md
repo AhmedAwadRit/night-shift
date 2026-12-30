@@ -2,7 +2,7 @@
 
 Who is doing what. The lead keeps this page; everybody else reports to the lead.
 Statuses: **running**, **delivered** (work is in, not yet judged), **accepted** (looked at
-and good enough), **sent back**, **next**. Last brought up to date on 30 December, 15:30.
+and good enough), **sent back**, **next**. Last brought up to date on 30 December, 17:40.
 
 ## Foundations
 
@@ -27,7 +27,7 @@ holds up (target 8.5 of 10, nothing critical under 7).
 | The Moth | `art/creatures` | running: last notes |
 | Counter and till, wire rack, glass fridge, crate, trolley, back bar | `art/fixtures` | running: last notes |
 | Interface: design system, night, day, title, all screens | `native/ui` | running: tests |
-| Products: the first eight, then all 25 | `art/products` | running |
+| Products: all 25 | `art/products` | delivered; last polish running |
 | Animation: clerk and customers, the puppet | `art/anim`, `native/view/bodies` | running |
 | Independent review of the benchmark | | next, when the eight products are in |
 
@@ -43,12 +43,12 @@ holds up (target 8.5 of 10, nothing critical under 7).
 
 | Work | Status |
 | --- | --- |
-| Floors, walls, shopfront, sliding door, stockroom door, ceiling | next |
+| Floors, walls, shopfront, sliding door, stockroom door, ceiling | running |
 | Seven more disguises, the endless strangers, the clerk's empty apron and eight keepsakes | follows the clerk |
 | Seven more true forms | follows the Moth |
-| Fifteen more fittings, decorations | waiting |
-| Street, shelter, bus stop, the bus inside and out | waiting |
-| Logo, title picture "The Last Bus", idle events, move into the shop | waiting |
+| Fifteen more fittings, decorations | next, for a second fittings artist |
+| Street, shelter, bus stop, the bus inside and out | next |
+| Logo, title picture "The Last Bus", idle events, move into the shop | running: logo first |
 | Full animation set, hand contact, mop on floor | waiting |
 | Performance, resolutions, display modes | waiting |
 | Before and after pictures, handover | waiting |
