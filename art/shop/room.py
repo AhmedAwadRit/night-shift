@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'fixtures')]
 from kit import *  # noqa: E402,F401,F403
 from pix import rgb  # noqa: E402,F401
-from kit import H, P, Matrix, Pix, Tiles, Vector, bpy, fine, math, np, random, weld  # noqa: E402
+from kit import H, P, Matrix, Papers, Pix, Tiles, Vector, bpy, fine, math, np, random, weld  # noqa: E402
 
 OUT = 'native/assets/models/shop'
 SEE = 'docs/native/evidence/shop'

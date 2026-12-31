@@ -9,7 +9,8 @@ trolley, whoever leans there, whatever hung there before."""
 import json
 
 from room import *
-from room import DOOR, HALF, HIGH, LOW, PIER, STUB, WALL, WAS_D, WAS_W, H, P, Pix, Run, T, fine, flat, math, np, old_door, plate, random, sweep, weld
+import signs
+from room import DOOR, HALF, HIGH, LOW, PIER, STUB, WALL, WAS_D, WAS_W, H, Matrix, P, Papers, Pix, Run, T, fine, flat, math, np, old_door, plate, random, sweep, weld
 
 G = fine(TINT, 4)                   # 0 to 28; 24 is what a surface wears where nothing happened
 STYLES = {s['kind']: s for s in json.loads((H.ROOT / 'native/data/style.json').read_text('utf8'))['WALLS']}
@@ -312,14 +313,16 @@ def azulejo(plan):
     newer(a, plan, j, 8, 12)
     years(a, plan, j)
     corners(a, plan)
-    skirting(plan, trim)
+    skirting(plan, tile)
+    for k in ('foot', 'lip'):
+        tile.at[k][1].v -= 3
     s = trim.add('dot', Band(plan.total, 0, 2, 25))
     c = trim.add('cap', Band(plan.total, 0, 4, 22))
     rope = (c.c + c.r) % 4 < 2
     c.v = np.where(rope, np.array([15, 24, 26, 28])[c.r], np.array([13, 17, 19, 22])[c.r])
 
     def parts(top, m, wide):
-        L = [('trim', foot(trim)), ('tile', [(0, .125, tile.row('field', 0)), (0, min(1.375, top), tile.row('field', 60 if top > 1 else (top - .125) * 48))])]
+        L = [('tile', foot(tile)), ('tile', [(0, .125, tile.row('field', 0)), (0, min(1.375, top), tile.row('field', 60 if top > 1 else (top - .125) * 48))])]
         if top > 1:
             L.append(('trim', [(0, 1.375, trim.row('cap', 0)), (.022, 1.383, trim.row('cap', 1)), (.028, 1.408, trim.row('cap', 2)), (.02, 1.43, trim.row('cap', 3)), (0, TOP, trim.row('cap', 4))]))
         return L
@@ -418,6 +421,28 @@ def panel(plan):
     return paint, tile, trim, parts, None
 
 
+# ---------------------------------------------------------------- one tile at a time
+
+def odds(style, tile, m):
+    """The tile that does not match and the stickers round it; the one that fell and its hole."""
+    keep = {'dado': ('odd', 'fruit', 'hole'), 'metro': ('fruit',), 'azulejo': ('hole',)}.get(style)
+    if not keep:
+        return []
+    A = signs.sheet_room()
+    C = Papers('wall_odds_cut', {k: A[k] for k in keep})
+    spot = dict(odd=(.0025, .75, 4.625, .25, .25), hole=(.0035, .25, 5.885, .25, .25), fruit=(.003, .75, 4.625, .75, .75))
+    o = [C.upright(k, k, T.at(*spot[k][:3]), face=90, w=spot[k][3], h=spot[k][4]) for k in keep]
+    if 'hole' in keep:
+        f = T.slab('fallen', (0, .012), (0, .245), (-.12, .12), mat=m['tile'])
+        f.data.transform(Matrix.Translation(T.at(.11, .002, 5.88)) @ Matrix.Rotation(math.radians(-22), 4, 'Y') @ Matrix.Rotation(math.radians(5), 4, 'Z'))
+        uv = f.data.uv_layers.active or f.data.uv_layers.new(name='UVMap')
+        u = tile.spot('field', 9, .11)
+        for q in uv.data:
+            q.uv = u
+        o.append(f)
+    return o
+
+
 # ---------------------------------------------------------------- all of it
 
 def skin(style, w, d, pal=0, back=False):
@@ -438,6 +463,8 @@ def skin(style, w, d, pal=0, back=False):
             o.append(sweep(k, run, prof, wide, st[k].tall, m[k]))
         o.append(sweep('plaster', run, [(0, base, paint.row('plaster', (base - TOP) * 48)), (0, HIGH, paint.row('plaster', 61))], wide, paint.tall, m['paint']))
     if back:
+        for k, V, F, u in figures([plan.back], HIGH) if figures else ():
+            o.append(H.mesh('figures', V, F, uvs=u, mat=m[k]))
         return weld(o, 'back_wall', origin=(0, 0, 0)), plan
     o.append(sweep('plaster', plan.lintel, [(0, 2.06, paint.row('plaster', (2.06 - TOP) * 48)), (0, HIGH, paint.row('plaster', 61))], wide, paint.tall, m['paint']))
     for run in plan.low:
@@ -447,5 +474,5 @@ def skin(style, w, d, pal=0, back=False):
         for runs, top in ((plan.high, HIGH), (plan.low, LOW)):
             for k, V, F, u in figures(runs, top):
                 o.append(H.mesh('figures', V, F, uvs=u, mat=m[k]))
-    o += trunk(plan, paint, m['paint'], wide)
+    o += trunk(plan, paint, m['paint'], wide) + odds(style, tile, m)
     return weld(o, 'wall', origin=(0, 0, 0)), plan
