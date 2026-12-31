@@ -365,6 +365,44 @@ func test_every_fitting_turned_every_way() -> void:
 	world.end_night()
 
 
+func test_what_moves_in_the_fittings() -> void:
+	# Each named part has moved after a while, and never leaves the thing it belongs to.
+	const PARTS := {
+		"plant": ["leaves"], "grill": ["roller_0", "roller_5"], "heater": ["fan"], "aquarium": ["fish_0", "fish_1", "fish_2", "fish_3", "fish_4"],
+		"jukebox": ["disc"], "claw": ["claw"], "cat": ["body", "head"],
+	}
+	var s := Viewer.everything(0)
+	world.set_save(s)
+	world.start_day()
+	world.update(STEP)
+	await process_frame
+	var was := {}
+	var box := {}
+	for p in s.fixtures:
+		if PARTS.has(p.kind):
+			var node := world.fixture(p.uid)
+			box[p.uid] = Stage.bounds(node).grow(0.06)
+			for id: String in PARTS[p.kind]:
+				var n := node.find_child(id, true, false) as Node3D
+				if check(n != null, "%s has no %s" % [p.kind, id]):
+					was[n] = [p, id, n.transform, 0.0]
+	for i in 600:
+		if i == 300:
+			for p in s.fixtures:
+				world._fittings.use(p.uid)
+		world.update(STEP)
+		for n: Node3D in was:
+			var w: Array = was[n]
+			var t: Transform3D = w[2]
+			w[3] = maxf(w[3], n.transform.origin.distance_to(t.origin) + (n.transform.basis.x - t.basis.x).length() + (n.transform.basis.y - t.basis.y).length())
+			if i % 20 == 0:
+				var b := Stage.bounds(n)
+				check((box[w[0].uid] as AABB).encloses(b), "%s of the %s leaves it: %s, the whole is %s" % [w[1], w[0].kind, b, box[w[0].uid]])
+	for n: Node3D in was:
+		check(was[n][3] > 0.01, "%s of the %s never moves" % [was[n][1], was[n][0].kind])
+	world.end_night()
+
+
 func test_placing_every_kind() -> void:
 	var s := Shop.new_save(4)
 	world.set_save(s)
