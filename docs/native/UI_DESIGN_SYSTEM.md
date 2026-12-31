@@ -120,6 +120,28 @@ picture anybody sees.
 - **Everything again:** `python art/ui/logo/logo.py`. **The title from any place, without the game:**
   `python tools/native/gd.py shot res://dev/title_try.tscn --out <file.png> --night 5 --pose x,y,z,yaw,pitch,view`.
 
+## What goes on behind the title
+
+`native/game/modes/title_idle.gd`. A bus waits short of the shop with its engine running and its wipers going, drives on
+past it, and half a minute later another one comes. Somebody stands at the door; once a bus has gone by they are not there
+any more. Cars pass, a tube by the windows flickers. That much is always so. And, only when nobody has touched anything for
+24 seconds, and not with every bus, one thing that nobody explains:
+
+- **turn** Whoever stands at the door does not move, not even to breathe. In the road they turn round, in eleven seconds,
+  until they face us, and stay so until the bus hides them.
+- **walk** Somebody walks past the shop. Only in the road. (Between two buses, when nobody stands at the door.)
+- **board** The bus does not know where it is going, for three seconds.
+
+It is always the same plain person above and below: the title gives nothing away. No sound goes with any of it. With
+"Flickering lamps" off no tube fails and no board goes dark. To see one at once: `--title turn` (walk, board, tube, bus),
+with `--strip 8x2` for eight pictures two seconds apart.
+
+**The way in** (`App.walk_in`): the camera crosses the road, passes whoever stands there, goes in at the open door and looks
+down at the wet floor; from the same floor it comes up to where the game looks from. In full (3.4 seconds) only for somebody
+who has no game yet; later a few steps of it (a good second). Any key, button or finger ends it at once, and does nothing
+else: Odete's note is still there. With "Moving paper" off, or with a car where one would cross, it is dark for a moment
+instead.
+
 # Part two: for whoever wires the game to it
 
 Everything is under `native/ui/`. Nothing in there knows about the 3D shop, changes the
