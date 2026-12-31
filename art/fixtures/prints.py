@@ -614,6 +614,45 @@ def permit():
     return p
 
 
+def fire():
+    """The bucket's. Four letters, stencilled."""
+    p = Pix(17, 5)
+    p.text(1, 0, 'FIRE', ('cream', 3))
+    return p
+
+
+def shade_cloth():
+    """The lamp's shade, lit from inside: pleats, a hot middle, a scorch nobody mentions."""
+    W, high = 96, 24
+    p = Pix(W, high)
+    r = [(0x7a, 0x3c, 0x10), (0xb8, 0x66, 0x1c), (0xe2, 0x98, 0x36), (0xf7, 0xc4, 0x66), (0xff, 0xe6, 0xa4)]
+    for y in range(high):
+        for x in range(W):
+            v = 3.6 - abs(y - 13) / 13 * 1.5 - (.75 if x % 6 == 0 else .3 if x % 6 == 5 else 0)
+            if y < 2 or y > high - 3:
+                v = 1.0 if y in (1, high - 2) else 1.7
+            d = ((x - 8) / 3.4) ** 2 + ((y - 15) / 3.2) ** 2
+            v -= max(0, 1.5 - d) * 1.1
+            p.a[y, x] = (*r[int(max(0, min(4, v + .5)))], 255)
+    return p
+
+
+def one_coin():
+    p = Pix(9, 9, ('cream', 3))
+    p.frame(0, 0, 9, 9, ('red', 1)).disc(4, 4, 2.8, ('amber', 3)).art(3, 2, [' # ', '## ', ' # ', ' # ', '###'], {'#': ('red', 1)})
+    return p
+
+
+def brass_plate():
+    p = Pix(14, 6, ('amber', 2))
+    p.rect(0, 0, 14, 1, ('amber', 3)).rect(0, 5, 14, 1, ('amber', 1)).rect(2, 2, 9, 1, ('wood', 1)).rect(3, 4, 6, 1, ('wood', 1))
+    return p
+
+
+def decor_sheet():
+    return dict(coin=one_coin(), brass=brass_plate())
+
+
 def freezer_sheet():
     a = {f'ticket_{i}': ticket(i + 21) for i in range(3)}
     a.update(deck=deck(), seat=not_a_seat(), dial=dial_cold(), warning=warning(), plate=plate(), gone=gone())
