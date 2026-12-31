@@ -68,7 +68,7 @@ def machine():
     # beans
     o.append(H.lathe('collar', [(.135, 0), (.135, .02), (.122, .026)], 12, at=T.at(-.15, 1.498, -.14)))
     o.append(H.lathe('beans', [(.115, 0), (.128, .05), (.09, .066), (0, .078)], 10, at=T.at(-.15, 1.522, -.14)))
-    o.append(H.lathe('lid', [(.05, 0), (.143, .004), (.143, .016), (.03, .024), (.03, .036), (0, .038)], 12, at=T.at(-.15, 1.606, -.14)))
+    o.append(H.lathe('lid', [(.05, 0), (.122, .004), (.122, .016), (.03, .024), (.03, .036), (0, .038)], 12, at=T.at(-.15, 1.606, -.14)))
     # cups on the warm top, mouths down
     for x, z, n in ((.1, -.18, 4), (.215, -.12, 3), (.21, -.245, 5)):
         p = [(.05, 0), (.052, .014)]
@@ -115,7 +115,7 @@ def coat_top(o, near):
 
 
 def coat_machine(o):
-    s = Coat(o, SMALL, T, rays=16, reach=.08, density_=None) if False else Coat(o, SMALL, T, rays=16, reach=.08)
+    s = Coat(o, SMALL, T, rays=16, reach=.08)
     m = fine('slate', 4)
     b = s.of('body')
     s.paint(m, 15.5, b, form=4.2, contact=6, edge=3.5, dither=0)
@@ -145,7 +145,7 @@ def coat_machine(o):
     s.paint('slate', 1.4, s.of('lid'), form=1.4, contact=.8, edge=1.2, dither=0)
     p = s.of('cups')
     s.paint('cream', 2.9, p, form=1.3, contact=1.3, edge=.5, dither=0)
-    s.line('cream', 1.5, p & (np.abs(s.nz) < .5) & (np.mod(np.floor((s.z - 1.514) / .021 * 2), 2) == 0) & (s.z < 1.5 + .1) & (s.blotch(.5, 1) >= 0) & (s.hi < 1.2))
+    s.line('cream', 1.5, p & (np.abs(s.nz) < .5) & (np.mod(np.floor((s.z - 1.514) / .021 * 2), 2) == 0) & (s.z < 1.6) & (s.hi < 1.2))
     t = s.of('tin')
     s.paint('water', 1.4, t, form=1.4, contact=1, edge=1, dither=0)
     s.line('bone', 3, t & (np.abs(s.z - .965) < .018) & (np.abs(s.nz) < .5))
@@ -190,7 +190,7 @@ def build():
     ps.append(paper.upright('plate', 'plate', T.at(.3155, .97, -.15), face=90, w=.13, h=.05))
     ps.append(paper.carton('lids', .1, .14, .13, 'cups', 'cups_top', at=T.at(-.4, TOP, .12)))
     ps.append(paper.carton('sugar', .1, .09, .07, 'sugar', at=T.at(-.4, TOP, -.12)))
-    note = weld([paper.upright('only', 'only', T.at(-.205, .5, .394), w=27 / SOUTH[0] * .72, h=19 / SOUTH[1] * .86, roll=1.5)], 'once_only', origin=(0, 0, 0))
+    note = weld([paper.upright('tea', 'tea', T.at(-.225, .53, .395), w=17 / SOUTH[0], h=18 / SOUTH[1], roll=1.5)], 'once_tea', origin=(0, 0, 0))
     glow = H.mat('coffee_lamp_emit', color='#d98a1c')
     lamp = weld([H.lathe('lamp', [(.03, 0), (.027, .012), (.014, .02), (0, .022)], 8, mat=glow)], 'lamp')
     lamp.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X'))

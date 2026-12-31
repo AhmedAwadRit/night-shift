@@ -497,11 +497,12 @@ def buttons():
     return p
 
 
-def coffee_only():
-    p = paper(27, 19, 'cream', 3)
-    hand(p, 2, 3, 'COFFEE', ('petrol', 1), 6)
-    hand(p, 6, 11, 'ONLY', ('red', 2), 9)
-    p.rect(10, 0, 6, 2, ('amber', 2)).rect(10, 0, 6, 1, ('amber', 3))
+def no_tea():
+    """There is a button for it."""
+    p = paper(17, 18, 'cream', 3)
+    hand(p, 5, 3, 'NO', ('red', 2), 6)
+    hand(p, 3, 11, 'TEA', ('petrol', 1), 9)
+    p.rect(6, 0, 5, 2, ('amber', 2)).rect(6, 0, 5, 1, ('amber', 3))
     return p
 
 
@@ -509,6 +510,7 @@ def fascia():
     """Orange enamel. The canteen's cup is on it, and its steam has been picked at."""
     p = Pix(42, 12, ('orange', 3))
     p.rect(0, 0, 42, 1, ('orange', 4)).rect(0, 11, 42, 1, ('orange', 2))
+    p.rect(11, 1, 22, 6, ('slate', 0)).rect(11, 6, 22, 1, ('orange', 1)).disc(35.8, 3.7, 3.2, ('slate', 0))      # behind the bar and the lamp, or nobody sees them
     p.art(2, 2, ['  ##  ', ' #  # ', '######  ', '########', '###### #', '########', ' ####   '], {'#': ('cream', 3)})
     return p
 
@@ -522,7 +524,94 @@ def sugar():
 
 
 def coffee_sheet():
-    return dict(buttons=buttons(), only=coffee_only(), sugar=sugar(), plate=plate(), cups=cups(), cups_top=cups_top())
+    return dict(buttons=buttons(), tea=no_tea(), sugar=sugar(), plate=plate(), cups=cups(), cups_top=cups_top())
+
+
+def this_way_up():
+    """Two arrows and a line. The crate under it stands on its head, so they point at the floor."""
+    p = Pix(15, 11)
+    for x in (0, 8):
+        p.art(x, 0, ['  ###  ', '  ###  ', '  ###  ', '  ###  ', '#######', ' ##### ', '  ###  ', '   #   '], {'#': ('navy', 1)})
+    return p
+
+
+def fruit_mark():
+    """Whose crate it was: a quince, and a name nobody can place."""
+    p = Pix(24, 5)
+    p.art(0, 0, ['   # ', ' ### ', '#####', '#####', ' ### '], {'#': ('leaf', 2)})
+    p.text(8, 0, 'OLGA', ('leaf', 2))
+    return p
+
+
+def price_card():
+    p = Pix(18, 11, ('amber', 3))
+    p.rect(0, 0, 18, 1, ('amber', 4)).rect(0, 10, 18, 1, ('amber', 2)).rect(2, 2, 14, 2, ('petrol', 1)).rect(4, 5, 10, 4, ('petrol', 1)).rect(6, 6, 2, 2, ('amber', 3)).rect(10, 6, 2, 2, ('amber', 3))
+    return p
+
+
+def straw():
+    """Wood wool: curls of it, over what is left of a newspaper."""
+    p = Pix(46, 42, '#7d6334')
+    g = random.Random(21)
+    for _ in range(70):
+        x, y, r = g.uniform(0, 46), g.uniform(0, 42), g.uniform(2, 5)
+        a, c = g.uniform(0, 6.3), g.choice(('#5f4a26', '#a98849', '#c9a263', '#c9a263', '#e0c284'))
+        for k in range(9):
+            b = a + k * .25
+            p.px(int(x + r * math.cos(b)), int(y + r * .7 * math.sin(b)), c)
+    return p
+
+
+def stand_sheet():
+    return dict(price=price_card(), gone=gone(), straw=straw())
+
+
+def hot_dogs():
+    """Painted by whoever sold them out of a car park on Saturdays."""
+    p = Pix(33, 21, ('cream', 3))
+    p.frame(0, 0, 33, 21, ('red', 2))
+    loud(p, 3, 2, 'HOT', ('red', 2), 2, 2)
+    p.art(26, 3, [' # ', '# #', '# #', ' # ', ' # '], {'#': ('orange', 3)})
+    for i, ch in enumerate('DOGS'):
+        q = Pix(3, 5)
+        q.text(0, 0, ch, ('petrol', 1))
+        p.blit(q, 3 + i * 4, 14)
+    p.art(20, 14, ['  #######  ', ' ######### ', '###########', ' ######### '], {'#': ('amber', 2)}).rect(21, 15, 9, 1, ('red', 3))
+    return p
+
+
+def stripes(w, h, a=('red', 2), b=('cream', 3), k=6):
+    p = Pix(w, h)
+    for i in range(0, w, k):
+        p.rect(i, 0, k, h, a if i // k % 2 == 0 else b)
+        r = a if i // k % 2 == 0 else b
+        p.rect(i, h - 2, k, 1, (r[0], r[1] - 1))
+    return p
+
+
+def grill_glass():
+    p = Pix(40, 18)
+    p.a[:] = (200, 225, 205, 16)
+    for i in range(18):
+        for x in (6, 7, 8, 24):
+            if 0 <= x + i // 2 < 40:
+                p.a[i, x + i // 2] = (240, 255, 240, 44)
+    g = random.Random(4)
+    for _ in range(26):                          # fat
+        p.a[g.randrange(8, 18), g.randrange(40)] = (225, 190, 120, 90)
+    p.a[0] = p.a[-1] = (230, 250, 235, 120)
+    return p
+
+
+def grill_sheet():
+    return dict(sign=hot_dogs(), gone=gone(), plate=plate(), permit=permit())
+
+
+def permit():
+    """To stand in the car park, for a season long over."""
+    p = Pix(9, 13, ('water', 1))
+    p.frame(0, 0, 9, 13, ('bone', 3)).art(3, 2, ['###', '# #', '# #', '###', '#  ', '#  '], {'#': ('bone', 4)}).rect(2, 9, 5, 2, ('amber', 3))
+    return p
 
 
 def freezer_sheet():
