@@ -5,6 +5,8 @@ extends "res://tests/sim/kit.gd"
 const PLACE := "user://tests/game"
 
 var tree: SceneTree
+## A complaint of the engine's that belongs to this test.
+var expected := ""
 var app: App
 var _screen: SubViewport
 

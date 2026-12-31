@@ -8,7 +8,7 @@ extends SceneTree
 ##
 ## Exits with 1 if anything is wrong. For many nights in a row there is program.gd.
 
-const FILES := ["post", "coach", "settings", "input", "day", "flow"]
+const FILES := ["post", "coach", "settings", "input", "day", "window", "flow", "anything"]
 
 
 ## A mistake in a script stops the test it is in without a word, so listen for the engine's.
@@ -58,9 +58,12 @@ func _run() -> void:
 			var before: int = t.failures.size()
 			var at := Time.get_ticks_msec()
 			ears.heard.clear()
+			t.expected = ""
 			await t.call(name)
 			await t.sweep()
 			for e in ears.heard:
+				if t.expected and e.contains(t.expected):
+					continue
 				t.failures.append("%s: %s" % [t.now, e])
 			tests += 1
 			print("  %s  %s  %.1f s" % ["ok   " if t.failures.size() == before else "WRONG", t.now, (Time.get_ticks_msec() - at) / 1000.0])

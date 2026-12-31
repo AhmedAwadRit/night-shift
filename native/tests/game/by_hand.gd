@@ -6,6 +6,8 @@ extends Node
 ##   python tools/native/gd.py shot res://tests/game/by_hand.tscn --part 1 --out x.png
 ##   python tools/native/gd.py shot res://tests/game/by_hand.tscn --part 2 --out y.png       the same games again
 ##   python tools/native/gd.py shot res://tests/game/by_hand.tscn --part 3 --out z.png       every page of a later day
+##   python tools/native/gd.py shot res://tests/game/by_hand.tscn --part 4                   the window: its sizes and no frame
+##   python tools/native/gd.py shot res://tests/game/by_hand.tscn --part 5                   how fast it draws a full night
 ##
 ## Part 1 ends by pressing Quit on the title, so that it is the program itself that leaves.
 
@@ -59,8 +61,12 @@ func _go() -> void:
 		await _first()
 	elif _part == 2:
 		await _second()
-	else:
+	elif _part == 3:
 		await _pages()
+	elif _part == 4:
+		await _window()
+	else:
+		await _speed()
 
 
 func _program() -> void:
@@ -82,6 +88,8 @@ func snap(what: String) -> void:
 
 func _write() -> void:
 	var cols := 4
+	if not _taken:
+		_taken.append(Image.create_empty(SMALL.x, SMALL.y, false, Image.FORMAT_RGB8))
 	var all := Image.create_empty(SMALL.x * cols, SMALL.y * ceili(_taken.size() / float(cols)), false, Image.FORMAT_RGB8)
 	for i in _taken.size():
 		all.blit_rect(_taken[i], Rect2i(Vector2i.ZERO, SMALL), Vector2i(i % cols, i / cols) * SMALL)
@@ -406,6 +414,69 @@ func _open_up() -> void:
 			await me.press("back")
 			await k.frames(6)
 	await k.in_mode("night")
+
+
+# ------------------------------------------------------------- part 5: how fast it is
+
+## A busy night at its own speed, a bot at the counter, in three sizes.
+func _speed() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(2560, 1440), Vector2i(3072, 1920)]:
+		await k.start(["--night", "12", "--seed", "4"], size)
+		k._screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		k._screen.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		await k.in_mode("night")
+		k.let_play(1.0)
+		await k.app.wait(22.0)
+		var gaps: Array[float] = []
+		var last := Time.get_ticks_usec()
+		var end := last + 12000000
+		while last < end:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			gaps.append((now - last) / 1000.0)
+			last = now
+		gaps.sort()
+		var sum := 0.0
+		for g in gaps:
+			sum += g
+		print("%s: %.0f pictures a second, middle %.1f ms, one in a hundred over %.1f ms, longest %.1f ms, %d people" % [
+			size, gaps.size() * 1000.0 / sum, gaps[gaps.size() / 2], gaps[gaps.size() * 99 / 100], gaps[-1], k.app.mode.night.guests.size()])
+		await snap("%s" % size)
+	_write()
+	get_tree().quit()
+
+
+# ------------------------------------------------------------- part 4: the window itself
+
+## On the desktop nobody sees, but a real one.
+func _window() -> void:
+	var w := get_window()
+	var g := GameSettings.new()
+	g.path = ""
+	g.read()
+	var room := DisplayServer.screen_get_usable_rect(w.current_screen)
+	print("screen %s, room for a window %s, first size %s" % [DisplayServer.screen_get_size(w.current_screen), room, g.value("size")])
+	g._window()
+	await k.frames(10)
+	var first := w.size
+	print("in a window: %s at %s, with frame %s" % [w.size, w.position, w.get_size_with_decorations()])
+	k.check("%dx%d" % [w.size.x, w.size.y] == g.value("size"), "the size it is meant to have")
+	k.check(room.encloses(Rect2i(w.get_position_with_decorations() + Vector2i(8, 0), w.get_size_with_decorations() - Vector2i(16, 8))), "all of it on the screen, frame and all")
+	for s: Array in g.sizes():
+		g.change("size", s[0])
+		await k.frames(6)
+		print("asked for %s, got %s at %s" % [s[0], w.size, w.position])
+	g.change("window", "borderless")
+	await k.frames(10)
+	print("no frame: %s at %s" % [w.size, w.position])
+	k.check(w.size.x >= DisplayServer.screen_get_size(w.current_screen).x, "the whole screen")
+	g.change("size", "%dx%d" % [first.x, first.y])
+	g.change("window", "window")
+	await k.frames(10)
+	k.same(w.size, first, "and back in a window")
+	_write()
+	get_tree().quit()
 
 
 # ------------------------------------------------------------- part 3: every page

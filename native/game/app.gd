@@ -32,6 +32,9 @@ var minutes := 0.0
 var poor := false
 ## Between two modes: nothing pressed counts, and nobody may ask for a third.
 var changing := false
+## Off in a test that presses everything there is: Quit is only counted then.
+var closes := true
+var left := 0
 
 ## Something in the save is not on the disk yet, and for how long.
 var _unsaved := -1.0
@@ -402,5 +405,8 @@ func _gone(yes: bool) -> void:
 func quit(code := 0) -> void:
 	if _unsaved >= 0.0:
 		_write()
+	if not closes:
+		left += 1
+		return
 	sound.silence()
 	get_tree().quit(code)
