@@ -5,7 +5,9 @@ extends RefCounted
 # scarf over all, mittens over the sleeves, hat over the visor, boots over the shoes.
 #
 # An artist's own piece is used as soon as there is one: people/keepsake_<species>.glb, built on
-# the people's skeleton at rest, its parts named after the bones they go with (head, hand_l …).
+# the people's skeleton at rest. Its stiff parts are named after the bones they go with (head,
+# hand_l …); hung_<bone> goes with that bone too, but hangs straight down from its own middle.
+# What is cut like clothes, with weights on the people's bones, bends with the body.
 
 const Kit := preload("res://view/room/kit.gd")
 const Models := preload("res://view/room/models.gd")
@@ -33,11 +35,7 @@ static func hang(b: Body, species: String) -> void:
 		return
 	var id := "keepsake_" + species
 	if Models.real("people", id):
-		for part in Models.get_one("people", id).get_children():
-			if part is Node3D and b.skeleton.find_bone(part.name) >= 0:
-				var bone := String(part.name)
-				part.get_parent().remove_child(part)
-				_on(b, bone).add_child(part)
+		_made(b, Models.get_one("people", id))
 		return
 	match species:
 		"moth":
@@ -54,6 +52,49 @@ static func hang(b: Body, species: String) -> void:
 			_watch(b)
 		"fossil":
 			_coat(b)
+
+
+static func _made(b: Body, all: Node3D) -> void:
+	for m: MeshInstance3D in all.find_children("*", "MeshInstance3D", true, false):
+		if m.skin:
+			_move(m, b.skeleton)
+			m.transform = Transform3D()
+			m.skeleton = ^".."
+			m.set_meta(MARK, true)
+	for part in all.get_children():
+		var hangs := part.name.begins_with("hung_")
+		var bone := part.name.trim_prefix("hung_")
+		if part is Node3D and b.skeleton.find_bone(bone) >= 0:
+			var on := _on(b, bone)
+			if hangs:
+				on = _hook(on, part.position)
+				part.position = Vector3.ZERO
+				_somebody(part)
+			_move(part, on)
+	all.free()
+
+
+static func _move(n: Node, to: Node) -> void:
+	n.owner = null
+	n.get_parent().remove_child(n)
+	to.add_child(n)
+
+
+## The floor treats their reflection with care.
+static func _somebody(n: Node) -> void:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		for i in m.mesh.get_surface_count():
+			var stuff := m.get_active_material(i) as ShaderMaterial
+			if stuff:
+				stuff.set_shader_parameter("body", 1.0)
+
+
+static func _hook(on: Node3D, at: Vector3) -> Node3D:
+	var hook := Node3D.new()
+	hook.set_script(preload("res://view/guests/hang_down.gd"))
+	hook.position = at
+	on.add_child(hook)
+	return hook
 
 
 ## A place to hang things that goes with a bone, in the figure's own space: metres, left +x, up +y,
@@ -118,10 +159,7 @@ static func _umbrella(b: Body) -> void:
 	var e := _joint(b, "lowerarm_l")
 	var h := _joint(b, "hand_l")
 	var n := _on(b, "lowerarm_l")
-	var hook := Node3D.new()
-	hook.set_script(preload("res://view/guests/hang_down.gd"))
-	hook.position = e.lerp(h, 0.35)
-	n.add_child(hook)
+	var hook := _hook(n, e.lerp(h, 0.35))
 	var k := Kit.new()
 	k.round_([[-0.66, 0.006], [-0.62, 0.014], [-0.58, 0.026], [-0.2, 0.052], [-0.12, 0.05], [-0.08, 0.018], [-0.02, 0.014]], "#2f7fd0", Vector3(0, 0, 0.03), Vector3.ZERO, 8)
 	k.round_([[-0.3, 0.054], [-0.27, 0.055]], "#1b4f96", Vector3(0, 0, 0.03), Vector3.ZERO, 8)
