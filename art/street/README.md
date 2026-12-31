@@ -28,6 +28,7 @@ own light: `play near doors road nose tail mirror high stop cars far title`, `--
 Names are the ones in the head of `native/view/street/street.gd`. What is particular:
 
 - Wheels hang beside `body`, not in it: the bus kneels, the wheels stay on the road.
+- `wiper_0` and `wiper_1` are nodes of their own in `body`, their origin at the spindle; `street.gd` swings them about x.
 - Leaves are hinged at their outer edge, foot of the door, and swing 81° towards the shop.
 - `inside` is `inside_emit`: it is lit by its own picture. `lit()` in `cabin.py` turns a house ramp into
   what it looks like under a tired bulb. Bright floor and walls, dark seats and coats: from the
