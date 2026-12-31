@@ -1,7 +1,14 @@
+# Going again since 31 December 2026, 23:02
+
+The owner said to continue: a demo to play first, then more fixes and polish. At most four specialists at once, no raised priority for our programs.
+**Demo 1** is `builds/demo-1/NightShift.exe`, tag `demo-1`: built from a commit with `python tools/native/demo.py`, tried in five scenes, started 30 times, 60 frames a second in a real window.
+At work now: game engineer (what a person at the screen needs, then 15 nights per bot), world engineer (long runs, day view, ending), people (the seven disguises), room artist (walls, shopfront). Finished: interface, logo and title, products.
+Next when a place is free: independent reviewer, then creatures, street and bus, second fittings artist, animation, stage, sound.
+Everything below is how it stood at the pause; the table of ids is still right.
+
 # Paused on 30 December 2026, 18:02
 
 The owner asked for a pause so that the processor can rest: "Pause for now until my CPU rests for a bit, remember where you are exactly. Stop anything that might be using CPU power for now."
-**Do not start anything again until the owner says so.**
 
 Everything this session had running was stopped at 18:02: ten specialists, their Godot, Blender and Python runs, and the reference server on port 5188. Nothing was half written: every unfinished file was checked and is whole.
 

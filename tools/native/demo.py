@@ -27,7 +27,7 @@ shutil.rmtree(bare, ignore_errors=True)
 bare.mkdir()
 exe = shutil.copy2(ROOT / 'builds' / 'NightShift.exe', bare)
 bad = 0
-for name, args in {'title': ['--title', '--after', '4'], 'fresh': ['--fresh', '--until', 'note', '--after', '1'], 'day': ['--day', '3', '--after', '3'], 'night1': ['--night', '1', '--bot', 'good', '--after', '45'], 'night6': ['--night', '6', '--seed', '3', '--bot', 'good', '--after', '60']}.items():
+for name, args in {'title': ['--title', '--after', '4'], 'fresh': ['--fresh', '--until', 'note', '--after', '1'], 'day': ['--day', '3', '--after', '3'], 'night1': ['--night', '1', '--bot', 'good', '--after', '30'], 'night6': ['--night', '6', '--seed', '3', '--bot', 'good', '--after', '52']}.items():
     p = start([exe, '--audio-driver', 'Dummy', '--', '--quiet-window', *args, '--shot', str(bare / f'{name}.png'), '--saves', str(bare / f'saves_{name}')], 150, True, cwd=str(bare))
     said = [re.sub(r'\x1b\[[0-9;]*m', '', l).rstrip() for l in p.stdout]
     p.wait()
