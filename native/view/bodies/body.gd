@@ -10,6 +10,8 @@ extends Node3D
 #   clerk.position = Vector3(x, 0, z)          smooth. A foot on the floor stays where it is
 #   clerk.turn_to(heading)                     the head goes first, the feet follow in small steps
 #   clerk.move(speed)                          units a second, 0 to stand: walk or run, at the right pace
+#   clerk.lead(heading, speed, floor)          before those two, for one frame: this way and this fast
+#                                              instead, over steps. For the bus, see bus_step.gd
 #
 # WHAT THEY ARE DOING
 #   clerk.loop("mop")                          until told otherwise. Standing it is this, moving it is
@@ -135,6 +137,8 @@ var _step := -1
 var _since := 0.0
 var _beat := 0.0
 var _speed := 0.0
+var _led := false
+var _floor := Callable()
 var _goal := 0.0
 var _spin := 0.0
 var _bend := 0.0                        # how much shorter the steps are for turning, just now
@@ -330,10 +334,24 @@ func loop(name_: String) -> void:
 
 
 func move(speed: float) -> void:
-	_speed = maxf(0.0, speed)
+	if not _led:
+		_speed = maxf(0.0, speed)
+
+
+## Drawn on another way than the rules have them: until advance() they face and walk like this,
+## whatever turn_to() and move() say. `floor_` takes how far down z a foot is and gives how high the
+## floor is there, both in the body's own measure.
+func lead(heading: float, speed: float, floor_: Callable) -> void:
+	_led = false
+	turn_to(heading)
+	move(speed)
+	_led = true
+	_floor = floor_
 
 
 func turn_to(heading: float, now := false) -> void:
+	if _led and not now:
+		return
 	_goal = wrapf(heading, -PI, PI)
 	if now:
 		rotation.y = _goal
@@ -346,9 +364,9 @@ func act(name_: String, place = null, thing: Node3D = null) -> float:
 	var low := 0.0
 	if place is Vector3:
 		low = (place.y - position.y) / size
-		if n == "take" and actions.has("take_low") and low < 0.45:
+		if n in ["take", "pick"] and actions.has("take_low") and low < 0.45:
 			n = "take_low"
-		elif n == "take" and actions.has("take_high") and low > 1.08:
+		elif n in ["take", "pick"] and actions.has("take_high") and low > 1.08:
 			n = "take_high"
 	n = actions.nearest(n)
 	if n == "":
@@ -650,6 +668,9 @@ func _process(dt: float) -> void:
 func advance(dt: float) -> void:
 	if dt <= 0.0:
 		return
+	if not _led:
+		_floor = Callable()
+	_led = false
 	_time += dt
 	_since += dt
 	if _was == Vector3.INF or _was.distance_squared_to(position) > 2.0:
@@ -987,7 +1008,7 @@ func _arms_off(chest: Quaternion) -> void:
 	if manner.carved:
 		return
 	var up := deg_to_rad(manner.shoulders + _bearing.z + (7.0 if _shiver > 0 else 0.0))
-	var out := deg_to_rad(manner.arms + _slip * 40.0) if _over == null and (_act == null or not _act.info.has("at")) else 0.0
+	var out := deg_to_rad((manner.arms if not _floor.is_valid() else 0.0) + _slip * 40.0) if _over == null and (_act == null or not _act.info.has("at")) else 0.0
 	if absf(up) < 0.005 and absf(out) < 0.005:
 		return
 	for i in 2:
@@ -1177,11 +1198,24 @@ func _ankle(l: BodyLeg) -> Vector3:
 	var h := rotation.y
 	if l.down:
 		var to := (l.at - position).rotated(Vector3.UP, -h) / _zoom
-		to.y = l.lift
+		to.y = l.lift + _under(l.at.z)
 		return to + (l.ankle - l.touch).rotated(Vector3.UP, l.off_by(h))
 	var to := l.touch + l.fix.rotated(Vector3.UP, -h) / _zoom
 	to.y = maxf(l.clear, l.touch.y) + l.lift
+	if _floor.is_valid():
+		# In the air it is over the higher of the step it leaves and the one it goes to.
+		var z := position.z + to.rotated(Vector3.UP, h).z * _zoom
+		to.y += maxf(_under(z), _under(z + cos(h) * 0.22))
 	return to + (l.ankle - l.touch).rotated(Vector3.UP, l.twist)
+
+
+## How much higher than the body's own place the floor is under a foot down there. A foot half over
+## an edge is on the upper step.
+func _under(z: float) -> float:
+	if not _floor.is_valid():
+		return 0.0
+	var toes := cos(rotation.y) * 0.17 * _zoom
+	return (maxf(_floor.call(z), maxf(_floor.call(z + toes), _floor.call(z - toes * 0.5))) - position.y) / _zoom
 
 
 ## Which feet are on the floor, and where. Once for every pose.

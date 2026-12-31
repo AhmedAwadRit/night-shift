@@ -7,14 +7,11 @@ const Looks := preload("res://view/guests/looks.gd")
 const Scenes := preload("res://view/guests/scenes.gd")
 const Tells := preload("res://view/guests/tells.gd")
 const Cloth := preload("res://view/guests/cloth.gd")
+const BusStep := preload("res://view/bodies/bus_step.gd")
 const Models := preload("res://view/room/models.gd")
 
-## Seconds from the step of the bus to the pavement, and back up.
-const DOWN := 0.42
+## Seconds from the step of the bus until they are out of sight in it.
 const UP := 0.4
-## How far inside the bus they start and end, and how high its floor is.
-const INSIDE := 0.85
-const STEP_UP := 0.3
 const NOBODY := Vector3(0, -99, 0)
 
 ## The guest of the rules.
@@ -54,6 +51,7 @@ var _mop: Array[Node3D] = []
 var _glance := 0.0
 var _cloth: Cloth
 var _on_board := -1.0
+var _hauled := false
 var _was_acting := false
 var _thanked := false
 
@@ -154,8 +152,8 @@ func tick(dt: float, between: float) -> void:
 			b.turn_to(g.heading, true)
 	var acting := g.state == "acting" and g.act != null
 	place = Vector3(lerpf(was.x, g.x, between), 0.0, lerpf(was.y, g.z, between))
-	if g.state == "entering" and g.z < -1.6 and g.t < DOWN:
-		_step_of_the_bus(1.0 - g.t / DOWN)
+	if BusStep.near(g):
+		_step_of_the_bus()
 	var sits := g.seat and g.state == "stranded" and not g.path
 	if sits:
 		place.y = 0.02
@@ -182,10 +180,18 @@ func _bodies() -> Array[Body]:
 	return [coat] if truth == coat else [coat, truth]
 
 
-## In the doorway of the bus: 1 is inside.
-func _step_of_the_bus(k: float) -> void:
-	place.z -= INSIDE * k
-	place.y += STEP_UP * minf(1.0, k * 1.6)
+## Between the shop's door and the bus: straight through its doorway, over real steps. `gone` is how
+## far they are gone since the rules were done with them. See bus_step.gd.
+func _step_of_the_bus(gone := 0.0) -> void:
+	var kneel := world.road().doors * BusStep.Street.KNEEL
+	var on := BusStep.of(guest, place, gone, kneel)
+	place = on.place
+	for b in _bodies():
+		var size := look.size if b == coat else 1.0
+		b.lead(on.way, on.fast / size, func(z: float) -> float: return BusStep.floor_at(z * size, kneel) / size)
+	if not _hauled and guest.state != "entering" and place.z < BusStep.POLE:
+		_hauled = true
+		act("board")
 
 
 func _move(heading: float, speed: float, dt: float) -> void:

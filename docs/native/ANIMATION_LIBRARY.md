@@ -114,10 +114,10 @@ and carrying for nothing. Without them it still plays its actions.
 <!-- /actions -->
 
 Every name in the tables is made. What the game asks for by itself: `idle` `wait` `browse` `sit` `mop`
-as loops, and `take` `put` `give` `accept` `pay` `ask` `reject` `pick` `happy` `upset` `alight` `tube` `salt`
+as loops, and `take` `put` `give` `accept` `pay` `ask` `reject` `pick` `happy` `upset` `alight` `board` `tube` `salt`
 `wave`. As a habit while waiting, from `manner.gd`: `tap` or `worry` in place of `wait`, and `watch`
 `look_bus` `look_round` `adjust` `yawn` `apron` now and then. Whatever a regular does, some stranger does too.
-Nobody asks yet for `idle_tired` `board` `bye` `startle` `inspect` `coin` `receipt` `fridge` `lift` `set_down`
+Nobody asks yet for `idle_tired` `bye` `startle` `inspect` `coin` `receipt` `fridge` `lift` `set_down`
 `clock_in` `clock_out`: they are only seen in strips.
 
 `sit` is for a bench 0.46 high, with the figure's own place in the middle of the seat.
@@ -125,8 +125,8 @@ Nobody asks yet for `idle_tired` `board` `bye` `startle` `inspect` `coin` `recei
 **The place it is made for** is where the thing stands (the middle of its base), or for `till` and
 `pay` where the finger or the money comes down: metres to the figure's left, up, and ahead of
 it. `act("take", place)` bends the figure to the real place, so nobody has to stand exactly
-right: about 0.3 either way, and down to the floor. `take` picks `take_low` under 0.45 and
-`take_high` over 1.08 by itself.
+right: about 0.3 either way, and down to the floor. `take` and `pick` choose `take_low` under 0.45
+and `take_high` over 1.08 by themselves.
 
 Over a counter nobody gets further than 0.94, because it comes up to their chests. A thing given to
 a place beyond that is let go of there; let it slide or fly the rest of the way.
@@ -199,6 +199,20 @@ The head draws a figure of eight 0.69 wide, 0.60 ahead of the feet, once in 1.4 
 and once a stride walking (`mop_walk`). The rules wet a patch 0.42 ahead that swings 0.22 to
 each side in 0.70 s; at the picture's scale the head is inside it.
 
+## On and off the bus
+
+The rules know a point beside the bus and straight lines to the shop's door. `native/view/bodies/bus_step.gd`
+says where somebody is drawn meanwhile: down the middle between the open leaves, over the bus's two
+real steps (less what it kneels), and 0.57 further in than the rules have them by the time these let
+the doors shut. It changes no guest and no timing. `guest_view.gd` asks it whenever somebody is
+between the shop's door and the bus, and tells the body with `Body.lead()`, which also lets each foot
+find its own step. The reflection goes the same way, whether or not there is a coat on it.
+
+`anim_night.gd --bus` plays a night and measures the skin of everybody near the doors against the
+leaves where they are, the posts and the steps. The leaves leave 0.44 to each side. The coats fit; the
+creatures below the floor do not (up to 0.88 from the middle, with their arms), so out there a sleeve of Frost's
+or a wing of Moth's still goes through the reflected door.
+
 ## Marks
 
 Moments inside an action that sounds, things and prints hang on. `Body.mark` is a signal with
@@ -246,6 +260,7 @@ python art/anim/check.py table          write the tables above anew
 python tools/native/gd.py shot res://dev/anim.tscn --scene mop --who clerk --out mop.jpg        in the game, moving
 python tools/native/gd.py headless res://dev/anim_check.gd base moth                            the puppet, in numbers
 python tools/native/gd.py headless res://dev/anim_night.gd --night 6 --seed 3                  whose feet slide in a real night, and doing what
+python tools/native/gd.py headless res://dev/anim_night.gd --bus --night 9 --seed 5            who touches the doors of the bus
 ```
 
 The quick way to look at the puppet, half a minute and no turn at the graphics card: write down

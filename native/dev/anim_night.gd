@@ -8,13 +8,16 @@ extends SceneTree
 # looks only at where soles are in the world, not at what the puppet believes about them. In
 # thousandths of a unit; a drawn pixel is 16. `slides` counts those over a pixel, `far` the ones over three.
 # --help: whoever waits gives up and helps instead, which in a real night is rare.
+# --bus: not the soles but the bus. Whose skin goes how deep into a leaf of its doors, a doorpost or
+# a step, both what is seen above the floor and what the floor shows, and what they carried.
 # --trace T: every frame of 0.7 s (--length) from T on, the clerk's or --who's.
 # --disk: models and actions as they are on the disk, not as they were last imported.
 
+const BusStep := preload("res://view/bodies/bus_step.gd")
 const STEP := 1.0 / 60.0
 const NEAR := 0.012
 
-var opt := {night = 6, seed = 3, bot = "good", only = "", secs = 400.0, disk = false, trace = 0.0, who = "", length = 0.7, help = false}
+var opt := {night = 6, seed = 3, bot = "good", only = "", secs = 400.0, disk = false, trace = 0.0, who = "", length = 0.7, help = false, bus = false}
 var world: World
 var on := {}
 var table := {}
@@ -77,9 +80,120 @@ func _go() -> void:
 				print("help at %.1f s: %s" % [clock, e.g.species])
 		n.events.clear()
 		world.update(STEP)
-		_watch()
-	_tell()
+		if opt.bus:
+			_doorway()
+		else:
+			_watch()
+	if opt.bus:
+		_tell_bus()
+	else:
+		_tell()
 	quit()
+
+
+# ------------------------------------------------------------------ the bus
+
+var skins := {}
+var passed := {}
+
+
+func _doorway() -> void:
+	for v: GuestView in world._views.values() + world._boarding:
+		if not v.visible or v.place.z > -2.0:
+			continue
+		var gets_on: bool = v.guest.state != "entering"
+		for b: Body in v._bodies():
+			if b == v.coat and v.bare and v.truth != v.coat or not b.skeleton:
+				continue
+			var key := [v.guest.id, b == v.coat, gets_on]
+			if not passed.has(key):
+				passed[key] = {who = v.guest.species, part = "coat" if b == v.coat else "floor", way = "on" if gets_on else "off", has = v.guest.got, leaf = 0.0, post = 0.0, step = 0.0, at = clock, n = 0, side = 0.0, fastest = 0.0}
+			var o: Dictionary = passed[key]
+			o.n += 1
+			o.fastest = maxf(o.fastest, b._speed * (v.look.size if b == v.coat else 1.0))
+			if o.n % 2:
+				_against_the_bus(b, o, Night.BUS.on if gets_on else Night.BUS.off)
+
+
+func _against_the_bus(b: Body, o: Dictionary, middle: float) -> void:
+	var road := world.road()
+	var kneel: float = road.doors * BusStep.Street.KNEEL
+	var to := b.global_transform * b._box
+	var pose: Array[Transform3D] = []
+	for i in b.skeleton.get_bone_count():
+		pose.append(to * b.skeleton.get_bone_global_pose(i))
+	var leaves: Array[Transform3D] = []
+	for l: Node3D in road._leaves:
+		leaves.append(l.global_transform.affine_inverse())
+	for q: Array in _skin(b):
+		var p: Vector3 = pose[q[0]] * q[1]
+		if p.z < BusStep.SIDE + 0.8:
+			for i in leaves.size():
+				var r := leaves[i] * p
+				var x := r.x if i % 2 == 0 else -r.x
+				if x > 0.0 and x < 0.65 and r.y > 0.0 and r.y < 1.97 and r.z > -0.11 and r.z < -0.01:
+					var deep := minf(minf(r.z + 0.11, -0.01 - r.z), 0.65 - x)
+					if deep > o.leaf:
+						o.leaf = deep
+						o.leaf_at = "%s at %.1f s, doors %.2f, x %.2f z %.2f" % [b.skeleton.get_bone_name(q[0]), clock, road.doors, p.x - middle, p.z]
+		if absf(p.z - BusStep.SIDE) < 0.05 and p.y > 0.33 and p.y < 2.3:
+			o.side = maxf(o.side, absf(p.x - middle))
+			o.post = maxf(o.post, absf(p.x - middle) - 0.65)
+		for i in BusStep.EDGES.size():
+			# In from the front or down from the top, whichever is nearer.
+			var sunk: float = minf(BusStep.EDGES[i] - p.z, BusStep.HIGH[i] - kneel - p.y)
+			if sunk > o.step:
+				o.step = sunk
+				o.step_at = "%s at %.2f s, y %.2f z %.2f, body %.2f %.2f" % [b.skeleton.get_bone_name(q[0]), clock, p.y, p.z, b.global_position.y, b.global_position.z]
+
+
+## Every fourth corner of the skin, with the bone that has the most to say about it.
+func _skin(b: Body) -> Array:
+	if skins.has(b):
+		return skins[b]
+	var out := []
+	for m: MeshInstance3D in b.skeleton.find_children("*", "MeshInstance3D", true, false):
+		if not m.skin or not m.mesh:
+			continue
+		for f in m.mesh.get_surface_count():
+			var a := m.mesh.surface_get_arrays(f)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+			var j: PackedInt32Array = a[Mesh.ARRAY_BONES]
+			var n := j.size() / v.size()
+			for i in range(0, v.size(), 4):
+				var best := 0
+				for k in n:
+					if w[i * n + k] > w[i * n + best]:
+						best = k
+				var c := j[i * n + best]
+				var bone := m.skin.get_bind_bone(c)
+				if bone < 0:
+					bone = b.skeleton.find_bone(m.skin.get_bind_name(c))
+				out.append([bone, m.skin.get_bind_pose(c) * v[i]])
+	skins[b] = out
+	return out
+
+
+func _tell_bus() -> void:
+	print("night %d, seed %d, %.0f s. How deep, in thousandths; how far off the middle the widest part was; how fast" % [opt.night, opt.seed, clock])
+	var most := {}
+	for o: Dictionary in passed.values():
+		var k := "%-10s %-5s %-3s" % [o.who, o.part, o.way]
+		var r: Dictionary = most.get_or_add(k, {n = 0, leaf = 0.0, post = 0.0, step = 0.0, side = 0.0, fastest = 0.0, has = 0, at = "", under = ""})
+		r.n += 1
+		r.has += 1 if o.has else 0
+		if o.leaf > r.leaf:
+			r.at = o.leaf_at
+		if o.step > r.step:
+			r.under = o.step_at
+		for x in ["leaf", "post", "step", "side", "fastest"]:
+			r[x] = maxf(r[x], o[x])
+	var keys := most.keys()
+	keys.sort()
+	for k: String in keys:
+		var r: Dictionary = most[k]
+		print("%s %3d times, %2d carrying: leaf %4.0f post %4.0f step %4.0f  widest %.2f  %.1f a second  leaf: %s  step: %s" % [k, r.n, r.has, r.leaf * 1000, r.post * 1000, r.step * 1000, r.side, r.fastest, r.at, r.under])
 
 
 func _watch() -> void:
