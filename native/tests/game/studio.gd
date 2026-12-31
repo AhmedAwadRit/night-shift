@@ -3,7 +3,7 @@ extends Node
 ## the models as they are now, and puts them into native/assets/ui/photos. Run it again when models have changed:
 ##
 ##   python tools/native/gd.py shot res://tests/game/studio.tscn --sheet x.png        everything, and one sheet to look at
-##   python tools/native/gd.py shot res://tests/game/studio.tscn --only fixture_rack --sheet x.png
+##   python tools/native/gd.py shot res://tests/game/studio.tscn --only fixture_rack,fixture_cat --sheet x.png
 ##   python tools/native/gd.py import                                                 afterwards, for the built game
 ##
 ## UiPhotos says what each is called and how large it is shown.
@@ -25,7 +25,7 @@ const HEADS := {"pigeons": 0.0, "beetroot": 0.0, "moth": 0.85, "frost": 1.0, "si
 var _screen := SubViewport.new()
 var _cam := Camera3D.new()
 var _top := Node3D.new()
-var _only := ""
+var _only: PackedStringArray = []
 var _sheet := ""
 var _done: Dictionary[String, Image] = {}
 
@@ -35,7 +35,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	for i in a.size():
 		if a[i] == "--only":
-			_only = a[i + 1]
+			_only = a[i + 1].split(",")
 		elif a[i] == "--sheet":
 			_sheet = a[i + 1]
 	_screen.own_world_3d = true
@@ -92,7 +92,12 @@ func _all() -> void:
 
 
 func _wanted(name_: String) -> bool:
-	return not _only or name_.begins_with(_only) or _only.begins_with(name_)
+	if not _only:
+		return true
+	for o in _only:
+		if name_.begins_with(o) or o.begins_with(name_):
+			return true
+	return false
 
 
 func _keep(name_: String, im: Image) -> void:
