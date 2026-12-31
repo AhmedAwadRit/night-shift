@@ -88,7 +88,8 @@ finds its place on the cloth by row and column.
   changes a face by moving the picture by whole cells.
 - A material whose name ends in `_wet` shines.
 - The apron's cloth is grey on `tint_apron`; its colour is `albedo` on that material.
-- `people/frost_2.glb` is Frost's second face. A stranger is `people/person_N.glb`.
+- `people/frost_2.glb` is Frost's second face, `people/fossil_shirt_2.glb` the second Fossil after its coat went back.
+  A stranger is `people/person_N.glb`.
 - `people/keepsake_<species>.glb`: what has weights bends with the clerk, `hung_<bone>` hangs straight down.
 - What only one regular wears, and what no stranger ever does, is in `docs/native/CHARACTER_ROSTER.md`.
   Nobody's clothes may say more than that.

@@ -297,7 +297,7 @@ def fossil(v):
 def fossil_shirt(v):
     """The coat has gone back to whoever it belongs to (DECISIONS F-23)."""
     k = _fossil(v)
-    p = T.Somebody('slight', lumps=[((0, .110, .800), (.105, .085, .120)), ((0, .075, .690), (.120, .080, .100))], more=1.0)
+    p = T.Somebody('slight', lumps=[((0, .125, .845), (.125, .110, .150)), ((0, .085, .690), (.120, .090, .110))], more=1.0)
     p.shoes('wide')
     p.trousers(waist=.945, thigh=.104, knee=.090, hem=.082, long=1.14, bottom=.118, lumps=True, ease=.020)
     p.top('shirt', ease=.030, shoulder=.016, wide=.024, neck=(.082, .084), hem=.86, flare=.0, taper=.3, sleeve=(.080, .074, .060), past=.055, oval=(1.10, .84), rows=6,
@@ -309,14 +309,16 @@ def fossil_shirt(v):
     p.add(sew.band('placket', p.tr, .15, p.tr.rows - 1.0, -.55, .55, thick=.005, rows=6, cols=1))
     p.buttons((1.4, 3.6, 5.8, 8.0), across=0, r=.009, h=.004)
     p.fold_collar(gap=.9, stand=.026, fall=.044, point=.060, spread=.020, thick=.006)
-    f = p.field(False)
+    f = p.field()
     for s in (-1, 1):                                                  # braces, crossed behind
-        L = np.array([(s * .070, -.150, .925), (s * .074, -.130, 1.04), (s * .088, -.070, 1.165), (s * .100, .010, 1.215), (s * .082, .085, 1.150), (s * .025, .125, 1.04), (s * -.045, .125, .960), (s * -.070, .120, .930)])
-        q, n = sew.snug(sew.finer_line(L, 20), f, gap=.005 if s < 0 else .008, hold=(), smooth=.3)
+        L = np.array([(s * .070, -.150, .925), (s * .074, -.130, 1.04), (s * .088, -.070, 1.165), (s * .100, .010, 1.215), (s * .082, .110, 1.150), (s * .025, .210, 1.04), (s * -.045, .270, .960), (s * -.070, .280, .925)])
+        q, n = sew.snug(sew.finer_line(L, 20), f, gap=.011 if s < 0 else .014, rounds=50, hold=(), smooth=.3)
         p.add(sew.ribbon('braces', q, n, .030, .005, p.carried(q)))
+    p.scarf(end=.20, r=(.026, .021), ring=(.092, .088), z=1.226, side=1)
     p.head(k['head'], chest=True)
     if k['beard']:
         p.beard(thick=.014, chin=.016)
+    p.hat('wide')
     p.add(hats.glasses(p.of('head')[0], k['glasses']))
     p.hands()
 
@@ -331,7 +333,7 @@ def fossil_shirt(v):
         s.paint(D.ramp('#cbbf9f'), 3.0, s.of('button'), form=.7, dither=0)
         if k['beard']:
             s.paint(D.ramp(k['beard_hair']), 2.9 + .5 * s.nap(5, 3), s.of('beard'), form=1.0, dither=0)
-    return p, dict(shirt='#b9b3a0', main='shirt', weave='cotton', skin=k['skin'], hair=None, trim='#cbbf9f', trousers=k['trousers'], shoes=k['shoes'], damp=0, worn=.4, bags=.9, lines=k.get('lines', 0),
+    return p, dict(shirt='#b9b3a0', scarf='#5b4a3f', hat='#6b5639', hat_kind='wide', hatband='#1e1c1c', main='shirt', weave='cotton', skin=k['skin'], hair=None, trim='#cbbf9f', trousers=k['trousers'], shoes=k['shoes'], damp=0, worn=.4, bags=.9, lines=k.get('lines', 0),
                    face=dict(brow=k.get('beard_hair') or mix(k['skin'], '#1a1210', .55), heavy=1)), k['tall'], extra
 
 
