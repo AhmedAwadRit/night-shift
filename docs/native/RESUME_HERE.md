@@ -2,13 +2,13 @@
 
 The owner said to continue: a demo to play first, then more fixes and polish. At most four specialists at once, no raised priority for our programs.
 **Demo 1** is `builds/demo-1/NightShift.exe`, tag `demo-1`: built from a commit with `python tools/native/demo.py`, tried in five scenes, started 30 times, 60 frames a second in a real window.
-**Demo 2** is `builds/demo-2/NightShift.exe`, tag `demo-2` (3ee4eab): room, floors, walls and ceiling in all sizes, all eight disguises. Handed over on 1 January 2027, 00:03.
-Finished: rules and game (a89ec59052b98acb5), world (a23b9f049037a4b79), interface, logo and title, products, the room, returned things.
-At work now: creatures (a4a8f32fd8749005f: Reservoir, Frost, Beetroot, Signal, Pigeons, Statue, Fossil), fittings (a7c3e196b99c7cda8: freezer, coffee machine, crate stand, grill, then decorations), street and bus (ae85c98b2d46bec57), people (a17fc184ed035c632: second and third faces).
-Next when a place is free: independent reviewer, animation, stage, sound, interface.
+**Demo 3** is `builds/demo-3/NightShift.exe`, tag `demo-3` (b2eceae): the new bus, five of eight reflections, big fittings, three faces a regular, returned things. Handed over on 1 January 2027 in the first hour. Demo 2 is tag `demo-2`.
+Finished: rules and game (a89ec59052b98acb5), world (a23b9f049037a4b79), interface, logo and title, products, the room, people (a17fc184ed035c632), returned things, the ice.
+At work now: creatures (a4a8f32fd8749005f: Pigeons, Statue, Fossil left, then looks 2 and 3), fittings (a7c3e196b99c7cda8: decorations), street (ae85c98b2d46bec57: stop, cars, far side), movement (ac5288394115664a1).
+Next when a place is free: independent reviewer, stage, sound, interface.
 
 Small things not to forget:
-- Stage: the ice under the frost customer is a flat pale polygon with hard edges; the power cut is very dark for its nine seconds, and street lamps stay on in it.
+- Stage: the power cut is very dark for its nine seconds, and street lamps stay on in it.
 - Interface: settings rows for `mop` (hold or press) and `quality`; the price sticker can cover the first words of a thank-you; the title says 1.0.0-dev.
 - Sound: passing cars are not tied to `World.car_coming`; nobody has listened to anything yet.
 - People: a few pixels of shirt at the clerk's right elbow under the trench coat.
