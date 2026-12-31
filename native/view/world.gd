@@ -149,6 +149,9 @@ func _build(dm: Shop.Dims) -> void:
 		_shell.queue_free()
 		stage.world.remove_child(_shell)
 	stage.room(dm.w, dm.d)
+	var top := "ceiling_%dx%d" % [dm.w, dm.d]
+	if Models.real("shop", top):
+		stage.ceiling(Models.get_one("shop", top))
 	_shell = Shell.new(dm.w, dm.d, _save)
 	stage.world.add_child(_shell)
 	_shell.front.visible = _front
