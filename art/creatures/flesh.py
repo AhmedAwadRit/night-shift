@@ -302,7 +302,7 @@ def dome(fl, at, look, r, weight, kind='eye', rings=5, seg=12, deep=1.0, up=(0, 
     """A bulge: an eye. look: the way it faces. cover: how far round it goes, in degrees from the
     middle. Painted flat on, so st is (across, up) from -1 to 1."""
     look = unit(look)
-    x = unit(np.cross(np.asarray(up, float), look))
+    x = unit(np.cross(np.asarray(up, float) if abs(look @ unit(up)) < .98 else V(0, 1, 0), look))
     y = np.cross(look, x)
     v, n, st = [np.asarray(at, float) + look * r * deep], [look], [(0, 0)]
     for i in range(1, rings + 1):

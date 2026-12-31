@@ -151,7 +151,7 @@ def action(rig_ob, rig, name, a):
 
 
 def main(name, *how):
-    c = importlib.import_module(name)
+    c = importlib.import_module({"signal": "mast"}.get(name, name))      # signal is one of Python's own
     H.begin()
     fl = c.build()
     fl.pack()

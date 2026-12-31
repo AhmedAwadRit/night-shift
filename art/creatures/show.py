@@ -30,9 +30,9 @@ def ready(name, rays=42, say=True, which=1):
     """The creature built, packed, painted and bound to its bones. Remembered until its file changes.
     which: the first of its kind, or another look."""
     t = time.time()
-    c = importlib.import_module(name)
+    c = importlib.import_module({'signal': 'mast'}.get(name, name))
     here = pathlib.Path(__file__).resolve().parent
-    key = f'{which}-' + hashlib.md5(b''.join((here / f'{f}.py').read_bytes() for f in ('flesh', 'coat', name)) + str(rays).encode()).hexdigest()[:12]
+    key = f'{which}-' + hashlib.md5(b''.join((here / f'{f}.py').read_bytes() for f in ('flesh', 'coat', c.__name__)) + str(rays).encode()).hexdigest()[:12]
     kept = pathlib.Path(tempfile.gettempdir()) / 'nightshift-creatures' / f'{name}-{key}.pkl'
     if kept.exists():
         m, w, about = pickle.loads(kept.read_bytes())
