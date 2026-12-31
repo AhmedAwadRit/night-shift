@@ -178,8 +178,9 @@ def plaster(plan):
 
 def trunk(plan, paint, m, wide):
     """White cable trunk the length of the wall, painted over each time the wall was."""
-    f = [(.03, 2.49, paint.row('trunk', 0)), (.03, 2.53, paint.row('trunk', 2)),
-         (.03, 2.53, paint.row('lid', 0)), (0, 2.532, paint.row('lid', 1))]
+    # Flat, and no lid: wherever a face turns upwards the stage draws an ink line, and along a whole
+    # wall that is the first thing one sees.
+    f = [(.003, 2.49, paint.row('trunk', 0)), (.003, 2.53, paint.row('trunk', 2))]
     o = [sweep('trunk', Run(plan.west.p, plan.west.s[0]), f, wide, paint.tall, m)]
     o.append(sweep('trunk', Run([plan.lintel.p[0], (0, plan.jamb[0] + .55)], plan.lintel.s[0]), f, wide, paint.tall, m))
     return o
@@ -391,7 +392,8 @@ def panel(plan):
     a = tile.add('field', Band(plan.total, .125, 60, 22))
     n = 6
     col = a.c // n
-    a.v += (pick(col, seed=4) - .5) * 4.4
+    a.v += (pick(col, seed=4) - .5) * 6.4
+    a.v += np.select([pick(col, seed=31) > .86, pick(col, seed=31) < .1], [3.2, -3.4], 0)          # boards from another delivery
     grain = pick(a.c, (a.r + 40 * pick(a.c, seed=2)) // 17, seed=9)
     a.v += np.select([grain < .22, grain > .84], [-1.7, 1.1], 0)
     knot = (pick(col, a.r // 20, seed=12) > .9) & (np.hypot((a.c % n - 3) / 1.3, (a.r % 20 - 9) / 2.6) < 1)
