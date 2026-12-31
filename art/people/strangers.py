@@ -22,7 +22,7 @@ COATS = '#3b4757 #8f8674 #646b6e #565b45 #5b4a3f #573c40 #44565b #343a40 #77705f
 TRIM = '#cbbf9f #2a2b2e #a89870 #90979a'.split()
 LEGS = '#2c313a #3b3733 #454b4f #33302f #51493d'.split()
 SHOES = '#231f1e #3a2a20 #2d3034 #4c4440'.split()
-SKIN = '#f0cba4 #e3b088 #c98f63 #a96f47 #7d4e32 #5b3826 #f4d8bd #d39e74'.split()
+SKIN = '#f0cba4 #e3b088 #c98f63 #a96f47 #7d4e32 #5b3826 #e9c4a2 #d39e74'.split()
 HAIR = '#2a211d #4a3326 #6e4a2c #9a7146 #8f8b88 #d8d4cd #1d1c22 #7a3d25'.split()
 
 HAND = {
