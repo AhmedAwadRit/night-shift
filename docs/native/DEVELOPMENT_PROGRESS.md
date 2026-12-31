@@ -2,6 +2,29 @@
 
 Newest first. Each entry says what is true, how it was checked, and what is not done.
 
+## 31 December 2026 to 1 January 2027
+
+**There is a game to play.** Three demos were handed to the owner in one evening
+(`builds/demo-1` to `demo-3`), each built from what was saved, not from the working folder,
+and each started, photographed and tried by a bot first. A fourth follows.
+
+**No stand-ins are left in the shop or on the street.** The bus, the stop, four cars, both
+sides of the road, all eighteen fittings and decorations and all eight true forms are models
+of our own; each true form comes in three kinds.
+
+**Feet stay where they are put.** Of 2,289 soles in a real night, 39 slide more than a
+pixel; before it was 800 of 2,225. A test watches every sole.
+
+**Faults found and put right on the way:** the till showed half of an old and half of a new
+sum for a moment; an umbrella hung in the wrong direction under its owner; the Fossil kept
+its coat after it had been handed back; the ice under Frost was a flat grey patch.
+
+**Two settings more:** hold or press once to mop, and how much light and shadow the machine
+draws.
+
+Not done yet: nobody outside has judged the picture, nobody has listened to the sound, no
+person has played a whole night, and the speed at large sizes has not been measured.
+
 ## 30 December 2026, afternoon
 
 **The rules are ported and proven.** 290 recorded nights of the browser version replayed in
