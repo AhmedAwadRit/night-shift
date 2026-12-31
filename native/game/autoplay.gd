@@ -144,6 +144,7 @@ func _count() -> void:
 	_longest = 0.0
 	if app.switches.nights and _done >= app.switches.nights:
 		_taken = true
+		print("ended: %s  said once: %s" % [app.save.ended if app.save.ended else "not yet", ", ".join(app.save.taught)])
 		app.quit.call_deferred()
 
 
