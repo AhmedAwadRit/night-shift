@@ -272,7 +272,7 @@ def weeds(fl):
 
 def village(fl):
     """They let the valley fill. The church is still there, and somebody has left a light on."""
-    w = {'town': 1}
+    w, first = {'town': 1}, len(fl.v)
     def house(at, size, high, turn, kind='house', **info):
         x, y, z = size
         block(fl, V(*at) + V(0, 0, z / 2), size, w, kind, turn, LEAF, 'top', **info)
@@ -296,6 +296,8 @@ def village(fl):
         fl.add(q, [(0, 1, 2)], [(0, .27 * fl.k), (.116 * fl.k, .27 * fl.k), (.058 * fl.k, 0)], w, 'spire', [(-1, -1), (1, -1), (0, 1)], None, LEAF)
     house((-.030, .085, .090), (.088, .120, .105), .085, 62)
     house((-.060, -.095, .090), (.082, .090, .070), .070, -20)
+    for i in range(first, len(fl.v)):       # black must stay black, and what faces us shines
+        fl.n[i] = V(0, 0, 1)
 
 
 def bubbles(fl):
@@ -399,7 +401,7 @@ def paint(fl, rays=0, look=1):
     ray = np.sin(ang * 5 + z * 2.0) + .6 * np.sin(ang * 9 - z * 1.3 + 1)
     val = val + np.where(inner & (ray > .75), 1.0, 0) * np.clip((z - .35) / .7, 0, 1) * np.clip((1.45 - z) / .25, 0, 1)
     c.lay(DEEP, val, deep, .8)
-    c.shine(np.select([level == 1, level == 2, level == 3], [.66, .58, .62], .64), deep)
+    c.shine(np.select([level == 1, level == 2, level == 3], [.84, .86, .90], .90), deep)
     c.color[deep, :3] *= np.select([level == 1, level == 2, level == 3], [.95, .80, .55], .48)[deep][:, None]
     # The pool is as clear as the floor under it: an edge, and two rings that never quite close.
     q = c.of('pool')
@@ -444,11 +446,11 @@ def paint(fl, rays=0, look=1):
     c.shine(.34, q)
     # ---- the village
     v = c.of('house', 'tower', 'roof', 'spire')
-    c.lay(STONE, .6 + (c.n[..., 0] > .5) * 1.2, v, .4)
+    c.lay(STONE, .6 + c.of('house', 'tower', face=('left', 'front')) * 1.2, v, .4)
     c.lay(STONE, 3.4, c.of('roof', 'spire') & ((np.abs(s) > .82) | (t > .86)), .3)
     # They stand in mud: whatever is low has its colour.
     low = z + (noise(P, .04, 6) - .5) * .08 < .15
-    c.lay(DEEP, 3.6 + (blot - .5) * 1.4, v & (low | (c.n[..., 2] < -.8)), .8)
+    c.lay(DEEP, 3.6 + (blot - .5) * 1.4, v & (low | c.of('house', 'tower', face='base')), .8)
     c.shine(np.where(low, .42, .20), v)
     win = c.of('tower', face=('left', 'front', 'back')) & (np.abs(s) < .38) & (np.abs(t - .22) < .17)
     c.flat('#ffce66', win).shine(1.0, win)

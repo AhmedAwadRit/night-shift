@@ -39,7 +39,8 @@ python tools/native/gd.py shot C:/.../art/creatures/floor.tscn --model native/as
   outer, bright ones, thick water the inner, dark ones. What swims in it is simply in front. On the near side
   there is only the light that sits on it, cut out. All of it is opaque, so it sorts, marks itself as somebody
   and holds in the mirror. *Does not work:* `_glass`. The floor marks people by negative colours, and
-  blending those with what is behind them leaves dark holes.
+  blending those with what is behind them leaves dark holes. *Nor:* normals that look at the shopfront. Everything has a faint sheen that
+  turns black and navy grey down there; what must stay dark looks up, or away.
 - **Eyes**: one dull dome with painted lights, one above, a smaller one below the middle for the floor.
 - **Own light**: a second sheet and an `_emit` tag, a tenth to two thirds of the colour. Fur answers warm at
   its tips and plum where little air gets in. Without it everything is khaki down there.

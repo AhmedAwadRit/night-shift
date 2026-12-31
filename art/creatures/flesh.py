@@ -614,13 +614,14 @@ def nets(field, lo, hi, cell, level=0.0, turns=2):
 def clothe(fl, v, n, f, chart, weight, kind, inside=False, mat=0, keep=None, density=None, **info):
     """Give a surface from nets() its places on the sheet. chart(points) -> which piece (a number),
     and where on it: (turn 0..1 or a length, length), in units. A turn closes on itself, so it is cut
-    where a face would cross. inside: seen from within, as the far wall of a bottle is. weight(points) -> a list of {bone: w}."""
+    where a face would cross. inside: seen from within, as the far wall of a bottle is; its normals go on
+    looking outwards, or the house's sheen turns dark water grey. weight(points) -> a list of {bone: w}."""
     k = density or fl.k
     f = np.asarray(f)
     if keep is not None:
         f = f[keep(v[f].mean(1))]
     if inside:
-        f, n = f[:, ::-1], -n
+        f = f[:, ::-1]
     who, u, h, around_ = chart(v[f].mean(1))
     for c in np.unique(who):
         q = f[who == c]

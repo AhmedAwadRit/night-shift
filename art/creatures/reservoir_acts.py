@@ -340,7 +340,7 @@ def mop():
     a.turn('hips', lean(4 * x))
     a.turn('skirt_1', mul(twist(-26 * late), lean(-9 * x)))
     a.move('pool', (.13 * x, -.05 * a.wave(2, .12), 0 * a.t))
-    a.turn('pool', twist(-34 * later))
+    a.turn('pool', twist(-34 * later)).turn('town', twist(26 * later)).move('town', (-.10 * x, 0 * a.t, 0 * a.t))
     a.move('w_2', (.06 * x, 0 * a.t, 0 * a.t))
     hold(a, (0, .01 * x, .01 * out), (.02, .02 + .01 * x, .01 * out), 0, 0)
     rings(a, .030, .5, .16)

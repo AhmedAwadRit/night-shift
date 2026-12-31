@@ -32,6 +32,12 @@ def lin(c):
 SHOP = dict(up=lin('#eafff4') * .52, down=lin('#a9cdbb') * .50, lamps=(((-1.5, -1.9, 2.6), lin('#eafff4') * 3.6), ((2.2, 1.9, 2.6), lin('#d6f3de') * 2.6)))
 
 
+# What Godot does with somebody seen from under the floor (lamps.gd _truth, house.gdshaderinc light()):
+# one light from in front of the shop, a little of what bounces, and a faint sheen on everything that
+# faces the shopfront. That sheen is why dark things go grey down there: turn their normals away.
+MIRROR = dict(front=np.array([-.35, -1.0, .55]) / math.sqrt(.35 ** 2 + 1 + .55 ** 2), color=lin('#e4fff0') * .85, fill=lin('#d3e6dc') * .20)
+
+
 def raster(xy, z, t, W, H):
     """Every (pixel, triangle) that meet: flat pixel number, triangle number, corner weights, depth."""
     a, b, c = xy[t[:, 0]], xy[t[:, 1]], xy[t[:, 2]]
@@ -69,11 +75,12 @@ def eye(heading, below=True, yaw=28, pitch=35):
     return np.array([math.sin(a) * math.cos(p), -math.cos(a) * math.cos(p), math.sin(p)])
 
 
-def shoot(m, direction, scale=64, black=False, light=SHOP, box=None, turn=0.0, power=1.0):
+def shoot(m, direction, scale=64, black=False, light=None, box=None, turn=0.0, power=1.0):
     """m: dict(v n t uv mat) plus sheets=[(colour, glow or None, kind)]. Returns see-through RGBA.
     turn: heading, so the light stays with the room while the creature turns."""
     v, n, t = m['v'], m['n'], m['t']
     d = np.asarray(direction, float) / np.linalg.norm(direction)
+    light = light or (MIRROR if d[2] < -.4 else SHOP)
     right = np.cross((0, 0, 1), d)
     right = right / np.linalg.norm(right) if np.linalg.norm(right) > 1e-6 else np.array([1., 0, 0])
     up = np.cross(d, right)
@@ -123,8 +130,16 @@ def shoot(m, direction, scale=64, black=False, light=SHOP, box=None, turn=0.0, p
     a = math.radians(turn)
     R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
     Nw, Pw, dw = N @ R.T, P @ R.T, R @ d
-    k = (Nw[:, 2:] * .5 + .5)
-    L = light['down'] * (1 - k) + light['up'] * k
+    if 'front' in light:
+        h = light['front'] + dw
+        h = np.maximum(Nw @ (h / np.linalg.norm(h)), 0)
+        s = np.where(kind > 0, .75, .06)
+        L = light['fill'] + np.clip(Nw @ light['front'] * .86 + .14, 0, 1)[:, None] * light['color']
+        sheen = (h ** (8 + s * 90) * s * 1.257)[:, None] * light['color']
+        light = dict(lamps=())
+    else:
+        k = (Nw[:, 2:] * .5 + .5)
+        L, sheen = light['down'] * (1 - k) + light['up'] * k, 0
     spec = np.zeros(len(pix))
     for at, c in light['lamps']:
         q = np.asarray(at) - Pw
@@ -134,7 +149,7 @@ def shoot(m, direction, scale=64, black=False, light=SHOP, box=None, turn=0.0, p
         h = q + dw
         h /= np.linalg.norm(h, axis=1, keepdims=True) + 1e-9
         spec += np.maximum((Nw * h).sum(1), 0) ** 36 / (1 + r2) * 1.6
-    rgb = col[:, :3] * L * power + glow + (np.where(kind > 0, spec, 0)[:, None] * power)
+    rgb = col[:, :3] * L * power + glow + (np.where(kind > 0, spec, 0)[:, None] + sheen) * power
     solid = np.nonzero(keep & (kind < 2))[0]
     win = nearest(pix[solid], z[solid], W * H)
     got = win >= 0
