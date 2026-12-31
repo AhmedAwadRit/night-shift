@@ -11,6 +11,8 @@ var _cards_for := "load"
 ## The name of the game, on the roof. Only the road ever sees it.
 var _sign: Roof
 var _idle: Idle
+## Nobody has ever been in the shop: the way in is shown in full.
+var _never := false
 
 
 func _init(a: App) -> void:
@@ -20,6 +22,7 @@ func _init(a: App) -> void:
 
 func enter() -> void:
 	var at := 0 if app.switches.apart() else SaveIo.latest()
+	_never = not at
 	if not at or not app.take_up(at):
 		app.begin(0)
 	app.ui.clear()
@@ -131,7 +134,8 @@ func _start(where: int) -> void:
 
 func _go_in(m: GameMode) -> void:
 	app.sound.play("start")
-	app.go(m)
+	_idle.wait_for(App.WALK[0])
+	app.walk_in(m, _never)
 
 
 func _quit() -> void:

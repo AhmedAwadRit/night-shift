@@ -127,6 +127,12 @@ func tick(dt: float) -> void:
 			_road.route.callv(_route)
 
 
+## Somebody is crossing the road: nothing new until they are over.
+func wait_for(secs: float) -> void:
+	_plan = ""
+	_left = maxf(_left, secs + 1.0)
+
+
 # ------------------------------------------------------------- the bus
 
 ## A bus has stopped. What is there to see this time?

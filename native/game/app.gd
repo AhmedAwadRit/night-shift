@@ -10,6 +10,16 @@ const SoundFront := preload("res://audio/sound.gd")
 ## Dark and back, as long as in the browser version.
 const DARK := 0.28
 const LIGHT := 0.45
+## From the title into the shop: up to the door and looking down on the wet floor in it; then the same floor from
+## where the game looks. In between the floor's own colour, for as long as it takes to put the next mode there: about
+## a fifth of a second. The short way is dark in between: seen from across the road, that green would be a flash.
+const DOORWAY := {"target": Vector3(4.2, 0.0, 2.3), "yaw": 180.0, "pitch": 30.0, "view": 1.3}
+const INSIDE := {"target": Vector3(4.4, 0.0, 1.7), "yaw": 28.0, "pitch": 35.0, "view": 2.2}
+const WET := Color("#2f3d34")
+const BLINK := 0.1
+## Seconds: all the way, the first time; and when it is known, only the beginning and the end of it.
+const WALK := [2.0, 1.2]
+const STEP := [0.38, 0.48]
 
 var switches: Switches
 var settings := GameSettings.new()
@@ -41,6 +51,9 @@ var _unsaved := -1.0
 var _bright := 1.0
 var _told := ""
 var _away := false
+## On the way in, and somebody would rather be there.
+var _walking := false
+var _hurry := false
 ## What a yes to the question on the screen does.
 var _then := Callable()
 
@@ -226,6 +239,67 @@ func shut(word: String, m: GameMode) -> void:
 	await _drawn()
 	_close_hands(false)
 	await ui.shutter.up()
+
+
+## From the title through the door. The first time all the way across the road, later only as much of it as the dark
+## would have taken anyway. Any key, button or finger: there at once.
+func walk_in(m: GameMode, all_of_it: bool) -> void:
+	if changing:
+		return
+	if not settings.value("motion") or not world.road().cross(WALK[0]):
+		go(m)
+		return
+	_close_hands(true)
+	_walking = true
+	_hurry = false
+	var s := world.stage
+	var secs: Array = WALK if all_of_it else STEP
+	var to := DOORWAY
+	if not all_of_it:
+		# As fast as that, thirty metres would be a jolt. A few steps towards it, and the dark does the rest.
+		to = {"target": (s._pose.target as Vector3).lerp(DOORWAY.target, 0.3), "view": s._pose.view * 0.72}
+	var t := create_tween()
+	t.tween_property(ui.layer.root, "modulate:a", 0.0, 0.16)
+	s.go(to, secs[0])
+	came.emit("way_in")
+	await _on_the_way(secs[0] * 0.45)
+	world.hold_door(true)
+	await _on_the_way(secs[0] * 0.55 - BLINK)
+	s.cover(WET if all_of_it else Color.BLACK, 0.0 if _hurry else BLINK)
+	await _on_the_way(BLINK)
+	t.kill()
+	ui.layer.root.modulate.a = 0.0
+	_enter(m)
+	# What it has to say waits until somebody is there to read it.
+	var awake := ui.process_mode
+	ui.process_mode = PROCESS_MODE_DISABLED
+	world.hold_door(false)
+	await _drawn()
+	var home: Dictionary = s._to.duplicate()
+	if not _hurry:
+		s.go(INSIDE)
+		s.go(home, secs[1])
+	s.cover(Color(0, 0, 0, 1.0 - _bright), BLINK * 2.0)
+	await _on_the_way(secs[1])
+	if _hurry:
+		s.go(home)
+	ui.process_mode = awake
+	_walking = false
+	_close_hands(false)
+	create_tween().tween_property(ui.layer.root, "modulate:a", 1.0, 0.12)
+
+
+## So many seconds, or until somebody presses something.
+func _on_the_way(secs: float) -> void:
+	var from := Time.get_ticks_msec()
+	while not _hurry and Time.get_ticks_msec() - from < secs * 1000.0:
+		await get_tree().process_frame
+
+
+func _input(e: InputEvent) -> void:
+	if _walking and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch):
+		_hurry = true
+		get_viewport().set_input_as_handled()
 
 
 ## Something large has been put up: the pictures that took so long are not the ones to begin a movement with.

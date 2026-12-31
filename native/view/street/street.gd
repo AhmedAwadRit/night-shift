@@ -31,6 +31,8 @@ const WAITS := -3.6
 const PULL := 1.5
 const CRUISE := 9.5
 const BRAKING := 1.7
+## Where the camera crosses the road on its way in from the title.
+const WAY := [5.0, 10.0]
 ## How far the wipers swing, and how long they take over there and back and a rest.
 const WIPE := 0.72
 const WIPE_BEAT := 2.3
@@ -363,10 +365,17 @@ func _by_itself(t: float, dt: float) -> void:
 	_light(0.0 if _alone == "goes" or _speed > CRUISE * 0.9 else 1.0, 1.0)
 
 
-## Whether somebody can cross to the shop now. If so, no new car comes for this many seconds.
+## Whether nothing will be in the way of somebody who walks from the title to the door within so many seconds. If so,
+## no new car comes in the meantime.
 func cross(secs: float) -> bool:
-	if _alone in ["goes", "comes"] or _cars.any(func(c: Dictionary) -> bool: return c.on and c.node.position.x > STOP.x):
-		return false
+	for c in _cars:
+		var x: float = c.node.position.x
+		if c.on and x + 3.0 > WAY[0] and x - 3.0 - c.speed * secs < WAY[1]:
+			return false
+	if _alone == "goes":
+		var x := bus.position.x
+		if x - 5.5 < WAY[1] and x + 5.5 + (_speed + PULL * secs * 0.5) * secs > WAY[0]:
+			return false
 	_next = maxf(_next, secs)
 	return true
 
