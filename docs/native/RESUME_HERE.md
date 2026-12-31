@@ -9,7 +9,6 @@ Next when a place is free: what the review finds, stage (af08439eac0cfa9b7), sou
 
 Small things not to forget:
 - Creatures: the sheen of the mirror greys dark surfaces of bodies (a material tag without sheen would help all eight); the Fossil slides when it runs; the Signal's third foot is not locked; the Statue's raised arm crosses its head from the side.
-- Stage: the power cut is very dark for its nine seconds, and street lamps stay on in it.
 - Interface: the price sticker can cover the first words of a thank-you; the title says 1.0.0-dev.
 - Sound: passing cars are not tied to `World.car_coming`; nobody has listened to anything yet.
 - People: a few pixels of shirt at the clerk's right elbow under the trench coat.

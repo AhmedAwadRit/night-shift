@@ -65,6 +65,8 @@ var _sun := DirectionalLight3D.new()
 var _truth := DirectionalLight3D.new()
 var _desk: Array[OmniLight3D] = []
 var _hero := OmniLight3D.new()
+## The green box over the stockroom door. It runs on a battery and is all the shop has in a power cut.
+var _way_out := OmniLight3D.new()
 var _hero_on: Node3D
 var _small: Array[Dictionary] = []
 var _wires: Array = []
@@ -112,6 +114,11 @@ func _init() -> void:
 	_hero.light_cull_mask = HERO
 	_hero.visible = false
 	add_child(_hero)
+	_way_out.light_color = Color("#8dffc4")
+	_way_out.omni_range = 7.5
+	_way_out.omni_attenuation = 0.9
+	_way_out.visible = false
+	add_child(_way_out)
 	_head.light_color = Color("#ffeac0")
 	_head.spot_range = 11.0
 	_head.spot_angle = 24.0
@@ -173,6 +180,11 @@ func _tube(at: Vector2) -> SpotLight3D:
 	l.shadow_blur = 1.4
 	add_child(l)
 	return l
+
+
+## Where the light over the stockroom door hangs.
+func way_out(at: Vector3) -> void:
+	_way_out.position = at
 
 
 ## A fitting's own light. `on` is the fitting's node: the light goes where it goes. It hangs
@@ -256,15 +268,19 @@ func tick(dt: float, bounce: Bounce) -> void:
 	for i in range(_tubes.size(), 6):
 		bounce.level[i] = 0.0
 	bounce.level[Bounce.GLOW] = power
-	bounce.level[Bounce.NIGHT] = 1.0 - 0.6 * dawn
+	# In the dark one sees by what was always there: eyes get used to it, and the bus shines further in.
+	var dark := 1.0 - power
+	bounce.level[Bounce.NIGHT] = (1.0 - 0.6 * dawn) * (1.0 + 0.35 * dark)
 	bounce.level[Bounce.DAWN] = 2.0 * dawn * dawn
-	bounce.level[Bounce.BUS] = bus_lit
+	bounce.level[Bounce.BUS] = bus_lit * (1.0 + 2.6 * dark)
+	_way_out.visible = dark > 0.003
+	_way_out.light_energy = 1.5 * dark
 	var lin := TUBE.srgb_to_linear()
 	bounce.tint = lin
 	for i in _street.size():
 		# The first one has been about to go for years.
 		var f := 1.0 if i > 0 or sin(_t * 2.1) + sin(_t * 5.3) * 0.6 < 1.45 else 0.35 + 0.65 * float(sin(_t * 61.0) > 0.0)
-		street[i] = f * (1.0 - 0.85 * dawn)
+		street[i] = f * (1.0 - 0.85 * dawn) * power
 		_street[i].light_energy = (7.0 if i < 2 else 5.0) * street[i]
 	shop = all
 	for d in _desk:

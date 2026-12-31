@@ -133,7 +133,7 @@ for a slow machine. Picture: `evidence/stage/quality.jpg`.
 | --- | --- | --- |
 | A tube fails | `stage.tube(i, level)` | its pool, its share of the bounced light and its reflection go together |
 | Closing | `tube` one after the other | the browser game waits 0.9 s, then one every 0.34 s |
-| Power cut | `stage.power(0)` | everything electric goes, `wire()`d screens and signs too. What is left comes from the street, through the glass, and of people in the floor an ember: 3% |
+| Power cut | `stage.power(0)` | everything electric goes, street lamps, the stop, `wire()`d screens and signs too. The green box over the stockroom door runs on a battery and lights its end of the shop (`lamps.way_out()`); the bus shines 3.6 times as far in, the night 1.35 times, as eyes get used to the dark; of people in the floor an ember is left: 3%, except whoever glows |
 | Morning | `stage.dawn(t)`, and `stage.rain(0)` | the sky first, in the puddles too, then a low sun through the shopfront from 0.35 on; street lamps fade |
 | The bus | `stage.bus(x, windows, headlights)` | warm light on kerb and shopfront wherever it stands |
 | A fade | `stage.cover(colour, seconds)` | |

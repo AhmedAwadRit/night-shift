@@ -273,6 +273,7 @@ func room(w: int, d: int) -> void:
 	_floor_mat.set_shader_parameter("swept", _swept_pic)
 	var tubes := tube_spots(w, d)
 	lamps.room(tubes)
+	lamps.way_out(Vector3(0.5, 2.45, d - 0.85))
 	_floor_mat.set_shader_parameter("tube_count", tubes.size())
 	tubes.resize(6)
 	_floor_mat.set_shader_parameter("tube_at", PackedVector2Array(tubes))
