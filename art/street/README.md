@@ -5,17 +5,23 @@ drives towards +x), h up, z towards the shop. Pavement 0, road âˆ’.12, kerb's ed
 `street.py` stands on `art/fixtures/kit.py`; read that first.
 
     python tools/native/bl.py art/street/bus.py ship       bus.glb
+    python tools/native/bl.py art/street/stop.py ship      stop.glb
+    python tools/native/bl.py art/street/cars.py ship      car_0.glb … car_3.glb
+    python tools/native/bl.py art/street/far.py ship       far.glb
     python tools/native/gd.py import                       the game reads imported copies
     python tools/native/gd.py shot <repository>/art/street/set.tscn --trial --view near --out x.png
 
 Without `ship` a model goes to `review/`, and `set.tscn --trial` shows it from there in the game's
-own light: `play near doors road nose tail mirror high stop cars far title`, `--shut`, `--away`.
+own light: `play near doors road nose tail mirror high stop cars far title`, `--shut`, `--away`, `--cars`.
 
 | File | Draws |
 | --- | --- |
 | `bus.py` | body, windows, leaves, wheels, underside |
 | `cabin.py` | inside of the bus and who sits there |
-| `wording.py` | every word out here |
+| `wording.py` | every word, map and picture out here |
+| `stop.py` | shelter, pole with the 4, ticket machine, bin, lamp posts, drains, suitcase, far kerb and railing |
+| `cars.py` | saloon, van, estate, taxi: one list of measures each |
+| `far.py` | across the road, and the town behind the shop |
 
 ## The bus
 
@@ -33,3 +39,32 @@ Names are the ones in the head of `native/view/street/street.gd`. What is partic
   `Skin` a ring round a window takes as much sheet as the window.
 
 8,500 triangles, of which 3,000 inside. The line has no name and no badge, only the number 417.
+
+## The stop
+
+One node each for what may change: `fixed`, `lit` (the 4, the machine's screen), `ad`, `glass`. To make
+the advertisement flicker, set `glow` on `ad`. The lamp posts stand under the stage's own lamps
+(`HEADS` in `native/view/stage/lamps.gd`): move one and the light stays behind. The stage draws the
+road, its lines and the kerb; only the two drains are ours. The machine stands where the play
+camera sees it through the window, clear of the bus's door and of where people walk.
+
+## Cars
+
+Wheels have a radius of .3, because `street.gd` turns them so. The game sends up to four, so there are
+four: a missing one would be a plain box. Glass is painted: dark, two streaks and somebody's head.
+
+## Far
+
+Two values, no lights. `over` is seen from the shop, `behind` from the road, and each stands before
+the other's camera, so only one may be visible. **The game does not load it yet.** It needs, in
+`street.gd`, at the end of `_init`:
+
+    _far = Models.get_one("street", "far")
+    add_child(_far)
+    front(false)
+
+    func front(on: bool) -> void:
+        Models.part(_far, "behind").visible = on
+        Models.part(_far, "over").visible = not on
+
+and `_street.front(on)` in `World.front()`. Not `stage.still()`, not `stage.wire()`.

@@ -12,6 +12,7 @@ from street import *
 from street import Skinned as Coat
 from street import ARGS, Faces, H, P, Papers, Pix, T, bpy, drop_faces, face_x, face_z, fine, hang, lay, math, np, plate, random, shift, ship, swatch, trial, wears, weld
 import wording
+from prints import dim
 
 W0, W1, BACK, FACE = 9.05, 12.45, -.86, -2.0     # the shelter's posts
 ROOF = 2.32
@@ -69,10 +70,10 @@ def shelter():
 def pole():
     x, z = POLE
     o = [H.lathe('mast', [(.11, 0), (.11, .03), (.05, .06), (.04, .1), (.036, 2.8), (0, 2.84)], 7, at=T.at(x, 0, z), smooth=40)]
-    o.append(T.slab('flag', (x - .27, x + .27), (2.27, 2.75), (z - .03, z + .03), bevel=.012))
-    o.append(T.slab('flap', (x - .2, x + .2), (1.98, 2.23), (z - .022, z + .022)))
-    o.append(T.slab('times', (x - .19, x + .19), (1.12, 1.72), (z - .035, z + .035), bevel=.01))
-    for h in (2.02, 2.32, 2.68, 1.22, 1.62):
+    o.append(T.slab('flag', (x - .27, x + .27), (2.27, 2.75), (z - .046, z + .046), bevel=.012))
+    o.append(T.slab('flap', (x - .2, x + .2), (1.98, 2.23), (z - .042, z + .042)))
+    o.append(T.slab('times', (x - .19, x + .19), (1.12, 1.72), (z - .046, z + .046), bevel=.01))
+    for h in (1.93, 2.245, 1.09, 1.735):
         o.append(T.slab('clamp', (x - .05, x + .05), (h, h + .025), (z - .05, z + .05)))
     return o
 
@@ -262,9 +263,13 @@ def flats():
     A = Papers('stop_papers', wording.sheets())
     x, z = POLE
     o = []
+    # The shop's side of the pole gets no light but the night's, which is blue: what the 4 throws on
+    # the two plates under it is painted into them, and they shine with it.
+    L = Papers('flag_emit', {'four': wording.four(), 'screen': wording.screen(), 'numbers': dim(wording.numbers(), .46), 'times': dim(wording.times(), .34)})
+    lit = []
     for s, face in ((1, 0), (-1, 180)):
-        o.append(A.upright('numbers', 'numbers', T.at(x, 2.105, z + s * .0235), face=face, w=.38, h=.23))
-        o.append(A.upright('times', 'times', T.at(x, 1.42, z + s * .0365), face=face, w=.34, h=.54))
+        lit.append(L.upright('numbers', 'numbers', T.at(x, 2.105, z + s * .0435), face=face, w=.38, h=.23))
+        lit.append(L.upright('times', 'times', T.at(x, 1.42, z + s * .0475), face=face, w=.34, h=.54))
     for z1, face in ((BACK - .0615, 180), (BACK - .0185, 0)):
         o.append(A.upright('map', 'map', T.at((BAYS[1] + BAYS[2]) / 2, 1.42, z1), face=face, w=.87, h=.82))
     o.append(A.upright('band', 'band', T.at((W0 + W1) / 2, ROOF + .06, -2.3515), face=180, w=1.7, h=.15))
@@ -276,10 +281,8 @@ def flats():
     o.append(A.upright('bin_', 'litter', T.at(-1.4, .47, -2.236), face=0, w=.17, h=.17))
     for x0 in (1.25, 10.9):                                                       # drains in the gutter
         o.append(A.sheet('drain', 'drain', w=.62, h=.3, at=T.at(x0, -.1165, -3.17)))
-    L = Papers('flag_emit', {'four': wording.four(), 'screen': wording.screen()})
-    lit = []
     for s, face in ((1, 0), (-1, 180)):
-        lit.append(L.upright('four', 'four', T.at(x, 2.51, z + s * .0315), face=face, w=.5, h=.44))
+        lit.append(L.upright('four', 'four', T.at(x, 2.51, z + s * .0475), face=face, w=.5, h=.44))
     lit.append(L.upright('screen', 'screen', T.at(mx - .035, 1.41, mz + .1385), face=0, lean=lean_, w=.2, h=.07))
     D = Papers('ad_emit', {'ad': wording.advert()})
     ad = [D.upright('ad', 'ad', T.at((W0 + BAYS[1]) / 2, 1.18, BACK + s * .1015), face=f, w=.93, h=1.64) for s, f in ((1, 0), (-1, 180))]

@@ -165,4 +165,4 @@ def advert():
 
 
 def sheets():
-    return dict(numbers=numbers(), times=times(), map=map_(), band=band(), sells=sells(), slots=slots(), sorry=sorry(), litter=litter(), drain=drain())
+    return dict(map=map_(), band=band(), sells=sells(), slots=slots(), sorry=sorry(), litter=litter(), drain=drain())
