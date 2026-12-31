@@ -18,7 +18,7 @@ ICE, CUT, WET = 0, 1, 2
 MATERIALS = ('emit', 'cut_emit', 'wet_emit')
 SLOTS = (('', False), ('', False), ('wet', False))
 STAND = {'still': {}}
-LOOKS = (1,)
+LOOKS = (1, 2, 3)
 
 # ---------------------------------------------------------------- the shape
 
@@ -303,12 +303,15 @@ RIG = Two(bones())
 
 # ---------------------------------------------------------------- paint
 
-DEEP = ('#06102e', '#0a1c4a', '#0f2f70', '#16489a', '#2168be', '#3a8fd6', '#5fb4ea', '#93d6f7', '#c9effe', '#f2fcff')
+DEEPS = {1: ('#06102e', '#0a1c4a', '#0f2f70', '#16489a', '#2168be', '#3a8fd6', '#5fb4ea', '#93d6f7', '#c9effe', '#f2fcff'),
+         2: ('#05242c', '#083c48', '#0d5a68', '#167e8a', '#2aa2a8', '#52c4c4', '#86dfd8', '#b8f0ea', '#dcfaf4', '#f6fffd'),
+         3: ('#16142e', '#262650', '#3a3c74', '#545a9a', '#7078b8', '#8f9ad0', '#b0bbe2', '#cfd8f0', '#e6ecf9', '#fbfcff')}
 SNOW = ('#5f86bd', '#8cb0da', '#b4d1ec', '#d3e6f6', '#ecf6fd', '#ffffff')
 
 
 def paint(fl, rays=42, look=1):
     from coat import Coat, noise, web
+    DEEP = DEEPS[look]                      # 2 came off a glacier, 3 is the ice of a canal
     c = Coat(fl, rays)
     P, z = c.p, c.z
     k = c.of('ice')

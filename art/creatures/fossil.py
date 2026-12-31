@@ -18,7 +18,7 @@ BONE, LEAF = 0, 1
 MATERIALS = ('emit', 'two_emit')
 SLOTS = (('', False), ('', True))
 STAND = {'still': {}}
-LOOKS = (1,)
+LOOKS = (1, 2, 3)
 
 # ---------------------------------------------------------------- where the bones are
 HIP = V(0, .080, .950)
@@ -231,13 +231,18 @@ def bones():
 RIG = Two(bones())
 
 # ---------------------------------------------------------------- paint
-AMBER = ('#2c1206', '#5e2c0c', '#9a5a1e', '#cc8a34', '#f0b95c', '#ffd483', '#fff1cf')
-PLASTER = ('#6a6670', '#9a969a', '#c8c4be', '#e8e4da', '#fbf8f0')
+AMBERS = {1: ('#2c1206', '#5e2c0c', '#9a5a1e', '#cc8a34', '#f0b95c', '#ffd483', '#fff1cf'),
+          2: ('#241c1c', '#4c403c', '#807064', '#b4a48e', '#dccfb4', '#f2e8d2', '#fffaf0'),
+          3: ('#10183c', '#1c3c78', '#2c74a8', '#4cb0c0', '#8cdcd0', '#ccf4e0', '#fff4fa')}
+PLASTERS = {1: ('#6a6670', '#9a969a', '#c8c4be', '#e8e4da', '#fbf8f0'),
+            2: ('#6a2c0c', '#a85418', '#d88a34', '#f0b95c', '#ffdc9c'),
+            3: ('#6a6670', '#9a969a', '#c8c4be', '#e8e4da', '#fbf8f0')}
 STEEL = ('#1c2228', '#3a444c', '#66727a', '#98a4a8', '#cad2d2')
 
 
 def paint(fl, rays=40, look=1):
     from coat import Coat, dice, noise
+    AMBER, PLASTER = AMBERS[look], PLASTERS[look]                           # 2 is chalk and was mended with amber, 3 went to opal
     c = Coat(fl, rays)
     P, z, s, t = c.p, c.z, c.s, c.t
     b = c.of('bone', 'skull', 'socket')
@@ -256,6 +261,10 @@ def paint(fl, rays=40, look=1):
     # a light somewhere inside the amber
     warm = b & (noise(P, .07, 9) > .66) & (c.open > .35)
     c.lay(AMBER, v + 1.0, warm, .7)
+    if look == 3:                                                           # opal: pink and gold where you did not expect it
+        fire = noise(P, .06, 31)
+        c.lay(('#8a3c8c', '#d868a8', '#ff9cc0', '#ffd0d8'), v - 2.2, b & (fire > .60), .6)
+        c.lay(('#7a6a1c', '#c8b83c', '#f4ec84', '#fffcd0'), v - 2.2, b & (fire < .34), .6)
     k = b & (np.array([bool(p.get('plaster')) for p in fl.patches] + [False])[c.pid])
     c.lay(PLASTER, 2.4 + 2.2 * (c.open - .5) + (n - .5) - 1.0 * (end < .2) * spool, k, .5).shine(.42, k)
     # ---- the head: pale at the nose, and dark holes

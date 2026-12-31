@@ -1,7 +1,8 @@
 # True forms: how they are made
 
-The Moth is the first and sets the standard; Reservoir shows how water is done. Copy the two files of
-the nearest one and change them. What each creature *is*, in facts:
+All eight are made. To make another, copy the two files of the nearest one and change them: the Moth for
+fur and wings, Reservoir for water, Frost for ice, Beetroot for one smooth body, Signal for tubes, Pigeons
+for several in one, Statue for cloth and stone, Fossil for bones. What each creature *is*, in facts:
 [SUPERNATURAL_IDENTITIES.md](../../docs/native/SUPERNATURAL_IDENTITIES.md).
 
 ```
@@ -13,8 +14,9 @@ python tools/native/gd.py shot C:/.../art/creatures/floor.tscn --model native/as
        --anim wait --turn -45 --turn -90 --at 0 --wet 0 --wet 1 --look 2 --out look.png      the game's own light
 ```
 
-`flesh.py` shapes · `coat.py` paint · `motion.py` movement · `look.py` the preview's camera and light ·
-`<name>.py` one creature · `<name>_acts.py` how it moves.
+`flesh.py` shapes · `coat.py` paint · `motion.py` movement · `gait.py` feet, hands, hips and what dangles ·
+`look.py` the preview's camera and light · `<name>.py` one creature · `<name>_acts.py` how it moves. Signal
+is in `mast.py`: Python has a `signal` of its own.
 
 ## The order that works
 1. **Find the view that decides.** At the counter they face anything from −45 to −90: you see the left
@@ -49,41 +51,44 @@ python tools/native/gd.py shot C:/.../art/creatures/floor.tscn --model native/as
   others), a hem of eight that creeps over the floor, a fish set down along his own path (`a.put`).
 - **Actions**: formulas over time. A loop closes by itself, a one-off starts and ends as frame 0 of `idle`,
   something never stops. Keep springs well above or below the rate of the steps, or they ring. At 100 pixels
-  thin arms say nothing: use what is big. A step is as long as the rules' print (`grime.ts`, GAIT).
+  thin arms say nothing: use what is big. A step is as long as the rules' print (`grime.ts`, GAIT). Half of every
+  look comes from the hips. A bone that grows evenly (`own_size`) may lean; one that grows more one way may not.
+- **What hides what**: seen from 35 degrees, a thing one hand nearer to the eye stands most of a hand higher in the
+  picture. Two legs side by side become one: put one foot before the other.
 
 ## What the game reads
 Bones `hips chest neck head`, `leg_l_1..3`, `leg_r_1..3`, `hold`. Endings of the material names. On the node
 `rig`, `actions`: seconds, loop, marks, stride, down. **Another of the same kind** (F-24) is the same model with
-other sheets: `<name>_2.png` with `<name>_2_light.png`, and 3. `wear()` at the end of `floor.gd` is all it takes.
+other sheets: `<name>_2.png` with `<name>_2_light.png`, and 3. `wear()` at the end of `floor.gd` is all it takes. In
+the code a kind is a line of colours (`DEEPS`, `REDS` ...), for the Pigeons another order of the seven.
+Each may carry what it will hand back as a mesh of its own, so the game can take it away that night: `wool`
+(Moth), `mittens` (Frost), `purse` (Pigeons), `watch` (Statue).
 
-## The other seven
-Each may carry what it will hand back, as a mesh of its own, so the game can take it away that night: the
-Moth has a red thread round one hand (`wool`).
+## The other seven, and what each taught
+**Reservoir.** It stands as anybody stands who carries somebody: one hand in the small of its back, one over the
+belly, because Alan lives there. *Surprise:* in its foot is the drowned church, one window lit. It walks like a
+full bowl, the top quite still.
 
-**Reservoir** (made). It stands as anybody stands who carries somebody: one hand in the small of its back, one
-over the belly, because Alan lives there. A lily grows up through it for a spine; the leaf is its hat.
-*Surprise:* in its foot is the drowned church, with one window lit. It walks like a full bowl, the top quite still.
+**Frost.** Bent back, long arms, one dark hollow with two yellow lights. *Surprise:* a fish finger, four peas and
+green mittens frozen in. The two sides must not mirror (`Two`), or ice looks cast in a mould. Icicles hang straight
+down whatever the limb does: their bones are turned back upright in every frame.
 
-**Pigeons.** 2, 2, 2, 1, the fifth white, fourteen pink feet. *Surprise:* the fourth is asleep. The heap sways as
-one; heads hold still in space, then snap, never two at once. One bird built once, seven sets of bones and
-timings; open wings as a second pair for `scatter`. Count them in black at 100 pixels.
+**Beetroot.** A heavy bulb on two thin roots. *Surprise:* a spade once took a slice off its left hip and the rings
+show. Everything that touches the body melts into it, so limbs may only melt near their root, or the paint streaks.
+Leaves half a second late, leaning to any lamp.
 
-**Signal.** A lattice mast on three legs with a television for a head. Seen from the side, so its picture
-lights its own arms: that is the surprise. Moves like a tripod being carried, one leg at a time; the dish
-searches by itself. Struts at least 3 cm thick or they vanish; a small sheet of eight pictures.
+**Signal.** A lattice mast on three legs, a television for a head: seen from the side its picture lights its own
+arms. Struts thinner than 3 cm vanish. Nine pictures on one small sheet; each is a face of its own on a bone that
+is either full size or nothing.
 
-**Statue.** Plinth, folds, gold mends; nearest to us the left arm that ends at the wrist. *Surprise:* bare toes
-over the edge of the plinth, curled. Never in between: a pose, held, then another; walks corner by corner.
-`nets()` for the folds, moss where rain would sit, stepped keys and no springs.
+**Pigeons.** 2, 2, 2, 1, the fifth white, fourteen pink feet. *Surprise:* the fourth is asleep. One bird built once,
+seven sets of bones and timings; heads hold still in space, then snap, never two at once. Open wings are a second
+pair that is nothing until `scatter`, and then they really fly.
 
-**Fossil.** A small hunter, back level, tail out behind. *Surprise:* the museum's label swings on its wire and it
-keeps reading it. Like a bird, head first, tail opposite, tiny hands always busy. Real gaps: ribs of `hose` you
-see through, dark joints, embers deep in the skull, nine bones in the tail.
+**Statue.** An empty box of a plinth, folds, gold mends, and the left arm ends at the wrist. *Surprise:* bare toes
+over the edge. Sixteen poses in a table, held, then the next: no curve anywhere, only the watch still swings.
+Folds are a formula round the body (`nets()`), deep enough to be seen at 100 pixels: half a hand.
 
-**Frost.** Bent back, long arms, one dark hollow with two yellow lights, all else pale. *Surprise:* what is
-frozen in: a fish finger, four peas, deep in the chest green mittens. Slow heaves, one bad knee, chips settling
-after each step. Reservoir's skins turned to ice, icicles straight down whatever the limb does.
-
-**Beetroot.** A heavy bulb on two thin roots, the tap root dragging. *Surprise:* a spade once took a slice off its
-left hip and the rings show: its eye spot. Knees together, leaves half a second late, leaning to any lamp.
-One fat `nets()` body with painted scars, `hose` for roots, eight leaves made as `Wing` with pink veins.
+**Fossil.** A small hunter, back level, tail out behind. *Surprise:* it keeps reading the museum's card. Every bone
+is laid by hand and belongs to one joint, so nothing bends that is bone; joints are painted two shades darker than
+the shafts, or it all runs together. Springs in the tail only at half strength: at full strength it curls like a cat's.

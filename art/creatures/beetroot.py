@@ -18,7 +18,7 @@ SKIN, LEAF, WET = 0, 1, 2
 MATERIALS = ('emit', 'cut_two_emit', 'wet_emit')
 SLOTS = (('', False), ('', True), ('wet', False))
 STAND = {'still': {}}
-LOOKS = (1,)
+LOOKS = (1, 2, 3)
 
 # ---------------------------------------------------------------- the shape
 BULB = np.array([(0, .06, .34, .10, .10), (0, .05, .44, .24, .23), (0, .03, .56, .36, .34), (0, .01, .70, .425, .40), (0, -.005, .84, .430, .405), (0, -.01, .97, .385, .365), (0, .00, 1.08, .300, .285), (0, .01, 1.16, .205, .20), (0, .015, 1.23, .135, .135)])
@@ -283,14 +283,24 @@ def bones():
 RIG = Two(bones())
 
 # ---------------------------------------------------------------- paint
-RED = ('#1e0412', '#3a0720', '#5c0b30', '#80123f', '#a51a55', '#c9296a', '#e24f86', '#f08cae', '#f9c4d4')
+REDS = {1: ('#1e0412', '#3a0720', '#5c0b30', '#80123f', '#a51a55', '#c9296a', '#e24f86', '#f08cae', '#f9c4d4'),
+        2: ('#3a0610', '#6a0c1e', '#9a1830', '#c42c44', '#e04c5e', '#f07482', '#f8a0a8', '#fcc8c8', '#ffe6e0'),
+        3: ('#120616', '#241030', '#3a1a4c', '#54286a', '#703c88', '#9058a8', '#b27ec6', '#d0a8de', '#e8d0f0')}
 SOIL = ('#1c100a', '#34200f', '#523619', '#755227', '#977039')
-FLESHY = ('#5a0a2f', '#8d1449', '#c22464', '#ee4f8c', '#ff8db4', '#ffc4d6', '#ffe6ea')
-GREEN = ('#08200f', '#0f3a18', '#1b5a22', '#2f7f2c', '#53a838', '#8acb4c', '#c5ea7c')
+FLESHYS = {1: ('#5a0a2f', '#8d1449', '#c22464', '#ee4f8c', '#ff8db4', '#ffc4d6', '#ffe6ea'),
+           2: ('#a81c3c', '#d8365a', '#f4708c', '#fff0ea', '#fff8f2', '#ffffff', '#ffffff'),
+           3: ('#4a0c4c', '#7a1c78', '#a834a0', '#d45cc4', '#f090dc', '#fac0ec', '#fde6f6')}
+GREENS = {1: ('#08200f', '#0f3a18', '#1b5a22', '#2f7f2c', '#53a838', '#8acb4c', '#c5ea7c'),
+          2: ('#0c2410', '#16401a', '#286424', '#448c30', '#70b440', '#a4d458', '#d8f08c'),
+          3: ('#0a2018', '#123a28', '#1e5a3a', '#348050', '#5aa86a', '#90cc8a', '#c8ecb4')}
+
+
+STALKS = {1: ('#6b0d38', '#a3174e', '#e02a6e', '#ff5f97', '#ffa6c2'), 2: ('#7a1420', '#b82a34', '#f0585a', '#ff8c84', '#ffc4b8'), 3: ('#6a4408', '#b07a10', '#f0b41e', '#ffd650', '#fff0a0')}
 
 
 def paint(fl, rays=42, look=1):
     from coat import Coat, noise, web
+    RED, FLESHY, GREEN, STALK = REDS[look], FLESHYS[look], GREENS[look], STALKS[look]      # 2: white rings when you cut it. 3: yellow stalks
     c = Coat(fl, rays)
     P, z, s, t = c.p, c.z, c.s, c.t
     k = c.of('root')
@@ -346,7 +356,7 @@ def paint(fl, rays=42, look=1):
     c.shine(.45, l)
     # ---- leaves: dark, blistered, with the light behind them
     st = c.of('stalk')
-    c.lay(('#6b0d38', '#a3174e', '#e02a6e', '#ff5f97', '#ffa6c2'), 1.7 + 1.5 * (np.abs((c.s * 6) % 1 - .5) < .22) - .8 * (1 - c.open), st, .4)
+    c.lay(STALK, 1.7 + 1.5 * (np.abs((c.s * 6) % 1 - .5) < .22) - .8 * (1 - c.open), st, .4)
     c.shine(.46, st)
     f = c.of('leaf')
     u = np.abs(s)
@@ -356,8 +366,8 @@ def paint(fl, rays=42, look=1):
     vein = np.abs((phase + .5) % 1 - .5) * .072
     puff = np.sin(np.clip(vein / .036, 0, 1) * math.pi / 2) * np.sin(np.clip(u, 0, 1) * math.pi) ** .5
     c.lay(GREEN, 2.3 + 1.9 * puff + (noise(P, .05, 3) - .5) * 1.4 + .8 * t - .9 * (1 - c.open) - .4 * (c.own(2) - .5), f, .5)
-    c.lay(('#8c1f3c', '#d13a68', '#ff7fa6'), 1.2 - u, f & (vein < .0085 * (1.15 - u)) & (u < .82), .3)
-    c.lay(('#a3174e', '#e02a6e', '#ff7fa6'), 1.4, f & (u * W / 2 < .012 * (1.25 - t)), .3)
+    c.lay(STALK[1:4], 1.2 - u, f & (vein < .0085 * (1.15 - u)) & (u < .82), .3)
+    c.lay(STALK[1:4], 1.4, f & (u * W / 2 < .012 * (1.25 - t)), .3)
     c.lay(GREEN, 5.2, f & (u > .93), .5)
     c.clear(np.where((u < 1 - .10 * (np.sin(phase * math.tau) > .55)) & ~((np.hypot((s - .45) * W / 2, (t - .55) * L) < .020) & (c.note('which') == 1)) & ~((np.hypot((s + .5) * W / 2, (t - .35) * L) < .024) & (c.note('which') == 2)), 1, 0), f)
     c.shine(.44, f)

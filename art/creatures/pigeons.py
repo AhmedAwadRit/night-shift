@@ -18,14 +18,18 @@ SKIN, LEAF = 0, 1
 MATERIALS = ('emit', 'cut_two_emit')
 SLOTS = (('', False), ('', True))
 STAND = {'still': {}}
-LOOKS = (1,)
+LOOKS = (1, 2, 3)
 
 # ---------------------------------------------------------------- seven places: x, y, z of the feet, turned to its left, size
 PLACE = [(.135, .075, 0, 52, 1.06), (-.115, -.090, 0, -14, 1.06), (.120, -.085, .335, 2, 1.04), (-.105, .120, .335, 158, 1.04),
          (.095, .035, .670, 84, 1.04), (-.100, -.055, .670, -38, 1.04), (.0, .010, 1.010, 22, 1.27)]
 LEVEL = ('hips', 'hips', 'chest', 'chest', 'neck', 'neck', 'head')
-COLOUR = ('#8b9ab5', '#7a89a6', '#97a4ba', '#6d7b98', '#eef0f2', '#7a89a6', '#97a4ba')
-KIND = ('bars', 'dark', 'check', 'bars', 'white', 'check', 'bars')
+COLOURS = {1: ('#8b9ab5', '#7a89a6', '#97a4ba', '#6d7b98', '#eef0f2', '#7a89a6', '#97a4ba'),
+           2: ('#97a4ba', '#b87a5c', '#7a89a6', '#97a4ba', '#6d7b98', '#8b9ab5', '#eef0f2'),
+           3: ('#6d7b98', '#97a4ba', '#eef0f2', '#8b9ab5', '#a06a50', '#7a89a6', '#5c6680')}
+KINDS = {1: ('bars', 'dark', 'check', 'bars', 'white', 'check', 'bars'),
+         2: ('check', 'bars', 'bars', 'dark', 'check', 'bars', 'white'),
+         3: ('bars', 'check', 'white', 'bars', 'bars', 'check', 'dark')}
 MID = V(0, .02, .205)                                                             # where a bird's own bone is
 
 
@@ -214,6 +218,7 @@ def ramp(h, white=False):
 
 def paint(fl, rays=36, look=1):
     from coat import Coat, dice, noise
+    COLOUR, KIND = COLOURS[look], KINDS[look]                               # seven, in another order
     c = Coat(fl, rays)
     s, t = c.s, c.t
     X, Y = c.place()

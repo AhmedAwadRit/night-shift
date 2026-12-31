@@ -19,7 +19,7 @@ BODY, THIN = 0, 1
 MATERIALS = ('emit', 'two_emit')
 SLOTS = (('', False), ('', True))
 STAND = {'still': {}}
-LOOKS = (1,)
+LOOKS = (1, 2, 3)
 
 # ---------------------------------------------------------------- where everything is
 WAIST, YOKE, NECK = .68, 1.27, 1.37
@@ -237,11 +237,17 @@ def bones():
 RIG = Two(bones())
 
 # ---------------------------------------------------------------- paint
-RED = ('#2a0808', '#5c1210', '#9c2018', '#d93420', '#ff5a38', '#ff9a78')
-WHITE = ('#38444c', '#6c7a82', '#a4b0b4', '#d4dad8', '#f6f6ee')
+REDS = {1: ('#2a0808', '#5c1210', '#9c2018', '#d93420', '#ff5a38', '#ff9a78'),
+        2: ('#2c1c04', '#6a4806', '#b07c0a', '#f0b416', '#ffd640', '#ffee98'),
+        3: ('#0a1838', '#14306e', '#1e50b0', '#2f78e8', '#64a4ff', '#a8d0ff')}
+WHITES = {1: ('#38444c', '#6c7a82', '#a4b0b4', '#d4dad8', '#f6f6ee'),
+          2: ('#0c1014', '#181e26', '#2a323c', '#46505a', '#6a747c'),
+          3: ('#38444c', '#6c7a82', '#a4b0b4', '#d4dad8', '#f6f6ee')}
 RUST = ('#2c1408', '#5a2a10', '#8a451a', '#b8682c')
 STEEL = ('#1c2228', '#3a444c', '#66727a', '#98a4a8', '#cad2d2', '#f0f4f0')
-ORANGE = ('#3a1606', '#6e2c0a', '#a84812', '#d8681a', '#f28a2c', '#ffb25a', '#ffd896')
+ORANGES = {1: ('#3a1606', '#6e2c0a', '#a84812', '#d8681a', '#f28a2c', '#ffb25a', '#ffd896'),
+           2: ('#04201c', '#0a3c34', '#126050', '#1c8a70', '#38b490', '#74d8b4', '#b8f2dc'),
+           3: ('#2a1a30', '#4c3050', '#744a74', '#a06a9a', '#c890ba', '#e4b8d6', '#f8dcee')}
 DARK = ('#0c1014', '#181e26', '#2a323c', '#46505a', '#6a747c')
 BLUE = ('#0c2050', '#1a3f90', '#2f6cd0', '#6aa4f0')
 CREAM = ('#6a5a34', '#a8925a', '#d8c68c', '#f6ebc0')
@@ -249,6 +255,7 @@ CREAM = ('#6a5a34', '#a8925a', '#d8c68c', '#f6ebc0')
 
 def paint(fl, rays=36, look=1):
     from coat import Coat, dice, noise
+    RED, WHITE, ORANGE = REDS[look], WHITES[look], ORANGES[look]            # three companies, three liveries
     c = Coat(fl, rays)
     P, z, s, t = c.p, c.z, c.s, c.t
     # ---- the mast: red and white by height, and weather
