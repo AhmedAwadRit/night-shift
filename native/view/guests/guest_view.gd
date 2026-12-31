@@ -72,7 +72,7 @@ func meet(g: Guest, w: World) -> void:
 	for v: GuestView in w._views.values():
 		if v.guest.species == g.species:
 			there.append(v.look.face)
-	look = Looks.of(g, there)
+	look = Looks.of(g, there, w.night.save.found)
 	coat = _body(look.coat, false)
 	Looks.dress(coat, look.coat_paint, look.tint)
 	_coat_high = Stage.bounds(coat).end.y
@@ -311,7 +311,7 @@ func _coat(acting: bool) -> void:
 	bare = off
 	coat.get_parent_node_3d().visible = not off
 	_see()
-	var cloth: Array = Looks.CLOTH.get(guest.species, ["#4f585c", "#8b9496"])
+	var cloth: Array = Looks.CLOTH.get(look.kind, ["#4f585c", "#8b9496"])
 	if not _cloth:
 		_cloth = Cloth.new(cloth[0], cloth[1])
 		add_child(_cloth)

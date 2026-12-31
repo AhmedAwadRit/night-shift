@@ -470,6 +470,23 @@ func test_ten_people_at_once() -> void:
 	world.end_night()
 
 
+func test_the_fossil_without_its_coat() -> void:
+	const Looks := preload("res://view/guests/looks.gd")
+	var g := Guest.new()
+	g.species = "fossil"
+	for i in 3:
+		g.seed = i
+		var before := Looks.of(g, [])
+		var after := Looks.of(g, [], ["moth", "fossil"])
+		check(before.coat.begins_with("fossil") and not before.coat.contains("shirt"), "before: %s" % before.coat)
+		check(after.coat.begins_with("fossil_shirt"), "after: %s" % after.coat)
+		check(after.coat in Array(Looks.files("fossil")).map(func(p: String) -> String: return p.get_file().get_basename()), "%s is not read beforehand" % after.coat)
+	g.species = "moth"
+	check(Looks.of(g, [], ["moth", "fossil"]).coat.begins_with("moth"), "the moth keeps its parka")
+	for id: String in ["moth", "frost", "fossil"]:
+		check(BodyManner.of(id + "_2") == BodyManner.of(id), "%s_2 does not walk like the %s" % [id, id])
+
+
 func test_people_gone_before_it_was_shown() -> void:
 	# The game lets the rules run ahead now and then: a sale is heard, and the customer has left
 	# before the first frame after it.

@@ -66,7 +66,8 @@ const SOMEBODY := [
 
 
 static func of(id: String) -> Dictionary:
-	var own: Dictionary = WHO.get(id, {})
+	# moth_2 and fossil_shirt walk like the moth and the fossil.
+	var own: Dictionary = WHO.get(id.get_slice("_", 0), {})
 	if own.is_empty() and id.begins_with("person"):
 		own = SOMEBODY[(maxi(1, id.get_slice("_", 1).to_int()) - 1) % SOMEBODY.size()]
 	return PLAIN.merged(own, true)

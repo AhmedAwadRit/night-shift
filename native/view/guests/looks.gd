@@ -9,6 +9,7 @@ extends RefCounted
 # and the same for what the floor shows, in creatures/. Until there are three of a kind the ones
 # there are differ a little in height and in how worn the cloth is.
 # Strangers are people/person_1, person_2 … as many as there are.
+# Who has given their coat away comes in what they had on under it: see AFTER.
 
 const Models := preload("res://view/room/models.gd")
 const ROOT := "res://assets/models/"
@@ -17,7 +18,10 @@ const ROOT := "res://assets/models/"
 const CLOTH := {
 	"moth": ["#4c572f", "#c9bd97"], "reservoir": ["#2f4c5a", "#6f98a6"], "beetroot": ["#5a3b2c", "#8d7350"], "pigeons": ["#4c515c", "#7d8592"],
 	"frost": ["#7f8b97", "#c4ced6"], "statue": ["#63675f", "#8f938b"], "fossil": ["#8a7049", "#b89a63"], "signal": ["#26344a", "#c4642c"],
+	"fossil_shirt": ["#b9b3a2", "#6b4630"],
 }
+## What somebody comes in once they have handed their own coat back.
+const AFTER := {"fossil": "fossil_shirt"}
 const SIZES := [1.0, 0.955, 1.04, 0.98, 1.025]
 const WEAR := [Color(1, 1, 1), Color(0.86, 0.9, 0.94), Color(1.06, 0.98, 0.88)]
 
@@ -26,6 +30,8 @@ static var _paints := {}
 
 
 class Look:
+	## What they are dressed as: the species, or what AFTER says.
+	var kind := ""
 	## people/<id>, and creatures/<id> or nothing for somebody who is what they look like.
 	var coat := ""
 	var truth := ""
@@ -38,8 +44,12 @@ class Look:
 	var face := 0
 
 
-static func of(g: Guest, there: Array[int]) -> Look:
+## `found`: whose things have been handed back already.
+static func of(g: Guest, there: Array[int], found: Array = []) -> Look:
 	var l := Look.new()
+	l.kind = AFTER.get(g.species, "") if g.species in found else ""
+	if not l.kind or not Models.real("people", l.kind):
+		l.kind = g.species
 	var n := posmod(g.seed, 997)
 	if g.species == "person":
 		l.face = _other(n, strangers(), there)
@@ -48,11 +58,11 @@ static func of(g: Guest, there: Array[int]) -> Look:
 		return l
 	var kinds := maxi(3, faces("people", g.species))
 	l.face = _other(n, kinds, there)
-	l.coat = _file("people", g.species, l.face)
-	l.coat_paint = _paint("people", g.species, l.face)
+	l.coat = _file("people", l.kind, l.face)
+	l.coat_paint = _paint("people", l.kind, l.face)
 	l.truth = _file("creatures", g.species, l.face)
 	l.truth_paint = _paint("creatures", g.species, l.face)
-	if l.face > 0 and l.coat == g.species and l.coat_paint.is_empty():
+	if l.face > 0 and l.coat == l.kind and l.coat_paint.is_empty():
 		l.size = SIZES[l.face % SIZES.size()]
 		l.tint = WEAR[l.face % WEAR.size()]
 	return l
@@ -143,4 +153,7 @@ static func files(species: String) -> PackedStringArray:
 		for i in range(1, faces(group, species)):
 			if Models.real(group, "%s_%d" % [species, i + 1]):
 				out.append(Models.path(group, "%s_%d" % [species, i + 1]))
+	if AFTER.has(species) and Models.real("people", AFTER[species]):
+		for i in faces("people", AFTER[species]):
+			out.append(Models.path("people", _file("people", AFTER[species], i)))
 	return out
