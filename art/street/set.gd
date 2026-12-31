@@ -7,7 +7,7 @@ extends Node
 #                 near     the bus alone            doors    its doors, close
 #                 road     from the title's side    nose, tail   its ends
 #                 stop, cars, far, high, title
-#   --shut        doors shut                        --away   no bus
+#   --shut        doors shut                        --away   no bus     --cars   cars instead
 #   --trial       models from review/ where there are any, not the shipped ones
 #   --at X,H,Z,YAW,PITCH,V   any other place, called `here`
 
@@ -21,7 +21,7 @@ const VIEWS := {
 	nose = {target = Vector3(8.6, 1.3, -4.8), yaw = 115.0, pitch = 10.0, view = 4.2},
 	tail = {target = Vector3(-0.8, 1.3, -4.6), yaw = 236.0, pitch = 12.0, view = 4.2},
 	stop = {target = Vector3(9.8, 1.1, -1.8), yaw = 28.0, pitch = 32.0, view = 4.4},
-	cars = {target = Vector3(4.6, 0.6, -7.7), yaw = 28.0, pitch = 30.0, view = 5.0},
+	cars = {target = Vector3(4.6, 0.6, -7.7), yaw = 28.0, pitch = 30.0, view = 5.6},
 	far = {target = Vector3(4.3, 1.4, -9.0), yaw = 28.0, pitch = 22.0, view = 11.0},
 	high = {target = Vector3(4.1, 1.0, -4.5), yaw = 28.0, pitch = 40.0, view = 9.5},
 	title = {target = Vector3(4.4, 2.15, 0.0), yaw = 192.0, pitch = 5.0, view = 7.6},
@@ -33,6 +33,7 @@ var views: Array[String] = []
 var out := ""
 var shut := false
 var away := false
+var cars := false
 var trial := false
 var here := {}
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 			"--out": out = a[i + 1]
 			"--shut": shut = true
 			"--away": away = true
+			"--cars": cars = true
 			"--trial": trial = true
 			"--at":
 				var p := a[i + 1].split_floats(",")
@@ -76,14 +78,17 @@ func shoot(v: String) -> void:
 	if v in ["road", "title", "tail"] or pose.get("yaw", 28.0) > 90.0:
 		fixed.append(put("shop/front_9x8"))
 	if there("street/far"):
-		fixed.append(put("street/far"))
-	if v == "cars":
+		var far := put("street/far")
+		var road: bool = pose.get("yaw", 28.0) > 90.0
+		(far.find_child("behind", true, false) as Node3D).visible = road
+		(far.find_child("over", true, false) as Node3D).visible = not road
+	if v == "cars" or cars:
 		for i in 4:
 			if there("street/car_%d" % i):
 				var c := put("street/car_%d" % i)
 				c.position = Vector3(-2.6 + 4.6 * i, -0.12, -7.75)
 				c.rotation.y = PI
-	if not away and v != "cars":
+	if not away and v != "cars" and not cars:
 		var bus := put("street/bus")
 		bus.position = Vector3(4.1, 0, -4.55)
 		if not shut:

@@ -16,10 +16,10 @@ from street import ARGS, Faces, H, P, Pix, T, bpy, drop_faces, face_z, fine, han
 R, ARCH, CREASE = .3, .365, .665
 #        shoulder: (x, h) from tail to nose; house: foot and roof at the back, roof and foot at the front, roof height; glass begins
 SPECS = [
-    dict(paint=('navy', 8), half=.77, line=[(-1.86, .74), (-1.8, .86), (-1.1, .9), (.72, .88), (1.7, .79), (1.84, .70)], house=(-1.2, -.72, .28, .86), roof=1.34, axles=(-1.13, 1.17), pillars=(-.64, -.08), glass=-9),
-    dict(paint=('putty', 5), half=.84, line=[(-2.05, 1.0), (-2.0, 1.02), (0, 1.02), (1.45, 1.0), (1.98, .92), (2.08, .80)], house=(-2.04, -1.98, 1.02, 1.62), roof=1.9, axles=(-1.3, 1.36), pillars=(.42,), glass=.42),
-    dict(paint=('plum', 3), half=.79, line=[(-2.0, .74), (-1.96, .88), (-1.2, .9), (.7, .88), (1.74, .79), (1.88, .70)], house=(-1.93, -1.72, .3, .84), roof=1.36, axles=(-1.2, 1.2), pillars=(-1.0, -.3), glass=-9),
-    dict(paint=('petrol', 5), half=.79, line=[(-1.98, .76), (-1.93, .9), (-1.15, .93), (.72, .9), (1.8, .81), (1.96, .72)], house=(-1.3, -.8, .25, .84), roof=1.41, axles=(-1.2, 1.24), pillars=(-.68, -.1), glass=-9),
+    dict(paint=('navy', 11), half=.77, line=[(-1.86, .74), (-1.8, .86), (-1.1, .9), (.72, .88), (1.7, .79), (1.84, .70)], house=(-1.2, -.72, .28, .86), roof=1.34, axles=(-1.13, 1.17), pillars=(-.64, -.08), glass=-9),
+    dict(paint=('putty', 8), half=.84, line=[(-2.05, 1.0), (-2.0, 1.02), (0, 1.02), (1.45, 1.0), (1.98, .92), (2.08, .80)], house=(-2.04, -1.98, 1.02, 1.62), roof=1.9, axles=(-1.3, 1.36), pillars=(.42,), glass=.42),
+    dict(paint=('slate', 6), half=.79, line=[(-2.0, .74), (-1.96, .88), (-1.2, .9), (.7, .88), (1.74, .79), (1.88, .70)], house=(-1.93, -1.72, .3, .84), roof=1.36, axles=(-1.2, 1.2), pillars=(-1.0, -.3), glass=-9),
+    dict(paint=('petrol', 10), half=.79, line=[(-1.98, .76), (-1.93, .9), (-1.15, .93), (.72, .9), (1.8, .81), (1.96, .72)], house=(-1.3, -.8, .25, .84), roof=1.41, axles=(-1.2, 1.24), pillars=(-.68, -.1), glass=-9),
 ]
 
 
@@ -116,10 +116,10 @@ def paint(s, c, i, top):
     s.paint(sl, 2, form=2, dither=0)
     b = s.of('shell')
     long = b & (np.abs(s.ny) > .7)
-    s.paint(ramp, v + (n - .5) * 1.6, b, form=6, contact=4, edge=3, dither=0)
+    s.paint(ramp, v + (n - .5) * 1.6, b, form=4, contact=4, edge=3, dither=0)
     s.line(ramp, v + 5, long & (np.floor(s.px(h - CREASE)) == 0))
     s.line(sl, 1.5, long & (h < .27))
-    s.line('wood', 1, b & (h < .33 + (m - .5) * .22) & (m > .5))
+    s.line(sl, 3.4, b & (h < .33 + (m - .5) * .22) & (m > .5))
     b0, r0, r1, b1 = c['house']
     doors = {0: (-.66, -.06, .74), 1: (.36, 1.3), 2: (-1.0, -.28, .72), 3: (-.68, -.08, .74)}[i]
     for q in doors:
@@ -135,7 +135,7 @@ def paint(s, c, i, top):
     g = s.of('house')
     s.paint(ramp, v + 1, g, form=6, contact=2, edge=2, dither=0)
     glass = fine(['#070d10', '#0e191d', '#1a2a2f', '#2c4247', '#48626a', '#6c8789'], 4)
-    upright = g & (s.nz < .75) & (h > np.vectorize(top)(np.clip(x, c['line'][0][0], c['line'][-1][0])) + .035) & (h < c['roof'] - .075)
+    upright = g & (s.nz < .9) & (h > np.vectorize(top)(np.clip(x, c['line'][0][0], c['line'][-1][0])) + .035) & (h < c['roof'] - .075)
     t = np.clip((h - .9) / (c['roof'] - .95), 0, 1)
     lo, hi = b0 + (r0 - b0) * t + .07, b1 + (r1 - b1) * t - .07
     sides = upright & (np.abs(s.ny) > .6) & (x > np.maximum(lo, c['glass'])) & (x < hi)
@@ -145,9 +145,9 @@ def paint(s, c, i, top):
     if i == 1:
         fronts &= (x > 0) | (np.abs(np.abs(z) - .34) < .26) & (h > 1.2) & (h < 1.62)
     pane = sides | fronts
-    s.paint(glass, 6 + t * 3, pane, form=2, contact=0, edge=0, dither=0)
-    s.line(glass, 13, pane & (np.mod(x * 1.0 + h * .8 + z * .7, 1.3) < .1))
-    s.line(glass, 11, pane & (np.mod(x * 1.0 + h * .8 + z * .7, 1.3) > .15) & (np.mod(x + h * .8 + z * .7, 1.3) < .19))
+    s.paint(glass, 9 + t * 5, pane, form=2, contact=0, edge=0, dither=0)
+    s.line(glass, 18, pane & (np.mod(x * 1.0 + h * .8 + z * .7, 1.3) < .1))
+    s.line(glass, 16, pane & (np.mod(x * 1.0 + h * .8 + z * .7, 1.3) > .15) & (np.mod(x + h * .8 + z * .7, 1.3) < .19))
     d = b1 - .75 if i != 1 else b1 - .5                                                             # a head and a shoulder
     s.line(glass, 1, sides & (((x - d) / .1) ** 2 + ((h - c['roof'] + .24) / .12) ** 2 < 1))
     s.line(glass, 1, sides & (np.abs(x - d + .03) < .17) & (h < c['roof'] - .33))
