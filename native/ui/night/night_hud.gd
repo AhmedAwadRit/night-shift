@@ -180,6 +180,9 @@ func _process(dt: float) -> void:
 		prompt.show_for(o, _spot(o.at) if o else Vector2.ZERO, Rect2(4, 4, size.x - 8.0, size.y - 60.0), keep)
 	if prompt.visible:
 		keep.append([Rect2(prompt.position, prompt.size).grow(3.0), 9.0])
+	# A thank-you and what it cost go up at the same moment and in the same place.
+	for r in pays.rects():
+		keep.append([r, 16.0])
 	speech.keep = keep
 	speech.icons = settings.need_icons
 	speech.refresh(who, dt)

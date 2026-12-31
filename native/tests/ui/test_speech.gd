@@ -74,6 +74,41 @@ func test_with_everybody_talking_at_random_places() -> void:
 		sweep()
 
 
+## The price goes up from the counter at the very moment somebody says thank you beside it.
+func test_a_price_and_a_thank_you() -> void:
+	var lines: Array[String] = []
+	for sp in Data.SPECIES_IDS:
+		for w: String in Data.SPECIES[sp].wants:
+			lines.append(Data.SPECIES[sp].wants[w].thanks)
+	lines.sort_custom(func(a: String, b: String) -> bool: return a.length() < b.length())
+	lines.assign([lines[0], lines[lines.size() / 2], lines[-1]])
+	for plate: String in ["busy", "moth", "first"]:
+		for big in 3:
+			for line: String in lines:
+				Ui.text_size = big
+				var q := _hud(plate)
+				var h: UiNightHud = q[0]
+				var n: Night = q[1]
+				await frames(3)
+				var where := "%s, lettering %d, %s" % [plate, big, line.left(8)]
+				for g in n.guests:
+					if g.state == "waiting" and g.spot >= 0:
+						g.says = Guest.Says.new(line, "thanks")
+						h.hear({"e": "serve", "g": g, "id": "socks", "price": 4.5, "tip": 1.2, "perfect": false, "streak": 1})
+						break
+				check(h.pays.rects().size() == 1, "%s: a price goes up" % where)
+				# As long as a ticket takes to slide out of the way.
+				var until_ := Time.get_ticks_msec() + 350
+				while Time.get_ticks_msec() < until_:
+					await frames(1)
+				for r: Rect2 in h.pays.rects():
+					for s in _slips(h):
+						var both := r.intersection(Rect2(s.position, s.size)).get_area()
+						check(both < 1.0, "%s: the price covers %d of \"%s\"" % [where, both, (s as UiSlip).text.left(20)])
+				_look(h, n, where)
+				sweep()
+
+
 func test_a_sheet_on_top_puts_the_night_away() -> void:
 	var q := _hud("busy")
 	var h: UiNightHud = q[0]
