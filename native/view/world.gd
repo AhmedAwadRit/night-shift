@@ -86,6 +86,7 @@ var _machines: Array[SlotRef] = []
 var _front := false
 var _held_open := false
 var _door := 0.0
+var _door_stay := 0.0
 var _clock := float(SHUT_AT)
 var _light := 0.0
 var _deep := 0.0
@@ -405,10 +406,19 @@ func _outside(dt: float, between: float) -> void:
 				near = true
 		var c := night.clerk
 		near = near or c.outside and absf(c.z) < 1.3 and absf(c.x - Night.DOOR_X) < 1.4
+		_shell.at_curtain(_from_curtain())
+	# It stays a moment after the last one, so that nobody at the edge makes it change its mind.
+	_door_stay = 0.8 if near else maxf(0.0, _door_stay - dt)
+	near = _door_stay > 0.0
 	var to := 1.0 if near else 0.0
 	if _door != to:
 		_door = lerpf(_door, to, 1.0 - exp(-(11.0 if near else 5.0) * dt)) if absf(_door - to) > 0.002 else to
 		_shell.open(_door)
+
+
+## How far the clerk is from the stockroom's doorway.
+func _from_curtain() -> float:
+	return Vector2(night.clerk.x - Shop.STOCK_X, night.clerk.z - Shop.stock_z(night.dm.d)).length() if night else 99.0
 
 
 func _tubes(dt: float) -> void:
@@ -542,7 +552,9 @@ func hear(e: Dictionary) -> void:
 				clerk.body.act("salt")
 				fx.burst(clerk.hands_at(), {n = 22, colours = SALT, speed = 1.3, up = 1.0, life = 0.7, size = 0.04, spread = 0.1})
 		"crate":
-			_shell.brush()
+			# An empty crate folded up at the far end of the shop moves no curtain.
+			if _from_curtain() < 1.6:
+				_shell.brush()
 		"alight":
 			if v:
 				v.act("alight")

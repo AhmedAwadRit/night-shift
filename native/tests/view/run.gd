@@ -365,6 +365,41 @@ func test_every_fitting_turned_every_way() -> void:
 	world.end_night()
 
 
+func test_the_stockroom_curtain() -> void:
+	# In and out twenty times, the key hammered, somebody standing right on the edge: never a jump, never two
+	# strips through each other, and still when it is over.
+	world.set_save(Shop.new_save(4))
+	world.start_day()
+	var s := world._shell
+	var most := 0.0
+	var was: Array = s._strips.map(func(n: Node3D) -> Vector3: return n.rotation)
+	var turns := 0
+	var state: int = s.curtain
+	for i in 60 * 40:
+		var t := i / 60.0
+		var far := 3.0
+		if t < 24.0:
+			far = absf(fmod(t, 1.2) - 0.6) * 4.0
+		elif t < 32.0:
+			far = 0.62 + 0.02 * sin(t * 40.0)
+		if t < 8.0 and i % 5 == 0:
+			s.brush()
+		s.at_curtain(far)
+		s.tick(STEP)
+		if s.curtain != state:
+			state = s.curtain
+			turns += int(t > 25.0 and t < 32.0)
+		for k in s._strips.size():
+			most = maxf(most, (s._strips[k].rotation - was[k]).length())
+			was[k] = s._strips[k].rotation
+			if k:
+				check(s._strips[k].rotation.x - s._hang[k].x > s._strips[k - 1].rotation.x - s._hang[k - 1].x - 0.42, "strips %d and %d cross at %.1f s" % [k - 1, k, t])
+	check(most < 0.08, "a strip jumps by %.3f in one frame" % most)
+	check(turns <= 3, "at the edge it changes its mind %d times" % turns)
+	check(s.curtain == 0 and s._aside == 0.0, "it never comes to rest")
+	world.end_night()
+
+
 func test_what_moves_in_the_fittings() -> void:
 	# Each named part has moved after a while, and never leaves the thing it belongs to.
 	const PARTS := {

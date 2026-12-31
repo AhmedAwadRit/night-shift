@@ -32,8 +32,15 @@ var _hour: Node3D
 var _minute: Node3D
 var _strips: Array[Node3D] = []
 var _still: Array[Node3D] = []
-var _swing := 0.0
-var _swung := 0.0
+## The stockroom's doorway: shut, opening, open, closing, or held by whoever stands in it.
+enum Curtain { CLOSED, OPENING, OPEN, CLOSING, BLOCKED }
+var curtain := Curtain.CLOSED
+## How far the strips are pushed aside, 0 to 1, and how fast that is changing.
+var _aside := 0.0
+var _speed := 0.0
+## How long it stays open yet, and each strip's own way of hanging.
+var _stay := 0.0
+var _hang: Array[Vector3] = []
 var _way_out: MeshInstance3D
 var _dark := -1.0
 
@@ -90,10 +97,51 @@ func clock(minutes: float) -> void:
 		_hour.rotation.z = -fposmod(minutes, 720.0) / 720.0 * TAU
 
 
-## Somebody has gone through the curtain.
+## Somebody has gone through the curtain. Once more while it is open only keeps it open.
 func brush() -> void:
-	_swing = 1.0
-	_swung = 0.0
+	_stay = maxf(_stay, 0.55)
+
+
+## How far the clerk is from the middle of the doorway. It opens nearer than it shuts, so that nobody
+## standing at the edge can make it change its mind.
+func at_curtain(far: float) -> void:
+	if far < 0.62:
+		_stay = maxf(_stay, 0.12)
+		if curtain == Curtain.OPEN:
+			curtain = Curtain.BLOCKED
+	elif far < 0.95 and _aside > 0.3:
+		_stay = maxf(_stay, 0.12)
+	elif curtain == Curtain.BLOCKED:
+		curtain = Curtain.OPEN
+
+
+## One spring for all the strips, so that they part together and never swing through each other.
+func _part(dt: float) -> void:
+	_stay = maxf(0.0, _stay - dt)
+	var want := 1.0 if _stay > 0.0 else 0.0
+	if want == 0.0 and _aside == 0.0 and _speed == 0.0:
+		return
+	# Pushed open quickly, falls back softly with one small swing past the middle.
+	var k := 90.0 if want else 38.0
+	var brake := 19.0 if want else 7.4
+	_speed += ((want - _aside) * k - _speed * brake) * minf(dt, 0.033)
+	_aside += _speed * minf(dt, 0.033)
+	if want == 0.0 and absf(_aside) < 0.004 and absf(_speed) < 0.02:
+		_aside = 0.0
+		_speed = 0.0
+		curtain = Curtain.CLOSED
+	elif want == 0.0:
+		curtain = Curtain.CLOSING
+	elif _aside > 0.93:
+		curtain = Curtain.BLOCKED if curtain == Curtain.BLOCKED else Curtain.OPEN
+	else:
+		curtain = Curtain.OPENING
+	var n := _strips.size()
+	for i in n:
+		# -1 at one side of the doorway to 1 at the other: the middle ones give way most.
+		var side := (i - (n - 1) / 2.0) / maxf(1.0, (n - 1) / 2.0)
+		var give := 1.0 - 0.55 * absf(side)
+		_strips[i].rotation = _hang[i] + Vector3(signf(side + 0.001) * -0.2 * give, 0.0, 0.34 * give) * _aside
 
 
 func tick(dt: float, power := 1.0) -> void:
@@ -101,13 +149,7 @@ func tick(dt: float, power := 1.0) -> void:
 		# It has a battery, and comes on when nothing else does.
 		_dark = power
 		_way_out.set_instance_shader_parameter("glow", lerpf(1.0, 0.06, power))
-	if _swing <= 0.0:
-		return
-	_swing = maxf(0.0, _swing - dt * 0.9)
-	_swung += dt
-	for i in _strips.size():
-		# Towards the shop and back, the last ones latest.
-		_strips[i].rotation.z = sin(_swung * (7.0 + i * 0.6) + i * 0.8) * 0.34 * _swing * _swing
+	_part(dt)
 
 
 # ------------------------------------------------------------------ the artists' building
@@ -126,6 +168,7 @@ func _theirs(n: Node3D, save: Save, pal: Array) -> void:
 		_minute = null
 	for s: Node3D in n.find_children("curtain_*", "Node3D", true, false):
 		_strips.append(s)
+		_hang.append(s.rotation)
 	for i in save.backbar.size():
 		var p := Models.part(n, "poster_%d" % i)
 		if p:
@@ -275,6 +318,7 @@ func _behind_the_till(k: Kit, d: int, save: Save) -> void:
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(n)
 		_strips.append(n)
+		_hang.append(n.rotation)
 	var board := Image.create_empty(34, 11, false, Image.FORMAT_RGBA8)
 	board.fill(Color("#b8431f"))
 	Dots.centre(board, "STOCK", 2, Color("#ffe9b8"))
