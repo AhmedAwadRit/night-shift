@@ -103,7 +103,9 @@ class Rig:
 
     def own_size(self, bone, s):
         """A size along the creature's axes, as the bone's own. Right for bones that stand straight."""
-        return np.asarray(s, float) @ np.abs(self.axes[self.i[bone]])
+        s = np.asarray(s, float)
+        same = np.ptp(s, axis=-1, keepdims=True) < 1e-9                  # the same every way is the same for any bone
+        return np.where(same, s, s @ np.abs(self.axes[self.i[bone]]))
 
     def place(self, pose, shift=None, size=None):
         """How every bone carries things: R (..., bones, 3, 3) and T (..., bones, 3)."""
