@@ -22,7 +22,8 @@ The browser version keeps one game, inside the browser you played it in.
    type `allow pasting` first, do that, or type the line by hand.
 4. Paste it into an empty file in Notepad and save that, under any name.
 5. Start Night Shift and, with its title on the screen, drag the file onto the window and let go.
-   Choose which of the five places it should have.
+   It goes into the first empty place of the five. If there is none, the game says so and
+   changes nothing.
 
 If step 3 does not work, look under the tab called Application (Storage in Firefox), then Local
 Storage. Copy the whole value beside `night-shift.save` and paste that into the file.
