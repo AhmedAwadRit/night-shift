@@ -6,9 +6,6 @@ extends RefCounted
 ## Something that belongs to the game itself has changed: ask for it again.
 signal changed(what: String)
 
-## What the interface has no row for yet, besides UiSettings.USUAL. mop: "hold" the key, or press it once
-## for on and once for off ("toggle"). quality: 0 to 2, or "auto" for whatever this machine can keep up with.
-const MORE := {"mop": "hold", "quality": "auto"}
 const LINES := {300: Stage.CHUNKY, 400: Stage.STANDARD, 540: Stage.FINE}
 const VOLUMES: Array[String] = ["master", "music", "sfx", "voices", "ambience", "interface"]
 const SIZES: Array[Vector2i] = [
@@ -27,7 +24,7 @@ var no_window := false
 
 
 func value(what: String) -> Variant:
-	return values.get(what, UiSettings.USUAL.get(what, MORE.get(what)))
+	return values.get(what, UiSettings.USUAL.get(what))
 
 
 func read() -> void:
@@ -117,7 +114,7 @@ func apply() -> void:
 	var all := UiSettings.USUAL.merged(values, true)
 	UiSettings.apply(all)
 	UiKeys.restore(keys)
-	for what: String in all.merged(MORE.merged(values, true), true):
+	for what: String in all:
 		if what != "size" and not (VOLUMES.has(what) and what != "master"):
 			_act(what)
 

@@ -42,8 +42,13 @@ func _get_minimum_size() -> Vector2:
 	return Vector2(120, maxf(HIGH, Ui.face("read").line + (Ui.face("tiny").line + 1.0 if under else 0.0) + 5.0))
 
 
+## A choice may hold words beside numbers, and those two are not to be compared.
+static func _same(a: Variant, b: Variant) -> bool:
+	return typeof(a) == typeof(b) and a == b
+
+
 func set_to(v: Variant) -> void:
-	if v == value:
+	if _same(v, value):
 		return
 	value = v
 	queue_redraw()

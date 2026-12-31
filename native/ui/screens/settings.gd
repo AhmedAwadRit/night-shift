@@ -15,6 +15,10 @@ const USUAL := {
 	"detail": 400, "window": "window", "size": "1280x720", "vsync": true,
 	"relaxed": false, "need_icons": true, "hints": true, "keys": "learn", "text_size": 0, "plain_hand": false, "colours": "",
 	"smaller": 0, "flicker": true, "shake": true, "motion": true,
+	# hold the key to mop, or press it once for on and once for off ("toggle")
+	"mop": "hold",
+	# 0 to 2, or "auto" for whatever this machine can keep up with
+	"quality": "auto",
 }
 const TABS: Array[Array] = [["sound", "Sound"], ["picture", "Picture"], ["easier", "Easier"], ["keys", "Keys"]]
 const NIGHT_KEYS: Array[String] = ["up", "left", "down", "right", "act", "mop", "cycle", "skip", "notes", "pause"]
@@ -82,6 +86,7 @@ func _rows(page: String) -> Array[UiRow]:
 			out.append(UiChoice.new("Window", null, [["window", "In a window"], ["borderless", "No frame"], ["full", "Full screen"]]).named("window"))
 			if data.get("sizes") and get_value("window") == "window":
 				out.append(UiChoice.new("Window size", null, data.sizes).named("size"))
+			out.append(UiChoice.new("Light and shadow", null, [["auto", "By itself"], [2, "Full"], [1, "Less"], [0, "Least"]], "Less is quicker").named("quality"))
 			out.append(UiFlip.new("V-sync", null, "Keeps the picture from tearing").named("vsync"))
 			out.append(UiFlip.new("Flickering lamps").named("flicker"))
 			out.append(UiFlip.new("Camera shake").named("shake"))
@@ -89,6 +94,7 @@ func _rows(page: String) -> Array[UiRow]:
 			out.append(UiChoice.new("Everything on the screen", null, [[0, "Large"], [1, "Smaller"]]).named("smaller"))
 		"easier":
 			out.append(UiFlip.new("Patient drivers", null, "Buses wait half as long again").named("relaxed"))
+			out.append(UiChoice.new("Mopping", null, [["hold", "Hold the key"], ["toggle", "Press once"]]).named("mop"))
 			out.append(UiFlip.new("Pictures in speech", null, "Shows what kind of thing they’re after").named("need_icons"))
 			out.append(UiFlip.new("Odete’s hints", null, "Pink notes on the till while you work").named("hints"))
 			out.append(UiChoice.new("Keys on the counter", null, [["learn", "Until I know them"], ["always", "Always"], ["never", "Never"]]).named("keys"))

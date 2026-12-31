@@ -16,7 +16,7 @@ func _init(name_ := "", v: Variant = null, o := [], sub := "") -> void:
 
 func _at() -> int:
 	for i in options.size():
-		if options[i][0] == value:
+		if _same(options[i][0], value):
 			return i
 	return 0
 
@@ -82,7 +82,7 @@ func nudge(d: String) -> bool:
 	if d != "left" and d != "right":
 		return false
 	var i := clampi(_at() + (1 if d == "right" else -1), 0, options.size() - 1)
-	if options[i][0] != value:
+	if not _same(options[i][0], value):
 		Ui.cue("ui_press")
 		set_to(options[i][0])
 	return true
@@ -100,7 +100,7 @@ func _gui_input(e: InputEvent) -> void:
 	var b := _boxes(right())
 	for i in b.size():
 		if b[i].has_point(e.position):
-			if options[i][0] != value:
+			if not _same(options[i][0], value):
 				Ui.cue("ui_press")
 				set_to(options[i][0])
 			return
