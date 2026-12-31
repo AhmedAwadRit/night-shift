@@ -18,7 +18,6 @@ def cut_out():
     import flesh
     import hair
     import heads
-    import ride
     import sew
     import shoes
     M = flesh.stance(flesh.EASY)
@@ -40,7 +39,6 @@ def cut_out():
     C.tuck_in(sh, h.P, W, h.P[legs.cuffs().ravel()])
     lc = legs.charts(h.P, h.N, W)
     under = (h.P, h.F)
-    moving = [(p.P, p.F, p.W) for p in sh if p.name in ('sole', 'upper')] + [(h.P, h.F, W)]
     parts.append(t.drop(t.middle()[:, 2] > .665))
     for k in ('leg_l', 'leg_r'):
         parts.append(sew.lining('hem_in', lc[k], 1, thick=.006))
@@ -52,7 +50,7 @@ def cut_out():
     body = np.ones(len(top.P), bool)
     body[np.unique(top.F[top.arm])] = False
     body[top.sleeves[:, 0].ravel()] = True
-    W = C.skirt(C.weigh(form, top.P, top.F), top.P, only=body)
+    W = C.tails(C.weigh(form, top.P, top.F), top.P, only=body)
     grow = np.ones((len(top.F), 2))
     grow[~top.arm], grow[top.arm] = (1.05, 1.05), (1.02, 1.17)
     grow[top.arm & (top.at[:, 0] >= 10)] = 1
@@ -61,7 +59,6 @@ def cut_out():
     for r, k in ((-1, 1.0), (-2, 1.0), (-3, .9), (-4, .25)):
         pin[top.sleeves[:, r].ravel()] = k
     h = C.drape(top, stand, M, W, pin, cords=[(top.ring(9), .92, (1, 1, 0))], gap=.020, stiff=.8, squash=.6, grow=grow, near=.010)
-    W = ride.fit(h.P, h.F, W, moving, lumps, only=body, say=True)
     t.W = C.follow(t.W, t.P, h.P, W, .57, .635)                      # the trousers go with the coat where it hides them
     coat = sew.Part('coat', h.P, h.F, W, lines=top.seams(h.P))
     coat.fine = h.fine

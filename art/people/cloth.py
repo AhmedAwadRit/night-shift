@@ -119,6 +119,32 @@ def skirt(W, P, waist=.86, full=.68, front=.97, back=.62, width=.045, knee=0.0, 
     return W
 
 
+def tails(W, P, waist=.90, half=.045, ramp=.16, back=.85, knee=.35, only=None):
+    """The skirts of a coat: each half goes with the leg on its own side, with a bridge as narrow as `half`
+    between them. Softer mixtures hang better and let a knee through (ride.pokes counts). back: how much
+    of the thigh's swing the cloth behind it takes. knee: how much of the shin's turning the front of a long coat takes."""
+    m = P[:, 2] < waist
+    if only is not None:
+        m &= only
+    J = flesh.INDEX
+    x, y, z = P[m].T
+    k = np.clip((waist - z) / ramp, 0, 1)
+    k = k * k * (3 - 2 * k)
+    l = np.clip(.5 + x / (2 * half), 0, 1)
+    l = l * l * (3 - 2 * l)
+    behind = np.clip((y + .01) / .06, 0, 1)
+    k = k * (1 - (1 - back) * behind)
+    c = np.clip((flesh.KNEE[2] + .05 - z) / .10, 0, 1) * np.maximum(behind, knee)
+    V = np.zeros((m.sum(), W.shape[1]))
+    V[:, J['pelvis']] = 1 - k
+    V[:, J['thigh_l']], V[:, J['thigh_r']] = k * l * (1 - c), k * (1 - l) * (1 - c)
+    V[:, J['calf_l']], V[:, J['calf_r']] = k * l * c, k * (1 - l) * c
+    t = np.clip((waist - z) / .06, 0, 1)[:, None]
+    W = W.copy()
+    W[m] = W[m] * (1 - t) + V * t
+    return W
+
+
 def follow(W, P, over_P, over_W, low, high):
     """What is under a coat moves with the coat, so it can never come through. Below `low` a point
     keeps its own weights, above `high` it has those of the cloth over it."""

@@ -118,9 +118,13 @@ class Somebody:
     # ---------------------------------------------------------------- coats
 
     def top(self, name='coat', gap=.020, stiff=.8, squash=.6, near=.010, grow=(1.05, 1.05), arm=(1.02, 1.17), cords=(), pins=((-1, 1.0), (-2, 1.0), (-3, .9), (-4, .25)), neck_pin=(.6, .1),
-            weigh=None, keep=None, pin=None, steps=(150, 70), calm=1.5, **shape):
+            weigh=None, keep=None, pin=None, steps=(24, 8), calm=1.5, sag=1.16, **shape):
         """Any garment with a trunk and two sleeves. shape: as cut.Top. grow: how much more cloth there is than
-        body, across and down. arm: the same for the sleeves. weigh: as cloth.skirt, for whatever hangs below the hips."""
+        body, across and down. arm: the same for the sleeves. weigh: as cloth.tails, for whatever hangs below the hips.
+        steps: hung for longer a long coat only stretches and loses its shape. sag: how much longer it gets; it is cut
+        that much shorter, so that `hem` is where it ends."""
+        if shape.get('hem', 1) < .80:
+            shape['hem'] = 1.2 - (1.2 - shape['hem']) / sag
         form = C.Form(self.b, self.lumps)
         t = cut.Top(form, **shape)
         W = C.weigh(form, t.P, t.F)
@@ -128,7 +132,7 @@ class Somebody:
             body = np.ones(len(t.P), bool)
             body[np.unique(t.F[t.arm])] = False
             body[t.sleeves[:, 0].ravel()] = True
-            W = C.skirt(W, t.P, only=body, **(weigh or {}))
+            W = C.tails(W, t.P, only=body, **(weigh or {}))
         g = np.ones((len(t.F), 2))
         g[~t.arm], g[t.arm] = grow, arm
         g[t.arm & (t.at[:, 0] >= t.sleeves.shape[1] - 4)] = 1
@@ -139,7 +143,7 @@ class Somebody:
         if pin is not None:
             pin(t, p)
         stand = C.Form(self.fists, self.lumps, over=self.under, barefoot=not self.under)
-        h = C.drape(t, stand, self.M, W, p, cords=[(t.ring(r), k, ax) for r, k, ax in cords], gap=gap, stiff=stiff, squash=squash, grow=g, near=near, steps=(24, 8) if QUICK else steps, calm=calm)
+        h = C.drape(t, stand, self.M, W, p, cords=[(t.ring(r), k, ax) for r, k, ax in cords], gap=gap, stiff=stiff, squash=squash, grow=g, near=near, steps=steps, calm=calm)
         self.t, self.h, self.W = t, h, W
         part = sew.Part(name, h.P, h.F, W, lines=t.seams(h.P))
         part.fine = h.fine
@@ -214,7 +218,7 @@ class Somebody:
             r = np.linspace(0, to, 6)
             half = start + (roll - start) * (r / to) ** .85 + .5
             K = half[:, None] * np.linspace(-1, 1, 5)
-            self.add(panel('inner', self.tr, np.repeat(r[:, None], 5, 1), K, np.full(K.shape, .003), sink=.001))
+            self.add(panel('inner', self.tr, np.repeat(r[:, None], 5, 1), K, np.full(K.shape, .0065), sink=.001))
 
     def vneck(self, to, start=3.1, wide=.028, thick=.011, n=6, rib='ribbing', shirt='inner'):
         """The neck of a cardigan: a ribbed edge down to row `to`, and a shirt inside it."""
@@ -319,7 +323,7 @@ class Somebody:
 
     # ---------------------------------------------------------------- round the neck and over the shoulder
 
-    def scarf(self, end=.26, r=(.036, .030), ring=(.112, .108), z=1.205, side=1, ends=2, wide=.075, fringe=True, turn=0.0):
+    def scarf(self, end=.26, r=(.031, .026), ring=(.098, .094), z=1.212, side=1, ends=2, wide=.075, fringe=True, turn=0.0):
         """Wound once round and pulled through. side: which way the end hangs, 1 is the figure's left."""
         f = self.field()
         th = np.linspace(0, 2 * np.pi, 25)[:-1]
@@ -352,12 +356,10 @@ class Somebody:
     def bag(self, z=.735, side=1, w=.205, h=.165, d=.070, strap=.026, x=None):
         """A shoulder bag on the hip (side 1: the figure's left, which the camera sees), its strap over the other shoulder."""
         f = self.field()
-        # where the hip is
-        t = np.linspace(.10, .36, 60)
-        p = np.stack([side * t, np.full(60, .030), np.full(60, z)], 1)
-        out = f(p) > .004
-        hip = p[np.argmax(out)] if out.any() else p[-1]
-        n = unit(np.array([side * 1.0, -.10, .06]))
+        # on the hip, a little behind the hand that hangs there
+        r_, c_ = self.tr.near((side * .21, .075, z), 'back')
+        hip = np.asarray(self.tr.at(r_, c_, .004), float)
+        n = unit(np.array([side * 1.0, .45, .06]))
         s = unit(np.cross([0, 0, 1.0], n))
         u = np.cross(n, s)
         W = self.carried((hip - [0, 0, .02])[None])[0]
@@ -374,8 +376,8 @@ class Somebody:
         a, b = hip + s * (-w * .46) * side + u * h * .40 + n * d * .5, hip + s * (w * .46) * side + u * h * .40 + n * d * .5
         fr, bk = (a, b) if a[1] < b[1] else (b, a)
         k = -side
-        L = [fr, (side * .15, -.13, .86), (side * .06, -.14, 1.00), (k * .035, -.115, 1.12), (k * .100, -.045, 1.215), (k * .112, .020, 1.235), (k * .098, .080, 1.19), (k * .02, .135, 1.06), (side * .09, .13, .90), bk]
-        q, n_ = sew.snug(sew.finer_line(np.array(L, float), 30), f, gap=.006, hold=(0, -1), rounds=20)
+        L = [fr, (side * .17, -.21, .86), (side * .07, -.24, 1.00), (k * .035, -.20, 1.12), (k * .100, -.075, 1.245), (k * .114, .020, 1.262), (k * .098, .125, 1.21), (k * .02, .215, 1.06), (side * .11, .215, .90), bk]
+        q, n_ = sew.snug(sew.finer_line(np.array(L, float), 30), f, gap=.013, hold=(0, -1), rounds=70)
         w_ = self.carried(q)
         w_[0] = w_[-1] = W
         self.add(sew.ribbon('bag_strap', q, n_, strap, .005, w_))
@@ -412,7 +414,7 @@ class Somebody:
             k = 'thick' if 'thick' in r else 'out'
             r[k] = r.get(k, .020) * scale
         p = H.comb(name, self.sk, rows, seed=seed, thin=thin)
-        if self.under and p.P[:, 2].min() < 1.28:
+        if self.under and cut_ == 'long':
             H.lie_on(p, self.field())
         return self.add(p)
 

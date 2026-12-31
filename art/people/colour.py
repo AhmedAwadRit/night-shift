@@ -12,7 +12,7 @@ from faces import mix
 from pix import rgb
 
 # How much lighter or darker the pieces of a coat are than the coat itself, in steps.
-PIECES = {'storm': -.55, 'pocket': .25, 'flap': -.55, 'cuff': -.60, 'lapel': .60, 'collar': .65, 'hood': .25, 'hood_up': .30, 'hood_neck': .10, 'hood_edge': .55, 'belt': -.45, 'belt_knot': -.30,
+PIECES = {'storm': -.55, 'pocket': .25, 'flap': -.55, 'cuff': -.60, 'lapel': .95, 'collar': .85, 'hood': .25, 'hood_up': .30, 'hood_neck': .10, 'hood_edge': .55, 'belt': -.45, 'belt_knot': -.30,
           'tab': -.40, 'yoke': .15, 'ribbing': -.5, 'panel': .1}
 FOLDS = {'wool': 1.15, 'shaggy': 1.25, 'oilskin': 1.75, 'knit': .9, 'cotton': 1.35, 'twill': 1.35, 'stone': 1.5, 'tweed': 1.0, 'cord': 1.1, 'denim': 1.3, 'nylon': 1.9}
 
@@ -79,7 +79,6 @@ def coat(s, w, C, kind, look, name='coat', top=1.02):
     if kind in ('oilskin', 'nylon'):                               # light runs along every fold of a wet coat
         k = m & (s.fold > .42) & (s.open > .55)
         s.nudge(C, 1.0, k, 0)
-    dark = [D.lin(C[0]).mean() < .02]
     s.cloth(D.ramp(look.get('lining', mix(look[name if name in look else 'coat'], '#2a1c1a', .55))), 2.2, s.of('lining', 'cuff_in', 'neck_in', 'hood_in'), form=.7, folds=0, contact=1.6, dither=0)
     damp = look.get('damp', .5)
     if damp:                                                       # it is raining out there
@@ -210,6 +209,8 @@ def paint(p, look, who, path=None, tall=1.0, extra=None, density=128, keep=False
     main = look.get('main', 'coat')
     if main in on:
         coat(s, w, R[main], look.get('weave', 'wool'), look, main)
+    if 'collar' in look and 'collar' in on:                         # a collar of other cloth than the coat
+        s.cloth(R['collar'], 3.0, s.of('collar'), form=1.0, folds=0, mottle=.3, edge=.8, dither=0)
     if 'inner' in on:
         s.cloth(R.get('inner', D.ramp('#8f8b80')), 2.7, s.of('inner'), form=.9, folds=0, contact=1.5, dither=0)
     if 'button' in on or 'toggle' in on:

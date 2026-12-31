@@ -118,7 +118,7 @@ def pigeons(v):
     p.shoes('laced')
     p.trousers(hidden=.37, hem=.070, long=1.06, bottom=.125, lumps=False)
     p.top('coat', ease=.040, shoulder=.026, wide=.034, neck=(.092, .096), hem=.255, flare=.045, taper=.10, tail=(.02, 0, .01, .02, .0), sleeve=(.098, .090, .074), past=.045, oval=(1.12, .84), rows=14,
-          gap=.018, stiff=.80, squash=.6, grow=(1.05, 1.04), arm=(1.03, 1.14), near=.010, weigh=dict(waist=.80, full=.55))
+          gap=.018, stiff=.80, squash=.6, grow=(1.05, 1.04), arm=(1.03, 1.14), near=.010)
     p.inside(rows=8, step=2)
     p.storm(r0=6.4, c0=-.9, c1=1.3, thick=.011)
     p.lapels(to=6.6, wide=.090)
@@ -180,7 +180,7 @@ def frost(v):
     p.shoes('slim', wide=1.12, front=.070, side=.056, back=.074)
     p.trousers(hidden=None, thigh=.128, hem=.126, bottom=.470, rows=6, hips=5, ease=.024, long=1.0, cuffs=True)
     p.top('tee', ease=.022, shoulder=.016, wide=.040, neck=(.092, .094), hem=.640, flare=.014, taper=.16, tail=(0, 0, .01, .015), sleeve=(.108, .104, .100), past=-.250, sleeve_rows=6, rows=9,
-          gap=.012, stiff=.55, squash=.6, grow=(1.06, 1.05), arm=(1.06, 1.05), near=.008, pins=(), steps=(120, 60))
+          gap=.012, stiff=.55, squash=.6, grow=(1.06, 1.05), arm=(1.06, 1.05), near=.008, pins=())
     p.inside(rows=3, step=1, thick=.008, cuffs=1)
     p.add(sew.band('ribbing', p.tr, .05, .95, thick=.006, rows=1))
     p.legs_bare(low=.052, high=.60)
