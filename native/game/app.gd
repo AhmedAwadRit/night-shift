@@ -80,7 +80,7 @@ func _ready() -> void:
 	controls.grain = ui.layer.factor
 	controls.tapped.connect(func(at: Vector2) -> void: mode.tapped(at))
 	controls.pointed.connect(func(what: String, at: Vector2) -> void: mode.pointed(what, at))
-	controls.asked.connect(func(what: String) -> void: mode.asked(what))
+	controls.asked.connect(_asked)
 	world.tube_out.connect(director.tube_out)
 	get_window().files_dropped.connect(_dropped)
 	world.stage.cover(Color.BLACK)
@@ -95,12 +95,23 @@ func _first() -> void:
 	var s := switches
 	if s.title or not (s.night or s.day or s.fresh or (s.bot and not s.saves)):
 		_enter(TitleMode.new(self))
+		if not s.apart():
+			_warn()
 		return
 	begin(0)
 	save = Shop.new_save(7)
 	if s.night or s.day:
 		save = Autoplay.catch_up(save, s.day if s.day else s.night, s.skill, not s.day)
 	_enter(DayMode.new(self) if s.day else NightMode.new(self))
+
+
+## Something is wrong with what is kept: say so before anybody wonders where their shop has gone.
+func _warn() -> void:
+	var last := SaveIo.latest()
+	for c in SaveIo.list():
+		if c.problem and (not last or c.slot == last):
+			ask("Card %d. %s" % [c.slot, c.problem], "Look at the cards", func() -> void: mode.heard("title", "load", {}), false, "Got it")
+			return
 
 
 # ------------------------------------------------------------- games
@@ -288,10 +299,19 @@ func _heard(screen: String, what: String, d: Dictionary) -> void:
 	mode.heard(screen, what, d)
 
 
-## Are you sure? `then` is what a yes does. Red: it cannot be undone.
+## Are you sure? `then` is what a yes does. Red: it cannot be undone. An empty `no`: there is nothing to decide.
 func ask(text: String, yes: String, then: Callable, red := false, no := "Never mind") -> void:
 	_then = then
 	ui.open("ask", {"text": text, "yes": yes, "no": no, "red": red})
+
+
+func _asked(what: String) -> void:
+	if what != "window":
+		mode.asked(what)
+	elif not settings.no_window:
+		settings.change("window", "window" if settings.value("window") != "window" else "full")
+		if ui.is_open("settings"):
+			ui.screen("settings").refresh({"values": UiSettings.USUAL.merged(settings.values, true)})
 
 
 func open_settings() -> void:

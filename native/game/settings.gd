@@ -46,7 +46,13 @@ func read() -> void:
 
 
 ## Whoever has asked Windows for less movement gets less of it here too.
+## And the window is as large as looks well on this screen.
 func _first_time() -> void:
+	if not no_window:
+		var room := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
+		for s in SIZES:
+			if s.x <= room.x * 0.86 and s.y <= room.y * 0.9:
+				values.size = "%dx%d" % [s.x, s.y]
 	if DisplayServer.has_feature(DisplayServer.FEATURE_ACCESSIBILITY_SCREEN_READER) and DisplayServer.accessibility_should_reduce_animation() == 1:
 		values.merge({"motion": false, "shake": false, "flicker": false})
 

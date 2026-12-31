@@ -10,7 +10,7 @@ extends Node
 signal tapped(at: Vector2)
 ## down, move and up while pressed on the shop, hover without pressing, off when it is over something else.
 signal pointed(what: String, at: Vector2)
-## notes or pause.
+## notes or pause, and window for the whole screen and back.
 signal asked(what: String)
 
 const WALK := {"up": Vector2(0, 1), "down": Vector2(0, -1), "left": Vector2(-1, 0), "right": Vector2(1, 0)}
@@ -125,8 +125,13 @@ func _process(dt: float) -> void:
 		hold.t += dt
 
 
-## Once pressed on the shop, a drag is the shop's wherever it goes.
+## Once pressed on the shop, a drag is the shop's wherever it goes. This comes before the interface gets anything,
+## which would take the Enter of Alt and Enter for its own.
 func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or e.alt_pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER]):
+		asked.emit("window")
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventJoypadMotion:
 		_axis(e)
 	if not hold:

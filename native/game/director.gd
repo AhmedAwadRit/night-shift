@@ -170,7 +170,7 @@ func _wish() -> Dictionary:
 	var wh := app.get_viewport().get_visible_rect().size
 	var id := "%s %dx%d" % [app.mode.name, wh.x, wh.y]
 	if app.mode is TitleMode:
-		return {"id": id, "pose": Stage.TITLE}
+		return {"id": id, "pose": TitleMode.Roof.POSE if app.mode is TitleMode else Stage.TITLE}
 	if app.mode is EndingMode:
 		return (app.mode as EndingMode).shot
 	var dm := Shop.dims(app.save)
