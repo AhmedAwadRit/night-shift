@@ -209,4 +209,6 @@ if __name__ == '__main__':
             line += f'  {o["hands"]:.0f} mm off'
         if 'mop' in o:
             line += f'  off the pole: left {o["mop"][0][0]:.0f}, right {o["mop"][0][1]:.0f} mm; mop head {o["mop"][1][0]:.0f} to {o["mop"][1][1]:.0f} mm above the floor'
+        if 'counter' in o:
+            line += f'   deepest in the counter {o["counter"].max():.0f} mm'
         print(line)

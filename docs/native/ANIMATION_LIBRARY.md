@@ -12,12 +12,16 @@ What every action is called, what is in it, and how anybody is shown and moved.
 - Actions are made at 30 frames a second, in place (the root never travels). Loops end exactly
   where they began. One-shots begin and end near `idle`, or in `hold` if they leave something in
   the hands or start with something there.
-- They are **shown** in steps, `Body.steps` a second (15), everybody a little out of time with
+- They are **shown** in steps, `Body.steps` a second, everybody a little out of time with
   everybody else. Positions in the world stay smooth, and a foot on the floor stays where it was
   put: the leg is bent to suit in every frame.
-- How one particular customer stands and moves (stoop, sway, pace, fidgets, the face when
-  nothing is the matter) is not in the library. It is plain numbers in
-  `native/view/bodies/manner.gd`.
+- **15 steps a second.** 12, 15, 18 and 24 were compared as strips of stills of the plain body,
+  running at 4.2 and mopping; nobody has watched them side by side in motion. At 12 a running
+  step gets 3.6 poses, at 15 it gets 4.5: landing, sinking, passing and rising each have one. 18
+  and 24 only put more between them.
+- How one particular customer stands and moves (stoop, lean, swing of the arms, how straight the
+  legs are, waddle, pace, fidgets, the face when nothing is the matter) is not in the library. It
+  is plain numbers in `native/view/bodies/manner.gd`.
 - If there is no such action yet, the nearest there is gets played. The list is `INSTEAD` in
   `native/view/bodies/actions.gd`.
 
@@ -28,7 +32,9 @@ What every action is called, what is in it, and how anybody is shown and moved.
 | `idle` `idle_tired` `walk` `run` `mop` `mop_walk` | `take` `take_low` `take_high` `put` `give` `inspect` `scan` `till` `coin` `receipt` `fridge` `lift` `set_down` `tube` `salt` `look_down` `apron` `watch` `yawn` `look_round` `startle` `wave` `clock_in` `clock_out` |
 
 Upper-body poses laid over walking and standing: `hold` (one thing, on both palms), `hold_two`
-(one on each), `crate` (a box against the belly), `basket` (from the left hand).
+(one on each), `crate` (a box against the belly), `basket` (from the left hand). `Body` picks one
+by itself from what is in the hands. `carved` is the statue's arms, which never do anything
+else: the left dead straight, the right held out, palm up.
 
 ## Customers in their coats
 
@@ -64,7 +70,7 @@ and carrying for nothing. Without them it still plays its actions.
 | `carved` | 0.4 | upper body |  |  |
 | `basket` | 3 | upper body |  |  |
 | `take` | 0.72 |  | `touch` 0.2 `held` 0.46 | -0.045, 0.665, 0.74 |
-| `give` | 0.95 |  | `release` 0.37 | 0, 1.03, 0.765 |
+| `give` | 0.95 |  | `release` 0.37 | 0, 1.01, 0.88 |
 | `put` | 0.8 |  | `release` 0.2 | -0.045, 0.665, 0.74 |
 | `take_low` | 0.92 |  | `touch` 0.24 `held` 0.56 | -0.05, 0.235, 0.695 |
 | `take_high` | 1.05 |  | `touch` 0.26 `held` 0.56 | -0.04, 1.45, 0.698 |
@@ -85,9 +91,33 @@ it. `act("take", place)` bends the figure to the real place, so nobody has to st
 right: about 0.3 either way, and down to the floor. `take` picks `take_low` under 0.45 and
 `take_high` over 1.08 by itself.
 
+Over a counter nobody gets further than 0.94, because it comes up to their chests. A thing given to
+a place beyond that is let go of there; let it slide or fly the rest of the way.
+
 Shelves are met at 0.235 (`take_low`), 0.665 (`take`, `put`) and 1.45 (`take_high`); the counter's
 top at 1.005 by a customer standing half turned, with the place 0.42 to their right and 0.56
 ahead.
+
+## Things in the hands
+
+`hold(node)` and the rest happens by itself. One thing lies on both palms; two on one each; a third
+between them. They stand on the middle of their base, wherever their origin is, and face away from
+whoever has them. The last one is the one that goes next: it is shown full size and the others at
+0.84, as in the browser version. `act("give", place, node)` or `release(world, node)` for a
+particular one. The scale a thing came with is given back to it when it is let go.
+
+**From hand to hand over the counter.** Looked at in the game's picture with the clerk and Moth, as
+far as `held`; `pay` after it only on the plain body:
+
+| Seconds | |
+| --- | --- |
+| 0 | `clerk.act("give", place)` and `customer.act("accept", place)`, both at once |
+| 0.37 | the clerk's `release`: the thing slides on over the counter, or flies |
+| 0.50 | the customer's `touch`: `customer.hold(thing)` |
+| 0.92 | their `held`: it is theirs, on both palms |
+| from 1.8 | `pay`, with the hand on the counter 1.06 later; then `happy` |
+
+`till` is for a clerk who stands at the till: from the first serving place, turned towards it.
 
 ## Stride
 
@@ -100,7 +130,14 @@ ahead.
 <!-- /stride -->
 
 `Body.move(speed)` chooses the walk and its rate. Faster is partly longer steps and partly more
-of them. A bigger or smaller person has a stride to match.
+of them. A bigger or smaller person has a stride to match. In a bend the steps get shorter, and a
+foot turns on the spot where it stands before the leg would be twisted off it.
+
+**How well the feet hold**: `anim_check.gd` measures it on the bones, in thousandths of a unit (a
+drawn pixel is 16). Its worst step at 1.2, 1.9 and 2.4, in a circle and round corners, on the plain
+body with each one's manner: the clerk, reservoir, fossil and two of the strangers under 2; statue,
+beetroot and pigeons 3 to 6; signal 11, a third stranger 14, Moth 15, frost 22. The first step with
+a mop is worse for some. Turning on the spot by a quarter pulls a foot along up to three times.
 
 ## The mop
 
@@ -160,6 +197,15 @@ python art/anim/check.py file           is what is in the .glb what was made?
 python art/anim/check.py table          write the tables above anew
 python tools/native/gd.py shot res://dev/anim.tscn --scene mop --who clerk --out mop.jpg        in the game, moving
 python tools/native/gd.py headless res://dev/anim_check.gd base moth                            the puppet, in numbers
+```
+
+The quick way to look at the puppet, half a minute and no turn at the graphics card: write down
+every pose, then draw them from any side. `--plain` puts everybody on the plain body with their
+own manner, for as long as they have no model.
+
+```
+python tools/native/gd.py headless res://dev/anim_dump.gd --dump --plain --scene parade --out DIR/{scene}.json
+python art/anim/watch.py DIR/parade.json out.jpg who=all view=0,0
 ```
 
 `art/anim/acts.py` is the performance: each action is a few curves for hips, chest, head, hands and

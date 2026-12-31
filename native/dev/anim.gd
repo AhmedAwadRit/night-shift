@@ -25,6 +25,8 @@ extends Node
 #   --from S --secs S --n N    which part, and how many pictures of it. Every pose if left out
 #   --zoom N       how many times the drawn pixels are enlarged (3)
 #   --wide         the whole drawing each time, not just the part with the figure in it
+#   --half W,H     how much of it: so many drawn pixels to each side, up and down (50,78)
+#   --at X,Z       round this place, not round the figure
 #   --floor        what the floor shows, right way up, in place of what is above it
 #   --trail        one picture with all of them in it, to see how it travels
 #   --out FILE     .png or .jpg
@@ -41,7 +43,7 @@ const DT := 1.0 / 60.0
 var stage: Stage
 var world: Node3D
 var screen := SubViewport.new()
-var opt := {scene = [], who = [], holding = "", rate = 15.0, from = 0.0, secs = 0.0, n = 0, zoom = 3, wide = false, floor = false, trail = false, out = "", cost = false, columns = 0, dump = false, plain = false, clerk = false, speed = 0.0}
+var opt := {scene = [], who = [], holding = "", rate = 15.0, from = 0.0, secs = 0.0, n = 0, zoom = 3, wide = false, floor = false, trail = false, out = "", cost = false, columns = 0, dump = false, plain = false, clerk = false, speed = 0.0, half = "50,78", at = ""}
 var scene_ := ""
 var wide := false
 var secs := 0.0
@@ -428,8 +430,11 @@ func play() -> void:
 			whole = im if whole == null else brighter(whole, im)
 		var cut := Rect2i(Vector2i.ZERO, im.get_size())
 		if not wide:
-			var p := stage.to_screen(subject.position + Vector3(0, 0.45, 0)) / stage.pixel
-			var half := Vector2i(50, 78)
+			var mid := subject.position
+			if opt.at != "":
+				mid = Vector3(float(opt.at.get_slice(",", 0)), 0, float(opt.at.get_slice(",", 1)))
+			var p := stage.to_screen(mid + Vector3(0, 0.45, 0)) / stage.pixel
+			var half := Vector2i(int(opt.half.get_slice(",", 0)), int(opt.half.get_slice(",", 1)))
 			cut = Rect2i(Vector2i(p) - half, half * 2).intersection(cut)
 		shots.append(im.get_region(cut))
 	if opt.dump:
