@@ -2,12 +2,13 @@
 
 The owner said to continue: a demo to play first, then more fixes and polish. At most four specialists at once, no raised priority for our programs.
 **Demo 1** is `builds/demo-1/NightShift.exe`, tag `demo-1`: built from a commit with `python tools/native/demo.py`, tried in five scenes, started 30 times, 60 frames a second in a real window.
-**Demo 3** is `builds/demo-3/NightShift.exe`, tag `demo-3` (b2eceae): the new bus, five of eight reflections, big fittings, three faces a regular, returned things. Handed over on 1 January 2027 in the first hour. Demo 2 is tag `demo-2`.
-Finished: rules and game (a89ec59052b98acb5), world (a23b9f049037a4b79), interface, logo and title, products, the room, people (a17fc184ed035c632), returned things, the ice.
-At work now: creatures (a4a8f32fd8749005f: Pigeons, Statue, Fossil left, then looks 2 and 3), fittings (a7c3e196b99c7cda8: decorations), street (ae85c98b2d46bec57: stop, cars, far side), movement (ac5288394115664a1).
-Next when a place is free: independent reviewer, stage, sound, interface.
+**Demo 4** is `builds/demo-4/NightShift.exe`, tag `demo-4` (0f8666c), handed over on 1 January 2027 about 01:05: all eight reflections in three kinds, all fittings and decorations, the whole street, planted feet, two settings more. Five scenes, three nights and five starts without a complaint; as fast as demo 3 (160 to 190 frames a second at 1920x1080 without V-sync on a free machine). Demos 2 and 3 are tags `demo-2`, `demo-3`.
+Finished: rules and game (a89ec59052b98acb5), world (a23b9f049037a4b79), people (a17fc184ed035c632), products (a7070c5933c93bbb9), creatures (a4a8f32fd8749005f), fittings and room (a7c3e196b99c7cda8), street and bus (ae85c98b2d46bec57).
+At work now: movement (ac5288394115664a1: most-seen actions, the rest, getting on and off the bus), interface (a4e189c2232b4b466: title idle events, the way into the shop, price sticker, version text), independent reviewer (a870b85a528fedc44: writes VISUAL_QA.md).
+Next when a place is free: what the review finds, stage (af08439eac0cfa9b7), sound (a5d5b95bc625dec03).
 
 Small things not to forget:
+- Creatures: the sheen of the mirror greys dark surfaces of bodies (a material tag without sheen would help all eight); the Fossil slides when it runs; the Signal's third foot is not locked; the Statue's raised arm crosses its head from the side.
 - Stage: the power cut is very dark for its nine seconds, and street lamps stay on in it.
 - Interface: the price sticker can cover the first words of a thank-you; the title says 1.0.0-dev.
 - Sound: passing cars are not tied to `World.car_coming`; nobody has listened to anything yet.
