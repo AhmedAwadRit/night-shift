@@ -35,7 +35,7 @@ NOISE = ('Godot Engine v', 'Vulkan 1.', '[   ', '[  ', '[ DONE', 'OpenGL API')
 
 def run(args, limit, unseen=True, keep=None):
     t, bad, doomed = time.time(), 0, None
-    p = start([GODOT, '--path', PROJECT, *args], limit, unseen, brisk=True)
+    p = start([GODOT, '--path', PROJECT, *args], limit, unseen)
     for line in p.stdout:
         s = ANSI.sub('', line).rstrip()
         if s and not s.startswith(NOISE):
