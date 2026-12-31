@@ -46,7 +46,7 @@ func enter() -> void:
 	hud.visible = true
 	coach.say.connect(hud.hint)
 	coach.reveal.connect(app.director.reveal)
-	Sound.scene("night", s.night, Shop.count(s, "jukebox") > 0)
+	app.sound.scene("night", s.night, Shop.count(s, "jukebox") > 0)
 	if app.auto and app.auto.skill:
 		bot = Bot.new(night, app.auto.skill, Rng.new(5))
 	if s.night == 1 and not s.taught.has("note-1"):
@@ -87,6 +87,7 @@ func tick(real: float) -> void:
 	if running():
 		coach.update(dt + gone)
 		app.world.mark(night)
+		app.world.till(app.save.money)
 	app.world.update(dt + gone, real, clampf(_left / STEP, 0.0, 1.0))
 
 
@@ -245,7 +246,7 @@ func close_up() -> void:
 	app.keep(true)
 	app.ui.hud.visible = false
 	app.world.mark(null)
-	Sound.scene("dawn")
+	app.sound.scene("dawn")
 	app.world.lights_out()
 	app.ui.open("receipt", {"result": r, "save": app.save, "met": _met(), "poor": app.poor})
 	app.came.emit("receipt")

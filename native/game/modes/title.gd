@@ -25,7 +25,7 @@ func enter() -> void:
 	w.start_day(0.0)
 	w.front(true)
 	app.ui.open("title", _board())
-	Sound.scene("title")
+	app.sound.scene("title")
 
 
 func leave() -> void:
@@ -117,7 +117,7 @@ func _start(where: int) -> void:
 
 
 func _go_in(m: GameMode) -> void:
-	Sound.play("start")
+	app.sound.play("start")
 	app.go(m)
 
 

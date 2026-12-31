@@ -54,13 +54,13 @@ func test_presses_count_once() -> void:
 	var c := app.controls
 	app.changing = true
 	app._listen()
-	key(KEY_SPACE)
+	key(KEY_E)
 	same(c.read(0.0).act, false, "nothing counts during a change")
-	key(KEY_SPACE, false)
+	key(KEY_E, false)
 	app.changing = false
 	app._listen()
-	key(KEY_SPACE)
-	key(KEY_SPACE, false)
+	key(KEY_E)
+	key(KEY_E, false)
 	same(c.read(0.0).act, true, "pressed and let go between two steps still counts")
 	same(c.read(0.0).act, false, "but only once")
 
@@ -119,7 +119,7 @@ func test_looking_away_lets_go() -> void:
 func test_tapping() -> void:
 	await _night()
 	var n: Night = app.mode.night
-	var ref: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.uid >= 0 and r.state.n > 0 and not Shop.is_machine(r.kind))[0]
+	var ref: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.uid >= 0 and r.state.qty > 0 and not Shop.is_machine(r.kind))[0]
 	var at := app.world.on_screen(Vector3(ref.x, 0.5, ref.z + 0.2))
 	var t: Variant = app.mode.under(at)
 	check(t != null and t.kind == "slot", "a shelf is under the pointer: %s" % [t])

@@ -32,7 +32,7 @@ func enter() -> void:
 	w.front(false)
 	w.start_day()
 	_panel = app.ui.open("day", {"save": app.save})
-	Sound.scene("day", app.save.night)
+	app.sound.scene("day", app.save.night)
 	_post = Post.due(app.save, app.poor)
 	app.poor = false
 	app.keep(true)
@@ -133,7 +133,7 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			_land()
 		"cancel":
 			_drop()
-			Sound.play("putback")
+			app.sound.play("putback")
 			_panel.refresh({"moving": null})
 
 
@@ -147,14 +147,14 @@ func _fixture(uid: int) -> Placed:
 ## The save has changed: show it, say it, keep it.
 func _done(sound: String) -> void:
 	if sound:
-		Sound.play(sound)
+		app.sound.play(sound)
 	app.world.set_save(app.save)
 	_panel.refresh({})
 	app.keep()
 
 
 func _cannot(why: String) -> void:
-	Sound.play("no")
+	app.sound.play("no")
 	_panel.refresh({"say": why})
 
 
@@ -186,7 +186,7 @@ func _sell(f: Placed) -> void:
 
 func _upgrade(id: String) -> void:
 	if not Daytime.buy_upgrade(app.save, id):
-		Sound.play("no")
+		app.sound.play("no")
 		return
 	_done("buy")
 	if id == "floor" or id == "room":
@@ -199,7 +199,7 @@ func _upgrade(id: String) -> void:
 
 func _lift(f: Placed) -> void:
 	carried = {"kind": f.kind, "uid": f.uid, "x": f.x, "z": f.z, "rot": f.rot, "why": ""}
-	Sound.play("lift")
+	app.sound.play("lift")
 	_show(true)
 
 
@@ -210,7 +210,7 @@ func _buy(kind: String) -> void:
 		return
 	_ghost = app.world.ghost(kind)
 	carried = {"kind": kind, "uid": -1, "x": at.x, "z": at.z, "rot": at.rot, "why": ""}
-	Sound.play("lift")
+	app.sound.play("lift")
 	_show(true)
 
 
@@ -238,7 +238,7 @@ func _to(x: int, z: int) -> void:
 	carried.x = x
 	carried.z = z
 	_show()
-	Sound.play("nudge")
+	app.sound.play("nudge")
 
 
 func _spin() -> void:
@@ -251,7 +251,7 @@ func _spin() -> void:
 	var dm := Shop.dims(app.save)
 	carried.x = clampi(roundi(carried.x + (a.w - b.w) / 2.0), 0, dm.w - b.w)
 	carried.z = clampi(roundi(carried.z + (a.d - b.d) / 2.0), 0, dm.d - b.d)
-	Sound.play("turn")
+	app.sound.play("turn")
 	_show(true)
 
 
@@ -260,18 +260,18 @@ func _land() -> void:
 		return
 	var c := carried
 	if c.why:
-		Sound.play("no")
+		app.sound.play("no")
 		return
 	var new: Placed = null
 	if c.uid < 0:
 		new = Daytime.place(app.save, c.kind, c.x, c.z, c.rot)
 		if not new:
-			Sound.play("no")
+			app.sound.play("no")
 			return
 	else:
 		Daytime.move_fixture(app.save, c.uid, c.x, c.z, c.rot)
 	_let_go()
-	Sound.play("buy" if new else "place")
+	app.sound.play("buy" if new else "place")
 	app.world.set_save(app.save)
 	_panel.refresh({"moving": null})
 	app.keep()
@@ -353,7 +353,7 @@ func _carry(what: String, at: Vector2) -> void:
 		if carried.uid >= 0 and carried.why:
 			# Let go of where it can't stand: back it goes.
 			_drop()
-			Sound.play("no")
+			app.sound.play("no")
 			_panel.refresh({"moving": null})
 		elif carried.uid >= 0 or UiKeys.device != "touch":
 			_land()

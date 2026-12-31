@@ -36,7 +36,7 @@ func enter() -> void:
 	if kind == "left" and w.clerk:
 		w.clerk.visible = false
 	w.sky = 0.45
-	Sound.scene("ending")
+	app.sound.scene("ending")
 
 
 func leave() -> void:
@@ -57,7 +57,7 @@ func tick(real: float) -> void:
 			if b.t > SHUT:
 				b.phase = "leaving"
 				b.t = 0.0
-				Sound.event({"e": "bus-gone"})
+				app.sound.event({"e": "bus-gone"})
 		"leaving":
 			if b.t > LEAVES:
 				b.phase = "done"
@@ -79,7 +79,7 @@ func tick(real: float) -> void:
 func _shut() -> void:
 	night.bus.phase = "shut"
 	night.bus.t = 0.0
-	Sound.event({"e": "bus-shut"})
+	app.sound.event({"e": "bus-shut"})
 
 
 func _across_the_road() -> void:

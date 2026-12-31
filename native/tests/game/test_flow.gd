@@ -61,7 +61,7 @@ func test_first_two_nights_kept_and_taken_up_again() -> void:
 	d.act("open_up")
 	await in_mode("night")
 	same(app.save.night, 2, "the second night")
-	check(new.slots[0].n > 0, "what was put out has been delivered: %d" % new.slots[0].n)
+	check(new.slots[0].qty > 0, "what was put out has been delivered: %d" % new.slots[0].qty)
 	var was := SaveIo.read(1).to_data()
 	let_play()
 	await wait_for(func() -> bool: return app.save.to_data() != was, "something happens in it", 60.0)

@@ -116,13 +116,15 @@ func apply() -> void:
 			_act(what)
 
 
+func volumes() -> Dictionary:
+	var v := {}
+	for k in VOLUMES:
+		v[k] = value(k)
+	return v
+
+
 func _act(what: String) -> void:
-	if VOLUMES.has(what):
-		var v := {}
-		for k in VOLUMES:
-			v[k] = value(k)
-		Sound.volumes(v)
-	elif what == "window" or what == "size":
+	if what == "window" or what == "size":
 		_window()
 	elif what == "vsync" and not no_window:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if value("vsync") else DisplayServer.VSYNC_DISABLED)

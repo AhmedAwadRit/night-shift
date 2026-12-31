@@ -6,6 +6,7 @@ extends Node
 ## A mode has been entered, or something a picture may wait for: receipt, reveal, card, note.
 signal came(what: String)
 
+const SoundFront := preload("res://audio/sound.gd")
 ## Dark and back, as long as in the browser version.
 const DARK := 0.28
 const LIGHT := 0.45
@@ -17,6 +18,8 @@ var world := World.new()
 var ui := UiRoot.new()
 var director := Director.new(self)
 var pace := Pace.new()
+## The autoload Sound. By its place and not by its name, which nobody knows who looks at a script on its own.
+var sound: SoundFront = (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"Sound")
 ## Somebody other than the player has something to do here, or null.
 var auto: Autoplay
 var mode: GameMode
@@ -66,9 +69,11 @@ func _ready() -> void:
 	settings.apply()
 	if switches.device:
 		UiKeys.device = switches.device
-	Ui.bus.cue.connect(Sound.play)
+	if not Ui.bus.cue.is_connected(sound.play):
+		Ui.bus.cue.connect(sound.play)
 	Ui.bus.changed.connect(func() -> void: director.touch(UiKeys.device == "touch"))
-	Sound.where = world.on_screen
+	sound.where = world.on_screen
+	world.marked.connect(sound.mark)
 	ui.covered.connect(_covered)
 	ui.action_pressed.connect(_heard)
 	ui.layer.rescaled.connect(func() -> void: controls.grain = ui.layer.factor)
@@ -238,7 +243,7 @@ func _process(gap: float) -> void:
 		minutes += real / 60.0
 	mode.tick(real)
 	director.tick(real)
-	Sound.follow(mode.night if mode is NightMode and mode.running() else null, world.air())
+	sound.follow(mode.night if mode is NightMode and mode.running() else null, world.air())
 	if auto:
 		auto.tick(real)
 	if _unsaved >= 0.0:
@@ -257,7 +262,7 @@ func _listen() -> void:
 
 func _covered(_yes: bool) -> void:
 	_listen()
-	Sound.pause(mode is NightMode and mode.running() and ui.stack.depth() > 0)
+	sound.pause(mode is NightMode and mode.running() and ui.stack.depth() > 0)
 
 
 func _heard(screen: String, what: String, d: Dictionary) -> void:
@@ -307,6 +312,8 @@ func open_notes() -> void:
 
 
 func _settled(what: String) -> void:
+	if GameSettings.VOLUMES.has(what):
+		sound.volumes(settings.volumes())
 	match what:
 		"detail":
 			world.stage.pixels = GameSettings.LINES[settings.value("detail")]
@@ -355,7 +362,7 @@ func _gone(yes: bool) -> void:
 	if switches.quiet or not mode or yes == _away:
 		return
 	_away = yes
-	Sound.hush(yes)
+	sound.hush(yes)
 	if yes:
 		if _unsaved >= 0.0:
 			_write()
@@ -366,5 +373,5 @@ func _gone(yes: bool) -> void:
 func quit(code := 0) -> void:
 	if _unsaved >= 0.0:
 		_write()
-	Sound.silence()
+	sound.silence()
 	get_tree().quit(code)

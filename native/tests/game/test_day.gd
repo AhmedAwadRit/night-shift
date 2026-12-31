@@ -7,7 +7,9 @@ var m: DayMode
 
 
 func _day(night := 6, args: Array[String] = []) -> void:
-	await start(["--day", str(night)] + args)
+	var all: Array[String] = ["--day", str(night)]
+	all.append_array(args)
+	await start(all)
 	await in_mode("day")
 	await _read_letters()
 	m = app.mode
@@ -136,13 +138,17 @@ func test_dragging() -> void:
 	var was := [f.x, f.z]
 	var from := _screen_of(f)
 	var fp := Shop.footprint(f.kind, f.rot)
-	# Into the counter, where nothing can stand.
+	# Into the shelf furthest away from it, where nothing else can stand.
+	var others := s.fixtures.filter(func(p: Placed) -> bool: return p != f)
+	others.sort_custom(func(p: Placed, q: Placed) -> bool: return Vector2(p.x - f.x, p.z - f.z).length() > Vector2(q.x - f.x, q.z - f.z).length())
+	var into := _screen_of(others[0])
 	mouse(from, true)
 	for k in 6:
-		move(from.lerp(app.world.on_screen(Vector3(0.5, 0.4, 0.5)), (k + 1) / 6.0))
+		move(from.lerp(into, (k + 1) / 6.0))
 		await frames(1)
 	same(m.carried.get("uid"), f.uid, "dragged, it is lifted")
-	mouse(app.world.on_screen(Vector3(0.5, 0.4, 0.5)), false)
+	check(m.carried.get("why", "") != "", "and it is said that it can't stand there")
+	mouse(into, false)
 	same([f.x, f.z, m.carried.is_empty()], [was[0], was[1], true], "it can't stand there, so it goes back")
 	var to: Variant = null
 	var dm := Shop.dims(s)

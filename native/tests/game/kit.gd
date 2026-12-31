@@ -64,7 +64,7 @@ func wait_for(ok: Callable, what: String, secs := 30.0) -> bool:
 
 ## The name of the screen on top.
 func top() -> String:
-	return str(app.ui.stack.top().name) if app and app.ui.stack.top() else ""
+	return str(app.ui._names.get(app.ui.stack.top(), "")) if app and app.ui.stack.top() else ""
 
 
 func on_screen(name: String, secs := 30.0) -> bool:

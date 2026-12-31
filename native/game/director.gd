@@ -60,7 +60,7 @@ func tick(real: float) -> void:
 func hear(e: Dictionary, n: NightMode) -> void:
 	# The world first: afterwards every place asked of it is where the thing now is.
 	app.world.hear(e)
-	Sound.event(e)
+	app.sound.event(e)
 	app.ui.hud.hear(e)
 	n.coach.hear(e)
 	if app.auto:
@@ -88,7 +88,7 @@ func hear(e: Dictionary, n: NightMode) -> void:
 func reveal(g: Guest) -> void:
 	_slow_for = 2.4
 	_look(Vector3(g.x + 0.5, 0.4, g.z + 1.0), 4.4, 2.4)
-	Sound.play("reveal")
+	app.sound.play("reveal")
 	app.came.emit("reveal")
 
 
@@ -121,7 +121,7 @@ func taken(called: String, n: NightMode) -> void:
 ## Locking up: one after another, each a little higher.
 func tube_out(i: int) -> void:
 	var at := Shop.tube_spots(Shop.dims(app.save).w, Shop.dims(app.save).d)
-	Sound.play("tube_off", Vector3(at[i][0], 2.5, at[i][1]) if i < at.size() else null, {"gain": 0.7, "pitch": 1.0 + i * 0.03})
+	app.sound.play("tube_off", Vector3(at[i][0], 2.5, at[i][1]) if i < at.size() else null, {"gain": 0.7, "pitch": 1.0 + i * 0.03})
 
 
 func touch(on: bool) -> void:
@@ -131,10 +131,10 @@ func touch(on: bool) -> void:
 
 ## With a signal in the shop and the mop on the floor, the radio finds the clerk's own song.
 func _own_song() -> void:
-	if not Sound.radio.has_method("own"):
+	if not app.sound.radio.has_method("own"):
 		return
 	var n: NightMode = app.mode if app.mode is NightMode and app.mode.running() else null
-	Sound.radio.call("own", n != null and n.night.clerk.mopping and n.night.guests.any(func(g: Guest) -> bool:
+	app.sound.radio.call("own", n != null and n.night.clerk.mopping and n.night.guests.any(func(g: Guest) -> bool:
 		return g.species == "signal" and g.state != "riding" and g.state != "gone"))
 
 
