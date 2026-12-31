@@ -43,7 +43,8 @@ func _go() -> void:
 	await k.in_mode("night")
 	var all := {
 		"regular": _regulars, "floor": _floors, "incident": _incidents, "dark": _dark, "stranded": _stranded, "helper": _helpers, "bus": _bus,
-		"hands": _hands, "busy": _busy, "dawn": _dawn, "keepsake": _keepsakes, "last": _last, "day": _day, "title": _title,
+		"hands": _hands, "busy": _busy, "dawn": _dawn, "keepsake": _keepsakes, "last": _last, "slips": _slips, "day": _day,
+		"title": _title,
 	}
 	for what: String in all:
 		if not only or only.has(what):
@@ -124,6 +125,8 @@ func run(ok: Callable, what: String, secs := 90.0) -> bool:
 		if ok.call() or not m.running():
 			break
 		m._step()
+		if m.running():
+			m.coach.update(m.STEP)
 		if i % 240 == 239:
 			await k.frames(1)
 	return k.check(ok.call(), what)
@@ -456,6 +459,98 @@ func _last() -> void:
 				await snap("%s, line %d" % [how, i + 1])
 			if i < 4:
 				await k.tap_key(KEY_ENTER)
+
+
+## What the coach has said since the night began.
+var _said: Array[String] = []
+var _seen := 0
+
+
+func _hear(t: String) -> void:
+	if t:
+		_said.append(t)
+
+
+## The next thing the coach says, on the screen.
+func _slip(what: String, secs := 60.0) -> void:
+	if await run(func() -> bool: return _said.size() > _seen, "a slip about %s" % what, secs):
+		await k.app.wait(0.5)
+		k.check(k.app.mode.coach.text != "", "%s is still up" % what)
+		await snap("%s: %s" % [what, _said[_seen]])
+	_seen = _said.size()
+
+
+## Everything the coach ever says, each brought about in the shop and not only reported.
+func _slips() -> void:
+	k.app.save = Shop.new_save(4)
+	k.app.ui.clear()
+	k.app.switches.luck = 4
+	k.app.switches.fast = 1.0
+	_said.clear()
+	_seen = 0
+	k.app._enter(NightMode.new(k.app))
+	k.app.mode.coach.say.connect(_hear)
+	n = k.app.mode.night
+	await k.frames(6)
+	while k.app.ui.is_open("note"):
+		await k.tap_key(KEY_ENTER)
+		await k.frames(12)
+	await _slip("mop")
+	n.tally.mopped = 2.0
+	await _slip("mopped")
+	await _slip("take")
+	n.clerk.hands = ["sandwich"] as Array[String]
+	await _slip("give")
+	n.offer(somebody("waiting"))
+	await _slip("easy")
+	k.app.mode.bot = Bot.new(n, Bot.EXPERT, Rng.new(5))
+	await run(func() -> bool: return n.guests.any(func(q: Guest) -> bool: return q.species == "moth" and q.state == "entering"), "the first moth", 200.0)
+	k.app.mode.bot = null
+	for x in 3:
+		for z in 4:
+			foul(2.0 + x * 1.5, 1.0 + z * 1.5, 1.4)
+	_seen = _said.size()
+	await _slip("look")
+	var g := n.guests.filter(func(q: Guest) -> bool: return q.species == "moth")[0] as Guest
+	clerk(0.55, g.z)
+	shine(g.x + 0.7, g.z + 1.1, 3.0, 0.75)
+	await k.app.wait(1.4)
+	k.check(not k.app.director.focus.is_empty(), "the camera goes to the first moth")
+	await snap("seen for the first time")
+	await _slip("same")
+	n.clerk.hands = [Data.SPECIES[g.species].wants[g.need].item] as Array[String]
+	n.offer(g)
+	await _slip("basics")
+	var why := {
+		"late": func() -> void:
+			bring([["person", "hungry", "I could eat.", 5]])
+			await run(waiting(), "waits")
+			n.bus.left = 10.2
+			await run(func() -> bool: return n.bus.honked, "hoots"),
+		"empty": func() -> void:
+			var r: SlotRef = n.slots.filter(func(q: SlotRef) -> bool: return q.kind == "rack" and q.state.product != "")[0]
+			r.state.qty = 0
+			n.interact({"kind": "slot", "ref": r}),
+		"crate": func() -> void: n.interact({"kind": "stock"}),
+		"wrong": func() -> void: await _offer("person", "hungry", "bulb"),
+		"tube": func() -> void: await _offer("moth", "hungry", "candles"),
+		"power": func() -> void: await _offer("signal", "bored", "water"),
+		"ice": func() -> void: await _offer("frost", "sore", "coffee"),
+		"strand": func() -> void: await _miss([["person", "hungry", "I could eat.", 5]]),
+	}
+	for id: String in why:
+		await shop(8, Callable(), false)
+		n.save.taught.erase(id)
+		k.app.mode.coach.say.connect(_hear)
+		await why[id].call()
+		await _slip(id, 8.0)
+
+
+func _offer(sp: String, need: String, item: String) -> void:
+	bring([[sp, need, "I could eat.", 5]])
+	await run(waiting(), "at the counter")
+	n.clerk.hands = [item] as Array[String]
+	n.offer(somebody("waiting"))
 
 
 func _day() -> void:
