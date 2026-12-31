@@ -653,6 +653,116 @@ def decor_sheet():
     return dict(coin=one_coin(), brass=brass_plate())
 
 
+TALL = dict(N='#   # ##  # ##  # # # # #  ## #  ## #   #', E='##### #     #     ####  #     #     #####', A=' ###  #   # #   # ##### #   # #   # #   #',
+            R='####  #   # #   # ####  # #   #  #  #   #', L='#     #     #     #     #     #     #####', Y='#   # #   #  # #   #     #     #     #  ',
+            P='####  #   # #   # ####  #     #     #    ', H='#   # #   # #   # ##### #   # #   # #   #', O=' ###  #   # #   # #   # #   # #   #  ### ',
+            T='#####   #     #     #     #     #     #  ', S=' #### #     #      ###      #     # #### ')
+
+
+def tall(p, x, y, words, c):
+    """Sign writer's capitals, five by seven."""
+    for ch in words:
+        g = TALL[ch]
+        p.art(x, y, [g[i * 6:i * 6 + 5].ljust(5) for i in range(7)], {'#': c})
+        x += 6
+    return x
+
+
+def stop_flag():
+    """The stop outside, for fish."""
+    p = Pix(7, 7, ('orange', 3))
+    p.text(2, 1, '4', ('cream', 4))
+    return p
+
+
+def struck():
+    """A price, and somebody who thought better of it."""
+    p = Pix(18, 11, ('amber', 3))
+    p.rect(0, 0, 18, 1, ('amber', 4)).rect(0, 10, 18, 1, ('amber', 2)).text(3, 3, '180', ('petrol', 1))
+    for x in range(1, 17):
+        p.px(x, 8 - x * 6 // 17, ('red', 3)).px(x, 9 - x * 6 // 17, ('red', 2))
+    return p
+
+
+def deep():
+    """The roll of sea that goes behind a tank: always bluer than any sea."""
+    W, high = 86, 27
+    p = Pix(W, high)
+    for y in range(high):
+        p.rect(0, y, W, 1, ('#1f6f96', '#1c6289', '#17527a', '#13426a', '#0f3459')[min(4, y * 5 // high)])
+    g = random.Random(6)
+    for x0, r in ((8, 9), (30, 6), (52, 11), (76, 8)):
+        p.disc(x0, high + 1, r, '#0c2947', ry=r * .8)
+    for x in (3, 18, 24, 41, 63, 68, 83):
+        top = g.randrange(6, 16)
+        for y in range(top, high):
+            p.px(x + int(1.4 * math.sin(y * .7 + x)), y, '#0e3a4e')
+    return p
+
+
+def titles():
+    """What is in it. All three sides."""
+    p = Pix(27, 9, ('bone', 3))
+    for i, c in enumerate(('red', 'navy', 'leaf')):
+        p.rect(i * 9 + 1, 1, 7, 7, ('bone', 4)).rect(i * 9 + 1, 1, 7, 2, (c, 2)).rect(i * 9 + 2, 4, 5, 1, ('slate', 2)).rect(i * 9 + 2, 6, 3 + i % 2, 1, ('slate', 3))
+    return p
+
+
+def lull():
+    """The jukebox's make. Every record it has is a slow one."""
+    p = Pix(23, 7, ('slate', 0))
+    p.rect(0, 0, 23, 1, ('amber', 2)).rect(0, 6, 23, 1, ('amber', 1))
+    for i, ch in enumerate('LULL'):
+        p.text(2 + i * 5 + (i > 0), 1, ch, ('amber', 4))
+    return p
+
+
+def nearly():
+    """The claw machine's name. Lit from behind."""
+    p = Pix(39, 11, '#ffd66b')
+    p.rect(0, 0, 39, 1, '#e08a1e').rect(0, 10, 39, 1, '#e08a1e').rect(0, 0, 1, 11, '#e08a1e').rect(38, 0, 1, 11, '#e08a1e')
+    tall(p, 2, 2, 'NEARLY', '#8c1f3c')
+    return p
+
+
+def push():
+    p = Pix(17, 7, ('slate', 1))
+    p.text(1, 1, 'PUSH', ('bone', 3))
+    return p
+
+
+def photos():
+    p = Pix(86, 11, '#ffe9b8')
+    p.rect(0, 0, 86, 1, '#c96a24').rect(0, 10, 86, 1, '#c96a24')
+    x = tall(p, 4, 2, 'PHOTOS', '#43204f')
+    p.disc(x + 6.5, 5.5, 3.4, '#c96a24').disc(x + 6.5, 5.5, 1.6, '#fff8e4')
+    p.text(x + 14, 3, '4 A COIN', '#8c1f3c')
+    return p
+
+
+CAT = {'o': '#e8963c', 's': '#b8621c', 'c': '#fff0dc', 'k': '#2a1a14', 'n': '#d86f6f'}
+
+
+def strip():
+    """Four pictures of somebody who would not sit still. Comes out of the slot like this."""
+    p = Pix(13, 45, ('bone', 4))
+    back = (('water', 2), ('water', 2), ('water', 2), ('water', 2))
+    cats = (
+        ['s.....s', 'os...so', 'ooososo', 'okosoko', 'occncco', '.occco.', 'ooooooo', 'ooooooo'],
+        ['.......', 's.....s', 'os...so', 'ooososo', 'osososo', 'occncco', '.occco.', 'ooooooo'],
+        ['...s..s', '...osso', '...oook', '..ooooc', '.oooooo', 'soosooo', 'oosooso', 'oosooso'],
+        ['.......', '.......', '.......', 'oo.....', '.so....', '..o....', '..os...', '..oo...'])
+    for i, c in enumerate(cats):
+        y = 1 + i * 11
+        p.rect(1, y, 11, 10, back[i])
+        p.art(3, y + 2, c, CAT)
+    return p
+
+
+def lively_sheet():
+    return dict(stop=stop_flag(), struck=struck(), deep=deep(), titles=titles(), lull=lull(), push=push(), strip=strip(), coin=one_coin(), plate=plate())
+
+
 def freezer_sheet():
     a = {f'ticket_{i}': ticket(i + 21) for i in range(3)}
     a.update(deck=deck(), seat=not_a_seat(), dial=dial_cold(), warning=warning(), plate=plate(), gone=gone())
