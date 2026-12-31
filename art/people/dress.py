@@ -156,10 +156,13 @@ class Wardrobe:
     def tris(self):
         return sum(p.tris() for p in self.objs)
 
-    def write(self, path, groups=None, tall=1.0, tint=None):
+    def write(self, path, groups=None, tall=1.0, tint=None, stiff=None):
         """groups: {'apron': [part names]} makes one mesh of each group; else all of it is one, named as
         the file. tall: how big this one is against the plain body. tint: {material: '#rrggbb'}, a
-        colour that multiplies the paint, which the game may change (`albedo`)."""
+        colour that multiplies the paint, which the game may change (`albedo`). stiff: {group: middle}, groups
+        that do not bend and hang from a place of their own instead of the skeleton."""
+        stiff = stiff or {}
+        loose = []
         path = ROOT / path
         groups = groups or {path.stem: list(dict.fromkeys(self.names))}
         b = BASE.read_bytes()
@@ -233,13 +236,15 @@ class Wardrobe:
                 _, first, idx = np.unique(key, axis=0, return_index=True, return_inverse=True)
                 back = np.argsort(np.argsort(first))
                 first, idx = np.sort(first), back[idx.ravel()]
-                X, N, U, W = X[first], N[first], U[first], W[first]
+                X, N, U, W = X[first] - np.asarray(stiff.get(name, (0, 0, 0)), float), N[first], U[first], W[first]
                 top = np.argsort(-W, 1)[:, :4]
                 w4 = np.take_along_axis(W, top, 1)
                 w4 /= w4.sum(1, keepdims=True)
                 yup = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1).astype('<f4')
                 at = {'POSITION': put(yup(X), 'VEC3', 34962, 5126, True), 'NORMAL': put(yup(unit(N)), 'VEC3', 34962, 5126), 'TEXCOORD_0': put(np.stack([U[:, 0], 1 - U[:, 1]], 1).astype('<f4'), 'VEC2', 34962, 5126),
                       'JOINTS_0': put(slot[top].astype('u1'), 'VEC4', 34962, 5121), 'WEIGHTS_0': put(w4.astype('<f4'), 'VEC4', 34962, 5126)}
+                if name in stiff:
+                    del at['JOINTS_0'], at['WEIGHTS_0']
                 if len(C):
                     at['COLOR_0'] = put(np.c_[C[first], np.ones(len(first))].astype('<f4'), 'VEC4', 34962, 5126)
                 small = len(X) < 65536
@@ -261,13 +266,17 @@ class Wardrobe:
                     mats.append(m)
                 prims.append({'attributes': at, 'indices': ind, 'material': number[stuff]})
             meshes.append({'name': name, 'primitives': prims})
+            if name in stiff:
+                loose.append(len(out_nodes))
+                out_nodes.append({'name': name, 'mesh': len(meshes) - 1, 'translation': [float(x) for x in yup(np.asarray(stiff[name], float)[None])[0]]})
+                continue
             out_nodes[to[rig]].setdefault('children', []).append(len(out_nodes))
             out_nodes.append({'name': name, 'mesh': len(meshes) - 1, 'skin': 0})
         if tall != 1:
             out_nodes[to[rig]]['scale'] = [tall] * 3
         while len(data) % 4:
             data.append(0)
-        j = {'asset': {'version': '2.0', 'generator': 'Night Shift art/people/dress.py'}, 'scene': 0, 'scenes': [{'name': 'Scene', 'nodes': [to[rig]]}], 'nodes': out_nodes, 'materials': mats, 'meshes': meshes, 'skins': [skin],
+        j = {'asset': {'version': '2.0', 'generator': 'Night Shift art/people/dress.py'}, 'scene': 0, 'scenes': [{'name': 'Scene', 'nodes': [to[rig], *loose]}], 'nodes': out_nodes, 'materials': mats, 'meshes': meshes, 'skins': [skin],
              'textures': [{'sampler': 0, 'source': i} for i in range(len(images))], 'samplers': [{'magFilter': 9728, 'minFilter': 9984}], 'images': images, 'accessors': acc, 'bufferViews': views, 'buffers': [{'byteLength': len(data)}]}
         t = json.dumps(j, separators=(',', ':')).encode()
         t += b' ' * (-len(t) % 4)
