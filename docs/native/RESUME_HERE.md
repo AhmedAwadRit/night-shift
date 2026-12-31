@@ -1,3 +1,19 @@
+# Going on since 1 January 2027, 03:30, with the owner's second brief
+
+**`SPEC_2.md` is the owner's second brief, word for word, and counts before everything older.** Its rules for working: at most two helpers beside the lead, quick targeted checks, no reviews with scores, no long documents, a playable build as soon as its phase A works, nothing published.
+
+Done: stockroom curtain (1eddca3). The reviewer (a870b85a528fedc44) is not coming back; its pictures stay in the folder uncommitted and may go.
+
+At work:
+- **Gameplay, a89ec59052b98acb5** (native/sim, native/game): part A = preparation and punch clock, walk-ins, talk first, less dirt, tutorial. Reports after point 3 (then demo 5) and after 5. New rules sit behind variables of Night so that the 290-night comparison can turn them off.
+- **Movement, ac5288394115664a1**: finishing the bus doors (guest_view.gd, body.gd, bus_step.gd, human.blend/glb). Then SPEC_2 section 15.
+- **Lead**: preparation by hand (section 8) in new files under `native/prep/`.
+
+After part A, in this order: stock, restocking and the supplier's computer (section 9; the clerk goes through the curtain, a shelf of boxes to choose from is shown, comes out with that box); conversations with choices, memory, new customers (13, 14); receipt, shop, layout (10, 11); character customization (12: the empty apron in the floor stays empty and shows the chosen apron); title "character", sound (19: Morse, punch clock, cup, pour).
+Second helper after movement: interface a4e189c2232b4b466 (supplier, dialogue choices, customization, product labels), people a17fc184ed035c632 (hair, clothes, new customers), creatures a4a8f32fd8749005f, sound a5d5b95bc625dec03: one at a time.
+
+Preparation by hand, as decided: the camera goes close to the real machine in the shop; the night runs at a quarter of its speed meanwhile. `Prep` (logic, no picture): order {cup, drink, milk, sugar, extra, lid}, what has been done, right / nearly / wrong. `PrepBench` (Node3D at the machine): cups, taps, jug, sugar, lids as things to point at; mouse, or left/right and the action key, held to pour. Always: Back cancels and loses nothing, a mistake costs a new cup and no more. Better machine = pours the right amount by itself. Coffee first, then hot dog, sandwich, tea, noodles with the same two classes.
+
 # Paused on 1 January 2027, 01:31
 
 The owner said: "pause all work for now." The three specialists at work and everything they had started were stopped; nothing of this session was left running. Go on only when the owner says so.
