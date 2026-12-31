@@ -4,11 +4,13 @@ extends GameMode
 ## behind it, with its own floor and sign.
 
 const Roof := preload("res://ui/logo/roof_sign.gd")
+const Idle := preload("res://game/modes/title_idle.gd")
 
 ## What the rack of cards was opened for.
 var _cards_for := "load"
 ## The name of the game, on the roof. Only the road ever sees it.
 var _sign: Roof
+var _idle: Idle
 
 
 func _init(a: App) -> void:
@@ -33,15 +35,20 @@ func enter() -> void:
 	w.stage.world.add_child(_sign)
 	app.ui.open("title", _board())
 	app.sound.scene("title")
+	_idle = Idle.new(app)
+	w.stage.world.add_child(_idle)
 
 
 func leave() -> void:
 	_sign.queue_free()
+	_idle.queue_free()
+	app.world.road().clear()
 	app.ui.clear()
 
 
 func tick(real: float) -> void:
 	_sign.calm = app.world.calm
+	_idle.tick(real)
 	app.world.update(real, real)
 
 

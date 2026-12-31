@@ -5,7 +5,8 @@ extends RefCounted
 ##   --night 14          start in night 14; a bot has played the nights before it, unseen
 ##   --day 5             start in the day before night 5
 ##   --fresh             start in the first night of a new game
-##   --title             start at the title, as always, even with other switches that would not
+##   --title             start at the title, as always, even with other switches that would not. With turn, walk,
+##                       board, tube or bus after it: that is what goes on there first (modes/title_idle.gd)
 ##   --seed 4            the luck of the first night
 ##   --bot decent        novice, decent or expert plays: the night, the receipt, the day, the next night
 ##   --skill decent      who has played the nights before
@@ -14,8 +15,9 @@ extends RefCounted
 ##   --nights 15         leave after this many nights, with a line about each
 ##   --shot x.png        take a picture and leave. .jpg works as well
 ##   --after 95          … when the night, or whatever is on, is so many seconds old
+##   --strip 8x0.5       … not one picture but eight, half a second apart: x_00.png, x_01.png …
 ##   --until keepsake    … counted from this instead: any event of the rules (incident:moth for one kind of
-##                       customer), or title, day, receipt, reveal, card, note, ending
+##                       customer), or title, way_in, day, receipt, reveal, card, note, ending
 ##   --size 1920x1080    draw this large, whatever the window is
 ##   --set text_size=2   a setting, for this time only. Again for more of them
 ##   --device xbox       show its buttons: keys, xbox, playstation or touch
@@ -30,6 +32,7 @@ var night := 0
 var day := 0
 var fresh := false
 var title := false
+var show := ""
 var luck := -1
 var bot := ""
 var skill := "decent"
@@ -39,6 +42,8 @@ var nights := 0
 var shot := ""
 var after := -1.0
 var until := ""
+var strip := 1
+var strip_gap := 0.5
 var size := Vector2i.ZERO
 var set_to := {}
 var device := ""
@@ -66,6 +71,7 @@ func _init(args := PackedStringArray()) -> void:
 				fresh = true
 			"--title":
 				title = true
+				show = _next("")
 			"--seed":
 				luck = int(_next("1"))
 			"--bot":
@@ -82,6 +88,10 @@ func _init(args := PackedStringArray()) -> void:
 				shot = _next("shot.png")
 			"--after":
 				after = float(_next("0"))
+			"--strip":
+				var by := _next("8x0.5").split("x")
+				strip = int(by[0])
+				strip_gap = float(by[-1])
 			"--until":
 				until = _next("")
 			"--size":

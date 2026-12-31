@@ -496,7 +496,8 @@ def build():
         for s in (1, -1):
             a, b = arch_rubber(c, s)
             out += [a, b]
-    out += [bumper(True), bumper(False), *mirrors(), *wipers(), *trimmings()]
+    out += [bumper(True), bumper(False), *mirrors(), *trimmings()]
+    wipes = wipers()                     # the game turns them: each a node of its own
     for s in (1, -1):
         out += lamp('head', bow(.8) + .005, .76, s * .8, .125, 'head_emit')
         out += lamp('fog', 5.262, .4, s * .42, .06, 'fog_emit', seg=8)
@@ -555,7 +556,7 @@ def build():
     ws = [wheel(True), wheel(False)]
     paint_wheels(ws)
     thin = [o for o in out if o.name.split('.')[0] in THIN]
-    for o in thin:
+    for o in thin + wipes:
         swatch(o, *THIN[o.name.split('.')[0]])
     paint_outside([o for o in out if o not in thin])
     low = underneath()
@@ -573,6 +574,10 @@ def build():
         d = weld([o, bar, g], name)
         d.location = at
         top.append(hang(d, body))
+    for i, s in enumerate((1, -1)):
+        # They swing about x, round the spindle.
+        w = weld(wipes[i * 3:i * 3 + 3], f'wiper_{i}', origin=T.at(bow(s * .55), 1.052, s * .55))
+        top.append(hang(w, body))
     dark = H.mat('board', color='#0c0a06')
     b = plate('board_side', [(.55, 2.43, 1.2955), (3.35, 2.43, 1.2955), (3.35, 2.71, 1.2955), (.55, 2.71, 1.2955)], dark)
     f = plate('board_front', [(5.2535, 2.415, .99), (5.2535, 2.415, -.99), (5.2535, 2.705, -.99), (5.2535, 2.705, .99)], dark)

@@ -102,7 +102,7 @@ func tick(real: float) -> void:
 		app.quit()
 		s.check = false
 		return
-	if s.shot and not _taken and not app.changing and _due():
+	if s.shot and not _taken and (not app.changing or s.strip > 1) and _due():
 		_taken = true
 		_take()
 		return
@@ -118,12 +118,21 @@ func _due() -> bool:
 	return (n.night.t if n else _t) >= s.after
 
 
+## Several in a row are written down only when the last one is taken: that takes longer than there is between two.
 func _take() -> void:
+	var to := app.switches.shot
+	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
 	await app.get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var im := app.get_viewport().get_texture().get_image()
-	var to := app.switches.shot
-	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+	if app.switches.strip > 1:
+		var all: Array[Image] = [im]
+		for i in app.switches.strip - 1:
+			await app.wait(app.switches.strip_gap)
+			await RenderingServer.frame_post_draw
+			all.append(app.get_viewport().get_texture().get_image())
+		for i in all.size():
+			all[i].save_png("%s_%02d.png" % [to.get_basename(), i])
 	var bad := im.save_jpg(to, 0.93) if to.get_extension().to_lower() == "jpg" else im.save_png(to)
 	print("%s  %dx%d  %s%s, %d pictures in %.0f s, the longest %d ms%s" % [
 		to, im.get_width(), im.get_height(), app.mode.name,

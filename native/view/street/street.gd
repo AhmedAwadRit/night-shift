@@ -11,6 +11,7 @@ extends Node3D
 #   board_side, board_front     get the route written on them, 110 by 11 and 76 by 11 dots
 #   windows*, inside*           brighter while it stands with its doors open
 #   tail_0, tail_1              brake lights
+#   wiper_0, wiper_1            swing about x while it is wet
 # Cars are street/car_0.glb, car_1.glb … if there are any, driving towards their own +x, else plain
 # ones built here. They have wheel_* too.
 
@@ -25,6 +26,14 @@ const WHEEL := 0.48
 const SWING := 1.42
 const KNEEL := 0.05
 const LAMPS := Color("#ffb21e")
+## Without a night: where a bus waits its turn, short of the shop, and how it gets away and comes to a halt.
+const WAITS := -3.6
+const PULL := 1.5
+const CRUISE := 9.5
+const BRAKING := 1.7
+## How far the wipers swing, and how long they take over there and back and a rest.
+const WIPE := 0.72
+const WIPE_BEAT := 2.3
 ## Cars: which lane, where from and to, and how long between two.
 const LANE := -7.75
 const CAR_FROM := 27.0
@@ -45,11 +54,13 @@ var calm := false
 
 var _far: Node3D
 var _ad: Array[GeometryInstance3D] = []
+var _signs: Array[GeometryInstance3D] = []
 var _ad_next := 6.0
 var _ad_left := 0.0
 var _body: Node3D
 var _wheels: Array[Node3D] = []
 var _leaves: Array[Node3D] = []
+var _wipers: Array[Node3D] = []
 var _tails: Array[GeometryInstance3D] = []
 var _lit: Array[GeometryInstance3D] = []
 var _boards: Array = []           # [picture, texture]
@@ -58,6 +69,10 @@ var _was_t := 0.0
 var _was_phase := ""
 var _bright := Vector3(-1, -1, -1)
 var _upside_down := false
+## What the bus does when no night tells it: waits, goes, comes, or nothing. And how fast it is.
+var _alone := ""
+var _speed := 0.0
+var _tip := 0.0
 var _cars: Array[Dictionary] = []
 var _next := 9.0
 var _rng := RandomNumberGenerator.new()
@@ -71,6 +86,8 @@ func _init(stage_: Stage) -> void:
 	add_child(stop)
 	if Models.part(stop, "ad"):
 		_glowing([Models.part(stop, "ad")], _ad)
+	if Models.part(stop, "lit"):
+		_glowing([Models.part(stop, "lit")], _signs)
 	if Models.real("street", "far"):
 		_far = Models.get_one("street", "far")
 		add_child(_far)
@@ -94,6 +111,8 @@ func _take_apart(m: Node3D, real: bool) -> void:
 			var leaf := Models.part(m, id)
 			if leaf:
 				_leaves.append(leaf)
+		for n: Node3D in m.find_children("wiper_*", "Node3D", true, false):
+			_wipers.append(n)
 		side = Models.part(m, "board_side")
 		ahead = Models.part(m, "board_front")
 		_glowing(m.find_children("tail_*", "Node3D", true, false), _tails)
@@ -193,6 +212,7 @@ func keep(n: Night) -> void:
 ## Nothing on the road but, sooner or later, a car.
 func clear() -> void:
 	bus.visible = false
+	_alone = ""
 	doors = 0.0
 	_was_phase = ""
 	_light(0.0, 0.0)
@@ -204,11 +224,15 @@ func clear() -> void:
 func tick(n: Night, t: float, dt: float, between: float) -> void:
 	if n:
 		_drive(n, t, dt, between)
+	elif _alone:
+		_by_itself(t, dt)
 	elif bus.visible:
 		bus.visible = false
 		_light(0.0, 0.0)
+	if bus.visible:
+		_wipe(t)
 	_traffic(dt)
-	_flutter(t, dt)
+	_flutter(t, dt, n.power if n else 1.0)
 
 
 func _drive(n: Night, t: float, dt: float, between: float) -> void:
@@ -257,6 +281,96 @@ func _drive(n: Night, t: float, dt: float, between: float) -> void:
 	_light(brakes, 1.0)
 
 
+## There and back, and a moment's rest. The two are never quite together.
+func _wipe(t: float) -> void:
+	for i in _wipers.size():
+		var k := fmod(t + i * 0.07, WIPE_BEAT) / WIPE_BEAT * 1.4
+		_wipers[i].rotation.x = WIPE * (0.5 - 0.5 * cos(minf(k, 1.0) * TAU))
+
+
+# ------------------------------------------------------------------ a bus without a night
+
+## One stands short of the shop with its engine running.
+func bus_waits(no: String, name_: String) -> void:
+	route(no, name_)
+	_alone = "waits"
+	_speed = 0.0
+	bus.position.x = WAITS
+	_show_bus()
+
+
+## It drives on, past the shop and away.
+func bus_goes() -> void:
+	if _alone == "waits":
+		_alone = "goes"
+
+
+## One comes along and stops there.
+func bus_comes(no: String, name_: String) -> void:
+	route(no, name_)
+	_alone = "comes"
+	_speed = CRUISE
+	bus.position.x = FAR_OFF
+	_show_bus()
+
+
+## waits, goes, comes, or nothing.
+func bus_does() -> String:
+	return _alone
+
+
+## The board over the driver goes dark, or is lit again.
+func bus_board(on: bool) -> void:
+	for b: Array in _boards:
+		if not on:
+			(b[0] as Image).fill(Color("#0c0a06"))
+			b[1].update(b[0])
+	if not on:
+		_sign = ""
+
+
+func _show_bus() -> void:
+	doors = 0.0
+	bus.visible = true
+	_light(1.0, 1.0)
+
+
+func _by_itself(t: float, dt: float) -> void:
+	var was := _speed
+	match _alone:
+		"goes":
+			_speed = minf(CRUISE, _speed + PULL * dt)
+			if bus.position.x > 34.0:
+				_alone = ""
+				return
+		"comes":
+			var left := WAITS - bus.position.x
+			_speed = minf(_speed, sqrt(maxf(0.0, 2.0 * BRAKING * left)))
+			if left < 0.02:
+				_speed = 0.0
+				_alone = "waits"
+	var gone := _speed * dt
+	bus.position.x += gone
+	for w in _wheels:
+		w.rotation.z -= gone / WHEEL
+	# Its nose dips when it brakes and comes up when it pulls away, and the engine shakes it.
+	if dt > 0.0:
+		_tip = lerpf(_tip, clampf((_speed - was) / dt, -BRAKING, PULL) * 0.005, 1.0 - exp(-4.0 * dt))
+	_body.rotation.z = _tip
+	_body.position.y = sin(t * 26.0) * 0.004
+	for leaf in _leaves:
+		leaf.rotation.y = 0.0
+	_light(0.0 if _alone == "goes" or _speed > CRUISE * 0.9 else 1.0, 1.0)
+
+
+## Whether somebody can cross to the shop now. If so, no new car comes for this many seconds.
+func cross(secs: float) -> bool:
+	if _alone in ["goes", "comes"] or _cars.any(func(c: Dictionary) -> bool: return c.on and c.node.position.x > STOP.x):
+		return false
+	_next = maxf(_next, secs)
+	return true
+
+
 func _light(brakes: float, on: float) -> void:
 	stage.bus(bus.position.x, (0.75 + 0.35 * doors) * on, 0.9 * on)
 	var now := Vector3(brakes, on, snappedf(doors, 0.02))
@@ -271,7 +385,11 @@ func _light(brakes: float, on: float) -> void:
 
 
 ## The tube behind the advertisement is on its way out.
-func _flutter(t: float, dt: float) -> void:
+func _flutter(t: float, dt: float, power: float) -> void:
+	# The stop is on the same wire as the shop.
+	for g in _signs:
+		if g.get_instance_shader_parameter("glow") != power:
+			g.set_instance_shader_parameter("glow", power)
 	if dt <= 0.0 or not _ad:
 		return
 	_ad_next -= dt
@@ -280,6 +398,7 @@ func _flutter(t: float, dt: float) -> void:
 		_ad_next = _rng.randf_range(7.0, 24.0)
 		_ad_left = _rng.randf_range(0.25, 0.9)
 	var level := 1.0 if calm or _ad_left <= 0.0 else 0.35 if fmod(t * 11.0 + sin(t * 23.0), 1.0) < 0.45 else 0.85
+	level *= power
 	for g in _ad:
 		if g.get_instance_shader_parameter("glow") != level:
 			g.set_instance_shader_parameter("glow", level)

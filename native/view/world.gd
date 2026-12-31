@@ -95,6 +95,8 @@ var _locking := 0.0
 var _glow := PackedFloat32Array()
 var _flick := PackedFloat32Array()
 var _dead := PackedByteArray()
+## Seconds each tube still stays dark for no reason. See fail().
+var _failing := PackedFloat32Array()
 var _standing: Array = []
 ## Those the rules have let go of, on their way up into the bus.
 var _boarding: Array[GuestView] = []
@@ -167,6 +169,8 @@ func _build(dm: Shop.Dims) -> void:
 	_flick.fill(0.0)
 	_dead.resize(n)
 	_dead.fill(0)
+	_failing.resize(n)
+	_failing.fill(0.0)
 
 
 func _lay_floor() -> void:
@@ -241,6 +245,7 @@ func end_night() -> void:
 	deep = 0.0
 	_locking = 0.0
 	_dead.fill(0)
+	_failing.fill(0.0)
 	_machines.clear()
 	_ice.clear()
 	fx.clear()
@@ -414,7 +419,11 @@ func _tubes(dt: float) -> void:
 		if out and not _dead[i]:
 			_dead[i] = 1
 			tube_out.emit(i)
-		var want := 0.0 if out else night.tubes[i] if night and i < night.tubes.size() else 1.0
+		var want := 0.0 if out or _failing[i] > 0.0 else night.tubes[i] if night and i < night.tubes.size() else 1.0
+		if _failing[i] > 0.0:
+			_failing[i] -= dt
+			if _failing[i] <= 0.0:
+				flicker(i)
 		_glow[i] = lerpf(_glow[i], want, 1.0 - exp(-(26.0 if out else 9.0) * dt))
 		_flick[i] = maxf(0.0, _flick[i] - dt * 2.6)
 		var buzz := 0.35 if _flick[i] > 0.0 and sin(_t * 71.0 + i * 9.0) + sin(_t * 43.0) > 0.1 else 1.0
@@ -628,6 +637,17 @@ func count(product: String) -> void:
 func flicker(i: int, how_much := 1.0) -> void:
 	if not calm and i >= 0 and i < _flick.size():
 		_flick[i] = maxf(_flick[i], how_much)
+
+
+## A tube goes dark for so many seconds and has trouble coming back. Nothing if calm.
+func fail(i: int, secs: float) -> void:
+	if not calm and i >= 0 and i < _failing.size():
+		_failing[i] = secs
+
+
+## The road and what is on it: a bus without a night for the title, and whether one can cross. See street.gd.
+func road() -> Street:
+	return _street
 
 
 # ------------------------------------------------------------------ pointing
@@ -847,6 +867,7 @@ func _set_calm(v: bool) -> void:
 		_street.calm = v
 	if v:
 		_flick.fill(0.0)
+		_failing.fill(0.0)
 
 
 func _set_confetti(v: float) -> void:
