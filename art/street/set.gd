@@ -78,10 +78,10 @@ func shoot(v: String) -> void:
 	if there("street/far"):
 		fixed.append(put("street/far"))
 	if v == "cars":
-		for i in 3:
+		for i in 4:
 			if there("street/car_%d" % i):
 				var c := put("street/car_%d" % i)
-				c.position = Vector3(-0.5 + 5.0 * i, -0.12, -7.75)
+				c.position = Vector3(-2.6 + 4.6 * i, -0.12, -7.75)
 				c.rotation.y = PI
 	if not away and v != "cars":
 		var bus := put("street/bus")
