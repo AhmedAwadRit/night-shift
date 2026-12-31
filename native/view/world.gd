@@ -291,6 +291,7 @@ func front(on: bool) -> void:
 	if _front == on:
 		return
 	_front = on
+	_street.front(on)
 	if _shell:
 		_shell.front.visible = on
 		stage.still(_shell.still() + [_street.stop])
@@ -842,6 +843,8 @@ func air() -> Dictionary:
 
 func _set_calm(v: bool) -> void:
 	calm = v
+	if _street:
+		_street.calm = v
 	if v:
 		_flick.fill(0.0)
 

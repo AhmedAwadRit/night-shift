@@ -40,7 +40,13 @@ var bus := Node3D.new()
 var stage: Stage
 ## Where the bus is, and how far its doors are open, 0 to 1.
 var doors := 0.0
+## The advertisement in the shelter keeps still. (Setting: Flickering lamps off.)
+var calm := false
 
+var _far: Node3D
+var _ad: Array[GeometryInstance3D] = []
+var _ad_next := 6.0
+var _ad_left := 0.0
 var _body: Node3D
 var _wheels: Array[Node3D] = []
 var _leaves: Array[Node3D] = []
@@ -50,7 +56,7 @@ var _boards: Array = []           # [picture, texture]
 var _sign := ""
 var _was_t := 0.0
 var _was_phase := ""
-var _bright := Vector2(-1, -1)
+var _bright := Vector3(-1, -1, -1)
 var _upside_down := false
 var _cars: Array[Dictionary] = []
 var _next := 9.0
@@ -63,6 +69,12 @@ func _init(stage_: Stage) -> void:
 	_rng.seed = 23
 	stop = Models.get_one("street", "stop")
 	add_child(stop)
+	if Models.part(stop, "ad"):
+		_glowing([Models.part(stop, "ad")], _ad)
+	if Models.real("street", "far"):
+		_far = Models.get_one("street", "far")
+		add_child(_far)
+		front(false)
 	_take_apart(Models.get_one("street", "bus"), Models.real("street", "bus"))
 	bus.name = "Bus"
 	bus.position = Vector3(FAR_OFF, 0, STOP.z)
@@ -163,6 +175,14 @@ func route(no: String, name_: String) -> void:
 		_boards[i][1].update(im)
 
 
+## Seen from the road the town stands behind the shop, seen from the shop there is the far side of the road.
+## Each stands where the other's camera is, so only ever one of them.
+func front(on: bool) -> void:
+	if _far:
+		Models.part(_far, "behind").visible = on
+		Models.part(_far, "over").visible = not on
+
+
 # ------------------------------------------------------------------ every frame
 
 func keep(n: Night) -> void:
@@ -188,6 +208,7 @@ func tick(n: Night, t: float, dt: float, between: float) -> void:
 		bus.visible = false
 		_light(0.0, 0.0)
 	_traffic(dt)
+	_flutter(t, dt)
 
 
 func _drive(n: Night, t: float, dt: float, between: float) -> void:
@@ -238,12 +259,30 @@ func _drive(n: Night, t: float, dt: float, between: float) -> void:
 
 func _light(brakes: float, on: float) -> void:
 	stage.bus(bus.position.x, (0.75 + 0.35 * doors) * on, 0.9 * on)
-	var now := Vector2(brakes, on)
+	var now := Vector3(brakes, on, snappedf(doors, 0.02))
 	if now == _bright:
 		return
 	_bright = now
 	for g in _tails:
 		g.set_instance_shader_parameter("glow", 0.35 + 0.65 * brakes)
+	# The driver turns the light up for whoever gets on.
+	for g in _lit:
+		g.set_instance_shader_parameter("glow", 0.8 + 0.3 * now.z)
+
+
+## The tube behind the advertisement is on its way out.
+func _flutter(t: float, dt: float) -> void:
+	if dt <= 0.0 or not _ad:
+		return
+	_ad_next -= dt
+	_ad_left = maxf(0.0, _ad_left - dt)
+	if _ad_next < 0.0:
+		_ad_next = _rng.randf_range(7.0, 24.0)
+		_ad_left = _rng.randf_range(0.25, 0.9)
+	var level := 1.0 if calm or _ad_left <= 0.0 else 0.35 if fmod(t * 11.0 + sin(t * 23.0), 1.0) < 0.45 else 0.85
+	for g in _ad:
+		if g.get_instance_shader_parameter("glow") != level:
+			g.set_instance_shader_parameter("glow", level)
 
 
 # ------------------------------------------------------------------ cars

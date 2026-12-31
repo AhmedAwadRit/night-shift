@@ -81,7 +81,7 @@ func _ready() -> void:
 	print("world: the shop took %d ms" % (Time.get_ticks_msec() - t0))
 	if opt.day:
 		world.start_day()
-		world.front(opt.front)
+		world.front(opt.front or opt.view == "title")
 		_camera()
 		world.stage.settle()
 		for j in 40:
@@ -99,7 +99,7 @@ func _ready() -> void:
 			opt.front = i % 2 == 1
 			world.set_save(save)
 			world.start_day()
-			world.front(opt.front)
+			world.front(opt.front or opt.view == "title")
 			_camera()
 			world.stage.settle()
 			for j in 60:
