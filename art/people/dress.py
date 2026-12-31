@@ -577,7 +577,7 @@ class Cloth:
     # ------------------------------------------------ painting
 
     def _note(self, ramp, where):
-        """Remember which run of colours these pixels were picked from, for repaint.py."""
+        """Remember which run of colours these pixels were picked from."""
         r = ' '.join(RAMP[ramp] if isinstance(ramp, str) else ramp)
         if r not in self.ramps:
             self.ramps.append(r)
@@ -680,8 +680,8 @@ class Cloth:
         self.nudge(ramp, dark, where & (d < px * .62), 0)
         return self.nudge(ramp, light, where & (d >= px * .62) & (d < px * 1.7), .4)
 
-    def done(self, name, keep=True):
-        """Spread colour past the edges of every piece, and hand the picture to the parts. keep: for repaint.py."""
+    def done(self, name, keep=False):
+        """Spread colour past the edges of every piece, and hand the picture to the parts. keep: which colour is where, in palettes/."""
         a, on = self.pix.a, self.on.copy()
         if self.ramps and keep:
             (HERE / 'palettes').mkdir(exist_ok=True)

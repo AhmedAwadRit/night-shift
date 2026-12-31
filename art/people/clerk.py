@@ -198,8 +198,6 @@ APRON = ('apron', 'ap_pocket', 'strap', 'tie', 'bow')
 THINGS = ('pen', 'rag', 'badge', 'mark')
 # the shop's mark: a moon coming up over a wet floor
 MARK = ['......####......', '....########....', '..############..', '..############..', '.##############.', '.##############.', '################', '################', '................', '................', '..############..', '..############..', '................', '.....######.....']
-RUNS = dict(shirt=SHIRT, trousers=SLATE, shoes=CANVAS, visor=ORANGE, skin=SKIN, hair=HAIR)
-MIDDLE = dict(shirt=3, trousers=2, shoes=3, visor=3, skin=2, hair=2)
 FACE = dict(iris=('#241712', '#5f4029'), thick=2, lip='#b06a52', mild=1)
 
 

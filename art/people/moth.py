@@ -1,7 +1,11 @@
-"""The first customer: somebody in a parka too big for them.
+"""The first customer: somebody in a parka too big for them. Three faces: moth.glb, moth_2.glb, moth_3.glb.
 
-    python art/people/moth.py            # cut and hang the clothes, then paint and export
-    python art/people/moth.py paint      # only the second half"""
+    python art/people/moth.py            # cut and hang the clothes, then paint and export all three
+    python art/people/moth.py paint      # only the second half
+    python art/people/moth.py paint 2    # and only one of them
+
+The parka is cut once. What says who it is stays: the parka's cut, its ruff, a bare head. The colour
+of the cloth, the head on it, trousers and shoes are another person's."""
 import pathlib
 import sys
 
@@ -130,16 +134,36 @@ HAIR = '#120e0e #221917 #352722 #4b3930 #665042'.split()
 DRAB = '#1c1916 #2f2a25 #453d35 #5e5348 #7a6d5e #978a78'.split()
 SUEDE = '#2a1a10 #452c1b #64432a #86603f #a98159'.split()
 RUBBER = '#2b2721 #463f35 #6a6051 #8d8270'.split()
-# what repaint.py may change, and which step of each run is its own colour
-RUNS = dict(coat=OLIVE, lining=RUST, trim=CREAM, skin=SKIN, hair=HAIR, trousers=DRAB, shoes=SUEDE)
-MIDDLE = dict(coat=3, trim=3, skin=2, hair=2, trousers=2, shoes=2)
 FACE = dict(iris=('#2a1a12', '#7a4a22'), white='#ded8c6', big=1, thick=1, lip='#b8705a')
 
 
-def paint():
+OTHERS = {2: dict(head='soft', cut='bob', coat='#3b4757', skin='#7d4e32', hair='#1d1c22', trousers='#51493d', shoes='#3a2a20', tall=.96),
+          3: dict(head='round', cut='curly', glasses='round', coat='#5b4a3f', skin='#f0cba4', hair='#7a4a2a', trousers='#2c313a', shoes='#4c4440', tall=1.04)}
+
+
+def another(v):
+    """Somebody else in the same parka."""
+    import dress as D
+    import hats
+    import tailor as T
+    from colour import skins
+    k = OTHERS[v]
+    p = T.Somebody('plain')
+    p.head(k['head'])
+    p.curls(seed=5) if k['cut'] == 'curly' else p.hair(k['cut'], seed=7)
+    if k.get('glasses'):
+        p.add(hats.glasses(p.of('head')[0], k['glasses']))
+    old = [q for q in D.Wardrobe(MADE).objs if q.name not in ('head', 'hair', 'eyes_cut', 'mouth_cut')]
+    runs = dict(OLIVE=D.ramp(k['coat']), SKIN=skins(k['skin']), HAIR=D.ramp(k['hair'], 2, 2), DRAB=D.ramp(k['trousers'], 2, 3), SUEDE=D.ramp(k['shoes'], 2, 3))
+    return D.Wardrobe(old + p.parts, p.M), runs, k['tall']
+
+
+def paint(v=1):
     import numpy as np
     import dress as D
-    w = D.Wardrobe(MADE)
+    from faces import mix
+    w, runs, tall = (D.Wardrobe(MADE), {}, 1.0) if v == 1 else another(v)
+    OLIVE, SKIN, HAIR, DRAB, SUEDE = (runs.get(n, globals()[n]) for n in ('OLIVE', 'SKIN', 'HAIR', 'DRAB', 'SUEDE'))
     skin = [o for o in w.objs if not o.name.split('.')[0].endswith('_cut')]
     s = D.Cloth(w, skin, density=128)
     print('texture', s.w, s.h, round(s.used, 2))
@@ -169,7 +193,7 @@ def paint():
     d2 = np.maximum(np.abs(s.x - .285) / .030, np.abs(s.z - .975) / .034)
     s.nudge(OLIVE, 1.4, coat & (d2 < 1) & (s.ny > 0), 0).nudge(OLIVE, -1.6, coat & (np.abs(d2 - 1.06) < .13) & (s.ny > 0) & (np.floor((s.x + s.z) * 128) % 2 == 0), 0)
     # pale dust on the shoulders, for whoever looks twice
-    s.nudge(['#7a7848', '#98945f', '#b5ae80'], .9, coat & (s.z > 1.09) & (s.nz > .5) & (s.blotch(.013, 12) > .79), 0)
+    s.nudge(['#7a7848', '#98945f', '#b5ae80'] if v == 1 else [mix(OLIVE[4], '#cfc7a4', t) for t in (.25, .45, .65)], .9, coat & (s.z > 1.09) & (s.nz > .5) & (s.blotch(.013, 12) > .79), 0)
     s.paint(CREAM, 2.7, of('button', 'toggle'), form=.8, dither=0)
     s.paint(CREAM, 2.4, of('cord'), form=.6, dither=0)
     # fur: dark at the root, light at the tip
@@ -187,15 +211,19 @@ def paint():
     s.line(RUBBER, 0, of('sole') & (s.nz < -.8) & ((np.floor(s.y / .016) % 2) == 0))
     s.paint(CREAM, 2.4, of('laces'), form=.6, dither=0)
     s.grime(SUEDE, 1, .35, of('upper'))
-    D.skin(s, SKIN, HAIR, blush='#dd9478', value=2.9, bags=.35)
+    if 'glasses' in w.names:
+        s.paint(D.ramp('#26303a'), 3.0, of('glasses'), form=1.1, edge=.4, dither=0)
+    D.skin(s, SKIN, HAIR, blush='#dd9478' if v == 1 else mix(SKIN[2], '#c8504a', .40), value=2.9, bags=.35)
     s.paint(HAIR, 2.0 + 1.6 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), of('hair'), form=1.0, contact=1.1, edge=.7, dither=.12)
-    s.done('moth')
-    D.face(w, SKIN, HAIR[3], **FACE)
-    w.write('native/assets/models/people/moth.glb')
+    name = 'moth' if v == 1 else f'moth_{v}'
+    s.done(name)
+    D.face(w, SKIN, HAIR[3], **dict(FACE, lip=FACE['lip'] if v == 1 else mix(SKIN[2], '#9a3c36', .42)))
+    w.write(f'native/assets/models/people/{name}.glb', tall=tall)
 
 
 if __name__ == '__main__':
     if 'paint' not in sys.argv:
         cut_out()
     if 'cut' not in sys.argv:
-        paint()
+        for v in [int(a) for a in sys.argv[1:] if a.isdigit()] or (1, 2, 3):
+            paint(v)
