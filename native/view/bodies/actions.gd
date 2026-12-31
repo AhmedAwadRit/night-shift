@@ -31,6 +31,7 @@ class Clip:
 	var high := 0.0                         ## how high they are on average
 	var more := []                          ## [bone, true for scale, places]: whatever else moves
 	var down: Array[PackedByteArray] = []   ## for each leg and frame: is this foot on the floor
+	var high_feet: Array[PackedFloat32Array] = []   ## and how high it is
 	var shape := PackedInt32Array()         ## a new number whenever the fingers have moved
 	var marks := []                         ## [second, name]
 	var info := {}                          ## stride, at, thing, tilt, layer, mop: as the artist wrote it
@@ -197,22 +198,25 @@ func _other(c: Clip, b: int, size: bool, a: Animation, i: int) -> void:
 		c.more.append([b, size, out])
 
 
-## When each foot is on the floor. The artist says so for walks; otherwise it is seen.
+## When each foot is on the floor, and how high it is. The artist says when for walks; otherwise it is seen.
 func _feet(c: Clip) -> void:
 	for i in legs.size():
 		var l := legs[i]
 		var on := PackedByteArray()
 		var given: Array = c.info.get("down", {}).get("l" if l.side > 0 else "r", [])
-		var low := []
-		if given.is_empty():
-			for f in c.frames:
-				l.read(c.turns, f * count, c.hips[f], root.basis.get_rotation_quaternion() * c.turns[f * count + hips], l.bones)
-				low.append(l.touch.y)
-		var least: float = low.min() if low else 0.0
+		var high_ := PackedFloat32Array()
+		for f in c.frames:
+			var h := root.basis.get_rotation_quaternion() * c.turns[f * count + hips]
+			l.read(c.turns, f * count, c.hips[f], h, h, l.bones)
+			high_.append(l.touch.y)
+		var least := INF
+		for y in high_:
+			least = minf(least, y)
 		for f in c.frames:
 			if given.is_empty():
-				on.append(1 if low[f] < maxf(least, 0.0) + 0.012 else 0)
+				on.append(1 if high_[f] < maxf(least, 0.0) + 0.012 else 0)
 			else:
 				var s := fposmod(f / FPS - given[0], c.seconds)
 				on.append(1 if s < fposmod(given[1] - given[0], c.seconds) else 0)
 		c.down.append(on)
+		c.high_feet.append(high_)

@@ -884,7 +884,7 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 		if manner.limp > 0.0:
 			tip += manner.limp * 0.3 * maxf(0.0, cos(u - 0.8 * TAU))
 		at.x -= tip * 0.16 * _k
-		at.y = (legs.high + (_hip.y - legs.high) * manner.bounce + 0.05 * manner.tall - manner.limp * 0.05 * maxf(0.0, cos(u - 0.2 * TAU))) * _k
+		at.y = (legs.high + (_hip.y - legs.high) * manner.bounce + (0.0 if legs.info.has("mop") else 0.05 * manner.tall) - manner.limp * 0.05 * maxf(0.0, cos(u - 0.2 * TAU))) * _k
 	elif manner.sway > 0.0:
 		tip = deg_to_rad(manner.sway) * sin(_time * 1.35 + _beat * TAU)
 	_slip = lerpf(_slip, 1.0 if _slipping else 0.0, 0.5)
@@ -894,6 +894,11 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 		_shiver -= 1
 		tip += 0.022 * (1.0 if _shiver % 2 else -1.0)
 	var raised := at.y - _hip.y * _k
+	var later_ := frame
+	if gait and _going:
+		later_ = int(legs.frame(_base_t + dt * _rate * 0.95))
+	elif legs == _act:
+		later_ = int(legs.frame(_act_t + dt * manner.tempo * 0.95))
 	var reach := _reach()
 	at += reach[0]
 	var low := Quaternion.from_euler(Vector3(_lean.x * 0.35, 0.0, tip * 0.5 + _lean.y * 0.5))
@@ -906,14 +911,16 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 	for i in _legs.size():
 		var l := _legs[i]
 		var was := l.on_toes
-		l.read(_q, 0, at, trunk, _leg_bones[i])
+		l.read(_q, 0, at, trunk, _root * _q[hips], _leg_bones[i])
 		var d := l.roll(was)
 		if l.down and l.going < 0.0:
-			l.at += d.rotated(Vector3.UP, l.yaw) * _zoom * Vector3(1, 0, 1)
+			l.at += d.rotated(Vector3.UP, rotation.y + l.off_by(rotation.y)) * _zoom * Vector3(1, 0, 1)
 		var shift := Vector3(l.side * manner.wide * _k, -raised, l.touch.z * (_long - 1.0) if gait and _going else 0.0)
 		l.ankle += shift
 		l.touch += shift
-		l.held = legs.down[i][frame] == 1 if i < legs.down.size() else true
+		# A foot that comes down before this pose is over is down in it: poses are held, and it would glide.
+		l.held = legs.down[i][frame] == 1 or legs.down[i][later_] == 1 if i < legs.down.size() else true
+		l.clear = maxf(legs.high_feet[i][frame] * _k, 0.022) if not l.held and i < legs.high_feet.size() else 0.0
 	_plant(dt)
 	at.y -= _sink_in(dt)
 	skeleton.set_bone_pose_position(_map[hips], _root_inv * at)
@@ -927,18 +934,14 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 func _sink_in(dt: float) -> float:
 	var need := 0.0
 	var on := (_v * dt if steps > 0.0 else Vector3.ZERO).rotated(Vector3.UP, -rotation.y) / _zoom
+	var walks := _going and _base.stride > 0.0
 	for l in _legs:
 		l.goal = _ankle(l)
 		if l.down:
-			need = maxf(need, maxf(l.lack(l.goal, Vector3.ZERO), l.lack(l.goal, on)))
+			need = maxf(need, maxf(l.lack(l.goal, Vector3.ZERO, walks), l.lack(l.goal, on, walks)))
 	_sunk = maxf(need, _sunk * 0.5)
 	for l in _legs:
-		l.hip.y -= _sunk
-		if not l.down:
-			var by := clampf(l.touch.y, 0.0, _sunk)     # a foot in the air comes down too, but not through the floor
-			l.ankle.y -= by
-			l.touch.y -= by
-			l.goal.y -= by
+		l.hip.y -= _sunk                       # a foot in the air stays as high as it was, or it would skim the floor
 	return _sunk
 
 
@@ -1164,7 +1167,7 @@ func _put_down() -> void:
 func _feet(fresh: bool) -> void:
 	for l in _legs:
 		if fresh or l.down:
-			var d := wrapf(l.yaw - rotation.y, -PI, PI) if l.down else l.twist
+			var d := l.off_by(rotation.y) if l.down else l.twist
 			l.bend(skeleton, l.goal if fresh else _ankle(l), Quaternion(Vector3.UP, d) * l.turn_foot, d)
 
 
@@ -1175,9 +1178,9 @@ func _ankle(l: BodyLeg) -> Vector3:
 	if l.down:
 		var to := (l.at - position).rotated(Vector3.UP, -h) / _zoom
 		to.y = l.lift
-		return to + (l.ankle - l.touch).rotated(Vector3.UP, l.yaw - h)
+		return to + (l.ankle - l.touch).rotated(Vector3.UP, l.off_by(h))
 	var to := l.touch + l.fix.rotated(Vector3.UP, -h) / _zoom
-	to.y = maxf(0.0, l.touch.y) + l.lift
+	to.y = maxf(l.clear, l.touch.y) + l.lift
 	return to + (l.ankle - l.touch).rotated(Vector3.UP, l.twist)
 
 
@@ -1191,19 +1194,23 @@ func _plant(dt: float) -> void:
 	for l in _legs:
 		var own := here + round_ * Vector3(l.touch.x, 0.0, l.touch.z) * _zoom
 		if l.held:
-			if l.torn:
-				l.fix *= 0.4                        # pulled along until it is back under the body
+			if l.torn and gait:
+				l.fix *= 0.4                        # picked up, and down again as soon as it is under the body
 				l.twist *= 0.4
-				l.torn = gait or l.fix.length() > 0.012 or absf(l.twist) > 0.05
+				l.clear = 0.06 * _k
+				l.torn = l.fix.length() > 0.08 or absf(l.twist) > 0.3
 			elif not l.down:
 				l.down = true                       # it lands, and that is where it stays
 				l.at = own + l.fix + (_v * dt * 0.36 if gait else Vector3.ZERO)
 				l.yaw = h + l.twist
-			elif l.going < 0.0 and ((l.at - own).length() > 0.34 * size or absf(wrapf(l.yaw - h, -PI, PI)) > 1.15):
+				l.aim = l.points
+			elif gait and ((l.at - own).length() > 0.34 * size or absf(l.off_by(h)) > 1.15):
 				_let_go(l, own, h)
 				l.torn = true
+				l.clear = 0.06 * _k
 			elif gait:
-				l.yaw = h + clampf(wrapf(l.yaw - h, -PI, PI), -TWIST, TWIST)
+				var d := l.off_by(h)
+				l.yaw += clampf(d, -TWIST, TWIST) - d
 		else:
 			l.torn = false
 			if l.down:
@@ -1217,39 +1224,50 @@ func _plant(dt: float) -> void:
 			l.going = -1.0
 			l.lift = 0.0
 		return
-	# Standing. A foot that has ended up in the wrong place is moved, one at a time.
+	# Standing. A foot that has ended up in the wrong place is picked up and put down in the right
+	# one: one at a time, quicker the further it is, and both only when the legs would cross.
 	var busy_ := false
 	var worst: BodyLeg = null
 	var bad := 1.0
 	for l in _legs:
+		l.torn = false
 		var home := here + Basis(Vector3.UP, ahead) * Vector3(l.touch.x, 0.0, l.touch.z) * _zoom
+		if l.going < 0.0 and l.down and l.held:
+			var off := (l.at - home).length() / (0.09 * size) + absf(l.off_by(ahead)) / 0.45
+			if off > 3.4:
+				_pick_up(l, off)
+			elif off > bad:
+				bad = off
+				worst = l
 		if l.going >= 0.0:
 			busy_ = true
-			l.going = minf(1.0, l.going + dt / 0.2)
+			l.going = minf(1.0, l.going + dt / (0.2 * l.haste))
 			var e := l.going * l.going * (3.0 - 2.0 * l.going)
 			l.at = l.from.lerp(home, e)
 			l.yaw = lerp_angle(l.from_yaw, ahead, e)
+			l.aim = lerp_angle(l.from_aim, l.points, e)
 			l.lift = sin(PI * l.going) * 0.05 * _k
 			if l.going >= 1.0:
 				l.going = -1.0
 				l.lift = 0.0
 				busy_ = false
 				mark.emit("shuffle")
-		elif l.down and l.held:
-			var off := (l.at - home).length() / (0.09 * size) + absf(wrapf(ahead - l.yaw, -PI, PI)) / 0.45
-			if off > bad:
-				bad = off
-				worst = l
 	if worst and not busy_:
-		worst.going = 0.0
-		worst.from = worst.at
-		worst.from_yaw = worst.yaw
+		_pick_up(worst, bad)
+
+
+func _pick_up(l: BodyLeg, off: float) -> void:
+	l.going = 0.0
+	l.from = l.at
+	l.from_yaw = l.yaw
+	l.from_aim = l.aim
+	l.haste = clampf(1.7 / off, 0.66, 1.0)
 
 
 func _let_go(l: BodyLeg, own: Vector3, h: float) -> void:
 	l.down = false
 	l.fix = l.at - own
-	l.twist = wrapf(l.yaw - h, -PI, PI)
+	l.twist = l.off_by(h)
 
 
 # ------------------------------------------------------------------ carrying

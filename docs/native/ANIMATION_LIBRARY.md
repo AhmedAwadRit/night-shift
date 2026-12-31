@@ -133,11 +133,21 @@ far as `held`; `pay` after it only on the plain body:
 of them. A bigger or smaller person has a stride to match. In a bend the steps get shorter, and a
 foot turns on the spot where it stands before the leg would be twisted off it.
 
-**How well the feet hold**: `anim_check.gd` measures it on the bones, in thousandths of a unit (a
-drawn pixel is 16). Its worst step at 1.2, 1.9 and 2.4, in a circle and round corners, on the plain
-body with each one's manner: the clerk, reservoir, fossil and two of the strangers under 2; statue,
-beetroot and pigeons 3 to 6; signal 11, a third stranger 14, Moth 15, frost 22. The first step with
-a mop is worse for some. Turning on the spot by a quarter pulls a foot along up to three times.
+**How well the feet hold.** `anim_night.gd` lets the bot play a real night and watches every sole
+near the floor (12 thousandths of a unit or lower), whatever the puppet itself believes. A drawn
+pixel is 16 thousandths. Night 6, seed 3, the first 200 s:
+
+| | soles put down | slid over a pixel | over three | usual | worst |
+| --- | --- | --- | --- | --- | --- |
+| before | 2,225 | 800 | 719 | | 1,432 |
+| now | 2,289 | 39 | 13 | under 4 | 168 |
+
+What is left is nearly all in sharp turns at a run. Another night (9, seed 5) has 66 of 3,611, and
+with everybody made to help with the mop 1 of about 1,200 soles on a mopping spot. The coats and people
+are watched, not what the floor shows of them: Frost's ice and Moth's reflection step less exactly.
+How it is done: a foot that comes down during a held pose is down for all of it; one in the air is
+never lower than its action has it; whoever leans takes the hips along and not the feet; and a foot
+in the wrong place is picked up and put down, never pulled.
 
 ## The mop
 
@@ -197,6 +207,7 @@ python art/anim/check.py file           is what is in the .glb what was made?
 python art/anim/check.py table          write the tables above anew
 python tools/native/gd.py shot res://dev/anim.tscn --scene mop --who clerk --out mop.jpg        in the game, moving
 python tools/native/gd.py headless res://dev/anim_check.gd base moth                            the puppet, in numbers
+python tools/native/gd.py headless res://dev/anim_night.gd --night 6 --seed 3                  whose feet slide in a real night, and doing what
 ```
 
 The quick way to look at the puppet, half a minute and no turn at the graphics card: write down
