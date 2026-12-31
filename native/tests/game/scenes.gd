@@ -439,7 +439,9 @@ func _last() -> void:
 			s.found.assign(EIGHT), false)
 		n.save.taught.append("last")
 		_to_dawn(0.01)
-		await run(func() -> bool: return n.phase == "last" and n.bus.phase == "open", "one more bus", 60.0)
+		await run(func() -> bool: return n.phase == "last" and n.bus.phase == "coming", "one more bus", 60.0)
+		# Seen to come in, or it would still say where the bus before it went.
+		await k.wait_for(func() -> bool: return n.bus.phase == "open", "it stops", 10.0)
 		n.grime.splash(4.0, 4.0, 7.0, -1.0, 0.5, n.rng)
 		await k.app.wait(2.0)
 		if how == "stay":
@@ -457,6 +459,10 @@ func _last() -> void:
 			await k.app.wait(1.5)
 			if i in ([0, 2, 4] if how == "stay" else [0, 3]):
 				await snap("%s, line %d" % [how, i + 1])
+			if i == 4 and how == "stay":
+				for more in 2:
+					await k.app.wait(0.35)
+					await snap("somebody waves")
 			if i < 4:
 				await k.tap_key(KEY_ENTER)
 

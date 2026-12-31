@@ -18,6 +18,12 @@ nothing is lost on the way to the native game. The browser version is right, als
 **Native** is for whoever checks: *yes*, *no*, or *changed*, with what and why. Empty means nobody
 has looked. A row is only *yes* when somebody has seen or heard it in the native program.
 
+Filled in on 31 December by the game engineer. *yes* alone: seen in the real program, most of it in
+`python tools/native/gd.py shot res://tests/game/scenes.tscn --out x.png` (every moment of the
+baseline and every slip of the coach) and `by_hand.tscn` (two nights and a day with real keys, mouse
+and pad). *by Replay*: the rule is the same, and there is nothing or little to see. *(test ...)*: a
+test of the running program says so. Where nobody has looked or listened, it says that.
+
 Units: tiles, seconds, radians. `u` is one interface unit, 3 px at 1920×1080. A chance such as 40 %
 is rolled by the rules' own random numbers, so Replay covers it.
 
@@ -55,23 +61,23 @@ is rolled by the rules' own random numbers, so Replay covers it.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| NGT-01 | A night runs from 22:00 to 06:00 by the clock on the wall. The clock follows how far the night's buses are, not real time: it never goes back, and runs at 1.2 minutes a second or 3.6 times what it is behind, whichever is more. | `sim/night.ts:212`, `view/shell.ts:332` | Replay. Night 1: watch the wall clock. | |
-| NGT-02 | Which buses, in what order, with how many people: the table under this one. The same night of the same game always brings the same buses and people (seed = game × 31 + night × 977), so what the day screen promises is what comes. | `sim/data/routes.ts:47`, `sim/day.ts:14` | Replay. Day 6, then Night 6: the same buses. | |
-| NGT-03 | A bus takes 3.4 s to come in. Its doors stay open `24 − 0.6n + people × (15.5 − 0.45n)` seconds, rounded, n being the night, at most 14. | `sim/data/routes.ts:86`, `sim/night.ts:17` | Replay. Board on night 1: *LEAVES 0:38*. | |
-| NGT-04 | Quiet before the first bus: 26 s on night 1, else 22 s. Between buses `20 − 0.6 × night`, never under 13 s. | `sim/data/routes.ts:162` | Replay | |
-| NGT-05 | People get off at the middle door, the first 0.7 s after the doors open, then one every 1.05 s. They get on at the front door. | `sim/night.ts:289`, `:580` | Replay. Picture `bus-open`. | |
-| NGT-06 | The bus leaves early: as soon as everybody off it is served and back on, helping, or left behind, but not in its first second. | `sim/night.ts:299` | Replay | |
-| NGT-07 | With under 10 s left and somebody not served it hoots, once. | `sim/night.ts:301` | Night 1, do nothing. | |
-| NGT-08 | At 0 s whoever is not served is left behind. The driver waits up to 14 s more for anybody being thanked or on their way out. | `sim/night.ts:306-309` | Replay | |
-| NGT-09 | Doors shut for 1 s, then 3.2 s to drive out of sight. Only then is the next one awaited. | `sim/night.ts:313-333` | Replay | |
-| NGT-10 | *Next bus, please*: cuts the quiet time to 1.2 s. At dawn the same key closes up at once. | `sim/night.ts:271`, `:250`, `game.ts:925` | Test `night`. Night 5, `R` when the shop is empty. | |
-| NGT-11 | Who is on a bus depends on its route (second table). Other people's regulars stray onto it: 30 % of people on the N1 on night 2, 35 % on the N1 on nights 3 and 4, 28 % on every bus from night 5. A route always brings at least one of the people it is known for. | `sim/data/routes.ts:140-148` | Replay | |
-| NGT-12 | From night 9 the routes are drawn: the first bus is an N1 half the time; the rest never the same twice running, and more often the routes whose regulars trust the clerk least (`0.35 + 3 − trust`). | `sim/data/routes.ts:122-132` | Replay | |
-| NGT-13 | Needs and lines are dealt like cards, from a shuffled pile for each kind of customer and each need, so nothing comes three times running. | `sim/data/routes.ts:92-108` | Replay | |
-| NGT-14 | Night 1 is written by hand. Bus 1: a person, *I could eat.* Bus 2: two persons, *Bit cold tonight.*, *Something for the journey?* Bus 3: a moth, *I could eat.*, the same words. Bus 4: a person, *I'm parched.*, a moth, *Long ride ahead.*, a person, *Two hours on that bus.* | `sim/data/routes.ts:110`, `:138` | Night 1. Pictures `night1-first-customer`, `night1-same-words`. | |
-| NGT-15 | Nobody asks for something the supplier does not sell yet. | `sim/data/routes.ts:79` | Test `words` | |
-| NGT-16 | Something new nearly every night of the first week and some way past it: third table. | `sim/data/routes.ts:16`, `sim/data/products.ts:32`, `sim/data/fixtures.ts:32`, `sim/data/upgrades.ts:21` | Test `words`. Day 2 to Day 12. | |
-| NGT-17 | It never ends. After night 9 a bus gains a person here and there up to night 23 (34 people), then it stays so. | `sim/data/routes.ts:71` | Replay, run `endless` | |
+| NGT-01 | A night runs from 22:00 to 06:00 by the clock on the wall. The clock follows how far the night's buses are, not real time: it never goes back, and runs at 1.2 minutes a second or 3.6 times what it is behind, whichever is more. | `sim/night.ts:212`, `view/shell.ts:332` | Replay. Night 1: watch the wall clock. | yes; the hands of the clock on the wall not compared |
+| NGT-02 | Which buses, in what order, with how many people: the table under this one. The same night of the same game always brings the same buses and people (seed = game × 31 + night × 977), so what the day screen promises is what comes. | `sim/data/routes.ts:47`, `sim/day.ts:14` | Replay. Day 6, then Night 6: the same buses. | yes, by Replay |
+| NGT-03 | A bus takes 3.4 s to come in. Its doors stay open `24 − 0.6n + people × (15.5 − 0.45n)` seconds, rounded, n being the night, at most 14. | `sim/data/routes.ts:86`, `sim/night.ts:17` | Replay. Board on night 1: *LEAVES 0:38*. | yes |
+| NGT-04 | Quiet before the first bus: 26 s on night 1, else 22 s. Between buses `20 − 0.6 × night`, never under 13 s. | `sim/data/routes.ts:162` | Replay | yes |
+| NGT-05 | People get off at the middle door, the first 0.7 s after the doors open, then one every 1.05 s. They get on at the front door. | `sim/night.ts:289`, `:580` | Replay. Picture `bus-open`. | yes, by Replay |
+| NGT-06 | The bus leaves early: as soon as everybody off it is served and back on, helping, or left behind, but not in its first second. | `sim/night.ts:299` | Replay | yes, by Replay |
+| NGT-07 | With under 10 s left and somebody not served it hoots, once. | `sim/night.ts:301` | Night 1, do nothing. | the rule yes; the hooting plays, nobody has listened to it |
+| NGT-08 | At 0 s whoever is not served is left behind. The driver waits up to 14 s more for anybody being thanked or on their way out. | `sim/night.ts:306-309` | Replay | yes, by Replay |
+| NGT-09 | Doors shut for 1 s, then 3.2 s to drive out of sight. Only then is the next one awaited. | `sim/night.ts:313-333` | Replay | yes, by Replay |
+| NGT-10 | *Next bus, please*: cuts the quiet time to 1.2 s. At dawn the same key closes up at once. | `sim/night.ts:271`, `:250`, `game.ts:925` | Test `night`. Night 5, `R` when the shop is empty. | yes |
+| NGT-11 | Who is on a bus depends on its route (second table). Other people's regulars stray onto it: 30 % of people on the N1 on night 2, 35 % on the N1 on nights 3 and 4, 28 % on every bus from night 5. A route always brings at least one of the people it is known for. | `sim/data/routes.ts:140-148` | Replay | yes, by Replay |
+| NGT-12 | From night 9 the routes are drawn: the first bus is an N1 half the time; the rest never the same twice running, and more often the routes whose regulars trust the clerk least (`0.35 + 3 − trust`). | `sim/data/routes.ts:122-132` | Replay | yes, by Replay |
+| NGT-13 | Needs and lines are dealt like cards, from a shuffled pile for each kind of customer and each need, so nothing comes three times running. | `sim/data/routes.ts:92-108` | Replay | yes, by Replay |
+| NGT-14 | Night 1 is written by hand. Bus 1: a person, *I could eat.* Bus 2: two persons, *Bit cold tonight.*, *Something for the journey?* Bus 3: a moth, *I could eat.*, the same words. Bus 4: a person, *I'm parched.*, a moth, *Long ride ahead.*, a person, *Two hours on that bus.* | `sim/data/routes.ts:110`, `:138` | Night 1. Pictures `night1-first-customer`, `night1-same-words`. | yes |
+| NGT-15 | Nobody asks for something the supplier does not sell yet. | `sim/data/routes.ts:79` | Test `words` | yes, by Replay |
+| NGT-16 | Something new nearly every night of the first week and some way past it: third table. | `sim/data/routes.ts:16`, `sim/data/products.ts:32`, `sim/data/fixtures.ts:32`, `sim/data/upgrades.ts:21` | Test `words`. Day 2 to Day 12. | yes, by Replay |
+| NGT-17 | It never ends. After night 9 a bus gains a person here and there up to night 23 (34 people), then it stays so. | `sim/data/routes.ts:71` | Replay, run `endless` | yes, by Replay |
 
 | Night | Buses, in order (people on each) | People | Doors open, seconds | Quiet before the first, then between |
 | --- | --- | --- | --- | --- |
@@ -132,35 +138,35 @@ What is new before each night:
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| GST-01 | A customer is always in one of ten states: riding, entering, browsing, waiting, thanking, leaving, stranded, helping, acting, gone. | `sim/night.ts:356-424` | Replay | |
-| GST-02 | Three places at the counter, at z 1.8, 3.3, 4.8; four in the deepest shop, at 1.8, 3.47, 5.13, 6.8. 55 % try the middle first, then the door end, then the far end (of four: second, third, first, fourth); the others in any order. | `sim/shop.ts:110`, `sim/night.ts:467` | Replay. Picture `line-up`. | |
-| GST-03 | First come, first served: whoever got off first gets the next free place. | `sim/night.ts:474` | Night 8, serve slowly. | |
-| GST-04 | With no place free they browse: walk at 0.8 of their pace to some shelf nobody else is at, face it, and after 5.5 s to another. | `sim/night.ts:379-386`, `:501` | Night 8. Picture `late-night-busy`. | |
-| GST-05 | At the counter they stand side-on to the camera and look a little away. When the clerk is behind the counter within 1.4 of them their head turns to the clerk. | `sim/night.ts:387-393` | Night 1: walk past behind the counter. | |
-| GST-06 | Served, they smile, bounce and say thanks for 1.15 s, then walk out and get on: 1.15 times their pace, 1.7 times when the bus has under 6 s. | `sim/night.ts:396-402` | Replay | |
-| GST-07 | They hold what they were given until they are gone. | `view/cast.ts:91` | Night 1 | |
-| GST-08 | Everybody has a pace, a gait and prints of their own. | `sim/data/species.ts:67`, `view/people.ts:345` | `CHARACTER_ROSTER.md` | |
-| GST-09 | Two people walking into each other slide apart instead of through (closer than 0.5). | `sim/night.ts:957` | Night 8 | |
-| GST-10 | Regulars who trust the clerk come without the coat 65 % of the time. | `sim/data/routes.ts:159` | Night 14. Picture `late-night-busy`. | |
-| GST-11 | Moods: worried while they make a scene and, for all who wait, after the fossil roars; happy when served; upset when left behind. A wrong offer does not change the face. | `sim/night.ts:602`, `:785`, `:840`, `:922` | Map 3 | |
-| GST-12 | Every stranger is somebody else: coat, hat, hair, skin, scarf, glasses, bag, beard, height and width by seed. | `view/people.ts:394` | Picture `strangers`; `CHARACTER_ROSTER.md` | |
-| GST-13 | Small tells above the floor for those who look: drips, breath, feathers, a lamp that flickers. | `view/cast.ts:159-206` | `CHARACTER_ROSTER.md`. Pictures `regular-*`. | |
-| GST-14 | Going home on foot: out of the door and along the pavement, left or right at random. | `sim/night.ts:583` | Replay | |
+| GST-01 | A customer is always in one of ten states: riding, entering, browsing, waiting, thanking, leaving, stranded, helping, acting, gone. | `sim/night.ts:356-424` | Replay | yes, by Replay |
+| GST-02 | Three places at the counter, at z 1.8, 3.3, 4.8; four in the deepest shop, at 1.8, 3.47, 5.13, 6.8. 55 % try the middle first, then the door end, then the far end (of four: second, third, first, fourth); the others in any order. | `sim/shop.ts:110`, `sim/night.ts:467` | Replay. Picture `line-up`. | yes with three; the fourth place not looked at |
+| GST-03 | First come, first served: whoever got off first gets the next free place. | `sim/night.ts:474` | Night 8, serve slowly. | yes, by Replay |
+| GST-04 | With no place free they browse: walk at 0.8 of their pace to some shelf nobody else is at, face it, and after 5.5 s to another. | `sim/night.ts:379-386`, `:501` | Night 8. Picture `late-night-busy`. | yes |
+| GST-05 | At the counter they stand side-on to the camera and look a little away. When the clerk is behind the counter within 1.4 of them their head turns to the clerk. | `sim/night.ts:387-393` | Night 1: walk past behind the counter. | yes |
+| GST-06 | Served, they smile, bounce and say thanks for 1.15 s, then walk out and get on: 1.15 times their pace, 1.7 times when the bus has under 6 s. | `sim/night.ts:396-402` | Replay | yes, by Replay |
+| GST-07 | They hold what they were given until they are gone. | `view/cast.ts:91` | Night 1 | not looked at |
+| GST-08 | Everybody has a pace, a gait and prints of their own. | `sim/data/species.ts:67`, `view/people.ts:345` | `CHARACTER_ROSTER.md` | paces by Replay, prints yes (`evidence/stage/footprints.jpg`); gaits not compared |
+| GST-09 | Two people walking into each other slide apart instead of through (closer than 0.5). | `sim/night.ts:957` | Night 8 | yes, by Replay |
+| GST-10 | Regulars who trust the clerk come without the coat 65 % of the time. | `sim/data/routes.ts:159` | Night 14. Picture `late-night-busy`. | the rule yes; not looked at |
+| GST-11 | Moods: worried while they make a scene and, for all who wait, after the fossil roars; happy when served; upset when left behind. A wrong offer does not change the face. | `sim/night.ts:602`, `:785`, `:840`, `:922` | Map 3 | the rule yes; faces not looked at |
+| GST-12 | Every stranger is somebody else: coat, hat, hair, skin, scarf, glasses, bag, beard, height and width by seed. | `view/people.ts:394` | Picture `strangers`; `CHARACTER_ROSTER.md` | changed: one of sixteen modelled people by seed, no longer put together from parts |
+| GST-13 | Small tells above the floor for those who look: drips, breath, feathers, a lamp that flickers. | `view/cast.ts:159-206` | `CHARACTER_ROSTER.md`. Pictures `regular-*`. | not looked at |
+| GST-14 | Going home on foot: out of the door and along the pavement, left or right at random. | `sim/night.ts:583` | Replay | yes, by Replay |
 
 ## 3. Requests
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| REQ-01 | Five needs: hungry, thirsty, cold, sore, long ride. The lines for a need are the same for everybody. **Only the floor, and small tells, say who is asking.** | `sim/data/species.ts:9` | Test `words`. Table in section 28. | |
-| REQ-02 | What each of the nine wants for each need, and from which night. | `sim/data/species.ts:67-190` | Replay. Table in section 28. | |
-| REQ-03 | Right thing: they pay, thank in their own words, and go. | `sim/night.ts:907-926` | Test `night` | |
-| REQ-04 | Wrong but harmless: it stays in the hand and they say what they really mean. On the first wrong try some say something about the thing first. | `sim/night.ts:897-905` | Test `night`. Night 1: cheese sandwich to the moth: *What would I do with bread? Is it wool? It has to be wool.* | |
-| REQ-05 | Wrong and harmful: a scene (section 4). Goes by the tags of the goods. What somebody asked for never harms them: a moth who wants a light bulb gets one, a moth who is hungry must not see one. | `sim/night.ts:891-896` | Test `night` | |
-| REQ-06 | What is offered is the thing on top of the hand. | `sim/night.ts:883` | Replay | |
-| REQ-07 | People at the counter are served from behind it only. People left behind from any side. | `sim/night.ts:1116` | Test `night` | |
-| REQ-08 | The button with empty hands: they say it again. | `sim/night.ts:884` | Night 1 | |
-| REQ-09 | A small picture of the kind of need in front of the line (can be switched off). Not in front of hints. | `ui/hud.ts:420` | Setting *Pictures in speech* | |
-| REQ-10 | The tests hold that no line is over 75 letters or names a customer or an article. | `sim/data/species.ts:9` | Test `words` | |
+| REQ-01 | Five needs: hungry, thirsty, cold, sore, long ride. The lines for a need are the same for everybody. **Only the floor, and small tells, say who is asking.** | `sim/data/species.ts:9` | Test `words`. Table in section 28. | yes (test `words`) |
+| REQ-02 | What each of the nine wants for each need, and from which night. | `sim/data/species.ts:67-190` | Replay. Table in section 28. | yes, by Replay |
+| REQ-03 | Right thing: they pay, thank in their own words, and go. | `sim/night.ts:907-926` | Test `night` | yes |
+| REQ-04 | Wrong but harmless: it stays in the hand and they say what they really mean. On the first wrong try some say something about the thing first. | `sim/night.ts:897-905` | Test `night`. Night 1: cheese sandwich to the moth: *What would I do with bread? Is it wool? It has to be wool.* | yes |
+| REQ-05 | Wrong and harmful: a scene (section 4). Goes by the tags of the goods. What somebody asked for never harms them: a moth who wants a light bulb gets one, a moth who is hungry must not see one. | `sim/night.ts:891-896` | Test `night` | yes |
+| REQ-06 | What is offered is the thing on top of the hand. | `sim/night.ts:883` | Replay | yes, by Replay |
+| REQ-07 | People at the counter are served from behind it only. People left behind from any side. | `sim/night.ts:1116` | Test `night` | yes, by Replay |
+| REQ-08 | The button with empty hands: they say it again. | `sim/night.ts:884` | Night 1 | yes, by Replay |
+| REQ-09 | A small picture of the kind of need in front of the line (can be switched off). Not in front of hints. | `ui/hud.ts:420` | Setting *Pictures in speech* | yes; switched off not looked at |
+| REQ-10 | The tests hold that no line is over 75 letters or names a customer or an article. | `sim/data/species.ts:9` | Test `words` | yes (test `words`) |
 
 ## 4. When it goes wrong
 
@@ -168,19 +174,19 @@ What each scene looks like: Map 4. Pictures `incident-*`.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| INC-01 | A scene starts when somebody is handed what harms them; when Beetroot or Statue sees pickled onions on a shelf (within 1.4 passing by, 2.5 at the counter; once each visit; not in the clerk's hand); when a regular left behind runs out of patience. | `sim/night.ts:759`, `:558`, `:412` | Replay, runs `pickles`, `cruel` | |
-| INC-02 | It costs: the run of right ones, half a point of trust if it was handed over, one of the allowed mistakes, and time. They come back to the same place and say what they wanted. | `sim/night.ts:759-769`, `:853-864` | Test `night` | |
-| INC-03 | **Moth**, 3.6 s. At 1.2 s breaks the nearest tube that works. | `sim/night.ts:799` | Night 1: a light bulb to the first moth. | |
-| INC-04 | **Reservoir**, 4.6 s. At 0.5 s washes and floods the floor within 2.3; puddle of 1.7 for 15 s. The best mirror in the game. | `sim/night.ts:806` | Night 3: fizzy drink. | |
-| INC-05 | **Beetroot**, 5.2 s. Runs about at 4.4 tiles a second, dropping soil seven times a second. | `sim/night.ts:813` | Night 4: table salt. | |
-| INC-06 | **Pigeons**, 6.4 s. At 0.1 s knock four things down and leave nine patches of mess. | `sim/night.ts:823` | Night 5: fizzy drink. | |
-| INC-07 | **Frost**, 3.2 s. At 0.6 s ice of 1.7 for 34 s; the floor under it comes up half cleaner. | `sim/night.ts:829` | Night 6: coffee. | |
-| INC-08 | **Statue**, 15 s. Stands stock-still. Nothing else. The bus does not wait. | `sim/night.ts:772` | Night 7: pickled onions. | |
-| INC-09 | **Fossil**, 2.6 s. At 0.5 s knocks three things down, the bus leaves 8 s sooner if it had over 14, everybody waiting looks worried. | `sim/night.ts:835` | Night 7: superglue. | |
-| INC-10 | **Signal**, 3 s. At 0.4 s puts the power out for 9 s. | `sim/night.ts:843` | Night 8: bottled water. Picture `power-cut`. | |
-| INC-11 | Knocking down takes from racks, stands and freezers. Fridges, machines and till shelves are safe. What falls is lost. | `sim/night.ts:867` | Replay | |
-| INC-12 | If the bus's time ran out meanwhile they are left behind; if it has driven off, *I'll walk.* In the one second between doors shut and driving off they go back to the counter and wait there without limit. | `sim/night.ts:854-864` | Replay | |
-| INC-13 | The coat comes off by itself for as long as it lasts. This is the only time a true form is seen above the floor before it is trusted. | `view/cast.ts:129-145` | Map 4 | |
+| INC-01 | A scene starts when somebody is handed what harms them; when Beetroot or Statue sees pickled onions on a shelf (within 1.4 passing by, 2.5 at the counter; once each visit; not in the clerk's hand); when a regular left behind runs out of patience. | `sim/night.ts:759`, `:558`, `:412` | Replay, runs `pickles`, `cruel` | yes, by Replay |
+| INC-02 | It costs: the run of right ones, half a point of trust if it was handed over, one of the allowed mistakes, and time. They come back to the same place and say what they wanted. | `sim/night.ts:759-769`, `:853-864` | Test `night` | yes, by Replay |
+| INC-03 | **Moth**, 3.6 s. At 1.2 s breaks the nearest tube that works. | `sim/night.ts:799` | Night 1: a light bulb to the first moth. | yes |
+| INC-04 | **Reservoir**, 4.6 s. At 0.5 s washes and floods the floor within 2.3; puddle of 1.7 for 15 s. The best mirror in the game. | `sim/night.ts:806` | Night 3: fizzy drink. | yes |
+| INC-05 | **Beetroot**, 5.2 s. Runs about at 4.4 tiles a second, dropping soil seven times a second. | `sim/night.ts:813` | Night 4: table salt. | yes |
+| INC-06 | **Pigeons**, 6.4 s. At 0.1 s knock four things down and leave nine patches of mess. | `sim/night.ts:823` | Night 5: fizzy drink. | yes |
+| INC-07 | **Frost**, 3.2 s. At 0.6 s ice of 1.7 for 34 s; the floor under it comes up half cleaner. | `sim/night.ts:829` | Night 6: coffee. | yes |
+| INC-08 | **Statue**, 15 s. Stands stock-still. Nothing else. The bus does not wait. | `sim/night.ts:772` | Night 7: pickled onions. | yes |
+| INC-09 | **Fossil**, 2.6 s. At 0.5 s knocks three things down, the bus leaves 8 s sooner if it had over 14, everybody waiting looks worried. | `sim/night.ts:835` | Night 7: superglue. | yes |
+| INC-10 | **Signal**, 3 s. At 0.4 s puts the power out for 9 s. | `sim/night.ts:843` | Night 8: bottled water. Picture `power-cut`. | yes |
+| INC-11 | Knocking down takes from racks, stands and freezers. Fridges, machines and till shelves are safe. What falls is lost. | `sim/night.ts:867` | Replay | yes, by Replay |
+| INC-12 | If the bus's time ran out meanwhile they are left behind; if it has driven off, *I'll walk.* In the one second between doors shut and driving off they go back to the counter and wait there without limit. | `sim/night.ts:854-864` | Replay | yes, by Replay |
+| INC-13 | The coat comes off by itself for as long as it lasts. This is the only time a true form is seen above the floor before it is trusted. | `view/cast.ts:129-145` | Map 4 | yes |
 
 | Who | Harmed by | Which goods that is | Shouts | Written in the notebook afterwards |
 | --- | --- | --- | --- | --- |
@@ -197,41 +203,41 @@ What each scene looks like: Map 4. Pictures `incident-*`.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| STR-01 | Left behind, they sit down on a waiting bench if there is one (two seats each), or stand at the first free of six places by the window and the back wall. | `sim/night.ts:597-621` | Night 3 with a bench. Picture `stranded`. | |
-| STR-02 | They wait 48 s, twice as long on a seat, counted from when they have reached their place. The bar under their speech shows it. | `sim/night.ts:603`, `:406`, `ui/hud.ts:431` | Replay | |
-| STR-03 | They can still be served: full price, no tip. First try neither adds to the run nor breaks it. | `sim/night.ts:908-915` | Test `night` | |
-| STR-04 | Then they stay and help until morning: Person, Reservoir, Frost and Statue mop, Moth, Beetroot, Pigeons, Fossil and Signal fill shelves. Each says so in its own way. | `sim/night.ts:626`, `sim/data/species.ts:67` | Test `night`. Pictures `helper-mop`, `helper-stock`. | |
-| STR-05 | Shelves: fetches from the stockroom for the emptiest place under 65 % and fills it, with the shop's money. Not the machines. If all are fuller, mops instead. | `sim/night.ts:639-699` | Replay | |
-| STR-06 | Mopping: looks at 22 spots, half of them in front of the counter where the clerk needs to see, goes to the dirtiest, mops it for 2.4 s (radius 0.46). | `sim/night.ts:654-679`, `:701` | Replay | |
-| STR-07 | Helpers walk 1.1 times their pace. | `sim/night.ts:642` | Replay | |
-| STR-08 | Out of patience: a point of trust gone. A person says *Forget it. I'll walk.* A regular makes its scene first, mess and all, then *I'll walk.* | `sim/night.ts:407-413` | Replay, run `hopeless` | |
-| STR-09 | Dawn: helpers *It's getting light. I'll walk from here.*, others *I'll walk.* | `sim/night.ts:329` | Map 3.8 | |
-| STR-10 | Being left behind breaks a run, and loses the bonus for *Nobody missed the bus* even if they are served later. | `sim/night.ts:604-606`, `:1292` | Replay | |
+| STR-01 | Left behind, they sit down on a waiting bench if there is one (two seats each), or stand at the first free of six places by the window and the back wall. | `sim/night.ts:597-621` | Night 3 with a bench. Picture `stranded`. | yes on the bench; standing not looked at |
+| STR-02 | They wait 48 s, twice as long on a seat, counted from when they have reached their place. The bar under their speech shows it. | `sim/night.ts:603`, `:406`, `ui/hud.ts:431` | Replay | yes |
+| STR-03 | They can still be served: full price, no tip. First try neither adds to the run nor breaks it. | `sim/night.ts:908-915` | Test `night` | yes, by Replay |
+| STR-04 | Then they stay and help until morning: Person, Reservoir, Frost and Statue mop, Moth, Beetroot, Pigeons, Fossil and Signal fill shelves. Each says so in its own way. | `sim/night.ts:626`, `sim/data/species.ts:67` | Test `night`. Pictures `helper-mop`, `helper-stock`. | changed: mops with a mop (F-06) |
+| STR-05 | Shelves: fetches from the stockroom for the emptiest place under 65 % and fills it, with the shop's money. Not the machines. If all are fuller, mops instead. | `sim/night.ts:639-699` | Replay | yes, by Replay |
+| STR-06 | Mopping: looks at 22 spots, half of them in front of the counter where the clerk needs to see, goes to the dirtiest, mops it for 2.4 s (radius 0.46). | `sim/night.ts:654-679`, `:701` | Replay | yes, by Replay |
+| STR-07 | Helpers walk 1.1 times their pace. | `sim/night.ts:642` | Replay | yes, by Replay |
+| STR-08 | Out of patience: a point of trust gone. A person says *Forget it. I'll walk.* A regular makes its scene first, mess and all, then *I'll walk.* | `sim/night.ts:407-413` | Replay, run `hopeless` | yes, by Replay |
+| STR-09 | Dawn: helpers *It's getting light. I'll walk from here.*, others *I'll walk.* | `sim/night.ts:329` | Map 3.8 | yes, by Replay |
+| STR-10 | Being left behind breaks a run, and loses the bonus for *Nobody missed the bus* even if they are served later. | `sim/night.ts:604-606`, `:1292` | Replay | yes, by Replay |
 
 ## 6. Mop, dirt and water
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| MOP-01 | Held, not toggled: the mop is down for as long as the key is. Walking slows to 0.62 (string mop), 0.66 (wide), 0.82 (floor buffer). | `sim/night.ts:1011-1014`, `sim/data/upgrades.ts:89` | Replay. Night 1, Space. | |
-| MOP-02 | Cleans a round patch 0.42 in front, swinging 0.22 to either side at 9 rad/s. Radius 0.52, 0.76, 0.86. Dirt goes at 11 a second: nine tenths in 0.2 s. | `sim/night.ts:1026-1030`, `sim/grime.ts:107` | Test `night` | |
-| MOP-03 | Leaves the floor wet, which shines. Dries in 15 s, 16 s, 32 s. | `sim/data/upgrades.ts:89`, `sim/grime.ts:139` | Pictures `floor-2-clean-dry`, `floor-3-clean-wet` | |
-| MOP-04 | Not with a crate in the arms, not out of doors. Things in the hand are no hindrance. | `sim/night.ts:1011` | Replay | |
-| MOP-05 | Mopping dries up a puddle six times as fast and wears ice down three times as fast. | `sim/night.ts:1031` | Night 6 | |
-| MOP-06 | Mop, wide mop and buffer look and sound different: swish and now and then a squeak; the buffer whirrs. In the browser version only the **sound** changes, the mop in the hand is always the string mop. | `audio/ambience.ts:158`, `view/people.ts:469` | Day 5, buy the buffer | |
-| GRM-01 | The floor is a fine grid, 16 × 16 cells to a tile, each with dirt and water. | `sim/grime.ts:6` | Replay | |
-| GRM-02 | A night starts with the day's dirt, thickest in front of shelves, counter and door: full on night 1, 0.62 later, a fifth less with the umbrella. | `sim/night.ts:118`, `sim/grime.ts:195` | Picture `night1-start` | |
-| GRM-03 | Everybody leaves prints of their own shape, a left and a right. Shapes and stride below. | `sim/grime.ts:9-32` | Night 8, dirty floor | |
-| GRM-04 | People come in with muddy feet. Each step leaves 3.8 % less; dirt on the floor sticks to them again. | `sim/night.ts:452-465` | Replay | |
-| GRM-05 | Reservoir and Frost rinse the floor as they walk: each print takes 60 % of the dirt away and shines wet. | `sim/grime.ts:95` | Night 3 | |
-| GRM-06 | Mud at the door: 0.55 with a doormat, 0.28 with the long one; an umbrella stand within 3 of the door 0.75; Reservoir's umbrella 0.65. They multiply. | `sim/night.ts:106`, `:444` | Replay | |
-| GRM-07 | The clerk's shoes pick up dirt and carry it about: a print every 0.5 once they are dirty. Not while mopping. | `sim/night.ts:1034-1041` | Night 1, walk through the dirt | |
-| GRM-08 | A drying fan slowly fades dirt within 1.9 of it, and ice and puddles within 2.4 go three times as fast. | `sim/night.ts:190`, `:194` | Replay | |
-| GRM-09 | *Clean* is under 18 % dirt, counted over all floor the clerk can walk on. | `sim/grime.ts:181`, `sim/night.ts:1298` | Replay | |
-| GRM-10 | Trouble makes dirt: soil, crumbs, broken glass, things knocked down (section 4). | `sim/night.ts:790-875` | Map 4 | |
-| ICE-01 | On ice the clerk slides: takes hold at 2.2 instead of 34. In a puddle 5, and 0.8 of the speed. Over 2 tiles a second a body wobbles and a whistle sounds. | `sim/night.ts:1012-1017`, `view/cast.ts:427`, `audio/ambience.ts:300` | Night 6. Picture `incident-frost`. | |
-| ICE-02 | With Beetroot's boots there is no sliding at all. | `sim/night.ts:1013` | Replay | |
-| ICE-03 | Table salt from the shelf melts ice at once: in hand, within its edge + 0.4. | `sim/night.ts:1127`, `:1163` | Night 6 | |
-| ICE-04 | Ice shrinks over its last 3 s. Customers never slip. | `view/world.ts:435` | Night 6 | |
+| MOP-01 | Held, not toggled: the mop is down for as long as the key is. Walking slows to 0.62 (string mop), 0.66 (wide), 0.82 (floor buffer). | `sim/night.ts:1011-1014`, `sim/data/upgrades.ts:89` | Replay. Night 1, Space. | changed: can also be switched on and off (setting `mop`, which has no row in the settings yet) |
+| MOP-02 | Cleans a round patch 0.42 in front, swinging 0.22 to either side at 9 rad/s. Radius 0.52, 0.76, 0.86. Dirt goes at 11 a second: nine tenths in 0.2 s. | `sim/night.ts:1026-1030`, `sim/grime.ts:107` | Test `night` | yes, by Replay |
+| MOP-03 | Leaves the floor wet, which shines. Dries in 15 s, 16 s, 32 s. | `sim/data/upgrades.ts:89`, `sim/grime.ts:139` | Pictures `floor-2-clean-dry`, `floor-3-clean-wet` | yes |
+| MOP-04 | Not with a crate in the arms, not out of doors. Things in the hand are no hindrance. | `sim/night.ts:1011` | Replay | yes, by Replay |
+| MOP-05 | Mopping dries up a puddle six times as fast and wears ice down three times as fast. | `sim/night.ts:1031` | Night 6 | yes, by Replay |
+| MOP-06 | Mop, wide mop and buffer look and sound different: swish and now and then a squeak; the buffer whirrs. In the browser version only the **sound** changes, the mop in the hand is always the string mop. | `audio/ambience.ts:158`, `view/people.ts:469` | Day 5, buy the buffer | not looked at, not listened to |
+| GRM-01 | The floor is a fine grid, 16 × 16 cells to a tile, each with dirt and water. | `sim/grime.ts:6` | Replay | yes, by Replay |
+| GRM-02 | A night starts with the day's dirt, thickest in front of shelves, counter and door: full on night 1, 0.62 later, a fifth less with the umbrella. | `sim/night.ts:118`, `sim/grime.ts:195` | Picture `night1-start` | yes |
+| GRM-03 | Everybody leaves prints of their own shape, a left and a right. Shapes and stride below. | `sim/grime.ts:9-32` | Night 8, dirty floor | yes (`evidence/stage/footprints.jpg`) |
+| GRM-04 | People come in with muddy feet. Each step leaves 3.8 % less; dirt on the floor sticks to them again. | `sim/night.ts:452-465` | Replay | yes, by Replay |
+| GRM-05 | Reservoir and Frost rinse the floor as they walk: each print takes 60 % of the dirt away and shines wet. | `sim/grime.ts:95` | Night 3 | yes, by Replay |
+| GRM-06 | Mud at the door: 0.55 with a doormat, 0.28 with the long one; an umbrella stand within 3 of the door 0.75; Reservoir's umbrella 0.65. They multiply. | `sim/night.ts:106`, `:444` | Replay | yes, by Replay |
+| GRM-07 | The clerk's shoes pick up dirt and carry it about: a print every 0.5 once they are dirty. Not while mopping. | `sim/night.ts:1034-1041` | Night 1, walk through the dirt | yes, by Replay |
+| GRM-08 | A drying fan slowly fades dirt within 1.9 of it, and ice and puddles within 2.4 go three times as fast. | `sim/night.ts:190`, `:194` | Replay | yes, by Replay |
+| GRM-09 | *Clean* is under 18 % dirt, counted over all floor the clerk can walk on. | `sim/grime.ts:181`, `sim/night.ts:1298` | Replay | yes, by Replay |
+| GRM-10 | Trouble makes dirt: soil, crumbs, broken glass, things knocked down (section 4). | `sim/night.ts:790-875` | Map 4 | yes, by Replay |
+| ICE-01 | On ice the clerk slides: takes hold at 2.2 instead of 34. In a puddle 5, and 0.8 of the speed. Over 2 tiles a second a body wobbles and a whistle sounds. | `sim/night.ts:1012-1017`, `view/cast.ts:427`, `audio/ambience.ts:300` | Night 6. Picture `incident-frost`. | yes; the sliding itself by Replay |
+| ICE-02 | With Beetroot's boots there is no sliding at all. | `sim/night.ts:1013` | Replay | yes, by Replay |
+| ICE-03 | Table salt from the shelf melts ice at once: in hand, within its edge + 0.4. | `sim/night.ts:1127`, `:1163` | Night 6 | yes, by Replay |
+| ICE-04 | Ice shrinks over its last 3 s. Customers never slip. | `view/world.ts:435` | Night 6 | yes, by Replay |
 
 Prints, one letter a cell (16 cells = 1 tile), toes at the top:
 
@@ -274,84 +280,84 @@ frost       plinth      claw        pads
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| MIR-01 | The floor shows who is really there. Above it, only the coat. The coat is never in the floor and the true form never above it, except as in INC-13 and TRU-06. | `view/cast.ts:73-77`, `view/lighting.ts:195` | Pictures `regular-*` | |
-| MIR-02 | Dirt hides it: whole up to 4 % dirt, gone at 42 %. | `view/floor.ts:114`, `sim/grime.ts:176` | Pictures `floor-1-dirty`, `floor-2-clean-dry` | |
-| MIR-03 | Wet is best: whatever the flooring, a wet clean floor mirrors at 0.93 and is sharp. | `view/floor.ts:115-117` | Picture `floor-3-clean-wet` | |
-| MIR-04 | Better flooring mirrors more, and sharper, when dry: 0.70, 0.81, 0.90, 0.97; blur 0.0052, 0.003, 0.0015, 0.0005 of the picture. | `sim/data/upgrades.ts:87` | Pictures `floor-tier-0-lino` to `floor-tier-3-marble` | |
-| MIR-05 | Where somebody is reflected the floor's own pattern steps back, so they can be read on a busy tile. | `view/floor.ts:131` | Picture `floor-tier-1-tile` | |
-| MIR-06 | A person reflects as the same person. That is how to know. | `view/cast.ts:62-67` | Picture `night1-first-customer` | |
-| MIR-07 | The clerk's reflection is an apron and nobody in it, plus what has been handed back. Mop, crate and goods move in the floor by themselves. | `view/cast.ts:372-390` | Pictures `clerk`, `keepsakes`, `badge-night` | |
-| MIR-08 | The room is in the floor too, with a dark ceiling and burning tubes that are never seen above. | `view/shell.ts:245` | Picture `floor-3-clean-wet` | |
-| MIR-09 | Rain, the glare on the glass and the ice are not in the floor. | `view/street.ts:108`, `view/shell.ts:103`, `view/world.ts:430` | Picture `floor-3-clean-wet` | |
-| MIR-10 | **The wet street mirrors as well**, strongest in the puddles, with rings of rain. Who gets off the bus is already themselves in the pavement. | `view/floor.ts:145-206` | Picture `bus-open` | |
-| MIR-11 | When a face-to-face matters (first moth, something handed back, the staying ending) the floor turns into nearly all mirror while the camera is close. | `view/world.ts:378`, `game.ts:563` | Picture `night1-first-moth` | |
-| MIR-12 | How well somebody can be seen is one number, clean × flooring × light, taken 0.5 to 1.7 in front of them towards the camera. The game asks it once only: for the first moth (over 0.24). | `sim/night.ts:162` | Test `night` | |
+| MIR-01 | The floor shows who is really there. Above it, only the coat. The coat is never in the floor and the true form never above it, except as in INC-13 and TRU-06. | `view/cast.ts:73-77`, `view/lighting.ts:195` | Pictures `regular-*` | yes |
+| MIR-02 | Dirt hides it: whole up to 4 % dirt, gone at 42 %. | `view/floor.ts:114`, `sim/grime.ts:176` | Pictures `floor-1-dirty`, `floor-2-clean-dry` | yes |
+| MIR-03 | Wet is best: whatever the flooring, a wet clean floor mirrors at 0.93 and is sharp. | `view/floor.ts:115-117` | Picture `floor-3-clean-wet` | yes |
+| MIR-04 | Better flooring mirrors more, and sharper, when dry: 0.70, 0.81, 0.90, 0.97; blur 0.0052, 0.003, 0.0015, 0.0005 of the picture. | `sim/data/upgrades.ts:87` | Pictures `floor-tier-0-lino` to `floor-tier-3-marble` | yes |
+| MIR-05 | Where somebody is reflected the floor's own pattern steps back, so they can be read on a busy tile. | `view/floor.ts:131` | Picture `floor-tier-1-tile` | not looked at |
+| MIR-06 | A person reflects as the same person. That is how to know. | `view/cast.ts:62-67` | Picture `night1-first-customer` | seen small, not compared |
+| MIR-07 | The clerk's reflection is an apron and nobody in it, plus what has been handed back. Mop, crate and goods move in the floor by themselves. | `view/cast.ts:372-390` | Pictures `clerk`, `keepsakes`, `badge-night` | yes |
+| MIR-08 | The room is in the floor too, with a dark ceiling and burning tubes that are never seen above. | `view/shell.ts:245` | Picture `floor-3-clean-wet` | yes |
+| MIR-09 | Rain, the glare on the glass and the ice are not in the floor. | `view/street.ts:108`, `view/shell.ts:103`, `view/world.ts:430` | Picture `floor-3-clean-wet` | not looked at |
+| MIR-10 | **The wet street mirrors as well**, strongest in the puddles, with rings of rain. Who gets off the bus is already themselves in the pavement. | `view/floor.ts:145-206` | Picture `bus-open` | changed: only damp on night 1 until the first moth has been seen inside (F-11); not looked at |
+| MIR-11 | When a face-to-face matters (first moth, something handed back, the staying ending) the floor turns into nearly all mirror while the camera is close. | `view/world.ts:378`, `game.ts:563` | Picture `night1-first-moth` | yes |
+| MIR-12 | How well somebody can be seen is one number, clean × flooring × light, taken 0.5 to 1.7 in front of them towards the camera. The game asks it once only: for the first moth (over 0.24). | `sim/night.ts:162` | Test `night` | yes (test `night`), and without light the picture now agrees with it (W-03) |
 
 ## 8. Light and power
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| LGT-01 | Four strip lights, six in the wider shop, in two rows. Each lights the floor within 4.4. | `sim/shop.ts:347`, `sim/night.ts:150` | Picture `night1-start` | |
-| LGT-02 | A tube a moth has broken stays out until a light bulb from the shelf is fitted: in hand, within 1.5 of standing under it. Next night all work again. | `sim/night.ts:799`, `:1126`, `:1158`, `:101` | Test `night`. Picture `tube-out`. | |
-| LGT-03 | Power cut: dark within 0.2 s, 9 s long, light again within about 0.6 s. | `sim/night.ts:185`, `:845` | Test `night`. Picture `power-cut`. | |
-| LGT-04 | Without power coffee and hot dogs stop, the fridge falls silent, the radio winds down, the drying fan stands, jukebox and standing lamp go dark. (Fridge headers, fish tank, claw machine and photo booth shine on; an oversight.) | `sim/night.ts:231`, `audio/ambience.ts:145`, `view/fittings.ts:144` | Night 8 | |
-| LGT-05 | Street lamps and the bus stay lit. | `view/street.ts:125` | Picture `power-cut` | |
-| LGT-06 | A tube buzzes for 0.4 s when it breaks and when it is new, and, less, when Signal walks under it. Never without cause. Can be switched off. | `game.ts:789`, `view/cast.ts:198`, `view/world.ts:363-372` | Night 8 | |
-| LGT-07 | The shop throws its light on the pavement, less as tubes die. | `view/lighting.ts:85` | Picture `tube-out` | |
-| LGT-08 | From 04:35 by the wall clock the morning comes up, full at 06:00; the low sun throws the window frames across the floor, and the rain thins out. | `view/world.ts:337-341`, `view/lighting.ts:51` | Picture `dawn` | |
+| LGT-01 | Four strip lights, six in the wider shop, in two rows. Each lights the floor within 4.4. | `sim/shop.ts:347`, `sim/night.ts:150` | Picture `night1-start` | four yes; six not looked at |
+| LGT-02 | A tube a moth has broken stays out until a light bulb from the shelf is fitted: in hand, within 1.5 of standing under it. Next night all work again. | `sim/night.ts:799`, `:1126`, `:1158`, `:101` | Test `night`. Picture `tube-out`. | yes |
+| LGT-03 | Power cut: dark within 0.2 s, 9 s long, light again within about 0.6 s. | `sim/night.ts:185`, `:845` | Test `night`. Picture `power-cut`. | yes |
+| LGT-04 | Without power coffee and hot dogs stop, the fridge falls silent, the radio winds down, the drying fan stands, jukebox and standing lamp go dark. (Fridge headers, fish tank, claw machine and photo booth shine on; an oversight.) | `sim/night.ts:231`, `audio/ambience.ts:145`, `view/fittings.ts:144` | Night 8 | the rule yes; machines go dark, the silence nobody has listened to |
+| LGT-05 | Street lamps and the bus stay lit. | `view/street.ts:125` | Picture `power-cut` | changed: the street goes dark as well, the bus and the light over the stockroom door stay (F-17) |
+| LGT-06 | A tube buzzes for 0.4 s when it breaks and when it is new, and, less, when Signal walks under it. Never without cause. Can be switched off. | `game.ts:789`, `view/cast.ts:198`, `view/world.ts:363-372` | Night 8 | not looked at |
+| LGT-07 | The shop throws its light on the pavement, less as tubes die. | `view/lighting.ts:85` | Picture `tube-out` | not looked at |
+| LGT-08 | From 04:35 by the wall clock the morning comes up, full at 06:00; the low sun throws the window frames across the floor, and the rain thins out. | `view/world.ts:337-341`, `view/lighting.ts:51` | Picture `dawn` | yes |
 
 ## 9. The clerk: walking, reaching, carrying
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| CLK-01 | Walks at 4.2 tiles a second, 4.8 with Beetroot's boots, starting and stopping within a few hundredths of a second. Turns at 15 rad/s. | `sim/night.ts:142`, `:1013-1024` | Replay | |
-| CLK-02 | Up is away from the camera, not along the shop: directions are turned by the camera's 28°. | `core/input.ts:148` | Night 1 | |
-| CLK-03 | Bumping the end of a shelf slides the clerk round it. | `sim/night.ts:1067` | Night 1, brush a shelf's corner | |
-| CLK-04 | Cannot leave by the door, until the last bus. | `sim/night.ts:1047-1053` | Test `night` | |
-| CLK-05 | The counter is a wall. The way round is at the far end; with the flap also at the door end. | `sim/shop.ts:160-164` | Day 3, buy the flap | |
-| CLK-06 | Breathes, blinks every 1.6 to 5 s, rolls the head a little. Walking has a bob of 0.035 and a lean of 0.05. | `view/people.ts:345-379` | Picture `clerk` | |
-| CLK-07 | A small bounce and a smile for 0.6 s: every fifth right one in a row, something handed back, a new apron. | `view/cast.ts:411`, `game.ts:758` | Night 5, `--bot good` | |
-| CLK-08 | Between nights stands behind the counter, breathing. | `view/world.ts:273` | Picture `day-shelves` | |
-| HND-01 | Carries one thing; two and three with the baskets; one more with Frost's mittens. | `sim/night.ts:137` | Replay | |
-| HND-02 | The last thing taken is on top: it is offered first, and drawn highest and in front. `Q` brings up the next; a click on a picture in the tray brings that one up. | `sim/night.ts:202`, `view/cast.ts:442`, `game.ts:164` | Night 5 with a basket | |
-| HND-03 | Hands full, another shelf: what is on top goes back to where it lives and the new thing is taken, in one press. At its own shelf it is put back. | `sim/night.ts:1196-1209` | Replay. Label *Swap for …*, *Put … back*. | |
-| HND-04 | Put back goes to the emptiest place that keeps it. If all are full, or none keeps it, it is gone. | `sim/night.ts:1223` | Replay | |
-| HND-05 | Reach from the middle of the clerk: shelf 1.28, till shelf 0.95, stockroom 1.05, tube 1.5, ice its edge + 0.4, customer 1.25 across the counter, left behind 1.3, last bus 1.9. | `sim/night.ts:1099-1134` | Replay | |
-| HND-06 | Of several things in reach: what is ahead before what is behind; with something in hand a customer first, with empty hands a shelf first; a dead tube with a bulb and ice with salt before all. | `sim/night.ts:1106-1127` | Replay | |
-| HND-07 | Things fly from shelf to hand, hand to counter, hand to shelf. | `view/fx.ts:81` | Map 3.3 | |
-| HND-08 | What is in hand when the night ends goes back on the shelf. | `sim/night.ts:1308` | Replay | |
+| CLK-01 | Walks at 4.2 tiles a second, 4.8 with Beetroot's boots, starting and stopping within a few hundredths of a second. Turns at 15 rad/s. | `sim/night.ts:142`, `:1013-1024` | Replay | yes, by Replay |
+| CLK-02 | Up is away from the camera, not along the shop: directions are turned by the camera's 28°. | `core/input.ts:148` | Night 1 | yes |
+| CLK-03 | Bumping the end of a shelf slides the clerk round it. | `sim/night.ts:1067` | Night 1, brush a shelf's corner | yes, by Replay |
+| CLK-04 | Cannot leave by the door, until the last bus. | `sim/night.ts:1047-1053` | Test `night` | yes, by Replay |
+| CLK-05 | The counter is a wall. The way round is at the far end; with the flap also at the door end. | `sim/shop.ts:160-164` | Day 3, buy the flap | yes, by Replay |
+| CLK-06 | Breathes, blinks every 1.6 to 5 s, rolls the head a little. Walking has a bob of 0.035 and a lean of 0.05. | `view/people.ts:345-379` | Picture `clerk` | not compared |
+| CLK-07 | A small bounce and a smile for 0.6 s: every fifth right one in a row, something handed back, a new apron. | `view/cast.ts:411`, `game.ts:758` | Night 5, `--bot good` | asked for at the right moments; not looked at |
+| CLK-08 | Between nights stands behind the counter, breathing. | `view/world.ts:273` | Picture `day-shelves` | yes |
+| HND-01 | Carries one thing; two and three with the baskets; one more with Frost's mittens. | `sim/night.ts:137` | Replay | yes, by Replay |
+| HND-02 | The last thing taken is on top: it is offered first, and drawn highest and in front. `Q` brings up the next; a click on a picture in the tray brings that one up. | `sim/night.ts:202`, `view/cast.ts:442`, `game.ts:164` | Night 5 with a basket | yes; the click on a picture not tried |
+| HND-03 | Hands full, another shelf: what is on top goes back to where it lives and the new thing is taken, in one press. At its own shelf it is put back. | `sim/night.ts:1196-1209` | Replay. Label *Swap for …*, *Put … back*. | yes, by Replay |
+| HND-04 | Put back goes to the emptiest place that keeps it. If all are full, or none keeps it, it is gone. | `sim/night.ts:1223` | Replay | yes, by Replay |
+| HND-05 | Reach from the middle of the clerk: shelf 1.28, till shelf 0.95, stockroom 1.05, tube 1.5, ice its edge + 0.4, customer 1.25 across the counter, left behind 1.3, last bus 1.9. | `sim/night.ts:1099-1134` | Replay | yes, by Replay |
+| HND-06 | Of several things in reach: what is ahead before what is behind; with something in hand a customer first, with empty hands a shelf first; a dead tube with a bulb and ice with salt before all. | `sim/night.ts:1106-1127` | Replay | yes, by Replay |
+| HND-07 | Things fly from shelf to hand, hand to counter, hand to shelf. | `view/fx.ts:81` | Map 3.3 | not looked at |
+| HND-08 | What is in hand when the night ends goes back on the shelf. | `sim/night.ts:1308` | Replay | yes, by Replay |
 
 ## 10. Stock, crates and machines
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| STK-01 | A place holds five; eight with deeper shelves. Crate stands and till shelves then hold six. Coffee machine one cup (two with the twin brewer), hot dog grill three. | `sim/shop.ts:228` | Test `shop` | |
-| STK-02 | Stockroom door: a crate in both arms; what was in hand goes back first. It fills one place to the top, two with the trolley, and what goes on is paid for at cost there and then. | `sim/night.ts:1150-1156`, `:739`, `:1183-1189` | Replay. Night 1. | |
-| STK-03 | With a crate at a full place or a machine: the crate folds up and one is taken instead. Back at the stockroom door: put away. | `sim/night.ts:1190` | Replay | |
-| STK-04 | Not enough money: as many as it buys. None at all: refused, *No money for stock*. | `sim/night.ts:743-751` | Map 3.3 | |
-| STK-05 | With a crate the clerk walks at 0.86 and cannot mop or serve. | `sim/night.ts:1014`, `:1115` | Replay | |
-| STK-06 | Between nights the delivery fills everything as far as the money goes: one of everything before two of anything. | `sim/shop.ts:251` | Test `shop` | |
-| STK-07 | Changing what a place holds gives back at cost what was on it. | `sim/shop.ts:268` | Test `shop` | |
-| STK-08 | Shelves show exactly as many as there are, first taken from the front. By day they are shown full, as they will be. | `view/world.ts:212` | Pictures `goods`, `day-shelves` | |
-| MCH-01 | Coffee: 4.2 s a cup, 2.8 s with the twin brewer. Hot dog: 7 s each up to three. Both full at ten in the evening. | `sim/night.ts:225`, `sim/shop.ts:254` | Replay | |
-| MCH-02 | A lamp on the machine: red empty, blinking amber at work, green ready, dark without power. Coffee has a bar that fills, and steam. The grill's rollers turn and its element glows. | `view/fittings.ts:117-184` | Picture `fittings`. Night 1. | |
-| MCH-03 | Ready: two pings. | `sim/night.ts:235` | Map 3.3 | |
-| MCH-04 | They keep going while nobody looks, one after another until full. Cost is paid when taken, €0.50 and €1. | `sim/night.ts:1215` | Replay | |
+| STK-01 | A place holds five; eight with deeper shelves. Crate stands and till shelves then hold six. Coffee machine one cup (two with the twin brewer), hot dog grill three. | `sim/shop.ts:228` | Test `shop` | yes (test `shop`) |
+| STK-02 | Stockroom door: a crate in both arms; what was in hand goes back first. It fills one place to the top, two with the trolley, and what goes on is paid for at cost there and then. | `sim/night.ts:1150-1156`, `:739`, `:1183-1189` | Replay. Night 1. | yes |
+| STK-03 | With a crate at a full place or a machine: the crate folds up and one is taken instead. Back at the stockroom door: put away. | `sim/night.ts:1190` | Replay | yes, by Replay |
+| STK-04 | Not enough money: as many as it buys. None at all: refused, *No money for stock*. | `sim/night.ts:743-751` | Map 3.3 | the rule yes; the words not looked at |
+| STK-05 | With a crate the clerk walks at 0.86 and cannot mop or serve. | `sim/night.ts:1014`, `:1115` | Replay | yes, by Replay |
+| STK-06 | Between nights the delivery fills everything as far as the money goes: one of everything before two of anything. | `sim/shop.ts:251` | Test `shop` | yes (test `shop`) |
+| STK-07 | Changing what a place holds gives back at cost what was on it. | `sim/shop.ts:268` | Test `shop` | yes (test `shop`) |
+| STK-08 | Shelves show exactly as many as there are, first taken from the front. By day they are shown full, as they will be. | `view/world.ts:212` | Pictures `goods`, `day-shelves` | yes |
+| MCH-01 | Coffee: 4.2 s a cup, 2.8 s with the twin brewer. Hot dog: 7 s each up to three. Both full at ten in the evening. | `sim/night.ts:225`, `sim/shop.ts:254` | Replay | yes, by Replay |
+| MCH-02 | A lamp on the machine: red empty, blinking amber at work, green ready, dark without power. Coffee has a bar that fills, and steam. The grill's rollers turn and its element glows. | `view/fittings.ts:117-184` | Picture `fittings`. Night 1. | green seen; the other colours and the bar not looked at |
+| MCH-03 | Ready: two pings. | `sim/night.ts:235` | Map 3.3 | plays; nobody has listened |
+| MCH-04 | They keep going while nobody looks, one after another until full. Cost is paid when taken, €0.50 and €1. | `sim/night.ts:1215` | Replay | yes, by Replay |
 
 ## 11. Money
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| MNY-01 | €40 in the till to begin with. | `sim/shop.ts:75` | Test `shop` | |
-| MNY-02 | Goods sell at a fixed price; table below. | `sim/data/products.ts:32` | Replay | |
-| MNY-03 | Tip = `(price × 0.32 × share of the bus's time left + €0.60 if right first time + €1 for a moth if there is a standing lamp) × charm and scarf`, plus €0.50 for each one right in a row before this, at most €3; all rounded to half euros. People left behind tip nothing. | `sim/night.ts:911-915` | Test `night` | |
-| MNY-04 | Charm: each point from decorations adds 1.2 % to tips, 70 points at most. A second one of a kind counts half, a third a third. | `sim/night.ts:103`, `sim/shop.ts:275` | Replay | |
-| MNY-05 | Right first time, in a row, is a run. A wrong thing, harm, or somebody left behind ends it. Its loss is heard from three. | `sim/night.ts:912`, `:899-901`, `:604` | Replay | |
-| MNY-06 | Taken on the way past: crisps, fizzy drink, chocolate and pickled onions sell themselves to anybody passing within 1.55: 40 % each place, once a visit, two each at most, full price, never what harms them. 62 % with Fossil's coat. Coming in, browsing and leaving. | `sim/night.ts:524-546` | Replay. Night 5 with crisps by the door. | |
-| MNY-07 | Coin machines, once a visit to anybody passing within 1.9: gumball 30 % €1, claw machine 26 % €2, photo booth 22 % €3.50. | `sim/night.ts:112`, `:547` | Replay | |
-| MNY-08 | Three bonuses each night, each `€8 + €1.50 × night`, €30 at most: nobody missed the bus and all were served; at most 12 % wrong or harmful (never fewer than one allowed) with at least half served; 75 % of the floor clean at dawn. | `sim/night.ts:1283-1321` | Test `night` | |
-| MNY-09 | A till under €12 when the night closes is made up to €20, with a note about it. | `sim/day.ts:136` | Test `shop` | |
-| MNY-10 | Fittings are bought back for all they cost, and what is on them at cost. | `sim/day.ts:64` | Test `shop` | |
+| MNY-01 | €40 in the till to begin with. | `sim/shop.ts:75` | Test `shop` | yes |
+| MNY-02 | Goods sell at a fixed price; table below. | `sim/data/products.ts:32` | Replay | yes, by Replay |
+| MNY-03 | Tip = `(price × 0.32 × share of the bus's time left + €0.60 if right first time + €1 for a moth if there is a standing lamp) × charm and scarf`, plus €0.50 for each one right in a row before this, at most €3; all rounded to half euros. People left behind tip nothing. | `sim/night.ts:911-915` | Test `night` | yes, by Replay |
+| MNY-04 | Charm: each point from decorations adds 1.2 % to tips, 70 points at most. A second one of a kind counts half, a third a third. | `sim/night.ts:103`, `sim/shop.ts:275` | Replay | yes, by Replay |
+| MNY-05 | Right first time, in a row, is a run. A wrong thing, harm, or somebody left behind ends it. Its loss is heard from three. | `sim/night.ts:912`, `:899-901`, `:604` | Replay | yes |
+| MNY-06 | Taken on the way past: crisps, fizzy drink, chocolate and pickled onions sell themselves to anybody passing within 1.55: 40 % each place, once a visit, two each at most, full price, never what harms them. 62 % with Fossil's coat. Coming in, browsing and leaving. | `sim/night.ts:524-546` | Replay. Night 5 with crisps by the door. | yes, by Replay |
+| MNY-07 | Coin machines, once a visit to anybody passing within 1.9: gumball 30 % €1, claw machine 26 % €2, photo booth 22 % €3.50. | `sim/night.ts:112`, `:547` | Replay | yes, by Replay |
+| MNY-08 | Three bonuses each night, each `€8 + €1.50 × night`, €30 at most: nobody missed the bus and all were served; at most 12 % wrong or harmful (never fewer than one allowed) with at least half served; 75 % of the floor clean at dawn. | `sim/night.ts:1283-1321` | Test `night` | yes |
+| MNY-09 | A till under €12 when the night closes is made up to €20, with a note about it. | `sim/day.ts:136` | Test `shop` | yes (tests `shop`, `post`) |
+| MNY-10 | Fittings are bought back for all they cost, and what is on them at cost. | `sim/day.ts:64` | Test `shop` | yes (test `shop`) |
 
 | Id | Name | Kept in | Shop pays | Sells for | From night | Tags | Printed in the supplier’s book |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -387,22 +393,22 @@ Taken on the way past (impulse): crisps, fizzy drink, chocolate, pickled onions.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| TRU-01 | Each of the eight regulars trusts the clerk by points: right first time 1, right at last or after missing the bus ½, handed harm −½, gave up waiting −1. Never under 0. Persons do not count. | `sim/night.ts:766`, `:409`, `:936-945` | Test `night` | |
-| TRU-02 | 2 points: *remembers you*. 4: *likes it here*. 7: trusts you, and hands something back. | `sim/shop.ts:292` | Replay | |
-| TRU-03 | Each level opens one more note in the notebook; from the first they have a name of the clerk's own for them. | `ui/notes.ts:36-42` | Picture `notebook` | |
-| TRU-04 | At 7 points: the shop stops, the coat comes off for good, the camera goes to them, 1.3 s later they give back something of the clerk's. | `sim/night.ts:947`, `game.ts:458` | Map 7. Picture `keepsake`. | |
-| TRU-05 | It stays given. Trust may fall again, the thing remains. | `sim/night.ts:947-951` | Replay | |
-| TRU-06 | From then on they mostly come without the coat. | `sim/data/routes.ts:159` | See GST-10 | |
-| TRU-07 | Points stay hidden: only the levels show, as three pips. | `ui/notes.ts:40` | Picture `notebook` | |
-| KEP-01 | **Moth, wool scarf**: tips × 1.3. | `sim/night.ts:103` | Replay | |
-| KEP-02 | **Reservoir, umbrella**: mud coming in × 0.65, dirt at the start of a night × 0.8. | `sim/night.ts:106`, `:120` | Replay | |
-| KEP-03 | **Beetroot, boots**: walking × 1.14, never slips. | `sim/night.ts:142`, `:1013` | Replay | |
-| KEP-04 | **Pigeons, hat**: the board shows a small face for everybody on the next bus, while it is awaited. | `ui/hud.ts:243` | Night 14 | |
-| KEP-05 | **Frost, mittens**: carries one more. | `sim/night.ts:138` | Replay | |
-| KEP-06 | **Statue, pocket watch**: every bus waits 12 s longer. | `sim/night.ts:282` | Replay | |
-| KEP-07 | **Fossil, trench coat**: 62 % instead of 40 % take something in passing. | `sim/night.ts:539` | Replay | |
-| KEP-08 | **Signal, name badge**: the clerk writes a name on it (1 to 12 letters). No other use, and the greatest: the clerk is there in the floor from now on. | `ui/sheets.ts:86-104`, `view/cast.ts:372` | Pictures `keepsake-badge`, `badge-night` | |
-| KEP-09 | Each is worn by the clerk in the floor, and only there. Which, where and in what order: `SUPERNATURAL_IDENTITIES.md`, section 4. | `view/cast.ts:293` | Pictures `keepsakes`, `keepsakes-busy` | |
+| TRU-01 | Each of the eight regulars trusts the clerk by points: right first time 1, right at last or after missing the bus ½, handed harm −½, gave up waiting −1. Never under 0. Persons do not count. | `sim/night.ts:766`, `:409`, `:936-945` | Test `night` | yes, by Replay |
+| TRU-02 | 2 points: *remembers you*. 4: *likes it here*. 7: trusts you, and hands something back. | `sim/shop.ts:292` | Replay | yes, by Replay |
+| TRU-03 | Each level opens one more note in the notebook; from the first they have a name of the clerk's own for them. | `ui/notes.ts:36-42` | Picture `notebook` | yes, by Replay |
+| TRU-04 | At 7 points: the shop stops, the coat comes off for good, the camera goes to them, 1.3 s later they give back something of the clerk's. | `sim/night.ts:947`, `game.ts:458` | Map 7. Picture `keepsake`. | yes |
+| TRU-05 | It stays given. Trust may fall again, the thing remains. | `sim/night.ts:947-951` | Replay | yes, by Replay |
+| TRU-06 | From then on they mostly come without the coat. | `sim/data/routes.ts:159` | See GST-10 | yes, by Replay |
+| TRU-07 | Points stay hidden: only the levels show, as three pips. | `ui/notes.ts:40` | Picture `notebook` | yes |
+| KEP-01 | **Moth, wool scarf**: tips × 1.3. | `sim/night.ts:103` | Replay | yes, by Replay |
+| KEP-02 | **Reservoir, umbrella**: mud coming in × 0.65, dirt at the start of a night × 0.8. | `sim/night.ts:106`, `:120` | Replay | yes, by Replay |
+| KEP-03 | **Beetroot, boots**: walking × 1.14, never slips. | `sim/night.ts:142`, `:1013` | Replay | yes, by Replay |
+| KEP-04 | **Pigeons, hat**: the board shows a small face for everybody on the next bus, while it is awaited. | `ui/hud.ts:243` | Night 14 | yes |
+| KEP-05 | **Frost, mittens**: carries one more. | `sim/night.ts:138` | Replay | yes, by Replay |
+| KEP-06 | **Statue, pocket watch**: every bus waits 12 s longer. | `sim/night.ts:282` | Replay | yes, by Replay |
+| KEP-07 | **Fossil, trench coat**: 62 % instead of 40 % take something in passing. | `sim/night.ts:539` | Replay | yes, by Replay |
+| KEP-08 | **Signal, name badge**: the clerk writes a name on it (1 to 12 letters). No other use, and the greatest: the clerk is there in the floor from now on. | `ui/sheets.ts:86-104`, `view/cast.ts:372` | Pictures `keepsake-badge`, `badge-night` | yes |
+| KEP-09 | Each is worn by the clerk in the floor, and only there. Which, where and in what order: `SUPERNATURAL_IDENTITIES.md`, section 4. | `view/cast.ts:293` | Pictures `keepsakes`, `keepsakes-busy` | yes with seven and with eight; one after another not looked at |
 
 | Who | Hands over | Says | What it does |
 | --- | --- | --- | --- |
@@ -419,14 +425,14 @@ Taken on the way past (impulse): crisps, fizzy drink, chocolate, pickled onions.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| BOK-01 | *Who wants what*: a plan of a shelf, a row for each kind of customer whose night has come, five columns for the needs. | `ui/notes.ts:14-63` | Picture `notebook`. Tab or `N`, night and day. | |
-| BOK-02 | A cell is blank if they never ask for that, `?` if they do and it is not found out, else a picture and the name of the thing. | `ui/notes.ts:52-57` | Night 5 | |
-| BOK-03 | Beside it whoever is picked: portrait, name, the clerk's own name for them from the first level (*Moth, or “Socks”*), the tell, what never to give them once that is known, trust, one note for each level, what they handed back and what it does. | `ui/notes.ts:20-44` | Picture `notebook` | |
-| BOK-04 | Not served yet: an outline, *Not served yet*, *Somebody new is on the buses. Look down when they come in.* | `ui/notes.ts:25` | Night 2 | |
-| BOK-05 | Until something has gone wrong: *Something sets them off. You haven’t found out what.* | `ui/notes.ts:33` | Night 2 | |
-| BOK-06 | Trust in words: *Hardly knows you*, *Remembers you*, *Likes it here*, *Trusts you*. | `ui/notes.ts:40` | Night 5 | |
-| BOK-07 | Opens on the last one met. Rows follow mouse, arrows and focus. Closes with Tab, `N`, Esc, *Close* or a click beside it. | `ui/notes.ts:18`, `:59-74` | Night 5 | |
-| BOK-08 | Persons have one note only, no trust. The other two written for them are never shown. | `ui/notes.ts:42` | Night 5 | |
+| BOK-01 | *Who wants what*: a plan of a shelf, a row for each kind of customer whose night has come, five columns for the needs. | `ui/notes.ts:14-63` | Picture `notebook`. Tab or `N`, night and day. | yes |
+| BOK-02 | A cell is blank if they never ask for that, `?` if they do and it is not found out, else a picture and the name of the thing. | `ui/notes.ts:52-57` | Night 5 | yes |
+| BOK-03 | Beside it whoever is picked: portrait, name, the clerk's own name for them from the first level (*Moth, or “Socks”*), the tell, what never to give them once that is known, trust, one note for each level, what they handed back and what it does. | `ui/notes.ts:20-44` | Picture `notebook` | yes |
+| BOK-04 | Not served yet: an outline, *Not served yet*, *Somebody new is on the buses. Look down when they come in.* | `ui/notes.ts:25` | Night 2 | not looked at |
+| BOK-05 | Until something has gone wrong: *Something sets them off. You haven’t found out what.* | `ui/notes.ts:33` | Night 2 | yes |
+| BOK-06 | Trust in words: *Hardly knows you*, *Remembers you*, *Likes it here*, *Trusts you*. | `ui/notes.ts:40` | Night 5 | yes |
+| BOK-07 | Opens on the last one met. Rows follow mouse, arrows and focus. Closes with Tab, `N`, Esc, *Close* or a click beside it. | `ui/notes.ts:18`, `:59-74` | Night 5 | yes |
+| BOK-08 | Persons have one note only, no trust. The other two written for them are never shown. | `ui/notes.ts:42` | Night 5 | not looked at |
 
 | Who | Clerk’s name for them | Notes, one per level of trust | Tell |
 | --- | --- | --- | --- |
@@ -444,14 +450,14 @@ Taken on the way past (impulse): crisps, fizzy drink, chocolate, pickled onions.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| ODE-01 | Pink notes from the day shift, before the shop opens, several one after another. *Odete, days*. | `game.ts:344`, `ui/sheets.ts:18` | Picture `note-first`. Map 7, *Day*. | |
-| ODE-02 | One for each of nights 1 to 11 and 13. | `sim/data/story.ts:10` | Test `words` | |
-| ODE-03 | One about each thing that comes back, but the badge. | `sim/data/story.ts:26` | Test `words` | |
-| ODE-04 | One with the float. | `sim/data/story.ts:54` | Empty the till | |
-| ODE-05 | With seven back: what the clerk is. Once. | `game.ts:356`, `sim/data/story.ts:37` | Day after the seventh | |
-| ODE-06 | With all eight back: about one more bus, with the clerk's name in it. Once. | `game.ts:360`, `sim/data/story.ts:41` | Day after the badge | |
-| ODE-07 | The morning after an ending, one of two. Once. | `sim/data/story.ts:45`, `:49` | After each ending | |
-| ODE-08 | Words are remembered as read as soon as the day opens, so closing the game does not bring them back. | `game.ts:347`, `:361` | Quit with a note open | |
+| ODE-01 | Pink notes from the day shift, before the shop opens, several one after another. *Odete, days*. | `game.ts:344`, `ui/sheets.ts:18` | Picture `note-first`. Map 7, *Day*. | yes |
+| ODE-02 | One for each of nights 1 to 11 and 13. | `sim/data/story.ts:10` | Test `words` | changed: read before the night it speaks of (F-01) |
+| ODE-03 | One about each thing that comes back, but the badge. | `sim/data/story.ts:26` | Test `words` | yes (tests `post`, `flow`) |
+| ODE-04 | One with the float. | `sim/data/story.ts:54` | Empty the till | yes (tests `post`, `flow`) |
+| ODE-05 | With seven back: what the clerk is. Once. | `game.ts:356`, `sim/data/story.ts:37` | Day after the seventh | changed: only when the seven it names are back (F-26); test `post` |
+| ODE-06 | With all eight back: about one more bus, with the clerk's name in it. Once. | `game.ts:360`, `sim/data/story.ts:41` | Day after the badge | changed: a day after ODE-05 (F-27); test `post` |
+| ODE-07 | The morning after an ending, one of two. Once. | `sim/data/story.ts:45`, `:49` | After each ending | yes (tests `post`, `flow`) |
+| ODE-08 | Words are remembered as read as soon as the day opens, so closing the game does not bring them back. | `game.ts:347`, `:361` | Quit with a note open | yes (tests `post`, `flow`) |
 
 All her words are in section 28.
 
@@ -461,22 +467,22 @@ Words and times in full: Map 3 and Map 6, and `native/data/coach.json`.
 
 | Id | When | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| TIP-01 | First night only, step by step: mop, take, give, look down. Goes on by itself as things are done, also in another order. | `coach.ts:45-103` | Night 1 of a new game. Map 6. | |
-| TIP-02 | `look`: *Look down. You can’t see them properly in that floor. Mop where they’re standing.* First moth, until it can be seen. | `coach.ts:99` | Picture `night1-look-down` | |
-| TIP-03 | The first moth seen: slow motion, close-up, *Same words. Different customer. What would* **that** *eat?* | `coach.ts:90-98`, `game.ts:509` | Pictures `night1-first-moth`, `night1-same-words` | |
-| TIP-04 | `basics`: *What you work out gets kept in your notes. Press Tab to see them.* | `coach.ts:87` | Map 6 | |
-| TIP-05 | `late`, first hooting: *The driver won’t wait. Anyone who isn’t served in time misses the bus.* 6 s. The only one allowed on top of the lesson. | `game.ts:698` | Night 1, wait | |
-| TIP-06 | `empty`, 8 s, two wordings. At a shelf: *That shelf is empty. Fetch a crate from the stockroom door at the end of the counter, and carry it over.* At a machine: *It needs a moment. The light goes green when it’s ready.* | `game.ts:728` | Night 2 | |
-| TIP-07 | `crate`, 7 s: *Carry it to a shelf that’s running low and press the same button. You pay for what goes on.* | `game.ts:739` | Night 2 | |
-| TIP-08 | `wrong`, 7 s: *Wrong thing, but listen: what they say next is a clue.* | `game.ts:756` | Night 2 | |
-| TIP-09 | `tube`, 9 s: *That light is out, and an unlit floor shows nothing. Bring a light bulb and stand under it.* | `game.ts:791` | Night 2 | |
-| TIP-10 | `power`, 7 s: *The whole street is dark. It comes back by itself, but nothing reflects until it does.* | `game.ts:800` | Night 8 | |
-| TIP-11 | `strand`, 9 s: *They’ll wait a while. Bring them what they need and they’ll lend a hand until morning.* | `game.ts:805` | Night 2 | |
-| TIP-12 | `ice`, 7 s: *It’s frozen the floor. You’ll slide on it. Road salt melts it.* | `game.ts:866` | Night 6 | |
-| TIP-13 | Each comes once in the life of a save. One refused because the lesson is running is not used up. | `coach.ts:27`, `:40` | Replay cannot see this; play Night 1 | |
-| TIP-14 | With touch the words speak of tapping, not keys. | `coach.ts:23`, `:60-75` | Touch screen | |
-| TIP-15 | By day on nights 1 to 3: *Drag anything to move it. Click a shelf to change what’s on it.* | `ui/day.ts:162` | Picture `day-shelves` | |
-| TIP-16 | Last bus: *There’s one more bus. Walk out to it, or stay behind the counter.* Until it is decided. | `game.ts:848` | Picture `last-bus` | |
+| TIP-01 | First night only, step by step: mop, take, give, look down. Goes on by itself as things are done, also in another order. | `coach.ts:45-103` | Night 1 of a new game. Map 6. | yes |
+| TIP-02 | `look`: *Look down. You can’t see them properly in that floor. Mop where they’re standing.* First moth, until it can be seen. | `coach.ts:99` | Picture `night1-look-down` | yes |
+| TIP-03 | The first moth seen: slow motion, close-up, *Same words. Different customer. What would* **that** *eat?* | `coach.ts:90-98`, `game.ts:509` | Pictures `night1-first-moth`, `night1-same-words` | yes |
+| TIP-04 | `basics`: *What you work out gets kept in your notes. Press Tab to see them.* | `coach.ts:87` | Map 6 | changed: always at the end of the first night (F-02) |
+| TIP-05 | `late`, first hooting: *The driver won’t wait. Anyone who isn’t served in time misses the bus.* 6 s. The only one allowed on top of the lesson. | `game.ts:698` | Night 1, wait | yes |
+| TIP-06 | `empty`, 8 s, two wordings. At a shelf: *That shelf is empty. Fetch a crate from the stockroom door at the end of the counter, and carry it over.* At a machine: *It needs a moment. The light goes green when it’s ready.* | `game.ts:728` | Night 2 | yes |
+| TIP-07 | `crate`, 7 s: *Carry it to a shelf that’s running low and press the same button. You pay for what goes on.* | `game.ts:739` | Night 2 | yes |
+| TIP-08 | `wrong`, 7 s: *Wrong thing, but listen: what they say next is a clue.* | `game.ts:756` | Night 2 | yes |
+| TIP-09 | `tube`, 9 s: *That light is out, and an unlit floor shows nothing. Bring a light bulb and stand under it.* | `game.ts:791` | Night 2 | yes |
+| TIP-10 | `power`, 7 s: *The whole street is dark. It comes back by itself, but nothing reflects until it does.* | `game.ts:800` | Night 8 | yes |
+| TIP-11 | `strand`, 9 s: *They’ll wait a while. Bring them what they need and they’ll lend a hand until morning.* | `game.ts:805` | Night 2 | yes |
+| TIP-12 | `ice`, 7 s: *It’s frozen the floor. You’ll slide on it. Road salt melts it.* | `game.ts:866` | Night 6 | yes |
+| TIP-13 | Each comes once in the life of a save. One refused because the lesson is running is not used up. | `coach.ts:27`, `:40` | Replay cannot see this; play Night 1 | yes (test `coach`) |
+| TIP-14 | With touch the words speak of tapping, not keys. | `coach.ts:23`, `:60-75` | Touch screen | not tried |
+| TIP-15 | By day on nights 1 to 3: *Drag anything to move it. Click a shelf to change what’s on it.* | `ui/day.ts:162` | Picture `day-shelves` | yes |
+| TIP-16 | Last bus: *There’s one more bus. Walk out to it, or stay behind the counter.* Until it is decided. | `game.ts:848` | Picture `last-bus` | yes |
 
 ## 16. On screen at night
 
@@ -484,18 +490,18 @@ All of it, with every wording: Map 5.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| HUD-01 | The bus board: route, *DUE*, *LEAVES*, *LEAVING*, a bar that empties green, amber, red. Under 10 s it swaps red and amber twice a second. | `ui/hud.ts:216` | Picture `bus-coming` | |
-| HUD-02 | The till as a price sticker, stamping up and dipping down. The till on the counter shows the same in green dots. | `ui/hud.ts:273`, `view/shell.ts:316` | Night 1 | |
-| HUD-03 | *3 right first time +€1*: the run and what it is worth, from two. | `ui/hud.ts:284` | Night 5 | |
-| HUD-04 | What is in hand: pictures, the name of the top one, *Q next item*. Or the crate and how many shelves it fills. | `ui/hud.ts:292` | Night 5 | |
-| HUD-05 | A label at whatever the button would act on says what would happen, grey if it can't. | `ui/hud.ts:319` | Map 5 | |
-| HUD-06 | Orange corner brackets on the floor round the same thing, breathing. | `view/world.ts:522` | Picture `night1-first-customer` | |
-| HUD-07 | Speech bubbles, one a head, coloured by tone, never over each other, never off the screen. | `ui/hud.ts:397` | Picture `late-night-busy` | |
-| HUD-08 | An amber bar in the bubble of whoever was left behind: how long they will wait. | `ui/hud.ts:426` | Picture `stranded` | |
-| HUD-09 | Money floats up from where it was earned or spent. | `ui/hud.ts:177` | Night 1 | |
-| HUD-10 | News top left, three at most. | `ui/hud.ts:166` | Map 1 | |
-| HUD-11 | Key reminders bottom right; *Next bus, please* or *Close up now* only when it would do something. | `ui/hud.ts:466`, `game.ts:925` | Night 5 | |
-| HUD-12 | During a close-up the news steps aside. During a cut, the receipt and the endings board, till and keys are gone. | `game.ts:220-244`, `:297`, `:374` | Map 7 | |
+| HUD-01 | The bus board: route, *DUE*, *LEAVES*, *LEAVING*, a bar that empties green, amber, red. Under 10 s it swaps red and amber twice a second. | `ui/hud.ts:216` | Picture `bus-coming` | yes |
+| HUD-02 | The till as a price sticker, stamping up and dipping down. The till on the counter shows the same in green dots. | `ui/hud.ts:273`, `view/shell.ts:316` | Night 1 | changed: a display on the till, bottom right, that also names what was sold |
+| HUD-03 | *3 right first time +€1*: the run and what it is worth, from two. | `ui/hud.ts:284` | Night 5 | yes |
+| HUD-04 | What is in hand: pictures, the name of the top one, *Q next item*. Or the crate and how many shelves it fills. | `ui/hud.ts:292` | Night 5 | yes |
+| HUD-05 | A label at whatever the button would act on says what would happen, grey if it can't. | `ui/hud.ts:319` | Map 5 | yes |
+| HUD-06 | Orange corner brackets on the floor round the same thing, breathing. | `view/world.ts:522` | Picture `night1-first-customer` | yes |
+| HUD-07 | Speech bubbles, one a head, coloured by tone, never over each other, never off the screen. | `ui/hud.ts:397` | Picture `late-night-busy` | yes |
+| HUD-08 | An amber bar in the bubble of whoever was left behind: how long they will wait. | `ui/hud.ts:426` | Picture `stranded` | yes |
+| HUD-09 | Money floats up from where it was earned or spent. | `ui/hud.ts:177` | Night 1 | yes; it can cover the first words of the thanks |
+| HUD-10 | News top left, three at most. | `ui/hud.ts:166` | Map 1 | changed: slips above the till, bottom right |
+| HUD-11 | Key reminders bottom right; *Next bus, please* or *Close up now* only when it would do something. | `ui/hud.ts:466`, `game.ts:925` | Night 5 | yes |
+| HUD-12 | During a close-up the news steps aside. During a cut, the receipt and the endings board, till and keys are gone. | `game.ts:220-244`, `:297`, `:374` | Map 7 | the endings yes; the slips stepping aside not looked at |
 
 ## 17. Camera
 
@@ -503,16 +509,16 @@ Numbers: Map 8.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| CAM-01 | Looks from behind the open side, 28° round, 35° down, a narrow 24° lens. Follows the clerk by an eighth, so the shop drifts slightly. | `game.ts:542-557` | Night 1 | |
-| CAM-02 | Stands further back as the shop grows. | `game.ts:542` | Night 14 | |
-| CAM-03 | First moth: glides in close, lower, in slow motion, for 2.4 s, and home. | `game.ts:509`, `:538` | Picture `night1-first-moth` | |
-| CAM-04 | Something handed back: glides to them and stays until the card is closed. | `game.ts:458`, `:538` | Picture `keepsake` | |
-| CAM-05 | By day higher (47°), the whole floor beside the panel. | `game.ts:521` | Picture `day-shelves` | |
-| CAM-06 | Last bus: goes out on the pavement with the clerk. | `game.ts:541` | Picture `last-bus-outside` | |
-| CAM-07 | Title and leaving ending: from across the road at eye height; in the ending drawing slowly back. | `game.ts:29`, `:427` | Pictures `title-new`, `ending-left` | |
-| CAM-08 | Staying ending: straight down on the clerk's reflection, turned to whichever of four headings is clearest. | `game.ts:570` | Picture `ending-stayed-3` | |
-| CAM-09 | Shakes when somebody makes a scene, most for the fossil. Can be switched off. | `game.ts:862`, `view/stage.ts:81` | Map 3.5 | |
-| CAM-10 | Narrow and upright windows step back so that the shop still fits. | `view/stage.ts:90`, `game.ts:542` | Resize the window | |
+| CAM-01 | Looks from behind the open side, 28° round, 35° down, a narrow 24° lens. Follows the clerk by an eighth, so the shop drifts slightly. | `game.ts:542-557` | Night 1 | yes |
+| CAM-02 | Stands further back as the shop grows. | `game.ts:542` | Night 14 | by reading; the larger rooms not looked at |
+| CAM-03 | First moth: glides in close, lower, in slow motion, for 2.4 s, and home. | `game.ts:509`, `:538` | Picture `night1-first-moth` | yes |
+| CAM-04 | Something handed back: glides to them and stays until the card is closed. | `game.ts:458`, `:538` | Picture `keepsake` | yes |
+| CAM-05 | By day higher (47°), the whole floor beside the panel. | `game.ts:521` | Picture `day-shelves` | yes |
+| CAM-06 | Last bus: goes out on the pavement with the clerk. | `game.ts:541` | Picture `last-bus-outside` | yes |
+| CAM-07 | Title and leaving ending: from across the road at eye height; in the ending drawing slowly back. | `game.ts:29`, `:427` | Pictures `title-new`, `ending-left` | changed: the title is seen from further off, so that the name stands on the roof and in the wet road; the leaving ending yes |
+| CAM-08 | Staying ending: straight down on the clerk's reflection, turned to whichever of four headings is clearest. | `game.ts:570` | Picture `ending-stayed-3` | yes, a little less steep |
+| CAM-09 | Shakes when somebody makes a scene, most for the fossil. Can be switched off. | `game.ts:862`, `view/stage.ts:81` | Map 3.5 | asked for with the setting; not looked at |
+| CAM-10 | Narrow and upright windows step back so that the shop still fits. | `view/stage.ts:90`, `game.ts:542` | Resize the window | not looked at |
 
 ## 18. The day screen
 
@@ -520,59 +526,59 @@ What each action answers with: Map 11.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| DAY-01 | Between nights the shop from above and a panel with four tabs: *Shelves*, *Fittings*, *Improvements*, *Look*. *Before night 6*, the money, *Notes*, *Menu*. Opens on *Shelves*. | `ui/day.ts:23`, `:89`, `:146` | Pictures `day-*` | |
-| DAY-02 | What is coming: *5 buses, 17 people. N22, N9, N7, N4.* and a face for each kind with how many. Kinds not met are an outline and *Somebody new*. | `ui/day.ts:246-255` | Picture `day-shelves` | |
-| DAY-03 | *Bonus of €17 each if nobody misses the bus, you hand over at most 2 wrong things, and the floor is 75% clean at dawn.* | `ui/day.ts:256` | Day 6 | |
-| DAY-04 | *Needed tonight, not out yet*: what will be asked for and stands nowhere. *Put out* if there is a free place, else *Needs a crate stand to go on.*, *Buy one* and the price: buys, places and fills it in one press. | `ui/day.ts:259-272`, `sim/day.ts:123` | Day 4 | |
-| DAY-05 | *On the shelves*: every place with what it holds; empty ones *Empty wire rack*, *Empty till shelf*. | `ui/day.ts:273` | Picture `day-shelves` | |
-| DAY-06 | A place opened, from the list or by clicking it in the shop: the fitting, *Move*, *Turn*, *Sell for €34*, its other places, and *What goes here*: everything on sale by now that can be kept there. What is needed comes first. Marks: *Needed tonight*, *Sells itself*, *Already out*, *Here now*. | `ui/day.ts:317-380` | Picture `day-inspect` | |
-| DAY-07 | Looking at an article: *Costs €2, sells for €6. Holds 5.* and a line about it. Nothing there yet: *Pick something. It arrives with tonight’s delivery.* | `ui/day.ts:360`, `:378` | Picture `day-inspect` | |
-| DAY-08 | Pressing what is there already clears the place. | `ui/day.ts:368` | Day 4 | |
-| DAY-09 | Till shelf: *Shelf behind the till*, *An arm’s length from the counter. The best place for whatever sells most.* It cannot be moved or sold. | `ui/day.ts:328` | Day 3 | |
-| DAY-10 | The foot says what the delivery will cost: *Tonight’s delivery comes to €21*, *Shelves are full*, or *A full delivery is €48. You’ll get what €30 buys.* | `ui/day.ts:187-200` | Picture `day-refused` | |
-| DAY-11 | *Open up* asks once if something needed is not out: *People will ask for candles you haven’t put out. Press again to open anyway.* | `ui/day.ts:202` | Day 2 | |
-| DAY-12 | Too dear: refused, the money sticker shakes. The price is shown in a different colour beforehand. | `ui/day.ts:218-238` | Picture `day-refused` | |
-| DAY-13 | *Fittings*: *To put things on*, and *To make it nicer*, *Better tips, and a few of them do something*. *You have 2.* Not yet: *Night 6* instead of a price. | `ui/day.ts:411` | Pictures `day-fittings`, `day-fittings-2` | |
-| DAY-14 | *Improvements*: *The floor*, *Tools*, *The building*, the next step of each. *As good as it gets.*, *Yours*. | `ui/day.ts:441` | Picture `day-kit` | |
-| DAY-15 | Everything is saved as it is done. | `ui/day.ts:134`, `game.ts:85` | Quit by day, start again | |
-| DAY-16 | Every article, fitting, improvement, floor and customer in a list is a photograph of the model itself, taken in the shop's light. | `view/photo.ts:1` | Pictures `day-*` | |
-| PLC-01 | Drag a fitting with the mouse, or *Move* and arrows. It moves by whole tiles and lands where it is let go. | `ui/day.ts:634`, `:558` | Picture `day-place` | |
-| PLC-02 | A new one is bought by putting it down: a copy stands where it would fit; *Put it here for €34*, *Turn*, *Never mind*. | `ui/day.ts:426`, `:519` | Picture `day-place` | |
-| PLC-03 | Tiles under it green or red, a grid, and amber tiles that must stay free. | `view/planner.ts:31` | Picture `day-place` | |
-| PLC-04 | Refused with the reason: *That’s through the wall*; *Something is there already*; *The doorway has to stay clear*; *That’s where people stand to be served*; *Nobody could get past that*; *You couldn’t reach the shelf behind it*. | `ui/day.ts:25`, `sim/shop.ts:176` | Test `shop` | |
-| PLC-05 | It is never possible to wall in the counter, the clerk's side, the stockroom or any shelf. | `sim/shop.ts:193-203` | Test `shop` | |
-| PLC-06 | A dragged one let go on a bad place goes back where it came from. | `ui/day.ts:654` | Day 2 | |
-| PLC-07 | Turning tries all other headings and shifts by a tile if it must; else *No room to turn it there. Move it somewhere clearer.* | `ui/day.ts:382` | Day 2 | |
-| PLC-08 | No room at all: *There’s no room for one of those. Sell or move something first.*; from the needed list *No room left on the floor for another one. Move something first.* | `ui/day.ts:430`, `:288` | Fill the shop | |
-| PLC-09 | Selling is at once and gives everything back. | `ui/day.ts:397` | Test `shop` | |
-| PLC-10 | A new shelf opens straight at *What goes here*. | `ui/day.ts:610` | Day 2 | |
-| PLC-11 | When walls move or the flap opens, whatever stands in the way moves to the nearest place that will do, or is sold back. | `sim/day.ts:83` | Test `shop` | |
-| PLC-12 | Fittings hop into place. | `view/world.ts:355` | Day 2 | |
+| DAY-01 | Between nights the shop from above and a panel with four tabs: *Shelves*, *Fittings*, *Improvements*, *Look*. *Before night 6*, the money, *Notes*, *Menu*. Opens on *Shelves*. | `ui/day.ts:23`, `:89`, `:146` | Pictures `day-*` | yes |
+| DAY-02 | What is coming: *5 buses, 17 people. N22, N9, N7, N4.* and a face for each kind with how many. Kinds not met are an outline and *Somebody new*. | `ui/day.ts:246-255` | Picture `day-shelves` | yes |
+| DAY-03 | *Bonus of €17 each if nobody misses the bus, you hand over at most 2 wrong things, and the floor is 75% clean at dawn.* | `ui/day.ts:256` | Day 6 | yes |
+| DAY-04 | *Needed tonight, not out yet*: what will be asked for and stands nowhere. *Put out* if there is a free place, else *Needs a crate stand to go on.*, *Buy one* and the price: buys, places and fills it in one press. | `ui/day.ts:259-272`, `sim/day.ts:123` | Day 4 | yes |
+| DAY-05 | *On the shelves*: every place with what it holds; empty ones *Empty wire rack*, *Empty till shelf*. | `ui/day.ts:273` | Picture `day-shelves` | yes |
+| DAY-06 | A place opened, from the list or by clicking it in the shop: the fitting, *Move*, *Turn*, *Sell for €34*, its other places, and *What goes here*: everything on sale by now that can be kept there. What is needed comes first. Marks: *Needed tonight*, *Sells itself*, *Already out*, *Here now*. | `ui/day.ts:317-380` | Picture `day-inspect` | yes |
+| DAY-07 | Looking at an article: *Costs €2, sells for €6. Holds 5.* and a line about it. Nothing there yet: *Pick something. It arrives with tonight’s delivery.* | `ui/day.ts:360`, `:378` | Picture `day-inspect` | yes |
+| DAY-08 | Pressing what is there already clears the place. | `ui/day.ts:368` | Day 4 | yes (tests `day` of the game and of the interface) |
+| DAY-09 | Till shelf: *Shelf behind the till*, *An arm’s length from the counter. The best place for whatever sells most.* It cannot be moved or sold. | `ui/day.ts:328` | Day 3 | not looked at |
+| DAY-10 | The foot says what the delivery will cost: *Tonight’s delivery comes to €21*, *Shelves are full*, or *A full delivery is €48. You’ll get what €30 buys.* | `ui/day.ts:187-200` | Picture `day-refused` | the sum yes; the other two sentences not looked at |
+| DAY-11 | *Open up* asks once if something needed is not out: *People will ask for candles you haven’t put out. Press again to open anyway.* | `ui/day.ts:202` | Day 2 | yes (tests `day` of the game and of the interface) |
+| DAY-12 | Too dear: refused, the money sticker shakes. The price is shown in a different colour beforehand. | `ui/day.ts:218-238` | Picture `day-refused` | yes (tests `day` of the game and of the interface) |
+| DAY-13 | *Fittings*: *To put things on*, and *To make it nicer*, *Better tips, and a few of them do something*. *You have 2.* Not yet: *Night 6* instead of a price. | `ui/day.ts:411` | Pictures `day-fittings`, `day-fittings-2` | yes |
+| DAY-14 | *Improvements*: *The floor*, *Tools*, *The building*, the next step of each. *As good as it gets.*, *Yours*. | `ui/day.ts:441` | Picture `day-kit` | yes |
+| DAY-15 | Everything is saved as it is done. | `ui/day.ts:134`, `game.ts:85` | Quit by day, start again | yes (test `flow`) |
+| DAY-16 | Every article, fitting, improvement, floor and customer in a list is a photograph of the model itself, taken in the shop's light. | `view/photo.ts:1` | Pictures `day-*` | changed: photographed from the models beforehand (`tests/game/studio.tscn`), to be taken again when a model changes |
+| PLC-01 | Drag a fitting with the mouse, or *Move* and arrows. It moves by whole tiles and lands where it is let go. | `ui/day.ts:634`, `:558` | Picture `day-place` | yes |
+| PLC-02 | A new one is bought by putting it down: a copy stands where it would fit; *Put it here for €34*, *Turn*, *Never mind*. | `ui/day.ts:426`, `:519` | Picture `day-place` | yes |
+| PLC-03 | Tiles under it green or red, a grid, and amber tiles that must stay free. | `view/planner.ts:31` | Picture `day-place` | yes |
+| PLC-04 | Refused with the reason: *That’s through the wall*; *Something is there already*; *The doorway has to stay clear*; *That’s where people stand to be served*; *Nobody could get past that*; *You couldn’t reach the shelf behind it*. | `ui/day.ts:25`, `sim/shop.ts:176` | Test `shop` | yes |
+| PLC-05 | It is never possible to wall in the counter, the clerk's side, the stockroom or any shelf. | `sim/shop.ts:193-203` | Test `shop` | yes (test `shop`) |
+| PLC-06 | A dragged one let go on a bad place goes back where it came from. | `ui/day.ts:654` | Day 2 | yes (test `day`) |
+| PLC-07 | Turning tries all other headings and shifts by a tile if it must; else *No room to turn it there. Move it somewhere clearer.* | `ui/day.ts:382` | Day 2 | yes (test `day`) |
+| PLC-08 | No room at all: *There’s no room for one of those. Sell or move something first.*; from the needed list *No room left on the floor for another one. Move something first.* | `ui/day.ts:430`, `:288` | Fill the shop | yes (test `shop`) |
+| PLC-09 | Selling is at once and gives everything back. | `ui/day.ts:397` | Test `shop` | yes (test `shop`) |
+| PLC-10 | A new shelf opens straight at *What goes here*. | `ui/day.ts:610` | Day 2 | yes (test `day`) |
+| PLC-11 | When walls move or the flap opens, whatever stands in the way moves to the nearest place that will do, or is sold back. | `sim/day.ts:83` | Test `shop` | yes (test `shop`) |
+| PLC-12 | Fittings hop into place. | `view/world.ts:355` | Day 2 | new: it was written and never happened (F-05); asked for, not looked at |
 
 ## 19. Improvements, fittings and looks
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| UPG-01 | **Flooring**, three steps: mirrors more (MIR-04) and opens more patterns. Laid at once, in the first pattern of its kind. | `sim/day.ts:105` | Pictures `floor-tier-*` | |
-| UPG-02 | **Mop**, two steps: MOP-01 to MOP-03. | `sim/data/upgrades.ts:89` | Replay | |
-| UPG-03 | **Basket**, two steps: HND-01. | `sim/night.ts:138` | Replay | |
-| UPG-04 | **Doormat**, two steps: GRM-06. Not seen in the shop. | `sim/night.ts:106` | Replay | |
-| UPG-05 | **Shelf behind the till**, three: one place each, on the wall within arm's reach of the counter. Posters hang where one could still go. | `sim/day.ts:104`, `view/shell.ts:187` | Picture `regular-moth` | |
-| UPG-06 | **Deeper shelves**: STK-01. | `sim/shop.ts:232` | Test `shop` | |
-| UPG-07 | **Counter flap**: a second way through at the door end; it stands open. | `sim/shop.ts:164`, `view/shell.ts:137` | Day 3 | |
-| UPG-08 | **Twin brewer**: two cups, 2.8 s each. | `sim/night.ts:226` | Replay | |
-| UPG-09 | **Stock trolley**: one crate fills two places. | `sim/night.ts:1154` | Replay | |
-| UPG-10 | **Room**: 9 × 8, then 11 × 8, then 11 × 10 with a longer counter and a fourth place at it, and six tubes instead of four. | `sim/shop.ts:102`, `:347` | Day 4, Day 7 | |
-| FIT-01 | **Rubber plant** sways. **Cactus** does nothing. | `view/fittings.ts:186`, `:200` | Picture `fittings` | |
-| FIT-02 | **Waiting bench**: two seats for whoever is left behind. | `sim/night.ts:111` | Night 3 | |
-| FIT-03 | **Standing lamp**: a moth's tip is €1 more, before charm. | `sim/night.ts:914` | Replay | |
-| FIT-04 | **Umbrella stand**: GRM-06, only within 3 of the door. | `sim/night.ts:105` | Replay | |
-| FIT-05 | **Drying fan**: GRM-08. It spins, and stops with the power. | `view/fittings.ts:255` | Night 5 | |
-| FIT-06 | **Fish tank**: five fish going round. | `view/fittings.ts:263` | Picture `fittings` | |
-| FIT-07 | **Shop cat** on a cushion: breathes, tilts its head. Its reflection is a cat. | `view/fittings.ts:280` | Picture `fittings` | |
-| FIT-08 | **Jukebox**: its tunes instead of the radio's (MUS-04). Its arch goes round the rainbow in 20 s, the record turns. | `view/fittings.ts:291` | Night 7 | |
-| FIT-09 | **Gumball machine**, **claw machine**, **photo booth**: MNY-07. The claw wanders by itself. The booth has four small prints on its side. | `view/fittings.ts:242`, `:301`, `:313` | Picture `fittings` | |
-| FIT-10 | **Fridge**, **freezer**, **racks**: goods behind glass, price labels along the edges. Tall ones hide who stands behind. | `view/fittings.ts:37-115` | Picture `goods` | |
+| UPG-01 | **Flooring**, three steps: mirrors more (MIR-04) and opens more patterns. Laid at once, in the first pattern of its kind. | `sim/day.ts:105` | Pictures `floor-tier-*` | yes, all four steps |
+| UPG-02 | **Mop**, two steps: MOP-01 to MOP-03. | `sim/data/upgrades.ts:89` | Replay | yes, by Replay |
+| UPG-03 | **Basket**, two steps: HND-01. | `sim/night.ts:138` | Replay | yes, by Replay |
+| UPG-04 | **Doormat**, two steps: GRM-06. Not seen in the shop. | `sim/night.ts:106` | Replay | yes, by Replay |
+| UPG-05 | **Shelf behind the till**, three: one place each, on the wall within arm's reach of the counter. Posters hang where one could still go. | `sim/day.ts:104`, `view/shell.ts:187` | Picture `regular-moth` | yes |
+| UPG-06 | **Deeper shelves**: STK-01. | `sim/shop.ts:232` | Test `shop` | yes (test `shop`) |
+| UPG-07 | **Counter flap**: a second way through at the door end; it stands open. | `sim/shop.ts:164`, `view/shell.ts:137` | Day 3 | yes (`evidence/fixtures/flap.jpg`) |
+| UPG-08 | **Twin brewer**: two cups, 2.8 s each. | `sim/night.ts:226` | Replay | yes, by Replay |
+| UPG-09 | **Stock trolley**: one crate fills two places. | `sim/night.ts:1154` | Replay | yes, by Replay |
+| UPG-10 | **Room**: 9 × 8, then 11 × 8, then 11 × 10 with a longer counter and a fourth place at it, and six tubes instead of four. | `sim/shop.ts:102`, `:347` | Day 4, Day 7 | 9 × 8 yes; the larger rooms by rule, their new walls are being made |
+| FIT-01 | **Rubber plant** sways. **Cactus** does nothing. | `view/fittings.ts:186`, `:200` | Picture `fittings` | not looked at in motion |
+| FIT-02 | **Waiting bench**: two seats for whoever is left behind. | `sim/night.ts:111` | Night 3 | yes |
+| FIT-03 | **Standing lamp**: a moth's tip is €1 more, before charm. | `sim/night.ts:914` | Replay | changed: it lights the floor around it as well (W-02); not looked at |
+| FIT-04 | **Umbrella stand**: GRM-06, only within 3 of the door. | `sim/night.ts:105` | Replay | yes, by Replay |
+| FIT-05 | **Drying fan**: GRM-08. It spins, and stops with the power. | `view/fittings.ts:255` | Night 5 | the rule yes; the spinning not looked at |
+| FIT-06 | **Fish tank**: five fish going round. | `view/fittings.ts:263` | Picture `fittings` | not looked at in motion |
+| FIT-07 | **Shop cat** on a cushion: breathes, tilts its head. Its reflection is a cat. | `view/fittings.ts:280` | Picture `fittings` | not looked at in motion |
+| FIT-08 | **Jukebox**: its tunes instead of the radio's (MUS-04). Its arch goes round the rainbow in 20 s, the record turns. | `view/fittings.ts:291` | Night 7 | the rule yes; not looked at in motion |
+| FIT-09 | **Gumball machine**, **claw machine**, **photo booth**: MNY-07. The claw wanders by itself. The booth has four small prints on its side. | `view/fittings.ts:242`, `:301`, `:313` | Picture `fittings` | the rule yes; not looked at in motion |
+| FIT-10 | **Fridge**, **freezer**, **racks**: goods behind glass, price labels along the edges. Tall ones hide who stands behind. | `view/fittings.ts:37-115` | Picture `goods` | yes |
 
 
 **Fittings that live.** What moves or glows in each by itself, day and night. *Power* is 0 to 1, see LGT-03.
@@ -593,10 +599,10 @@ What each action answers with: Map 11.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| LOK-01 | Eight floors, 25 colour sets; four walls, 13 sets. A floor needs the flooring it belongs to: *Needs ceramic tile*, *Needs terrazzo*, *Needs marble*. Free. | `sim/data/style.ts:15`, `ui/day.ts:468` | Pictures `day-look`, `day-look-2` | |
-| LOK-02 | Eight colours of counter and of apron; six of sign. The clerk has a new apron on at once, and bounces. | `ui/day.ts:495-497` | Picture `day-look-2` | |
-| LOK-03 | The sign outside: any 12 letters, in capitals. Empty: *BAY 4*. It is seen on the title, on the receipt and in the leaving ending. | `ui/day.ts:501`, `view/shell.ts:261`, `ui/sheets.ts:31` | Pictures `title-continue`, `receipt` | |
-| LOK-04 | The apron's colour is also the one in the floor, and everything the empty apron does there. | `view/cast.ts:375` | Picture `clerk` | |
+| LOK-01 | Eight floors, 25 colour sets; four walls, 13 sets. A floor needs the flooring it belongs to: *Needs ceramic tile*, *Needs terrazzo*, *Needs marble*. Free. | `sim/data/style.ts:15`, `ui/day.ts:468` | Pictures `day-look`, `day-look-2` | yes in the lists, the rosette and azulejo in the shop |
+| LOK-02 | Eight colours of counter and of apron; six of sign. The clerk has a new apron on at once, and bounces. | `ui/day.ts:495-497` | Picture `day-look-2` | counter and sign yes; the bounce not looked at |
+| LOK-03 | The sign outside: any 12 letters, in capitals. Empty: *BAY 4*. It is seen on the title, on the receipt and in the leaving ending. | `ui/day.ts:501`, `view/shell.ts:261`, `ui/sheets.ts:31` | Pictures `title-continue`, `receipt` | yes on the title and the receipt |
+| LOK-04 | The apron's colour is also the one in the floor, and everything the empty apron does there. | `view/cast.ts:375` | Picture `clerk` | yes in orange; no other colour looked at |
 
 | Id | Name | Tiles | Holds | Price | From night | Charm | Height | Printed about it |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -668,41 +674,41 @@ What each action answers with: Map 11.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| DWN-01 | The last bus gone, 16 s to finish the floor in the morning light. *Close up now* ends it. | `sim/night.ts:248`, `:327` | Picture `dawn` | |
-| DWN-02 | Birds, and Allotments on a guitar. | `audio/ambience.ts:204`, `audio/sound.ts:201` | Listen, Night 1 to the end | |
-| DWN-03 | Closing: the tubes go out one after another, 0.34 s apart, and leave the shop to the morning. | `view/world.ts:260`, `:363` | Picture `lights-out` | |
-| REC-01 | The receipt prints itself, a line every 62 ms: sign, *Night 3, closed at 06:00*, *Served 12 of 13*, *Tips*, *Grabbed in passing*, *Coin machines*, *Stock used*, the three bonuses, *Made tonight*, *In the till*, *Right first time*, *Best run*, *Stayed to help*. What is nothing is left out, but for *Tips*. | `ui/sheets.ts:25` | Picture `receipt` | |
-| REC-02 | A bonus missed says by how much: *1 did*, *2 left*, *3 wrong*, *5 served*, *61%*. | `sim/night.ts:1283-1295` | Night 5 | |
-| REC-03 | First press: all at once. Second: *Lock up*. | `ui/sheets.ts:70` | Night 1 | |
-| END-01 | When all eight are back and Odete has said so, one more bus comes after that night's dawn: *NOT IN SERVICE*. The door is open to the clerk. | `sim/night.ts:252`, `:345` | Test `night`. Picture `last-bus`. | |
-| END-02 | It waits as long as it takes. Nothing else happens. | `sim/night.ts:260` | Test `night` | |
-| END-03 | **Get on**, at either door: five lines, the shop from across the road getting smaller. Title. | `game.ts:402`, `sim/data/story.ts:56` | Pictures `ending-left`, `ending-left-name`. Map 7. | |
-| END-04 | **Stay**, behind the counter: five lines; at the third the camera looks down and somebody looks back up; at the fifth that one waves by itself. Title. | `game.ts:409`, `sim/data/story.ts:64`, `view/cast.ts:400` | Pictures `ending-stayed-1`, `-2`, `-3` | |
-| END-05 | After leaving: a new clerk, nobody in the apron again, all that was handed back gone from the floor. Everything it *does* stays. | `view/world.ts:250` | Continue after leaving | |
-| END-06 | After staying: the same clerk, as they are in the floor. | `view/world.ts:250` | Continue after staying | |
-| END-07 | After either the nights go on, and that bus never comes again. | `sim/night.ts:252` | Test `night` | |
+| DWN-01 | The last bus gone, 16 s to finish the floor in the morning light. *Close up now* ends it. | `sim/night.ts:248`, `:327` | Picture `dawn` | yes |
+| DWN-02 | Birds, and Allotments on a guitar. | `audio/ambience.ts:204`, `audio/sound.ts:201` | Listen, Night 1 to the end | plays; nobody has listened |
+| DWN-03 | Closing: the tubes go out one after another, 0.34 s apart, and leave the shop to the morning. | `view/world.ts:260`, `:363` | Picture `lights-out` | the dark shop behind the receipt yes; one after another not looked at |
+| REC-01 | The receipt prints itself, a line every 62 ms: sign, *Night 3, closed at 06:00*, *Served 12 of 13*, *Tips*, *Grabbed in passing*, *Coin machines*, *Stock used*, the three bonuses, *Made tonight*, *In the till*, *Right first time*, *Best run*, *Stayed to help*. What is nothing is left out, but for *Tips*. | `ui/sheets.ts:25` | Picture `receipt` | changed: out of the till, bottom right, and it leaves a line to sign |
+| REC-02 | A bonus missed says by how much: *1 did*, *2 left*, *3 wrong*, *5 served*, *61%*. | `sim/night.ts:1283-1295` | Night 5 | yes |
+| REC-03 | First press: all at once. Second: *Lock up*. | `ui/sheets.ts:70` | Night 1 | yes |
+| END-01 | When all eight are back and Odete has said so, one more bus comes after that night's dawn: *NOT IN SERVICE*. The door is open to the clerk. | `sim/night.ts:252`, `:345` | Test `night`. Picture `last-bus`. | yes |
+| END-02 | It waits as long as it takes. Nothing else happens. | `sim/night.ts:260` | Test `night` | yes |
+| END-03 | **Get on**, at either door: five lines, the shop from across the road getting smaller. Title. | `game.ts:402`, `sim/data/story.ts:56` | Pictures `ending-left`, `ending-left-name`. Map 7. | yes |
+| END-04 | **Stay**, behind the counter: five lines; at the third the camera looks down and somebody looks back up; at the fifth that one waves by itself. Title. | `game.ts:409`, `sim/data/story.ts:64`, `view/cast.ts:400` | Pictures `ending-stayed-1`, `-2`, `-3` | yes |
+| END-05 | After leaving: a new clerk, nobody in the apron again, all that was handed back gone from the floor. Everything it *does* stays. | `view/world.ts:250` | Continue after leaving | the rule yes (test `flow`); the clerk afterwards not looked at |
+| END-06 | After staying: the same clerk, as they are in the floor. | `view/world.ts:250` | Continue after staying | the rule yes (test `flow`); the clerk afterwards not looked at |
+| END-07 | After either the nights go on, and that bus never comes again. | `sim/night.ts:252` | Test `night` | yes |
 
 ## 21. Title, pause, settings, saving
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| TTL-01 | The shop at night from across the road, the player's own, the clerk behind the counter, rain. The name runs in on lamps from the right like a destination and stays. | `game.ts:246`, `ui/title.ts:48` | Pictures `title-new`, `title-continue` | |
-| TTL-02 | *Start the first night* or *Continue to night 7*; *Settings*. Enter starts at once. | `ui/title.ts:33` | Start | |
-| TTL-03 | A new game goes straight into night 1, with Odete's note and *Pick up the mop*. | `game.ts:263` | Picture `note-first` | |
-| PAU-01 | Pausing stops shop and clerk, not the picture: rain falls, lamps burn, the music goes behind a wall. | `game.ts:884`, `audio/sound.ts:166` | Picture `pause` | |
-| PAU-02 | Pauses by itself when the window is hidden in a night. All sound stops then. | `game.ts:185` | Night 1, minimise | |
-| PAU-03 | *Leave for the title screen. Tonight starts again next time*: a night broken off is not saved. | `ui/sheets.ts:156` | Night 2 | |
-| SET-01 | Volumes: *Everything* 0.8, *Music* 0.7, *Sounds* 0.9, *Voices* 0.8, *Rain and hum* 0.7, in steps of 0.05, heard at once. Loudness is the square. | `ui/sheets.ts:173`, `core/settings.ts:27`, `audio/sound.ts:156` | Picture `settings` | |
-| SET-02 | *Picture*: *Chunky* 300, *Normal* 400, *Fine* 540 lines. | `ui/sheets.ts:161` | Picture `settings` | |
-| SET-03 | *Patient drivers*, *Pictures in speech*, *Bigger lettering*, *Flickering lamps*, *Camera shake*: section 24. | `ui/sheets.ts:175` | Picture `settings` | |
-| SET-04 | *Start over from night 1*, on the title only, asks once more: *This clears the shop you have. Press again to do it*. | `ui/sheets.ts:145` | Title with a save | |
-| SET-05 | Settings are kept apart from the game and outlive a new one. | `core/settings.ts:23` | Start over, look again | |
-| SET-06 | The keys are written at the foot: *WASD walk, E use, Space mop, Q next item, Tab notes*. | `ui/sheets.ts:181` | Picture `pause` | |
-| SAV-01 | One game, saved by itself: when the day opens, at every change by day, when the shop opens for the night (delivery already paid and on the shelves), when it closes, at an ending. **Never during a night.** A new game is first written when night 1 closes. | `game.ts:85`, `:214`, `:306`, `:334`, `:361`, `:377` | Quit in the middle of night 3: *Continue to night 3*, shelves full, nothing earned. `SAVES.md`. | |
-| SAV-02 | A save from an earlier version gets what it lacks. One that can't be read is not used. | `sim/shop.ts:316` | Test `saves` | |
-| SAV-03 | If nothing can be stored the game plays on. | `sim/shop.ts:329` | Test `saves` | |
-| SAV-04 | Everything about the shop is in it, also who has been met, what has been found out, every hint shown and note read, every night's result, the name on the badge and how it ended. | `sim/shop.ts:47-73` | Test `saves` | |
-| SAV-05 | A browser save can be carried over. New: native only. | – | Test `saves`; `SAVES.md` | |
+| TTL-01 | The shop at night from across the road, the player's own, the clerk behind the counter, rain. The name runs in on lamps from the right like a destination and stays. | `game.ts:246`, `ui/title.ts:48` | Pictures `title-new`, `title-continue` | changed: NIGHT in lit letters on the roof, SHIFT in the road |
+| TTL-02 | *Start the first night* or *Continue to night 7*; *Settings*. Enter starts at once. | `ui/title.ts:33` | Start | changed: a board with six or seven lines, three games side by side, records, credits, quit |
+| TTL-03 | A new game goes straight into night 1, with Odete's note and *Pick up the mop*. | `game.ts:263` | Picture `note-first` | yes |
+| PAU-01 | Pausing stops shop and clerk, not the picture: rain falls, lamps burn, the music goes behind a wall. | `game.ts:884`, `audio/sound.ts:166` | Picture `pause` | yes; the muffled music nobody has listened to |
+| PAU-02 | Pauses by itself when the window is hidden in a night. All sound stops then. | `game.ts:185` | Night 1, minimise | changed: also when another window comes in front, not only when hidden (test `window`) |
+| PAU-03 | *Leave for the title screen. Tonight starts again next time*: a night broken off is not saved. | `ui/sheets.ts:156` | Night 2 | yes |
+| SET-01 | Volumes: *Everything* 0.8, *Music* 0.7, *Sounds* 0.9, *Voices* 0.8, *Rain and hum* 0.7, in steps of 0.05, heard at once. Loudness is the square. | `ui/sheets.ts:173`, `core/settings.ts:27`, `audio/sound.ts:156` | Picture `settings` | changed: the interface has a slider of its own; test `window` |
+| SET-02 | *Picture*: *Chunky* 300, *Normal* 400, *Fine* 540 lines. | `ui/sheets.ts:161` | Picture `settings` | yes in the list; Chunky and Fine not looked at in the game |
+| SET-03 | *Patient drivers*, *Pictures in speech*, *Bigger lettering*, *Flickering lamps*, *Camera shake*: section 24. | `ui/sheets.ts:175` | Picture `settings` | yes in the list |
+| SET-04 | *Start over from night 1*, on the title only, asks once more: *This clears the shop you have. Press again to do it*. | `ui/sheets.ts:145` | Title with a save | changed: *Tear it up* on a card of the rack |
+| SET-05 | Settings are kept apart from the game and outlive a new one. | `core/settings.ts:23` | Start over, look again | yes (test `settings`) |
+| SET-06 | The keys are written at the foot: *WASD walk, E use, Space mop, Q next item, Tab notes*. | `ui/sheets.ts:181` | Picture `pause` | yes |
+| SAV-01 | One game, saved by itself: when the day opens, at every change by day, when the shop opens for the night (delivery already paid and on the shelves), when it closes, at an ending. **Never during a night.** A new game is first written when night 1 closes. | `game.ts:85`, `:214`, `:306`, `:334`, `:361`, `:377` | Quit in the middle of night 3: *Continue to night 3*, shelves full, nothing earned. `SAVES.md`. | changed: three games instead of one (test `flow`) |
+| SAV-02 | A save from an earlier version gets what it lacks. One that can't be read is not used. | `sim/shop.ts:316` | Test `saves` | yes; a damaged one is told of, and its copy from before is used (tests `saves`, `window`) |
+| SAV-03 | If nothing can be stored the game plays on. | `sim/shop.ts:329` | Test `saves` | yes, told of once (test `window`) |
+| SAV-04 | Everything about the shop is in it, also who has been met, what has been found out, every hint shown and note read, every night's result, the name on the badge and how it ended. | `sim/shop.ts:47-73` | Test `saves` | yes (tests `saves`, `flow`) |
+| SAV-05 | A browser save can be carried over. New: native only. | – | Test `saves`; `SAVES.md` | yes: the file dropped on the title (test `flow`) |
 
 ## 22. Controls
 
@@ -710,18 +716,18 @@ Who gets a press: Map 13.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| INP-01 | Keys: `WASD` or arrows, `E` or Enter use, Space or either Shift mop, `Q` next in hand, `R` next bus, Tab or `N` notebook, Esc or `P` pause. | `core/input.ts:6`, `:41-65`, `game.ts:480` | Night 1 | |
-| INP-02 | Mouse: a click walks there; on a thing or somebody, walks there and uses it. Held down, the clerk follows the pointer, slower when near. Right button mops. | `core/input.ts:71-97`, `game.ts:631`, `:643` | Night 1 with the mouse alone | |
-| INP-03 | A click near a small thing counts: within 15u, people and jobs before shelves. | `game.ts:596` | Night 5 | |
-| INP-04 | A click on the label uses it, on the tray picks from it, on *Mop*, *Notes*, *Pause* presses them. | `game.ts:160-184` | Night 1 | |
-| INP-05 | The pointer becomes a hand over what can be used; by day a grabbing hand over what can be moved. | `game.ts:148`, `ui/day.ts:122` | Night 1, Day 2 | |
-| INP-06 | Gamepad at night: stick or cross walks, A use, Y next in hand, X or right shoulder or right trigger mop, left shoulder or left stick next bus, Start pause, Select notebook. | `core/input.ts:126-145` | Gamepad | |
-| INP-07 | Gamepad elsewhere: stick or cross steps between buttons, five a second, A yes, B back, X turn, Y move, shoulders for tabs. | `game.ts:141`, `:659` | Gamepad, Day 2 | |
-| INP-08 | The whole game can be played with keys alone, by day too: arrows go to the nearest button that way, Tab goes round. | `ui/focus.ts:22` | Day 2, no mouse | |
-| INP-09 | Touch: tap and hold as with the mouse; `Mop` stays down until pressed again; buttons grow; key caps go. Changes over by itself with whatever was used last. | `core/input.ts:102`, `game.ts:133`, `:168` | Touch screen | |
-| INP-10 | A key held when a sheet opens, or when the window loses focus, does not go on walking. | `core/input.ts:108`, `game.ts:152` | Night 1, hold `D`, press Esc | |
-| INP-11 | Keys act by their place on the board, not by their letter, so they fit any keyboard. | `core/input.ts:61` | Another layout | |
-| INP-12 | Changing keys: not in the browser version. The owner asks for it natively. | – | `UI_DESIGN_SYSTEM.md` | |
+| INP-01 | Keys: `WASD` or arrows, `E` or Enter use, Space or either Shift mop, `Q` next in hand, `R` next bus, Tab or `N` notebook, Esc or `P` pause. | `core/input.ts:6`, `:41-65`, `game.ts:480` | Night 1 | yes |
+| INP-02 | Mouse: a click walks there; on a thing or somebody, walks there and uses it. Held down, the clerk follows the pointer, slower when near. Right button mops. | `core/input.ts:71-97`, `game.ts:631`, `:643` | Night 1 with the mouse alone | yes |
+| INP-03 | A click near a small thing counts: within 15u, people and jobs before shelves. | `game.ts:596` | Night 5 | yes (tests `input`, `day`) |
+| INP-04 | A click on the label uses it, on the tray picks from it, on *Mop*, *Notes*, *Pause* presses them. | `game.ts:160-184` | Night 1 | yes (tests `input`, `day`) |
+| INP-05 | The pointer becomes a hand over what can be used; by day a grabbing hand over what can be moved. | `game.ts:148`, `ui/day.ts:122` | Night 1, Day 2 | changed: a pointer of its own; not looked at |
+| INP-06 | Gamepad at night: stick or cross walks, A use, Y next in hand, X or right shoulder or right trigger mop, left shoulder or left stick next bus, Start pause, Select notebook. | `core/input.ts:126-145` | Gamepad | yes, with a controller's events; no real controller tried |
+| INP-07 | Gamepad elsewhere: stick or cross steps between buttons, five a second, A yes, B back, X turn, Y move, shoulders for tabs. | `game.ts:141`, `:659` | Gamepad, Day 2 | yes, with a controller's events; no real controller tried |
+| INP-08 | The whole game can be played with keys alone, by day too: arrows go to the nearest button that way, Tab goes round. | `ui/focus.ts:22` | Day 2, no mouse | yes |
+| INP-09 | Touch: tap and hold as with the mouse; `Mop` stays down until pressed again; buttons grow; key caps go. Changes over by itself with whatever was used last. | `core/input.ts:102`, `game.ts:133`, `:168` | Touch screen | not tried on a touch screen |
+| INP-10 | A key held when a sheet opens, or when the window loses focus, does not go on walking. | `core/input.ts:108`, `game.ts:152` | Night 1, hold `D`, press Esc | yes (tests `input`, `day`) |
+| INP-11 | Keys act by their place on the board, not by their letter, so they fit any keyboard. | `core/input.ts:61` | Another layout | yes: by place (`physical_keycode`); no other keyboard tried |
+| INP-12 | Changing keys: not in the browser version. The owner asks for it natively. | – | `UI_DESIGN_SYSTEM.md` | yes: every key and button, two each |
 
 ## 23. Picture and automatic quality
 
@@ -729,29 +735,29 @@ The native picture is described in `ART_DIRECTION.md`. These are the browser ver
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| PIC-01 | Drawn small and enlarged by whole numbers, so every pixel is the same size: 360 lines at 1080p (setting *Normal*), 270 *Chunky*, 540 *Fine*. | `view/pipeline.ts:132-151` | Picture `night1-first-customer`, magnified | |
-| PIC-02 | A dark line one pixel wide wherever something stands in front of something else. | `view/pipeline.ts:36` | the same | |
-| PIC-03 | 15-bit colour with a 4 × 4 dither, colours 12 % stronger, blacks leaning to bottle green, corners a little darker. | `view/pipeline.ts:45-62` | the same | |
-| PIC-04 | Lettering keeps its own pixel grid, the same as the picture's, never under a readable size. | `game.ts:197-204` | Small window | |
-| PAC-01 | If frames take over 22 ms on average for 2.5 s the picture gets plainer by a step: 1 the mirror borrows the shop's shadows, 2 shadows every other frame and a smaller mirror, 3 fewer pixels. Never back up, so it does not come and go. | `core/pace.ts:25`, `view/pipeline.ts:80` | Slow machine | |
-| PAC-02 | Not judged for 3 s after the start, 1.5 s after each cut, or while the window is away. | `core/pace.ts:20-35`, `game.ts:241`, `:877` | – | |
-| PAC-03 | Rules never step more than 0.034 s at once, whatever the frames do. | `game.ts:900` | Test `night` | |
-| PAC-04 | A message in plain words if the picture cannot be started. | `main.ts:9-16` | – (natively: no Vulkan) | |
+| PIC-01 | Drawn small and enlarged by whole numbers, so every pixel is the same size: 360 lines at 1080p (setting *Normal*), 270 *Chunky*, 540 *Fine*. | `view/pipeline.ts:132-151` | Picture `night1-first-customer`, magnified | yes |
+| PIC-02 | A dark line one pixel wide wherever something stands in front of something else. | `view/pipeline.ts:36` | the same | yes |
+| PIC-03 | 15-bit colour with a 4 × 4 dither, colours 12 % stronger, blacks leaning to bottle green, corners a little darker. | `view/pipeline.ts:45-62` | the same | not compared |
+| PIC-04 | Lettering keeps its own pixel grid, the same as the picture's, never under a readable size. | `game.ts:197-204` | Small window | not compared |
+| PAC-01 | If frames take over 22 ms on average for 2.5 s the picture gets plainer by a step: 1 the mirror borrows the shop's shadows, 2 shadows every other frame and a smaller mirror, 3 fewer pixels. Never back up, so it does not come and go. | `core/pace.ts:25`, `view/pipeline.ts:80` | Slow machine | changed: three levels, the picture's size stays; not seen to happen |
+| PAC-02 | Not judged for 3 s after the start, 1.5 s after each cut, or while the window is away. | `core/pace.ts:20-35`, `game.ts:241`, `:877` | – | yes, by reading; not seen to happen |
+| PAC-03 | Rules never step more than 0.034 s at once, whatever the frames do. | `game.ts:900` | Test `night` | changed: steps of one sixtieth, however long the picture took |
+| PAC-04 | A message in plain words if the picture cannot be started. | `main.ts:9-16` | – (natively: no Vulkan) | not tried |
 
 ## 24. Making it easier to play
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| ACC-01 | *Patient drivers*: every bus stands half as long again. Counts from the next night on. No penalty, no mark. | `sim/night.ts:97`, `game.ts:281` | Replay, runs `patient-*` | |
-| ACC-02 | *Pictures in speech*: REQ-09. On at first. | `ui/hud.ts:420` | Settings | |
-| ACC-03 | *Bigger lettering*: a quarter larger, and never under 1.9 px a dot. | `game.ts:197` | Settings | |
-| ACC-04 | *Flickering lamps* off: no buzzing tubes. The street lamp's stutter stays (it should not). | `game.ts:913`, `view/street.ts:127` | Settings, Night 8 | |
-| ACC-05 | *Camera shake* off. | `game.ts:864` | Settings, Night 7 | |
-| ACC-06 | Both off at first if the system asks for less motion; then stamps, pops, shakes and sheets do not move either. | `core/settings.ts:25`, `ui/ui.css:163`, `:323`, `:450` | Windows setting | |
-| ACC-07 | Nothing is said by colour alone: tones differ in words, the board in words and bar, tiles in red come with the reason. | `ui/hud.ts:216`, `ui/day.ts:25` | – | |
-| ACC-08 | No timer where one reads: sheets stop the shop. | `game.ts:897` | Night 1, Tab | |
-| ACC-09 | Sounds say most things twice: hooting, ticks, footsteps, pings. | Map 9 | – | |
-| ACC-10 | Labels and live texts for screen readers. | `ui/title.ts:22`, `:81`, `ui/stack.ts:40` | Browser only; natively Godot's AccessKit | |
+| ACC-01 | *Patient drivers*: every bus stands half as long again. Counts from the next night on. No penalty, no mark. | `sim/night.ts:97`, `game.ts:281` | Replay, runs `patient-*` | yes, by Replay |
+| ACC-02 | *Pictures in speech*: REQ-09. On at first. | `ui/hud.ts:420` | Settings | the setting is there; not looked at |
+| ACC-03 | *Bigger lettering*: a quarter larger, and never under 1.9 px a dot. | `game.ts:197` | Settings | yes (tests of the interface, at every size of window) |
+| ACC-04 | *Flickering lamps* off: no buzzing tubes. The street lamp's stutter stays (it should not). | `game.ts:913`, `view/street.ts:127` | Settings, Night 8 | the setting is there; not looked at |
+| ACC-05 | *Camera shake* off. | `game.ts:864` | Settings, Night 7 | the setting is there; not looked at |
+| ACC-06 | Both off at first if the system asks for less motion; then stamps, pops, shakes and sheets do not move either. | `core/settings.ts:25`, `ui/ui.css:163`, `:323`, `:450` | Windows setting | asks Windows on the first start; not tried |
+| ACC-07 | Nothing is said by colour alone: tones differ in words, the board in words and bar, tiles in red come with the reason. | `ui/hud.ts:216`, `ui/day.ts:25` | – | yes |
+| ACC-08 | No timer where one reads: sheets stop the shop. | `game.ts:897` | Night 1, Tab | yes |
+| ACC-09 | Sounds say most things twice: hooting, ticks, footsteps, pings. | Map 9 | – | plays; nobody has listened |
+| ACC-10 | Labels and live texts for screen readers. | `ui/title.ts:22`, `:81`, `ui/stack.ts:40` | Browser only; natively Godot's AccessKit | names for everything one can get to (test of the interface); no screen reader tried |
 
 ## 25. Music, radio, sound
 
@@ -759,42 +765,42 @@ Tunes, instruments and every sound: Map 9 and Map 10.
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| MUS-01 | Six tunes written for the game, played by the program itself: Bay Four (bossa, 126), Lamp Works (waltz, 138), The Reservoir (slow, 84), Allotments (shuffle, 116), Twenty-two (cha-cha, 118), Cold Stores (very slow, 78). | `audio/music.ts:24-91` | Test `words`: in time and in tune | |
-| MUS-02 | At night they come out of a small radio, a different one first each night, then all in turn, with 2.4 s between. | `audio/sound.ts:190` | Night 1, Night 2 | |
-| MUS-03 | From night 7 reception goes odd four nights in five: organ (7), celesta (8), flat and slow (9), nothing wrong (10), whistling (11), and round again. | `audio/sound.ts:190-219` | Night 7 to Night 11 | |
-| MUS-04 | With a jukebox: The Reservoir, Cold Stores, Lamp Works, fuller. | `audio/sound.ts:190-219` | Night 7 | |
-| MUS-05 | Follows the shop: a shaker in a bus's last 9 s while somebody is unserved; a run warms it up with a vibraphone and a tambourine; in a power cut it winds down and up again. | `audio/sound.ts:250`, `audio/music.ts:275`, `:407` | Night 8 | |
-| MUS-06 | Its tape sags when things go wrong. | `audio/sound.ts:24` | Night 2, wrong thing thrice in a row | |
-| MUS-07 | Ducks for the three great moments: first moth, something handed back, dawn. | `audio/sound.ts:26`, `:235` | Night 1 | |
-| MUS-08 | Title, dawn, day and endings have arrangements of their own. | `audio/sound.ts:190-219` | Map 10 | |
-| MUS-09 | Silent while the last bus stands. | `game.ts:846` | Last bus | |
-| SFX-01 | A sound of its own for every event and every action. | `audio/sfx.ts:41-225` | Map 9 | |
-| SFX-02 | Right first time climbs a scale with the run, so one hears how it goes. | `audio/sfx.ts:75` | Night 5, `--bot good` | |
-| SFX-03 | Last 5 s of a bus: a tick a second, rising, while anybody off it is unserved. | `audio/sound.ts:273` | Night 1, wait | |
-| SFX-04 | From left to right where they happen. | `game.ts:672` | Headphones | |
-| AMB-01 | Rain, louder at the open door; strip lights hum by how many burn; the fridge by how many there are; the bus's diesel; a car now and then; drips; the town; birds in the morning. | `audio/ambience.ts:135-238` | Map 10 | |
-| AMB-02 | Nine kinds of footsteps. | `audio/ambience.ts:242` | `CHARACTER_ROSTER.md` | |
-| AMB-03 | The mop swishes with speed and now and then squeaks. The buffer whirrs. | `audio/ambience.ts:158` | Night 1, Night 6 | |
-| VOX-01 | Nine kinds of voice without words, each line spoken from its own vowels. A clue for those who listen. | `audio/voices.ts:23` | `CHARACTER_ROSTER.md` | |
-| VOX-02 | Questions rise, statements sink; happy and upset sound so. Two of a kind differ a little. | `audio/voices.ts:79-146` | Night 5 | |
+| MUS-01 | Six tunes written for the game, played by the program itself: Bay Four (bossa, 126), Lamp Works (waltz, 138), The Reservoir (slow, 84), Allotments (shuffle, 116), Twenty-two (cha-cha, 118), Cold Stores (very slow, 78). | `audio/music.ts:24-91` | Test `words`: in time and in tune | plays (tests `audio`); nobody has listened |
+| MUS-02 | At night they come out of a small radio, a different one first each night, then all in turn, with 2.4 s between. | `audio/sound.ts:190` | Night 1, Night 2 | plays (tests `audio`); nobody has listened |
+| MUS-03 | From night 7 reception goes odd four nights in five: organ (7), celesta (8), flat and slow (9), nothing wrong (10), whistling (11), and round again. | `audio/sound.ts:190-219` | Night 7 to Night 11 | plays (tests `audio`); nobody has listened |
+| MUS-04 | With a jukebox: The Reservoir, Cold Stores, Lamp Works, fuller. | `audio/sound.ts:190-219` | Night 7 | plays (tests `audio`); nobody has listened |
+| MUS-05 | Follows the shop: a shaker in a bus's last 9 s while somebody is unserved; a run warms it up with a vibraphone and a tambourine; in a power cut it winds down and up again. | `audio/sound.ts:250`, `audio/music.ts:275`, `:407` | Night 8 | plays (tests `audio`); nobody has listened |
+| MUS-06 | Its tape sags when things go wrong. | `audio/sound.ts:24` | Night 2, wrong thing thrice in a row | plays (tests `audio`); nobody has listened |
+| MUS-07 | Ducks for the three great moments: first moth, something handed back, dawn. | `audio/sound.ts:26`, `:235` | Night 1 | plays (tests `audio`); nobody has listened |
+| MUS-08 | Title, dawn, day and endings have arrangements of their own. | `audio/sound.ts:190-219` | Map 10 | plays (tests `audio`); nobody has listened |
+| MUS-09 | Silent while the last bus stands. | `game.ts:846` | Last bus | plays (tests `audio`); nobody has listened |
+| SFX-01 | A sound of its own for every event and every action. | `audio/sfx.ts:41-225` | Map 9 | plays (tests `audio`); nobody has listened |
+| SFX-02 | Right first time climbs a scale with the run, so one hears how it goes. | `audio/sfx.ts:75` | Night 5, `--bot good` | plays (tests `audio`); nobody has listened |
+| SFX-03 | Last 5 s of a bus: a tick a second, rising, while anybody off it is unserved. | `audio/sound.ts:273` | Night 1, wait | plays (tests `audio`); nobody has listened |
+| SFX-04 | From left to right where they happen. | `game.ts:672` | Headphones | plays (tests `audio`); nobody has listened |
+| AMB-01 | Rain, louder at the open door; strip lights hum by how many burn; the fridge by how many there are; the bus's diesel; a car now and then; drips; the town; birds in the morning. | `audio/ambience.ts:135-238` | Map 10 | plays (tests `audio`); nobody has listened |
+| AMB-02 | Nine kinds of footsteps. | `audio/ambience.ts:242` | `CHARACTER_ROSTER.md` | plays (tests `audio`); nobody has listened |
+| AMB-03 | The mop swishes with speed and now and then squeaks. The buffer whirrs. | `audio/ambience.ts:158` | Night 1, Night 6 | plays (tests `audio`); nobody has listened |
+| VOX-01 | Nine kinds of voice without words, each line spoken from its own vowels. A clue for those who listen. | `audio/voices.ts:23` | `CHARACTER_ROSTER.md` | plays (tests `audio`); nobody has listened |
+| VOX-02 | Questions rise, statements sink; happy and upset sound so. Two of a kind differ a little. | `audio/voices.ts:79-146` | Night 5 | plays (tests `audio`); nobody has listened |
 
 ## 26. Street, shop and small life
 
 | Id | What it does | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| STT-01 | The bus: ten tiles long, orange with a cream stripe, lit windows with heads in about half the seats, number and name in amber dots in front and on the side, brake lights, shivering engine. It nods as it stops and kneels at the kerb. | `view/street.ts:137-292`, `view/world.ts:442-474` | Pictures `bus-coming`, `bus-open` | |
-| STT-02 | *NOT IN SERVICE*: the same bus. | `view/world.ts:448` | Picture `last-bus` | |
-| STT-03 | Shelter with a bench, stop with a 4, bin, railings across the road. | `view/street.ts:39` | Picture `bus-coming` | |
-| STT-04 | Three sodium lamps. The first stutters now and then. They go out as it gets light. | `view/street.ts:125` | Night 1 | |
-| STT-05 | Paving in waves, double yellow road lines, puddles with rings of rain. | `view/floor.ts:145-206` | Picture `bus-open` | |
-| STT-06 | Rain outside only, half by day, gone in the morning. | `view/world.ts:341` | Picture `dawn` | |
-| SHP-01 | Sliding doors open for anybody within 1.2, and let the rain in louder. | `view/world.ts:342` | Night 1 | |
-| SHP-02 | On the counter: a till with the takings in green, a brass bell, a tip jar, scratch cards. Behind it a bin. | `view/shell.ts:131-181` | Picture `night1-start` | |
-| SHP-03 | On the wall: clock, stockroom with plastic strips and a *STOCK* sign, notice board with five papers, fire extinguisher, posters where till shelves could go. | `view/shell.ts:183-242` | Picture `night1-start` | |
-| SHP-04 | Outside, on the title only: the lit sign, tiles under the windows, gas bottles in a cage. | `view/shell.ts:261-314` | Picture `title-new` | |
-| SHP-05 | Goods are models, each its own; the first of a place stands in front. | `view/goods.ts:16-118` | Picture `goods` | |
-| FX-01 | Small cubes for coins, cloth, drops, feathers, dust, sparks; 700 at most. | `view/fx.ts:65` | Map 4 | |
-| FX-02 | Steam over coffee, breath of Frost, drops of Reservoir, feathers of Pigeons. | `view/fittings.ts:148`, `view/cast.ts:159` | Night 6 | |
+| STT-01 | The bus: ten tiles long, orange with a cream stripe, lit windows with heads in about half the seats, number and name in amber dots in front and on the side, brake lights, shivering engine. It nods as it stops and kneels at the kerb. | `view/street.ts:137-292`, `view/world.ts:442-474` | Pictures `bus-coming`, `bus-open` | yes |
+| STT-02 | *NOT IN SERVICE*: the same bus. | `view/world.ts:448` | Picture `last-bus` | yes |
+| STT-03 | Shelter with a bench, stop with a 4, bin, railings across the road. | `view/street.ts:39` | Picture `bus-coming` | yes |
+| STT-04 | Three sodium lamps. The first stutters now and then. They go out as it gets light. | `view/street.ts:125` | Night 1 | yes; the stutter not looked at |
+| STT-05 | Paving in waves, double yellow road lines, puddles with rings of rain. | `view/floor.ts:145-206` | Picture `bus-open` | yes |
+| STT-06 | Rain outside only, half by day, gone in the morning. | `view/world.ts:341` | Picture `dawn` | yes |
+| SHP-01 | Sliding doors open for anybody within 1.2, and let the rain in louder. | `view/world.ts:342` | Night 1 | not looked at |
+| SHP-02 | On the counter: a till with the takings in green, a brass bell, a tip jar, scratch cards. Behind it a bin. | `view/shell.ts:131-181` | Picture `night1-start` | yes |
+| SHP-03 | On the wall: clock, stockroom with plastic strips and a *STOCK* sign, notice board with five papers, fire extinguisher, posters where till shelves could go. | `view/shell.ts:183-242` | Picture `night1-start` | yes |
+| SHP-04 | Outside, on the title only: the lit sign, tiles under the windows, gas bottles in a cage. | `view/shell.ts:261-314` | Picture `title-new` | yes, but the gas bottles were not looked for |
+| SHP-05 | Goods are models, each its own; the first of a place stands in front. | `view/goods.ts:16-118` | Picture `goods` | yes |
+| FX-01 | Small cubes for coins, cloth, drops, feathers, dust, sparks; 700 at most. | `view/fx.ts:65` | Map 4 | yes; how many at most not counted |
+| FX-02 | Steam over coffee, breath of Frost, drops of Reservoir, feathers of Pigeons. | `view/fittings.ts:148`, `view/cast.ts:159` | Night 6 | Frost's yes; the others not looked at |
 
 ## 27. Secrets
 
@@ -802,21 +808,21 @@ Never explained anywhere in the game. Keep them, and keep quiet about them.
 
 | Id | What it is | Source | Check | Native |
 | --- | --- | --- | --- | --- |
-| SEC-01 | The clerk has no reflection: an apron, and a mop that moves by itself. Odete asks on night 9: *When you mop behind the till, do you ever look at yourself?* | `view/cast.ts:375`, `sim/data/story.ts:19` | Night 1, mop where the clerk stands | |
-| SEC-02 | Each thing handed back appears on that nobody, one after another, until it is nearly somebody. | `view/cast.ts:293` | Picture `keepsakes` | |
-| SEC-03 | With the name on the badge the rest is there: the same face, above and below. | `view/cast.ts:372` | Picture `badge-night` | |
-| SEC-04 | If the clerk leaves, the next one is nobody again. | `view/world.ts:250` | Continue after leaving | |
-| SEC-05 | The wet pavement gives people away before they are in the door. | `view/floor.ts:186-205` | Picture `bus-open` | |
-| SEC-06 | Footprints, footsteps, voices and tells give everybody away without looking down. | GRM-03, AMB-02, VOX-01, GST-13 | – | |
-| SEC-07 | A person has nothing to notice, and *That is how you know.* | `sim/data/species.ts:67` | Notebook | |
-| SEC-08 | Signal's lamps flicker as it goes under them; the radio in the back said Odete's name. | `view/cast.ts:198`, `sim/data/story.ts:18` | Night 8 | |
-| SEC-09 | Trouble can be used: a reservoir's flood is the best floor of the night, Frost's ice comes up cleaner, and both walk the floor clean. | `sim/night.ts:808`, `:832`, `sim/grime.ts:95` | Night 3 | |
-| SEC-10 | The cat's reflection is a cat. *Reflection matches. We checked.* | `sim/data/fixtures.ts:47` | Picture `fittings` | |
-| SEC-11 | The two fish: *Not for sale. Please do not greet it.* (the tank), and Alan, who waves in the notebook. | `sim/data/fixtures.ts:46`, `sim/data/species.ts:107` | – | |
-| SEC-12 | *Prints what it sees*: the photo booth's four prints. Nothing comes of it in the browser version. | `sim/data/fixtures.ts:50` | Picture `fittings` | |
-| SEC-13 | *The N12 is due in four minutes. They'll be wanting socks.*: the last words are the first lesson. | `sim/data/story.ts:64` | Picture `ending-stayed-3` | |
-| SEC-14 | Those who left are signed for: *On Monday someone comes to the lost property office…* with the clerk's name. | `sim/data/story.ts:56` | Picture `ending-left-name` | |
-| SEC-15 | A little ice on the N1 board: newspapers are *Tomorrow's, on the late buses.*; the sandwich is *Made this morning. Some morning.* Every article has a line. | `sim/data/products.ts:32` | Day 1 list | |
+| SEC-01 | The clerk has no reflection: an apron, and a mop that moves by itself. Odete asks on night 9: *When you mop behind the till, do you ever look at yourself?* | `view/cast.ts:375`, `sim/data/story.ts:19` | Night 1, mop where the clerk stands | yes |
+| SEC-02 | Each thing handed back appears on that nobody, one after another, until it is nearly somebody. | `view/cast.ts:293` | Picture `keepsakes` | with seven and with eight yes; one after another not looked at |
+| SEC-03 | With the name on the badge the rest is there: the same face, above and below. | `view/cast.ts:372` | Picture `badge-night` | yes |
+| SEC-04 | If the clerk leaves, the next one is nobody again. | `view/world.ts:250` | Continue after leaving | the rule yes; not looked at |
+| SEC-05 | The wet pavement gives people away before they are in the door. | `view/floor.ts:186-205` | Picture `bus-open` | see MIR-10 |
+| SEC-06 | Footprints, footsteps, voices and tells give everybody away without looking down. | GRM-03, AMB-02, VOX-01, GST-13 | – | see GST-08, GST-13, AMB-02, VOX-01 |
+| SEC-07 | A person has nothing to notice, and *That is how you know.* | `sim/data/species.ts:67` | Notebook | not looked at |
+| SEC-08 | Signal's lamps flicker as it goes under them; the radio in the back said Odete's name. | `view/cast.ts:198`, `sim/data/story.ts:18` | Night 8 | the rule yes; not looked at |
+| SEC-09 | Trouble can be used: a reservoir's flood is the best floor of the night, Frost's ice comes up cleaner, and both walk the floor clean. | `sim/night.ts:808`, `:832`, `sim/grime.ts:95` | Night 3 | yes, by Replay |
+| SEC-10 | The cat's reflection is a cat. *Reflection matches. We checked.* | `sim/data/fixtures.ts:47` | Picture `fittings` | the words yes; not looked at |
+| SEC-11 | The two fish: *Not for sale. Please do not greet it.* (the tank), and Alan, who waves in the notebook. | `sim/data/fixtures.ts:46`, `sim/data/species.ts:107` | – | the words yes; not looked at |
+| SEC-12 | *Prints what it sees*: the photo booth's four prints. Nothing comes of it in the browser version. | `sim/data/fixtures.ts:50` | Picture `fittings` | not looked at |
+| SEC-13 | *The N12 is due in four minutes. They'll be wanting socks.*: the last words are the first lesson. | `sim/data/story.ts:64` | Picture `ending-stayed-3` | yes |
+| SEC-14 | Those who left are signed for: *On Monday someone comes to the lost property office…* with the clerk's name. | `sim/data/story.ts:56` | Picture `ending-left-name` | yes |
+| SEC-15 | A little ice on the N1 board: newspapers are *Tomorrow's, on the late buses.*; the sandwich is *Made this morning. Some morning.* Every article has a line. | `sim/data/products.ts:32` | Day 1 list | not looked at |
 
 ## 28. Everything anybody says or writes
 
