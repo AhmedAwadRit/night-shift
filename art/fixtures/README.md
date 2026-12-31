@@ -1,7 +1,8 @@
 # Fittings
 
 The counter and what is on it, the wire rack, the glass fridge, the stock crate, the trolley,
-the shelves behind the till. For whoever places them, and for whoever makes the other fifteen.
+the shelves behind the till, the freezer, the coffee machine, the crate stand, the grill, and the
+twelve things one buys to make it nicer. For whoever places them, and for whoever makes the next.
 
 | Script | Makes | Triangles |
 | --- | --- | --- |
@@ -10,6 +11,9 @@ the shelves behind the till. For whoever places them, and for whoever makes the 
 | `fridge.py ship` | `fridge` | 2,136 |
 | `crate.py ship` | `crate`, `trolley` | 528, 1,400 |
 | `backbar.py ship` | `backbar` | 1,850, of which one shelf shows 1,200 to 1,430 |
+| `freezer.py ship`, `coffee.py ship`, `stand.py ship`, `grill.py ship` | the model of that name | 3,058, 2,980, 2,532, 2,082 |
+| `decor.py [names] ship` | `plant` `cactus` `bench` `lamp` `umbrellas` `gumball` | 1,000 to 2,660 |
+| `lively.py [names] ship` | `heater` `aquarium` `cat` `jukebox` `claw` `photobooth` | 1,480 to 4,310 |
 
 `kit.py` is what they share, `things.py` what stands on the counter, `prints.py` everything
 written or drawn on paper, `peek.py` a picture in seconds, `set.tscn` all of it in the shop.
@@ -64,6 +68,14 @@ nodes. Use `find_child(name, true, false)`.
 | `trolley/tag` | hangs from its string: swing it |
 | `backbar` `unit_0/fan/fan_blades` | turn about their own z |
 | `crate/crate_goods` | hide it and the crate is empty |
+| `coffee/lamp`, `bar` | coloured by the game; `bar` grows from its left end |
+| `grill/roller_0` to `roller_5` | turn about x; burnt in a spiral, so that the turning shows. `heat` and `lamp` are coloured by the game |
+| `plant/leaves` | origin where the stem leaves the earth: sway about z |
+| `heater/fan` | turns about z; its tips are painted orange for the same reason |
+| `aquarium/fish_0` to `fish_4` | nose towards +z, origin in the middle of the fish. The game sets their places: x within .68, z within .16, so nothing taller than .72 may stand in that strip of the tank |
+| `cat/body`, `head` | `body` breathes (scale y, origin on the cushion), `head` is its child and nods about z |
+| `jukebox/arc`, `disc` | `arc` is coloured by the game; `disc` turns about z |
+| `claw/claw` | hangs from its origin; the game moves it x within .24, z within .2, and .42 down |
 
 Empties on the counter: `serve_0` to `serve_2` (goods for each customer; the seven-long ones have
 `serve_3` too, as the rules do), `money` on the mat, `scan` in front of the red window, `bag`. With a
@@ -127,6 +139,12 @@ read.
 **Wear has a cause.** Kick marks where feet are, a corner of the rack bent by the trolley, mint
 paint from the counter on the trolley's buffer. If you cannot say who did it, leave it out.
 
+**Round and soft things.** `loft` skins over rounded rectangles (`round_rect`), `ball` in `lively.py` is a
+stretched sphere, `melted` runs balls together into one skin and thins it out: the cat is ten balls and a
+tail. Stripes are painted by angle round the middle of the curled body, so the tail gets its rings for free.
+
+**Things that turn** need a mark that is not the same all the way round, or nobody sees them turn.
+
 ## What the play camera sees
 
 It stands 28° east of south and looks down 35°. In the first shop a unit to +x is 56 px across, one to
@@ -142,6 +160,7 @@ On the wall behind the till, whatever hangs between .8 and 1.33 is hidden by the
 - Two parts with one name in a scene become `hand_l` and `hand_l.001`, also in the game. Rename the
   first before building the second, as `crate.py` does.
 - Blender paths longer than 260 characters fail without a word. Keep file names short.
+- The game reads imported copies: `gd.py import` after every `ship`, or it shows the old one.
 - `peek` is a sketch. Bright things look calmer in it than in Godot. Judge there.
 - `H.stats` in the log: `zero_faces` 0 and `inside_out` empty, or the light will be wrong.
 
