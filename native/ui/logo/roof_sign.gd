@@ -145,7 +145,8 @@ func _process(dt: float) -> void:
 	while _left <= 0.0:
 		_next()
 	for i in 5:
-		_faces[i].set_instance_shader_parameter("glow", level[i])
+		# A dead letter still catches what the others throw at it: you see that it is there and out.
+		_faces[i].set_instance_shader_parameter("glow", maxf(level[i], 0.07))
 		_halos[i].set_shader_parameter("on", level[i])
 
 

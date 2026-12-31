@@ -552,6 +552,10 @@ func page_ask() -> void:
 	sheet(UiAsk.new(), {"text": "This clears the shop on card 2, night 5. It can’t be put back together.", "yes": "Tear it up", "no": "Keep it", "red": true}, "title")
 
 
+func page_notice() -> void:
+	sheet(UiAsk.new(), {"text": "That file is not a game of Night Shift, or it is broken.", "yes": "Got it", "no": ""}, "title")
+
+
 func page_lines() -> void:
 	(sheet(UiLines.new(), {"lines": Data.ENDING_GO}, "title") as UiLines)._t = 1.0
 
