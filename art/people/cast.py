@@ -118,7 +118,7 @@ def pigeons(v):
     p.shoes('laced')
     p.trousers(hidden=.37, hem=.070, long=1.06, bottom=.125, lumps=False)
     p.top('coat', ease=.040, shoulder=.026, wide=.034, neck=(.092, .096), hem=.255, flare=.045, taper=.10, tail=(.02, 0, .01, .02, .0), sleeve=(.098, .090, .074), past=.045, oval=(1.12, .84), rows=14,
-          gap=.018, stiff=.80, squash=.6, grow=(1.05, 1.04), arm=(1.03, 1.14), near=.010)
+          gap=.018, stiff=.80, squash=.6, grow=(1.05, 1.04), arm=(1.03, 1.14), near=.010, calm=5)
     p.inside(rows=8, step=2)
     p.storm(r0=6.4, c0=-.9, c1=1.3, thick=.011)
     p.lapels(to=6.6, wide=.090)
@@ -178,11 +178,11 @@ def frost(v):
     big = {'spine_03': (1.34, 1.24), 'spine_02': (1.30, 1.24), 'spine_01': (1.28, 1.24), 'pelvis': (1.20, 1.20), 'upperarm_l': (1.32, 1.32), 'lowerarm_l': (1.55, 1.55), 'hand_l': (1.38, 1.30), 'thigh_l': (1.26, 1.26), 'calf_l': (1.36, 1.36), 'foot_l': (1.36, 1.18), 'ball_l': (1.36, 1.18), 'neck_01': (1.62, 1.55)}
     p = T.Somebody('plain', girth=big, lumps=[((0, -.045, .84), (.175, .140, .15)), ((.150, .010, 1.090), (.085, .080, .065)), ((-.150, .010, 1.090), (.085, .080, .065))])
     p.shoes('slim', wide=1.12, front=.070, side=.056, back=.074)
-    p.trousers(hidden=None, thigh=.128, hem=.126, bottom=.470, rows=6, hips=5, ease=.024, long=1.0, cuffs=True)
-    p.top('tee', ease=.022, shoulder=.016, wide=.040, neck=(.092, .094), hem=.640, flare=.014, taper=.16, tail=(0, 0, .01, .015), sleeve=(.108, .104, .100), past=-.250, sleeve_rows=6, rows=9,
+    p.trousers(hidden=None, thigh=.128, hem=.126, bottom=.530, rows=6, hips=5, ease=.024, long=1.0, cuffs=True)
+    p.top('tee', ease=.022, shoulder=.016, wide=.024, neck=(.078, .082), hem=.640, flare=.014, taper=.16, tail=(0, 0, .01, .015), sleeve=(.108, .104, .100), past=-.250, sleeve_rows=6, rows=9,
           gap=.012, stiff=.55, squash=.6, grow=(1.06, 1.05), arm=(1.06, 1.05), near=.008, pins=())
     p.inside(rows=3, step=1, thick=.008, cuffs=1)
-    p.add(sew.band('ribbing', p.tr, .05, .95, thick=.006, rows=1))
+    p.add(sew.band('ribbing', p.tr, .05, .55, thick=.006, rows=1))
     p.legs_bare(low=.052, high=.60)
     p.head(k['head'], width=1.05, chest=True)
     p.hair(k['cut'], seed=v + 5)
@@ -195,10 +195,10 @@ def frost(v):
     a = np.arange(14) * 2 * np.pi / 14
     rows = []
     for z in (.378, .386, .425, .464, .472):
-        q = L.P[np.abs(L.P[:, 2] - z) < .030]
+        q = L.P[np.abs(L.P[:, 2] - z) < .060]
         c = np.array([(q[:, 0].min() + q[:, 0].max()) / 2, (q[:, 1].min() + q[:, 1].max()) / 2])
         o = np.stack([np.sin(a), -np.cos(a)], 1)
-        r = ((q[:, :2] - c) @ o.T).max(0) + (.0045 if .38 < z < .47 else -.002)
+        r = ((q[:, :2] - c) @ o.T).max(0) + (.007 if .38 < z < .47 else -.004)
         rows.append(np.c_[c + o * r[:, None], np.full(14, z)])
     b = hats.turned('bandage', rows, end=False)
     from cloth import borrow
@@ -217,7 +217,7 @@ def frost(v):
         S = R['skin']
         s.tinge('#a99fd0', .35, s.of('leg', 'hand') & (s.blotch(.030, 62) > .66))        # knees, elbows, knuckles
         s.nudge(['#c4d4e0', '#dce8f0', '#f4fafc'], .8, s.of('hair', 'beard') & (s.blotch(.009, 63) > .84), 0)
-    return p, dict(tee='#8f9ba6', main='tee', weave='cotton', lining='#66717c', trousers='#6b7360', skin='#dfe6ec', cold=True, hair='#d3dbe2', shoes=k['shoes'], shoe_kind='slip', damp=.15, worn=.3, bags=.3, lines=k.get('lines', 0),
+    return p, dict(tee='#8f9ba6', main='tee', weave='cotton', lining='#66717c', trousers='#6b7360', skin='#e2dcd8', cold=True, hair='#d9dadb', shoes=k['shoes'], shoe_kind='slip', damp=.15, worn=.3, bags=.3, lines=k.get('lines', 0),
                    face=dict(iris=('#2b3a4c', '#5f86a6'), brow='#9fabb8', lash='#4a5566', white='#f2f4f2', lip='#a994b4')), k['tall'], extra
 
 
@@ -246,8 +246,8 @@ def statue(v):
         S = R['skin']
         vein = np.abs(D.noise(s.p * [1, 1, .55], .110, 71) - .5) < .012                # a faint vein, for the title screen
         s.nudge(S, -.8, s.of('head', 'hand') & vein & (s.z < 1.40), 0).nudge(S, -.8, s.of('head') & vein & (np.abs(s.x) > .06), 0)
-    return p, dict(coat='#7d807c', weave='stone', lining='#4c4e4c', skin='#cfcfc6', hair=None, trim=k['trim'], trousers=k['trousers'], shoes=k['shoes'], laces='#8a8a84', damp=.30, worn=0, bags=.4, blush='#bdbdb4',
-                   face=dict(iris=('#4a4c4a', '#8b8d88'), brow='#7f8079', lash='#4c4c48', white='#e8e8e0', lip='#a9a99f')), k['tall'], extra
+    return p, dict(coat='#70736f', weave='stone', lining='#4c4e4c', skin='#b3aea2', hair=None, trim=k['trim'], trousers=k['trousers'], shoes=k['shoes'], laces='#8a8a84', damp=.30, worn=0, bags=.4, blush='#a89f94',
+                   face=dict(iris=('#3c3d3a', '#7c7e78'), brow='#6b6a62', lash='#3e3d39', white='#dcdad0', lip='#8f887c')), k['tall'], extra
 
 
 # ---------------------------------------------------------------- Fossil: a small body in a big person's trench coat, and everything else a person might wear
@@ -260,23 +260,23 @@ def _fossil(v):
 
 def fossil(v):
     k = _fossil(v)
-    p = T.Somebody('slight', lumps=[((0, .165, .865), (.135, .125, .160)), ((0, .120, .700), (.110, .100, .150))], more=1.0)
+    p = T.Somebody('slight', lumps=[((0, .130, .800), (.130, .115, .155)), ((0, .095, .660), (.115, .100, .150))], more=1.0)
     p.shoes('wide')
     p.trousers(hidden=.35, hem=.078, long=1.14, bottom=.120)
     p.top('coat', ease=.050, shoulder=.026, wide=.046, neck=(.094, .098), hem=.235, flare=.060, taper=.12, tail=(0, 0, .01, .04, .06, .05), sleeve=(.104, .094, .082), past=.150, oval=(1.12, .82), rows=14,
-          gap=.018, stiff=.84, squash=.6, grow=(1.05, 1.06), arm=(1.03, 1.20), near=.010, cords=[(10, .84, (1, 1, 0))], pins=((-1, .9), (-2, .5), (-3, .1)))
+          gap=.018, stiff=.84, squash=.6, grow=(1.05, 1.06), arm=(1.03, 1.20), near=.010, pins=((-1, .9), (-2, .5), (-3, .1)), calm=3)
     p.inside(rows=8, step=2, cuffs=2)
-    p.storm(r0=.5, c0=-2.4, c1=2.6, thick=.011)
+    p.storm(r0=.5, c0=-2.4, c1=2.6, thick=.015)
     p.buttons((8.8, 11.6, 14.2), across=(-1.6, 1.8), r=.014)
     p.buttons((5.4,), across=(-2.0, 2.3), r=.014)
-    p.belt(z=.895, wide=.042, thick=.010, tie=False)
+    p.belt(z=.945, wide=.042, thick=.010, tie=False)
     p.flaps(x=.125, z=.690, w=.125, h=.055, turn=14)
     r, c = p.tr.near((-.105, 0, 1.060), 'front')                       # the flap over one shoulder
     p.add(sew.patch('yoke', p.tr, r, c, .150, .150, thick=.012, lift=.006, n=(4, 4), chamfer=.2, turn=-6))
     for q in p.sleeves:
         p.add(sew.band('tab', q, q.rows - 3.6, q.rows - 2.7, thick=.009, rows=1))
-    p.tall_collar(high=.100, gap=1.8, lean=.022, thick=.010, dip=.25)
-    p.scarf(end=.21, r=(.038, .032), ring=(.112, .106), z=1.220, side=1)
+    p.scarf(end=.24, r=(.027, .022), ring=(.088, .084), z=1.222, side=1)
+    p.tall_collar(high=.090, gap=2.4, lean=.034, thick=.012, dip=.25, wide=1.06)
     p.head(k['head'])
     if k['beard']:
         p.beard(thick=.014, chin=.016)

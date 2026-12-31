@@ -216,6 +216,9 @@ def shell(sk, kind='short', out=.020, puff=0.0, flare=.010, rows=5, lumpy=0.0, t
         up = np.where(z > 3, e + (90 - e) * t ** .9, 8 + 82 * np.clip((t - .42) / .58, 0, 1))
         th = np.where(r == 0, top, out * (.75 + .25 * t) + puff * np.clip((up - 20) / 60, 0, 1)) * (1 + lumpy * rng.uniform(-1, 1, n))
         P, _ = sk.at(a, up, th)
+        Q = sk.at((360 - a) % 360, up, th)[0] * [-1, 1, 1]           # an ear is in the way on one side: take the other
+        ear = np.hypot(P[:, 0], P[:, 1] - sk.MID[1]) > np.hypot(Q[:, 0], Q[:, 1] - sk.MID[1]) + .006
+        P[ear] = Q[ear]
         low = (z < 3) & (t < .42)
         if low.any():
             w, _ = sk.at(a, np.full(n, 8.0), out)
@@ -334,7 +337,7 @@ CUTS = {
     'bob': [dict(shell='bob', out=.028, puff=.006, flare=.020), dict(n=7, round=(-46, 46), up=(74, 50, 29), w=.056, thick=.016, lift=.006, base=.022, steps=3, wild=3, ragged=2), dict(n=9, round=(80, 280), up=(30, 6, -10), w=.062, thick=.016, lift=.004, base=.020, steps=3, fall=.080, wild=2)],
     'long': [dict(shell='long', out=.024, puff=.006, flare=.012), dict(n=6, round=(-50, 50), up=(76, 56, 37), w=.056, thick=.017, lift=.010, base=.016, steps=3, part=8, away=22), dict(n=8, round=(76, 284), up=(28, 8, -6), w=.070, thick=.016, lift=.004, base=.018, steps=3, fall=.17, wild=2)],
     'back': [dict(shell='back', out=.015, puff=.004), dict(n=5, round=(-62, 62), up=(48, 60, 74), w=.056, thick=.010, lift=.002, base=.012, steps=3, wild=2), dict(n=5, round=(120, 240), up=(-24, -12, 8), w=.052, thick=.010, lift=.004, base=.010, steps=3, wild=3)],
-    'slick': [dict(shell='back', out=.010, puff=.002, rows=6), dict(n=7, round=(-60, 60), up=(47, 58, 72), w=.054, thick=.006, lift=.000, base=.009, steps=3, wild=1), dict(n=6, round=(118, 242), up=(6, -12, -33), w=.056, thick=.008, lift=.006, base=.007, steps=3, wild=1)],
+    'slick': [dict(shell='back', out=.010, puff=.002, rows=6), dict(n=7, round=(-46, 46), up=(49, 60, 74), w=.050, thick=.009, lift=.000, base=.010, steps=3, wild=0, loose=.1), dict(n=6, round=(-44, 44), up=(66, 80, 88), w=.054, thick=.009, lift=.000, base=.010, steps=2, wild=0, loose=.1), dict(n=6, round=(118, 242), up=(6, -12, -33), w=.056, thick=.010, lift=.006, base=.008, steps=3, wild=1), dict(n=7, round=(100, 260), up=(44, 22, 2), w=.060, thick=.010, lift=.004, base=.009, steps=3, wild=1)],
     'wet': [dict(n=6, round=(-62, 62), up=(56, 34, 6), w=.034, thick=.010, lift=.004, base=.006, steps=4, wild=9, ragged=10), dict(n=4, round=(50, 96), up=(34, 0, -30), w=.046, thick=.012, lift=.004, base=.008, steps=3, fall=.075, wild=5), dict(n=4, round=(264, 310), up=(34, 0, -30), w=.046, thick=.012, lift=.004, base=.008, steps=3, fall=.085, wild=5)],
 }
 

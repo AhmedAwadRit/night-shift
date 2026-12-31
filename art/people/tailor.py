@@ -299,13 +299,12 @@ class Somebody:
     def belt(self, z=.905, wide=.036, thick=.010, tie=True, name='belt', gap=.006, tight=.0):
         """Round the waist, on top of everything. tie: knotted, with one end hanging; else a buckle."""
         f = self.field()
-        a = np.linspace(0, 2 * np.pi, 33)[:-1]
-        q = np.stack([.20 * np.sin(a), -.16 * np.cos(a), np.full(32, z) + .006 * np.cos(a)], 1)
-        q, n = around(q, f, gap)
-        q, n = np.vstack([q, q[:1]]), np.vstack([n, n[:1]])
-        n = unit(n * [1, 1, .2])
-        self.add(sew.ribbon(name, q, n, wide, thick, self.carried(q)))
-        at = q[0] + n[0] * thick
+        r = self.row(z)
+        h = wide / 2 / max(np.linalg.norm(np.asarray(self.tr.at(r + .5, 0, 0)) - self.tr.at(r - .5, 0, 0)), 1e-3)
+        r = max(r, 6.15 + h)                                           # above that row are the armholes
+        self.add(sew.band(name, self.tr, r - h, r + h, thick=thick + gap, rows=1))
+        n = np.asarray(self.tr.normal(r, 0), float).reshape(1, 3)
+        at = np.asarray(self.tr.at(r, 0, thick + gap + .001), float).reshape(3)
         W = self.carried(at[None])[0]
         if tie:
             side = np.array([1.0, 0, 0])

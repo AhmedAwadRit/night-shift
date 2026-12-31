@@ -124,7 +124,7 @@ class Top:
         ra = np.hypot(q @ e1[0], q @ e2[0])
         off = q @ d[0]
         el = np.linalg.norm(cen - E, axis=1).argmin() / sleeve_rows
-        rad = curve([(0, ra.mean()), (.30, sleeve[0]), (el, sleeve[1]), (1, sleeve[2])], t)
+        rad = curve([(0, ra.mean()), (.30, sleeve[0]), *([(el, sleeve[1])] if .35 < el < .95 else []), (1, sleeve[2])], t)
         S_ = [A]
         for j in range(1, sleeve_rows + 1):
             w = np.clip(t[j] / .36, 0, 1)
