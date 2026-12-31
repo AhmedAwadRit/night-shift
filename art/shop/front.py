@@ -39,8 +39,8 @@ def frame(w):
             o.append(T.slab('cap', (x - .014, x + .014), (LOW + .1, 2.43), (-.03, -.016), bevel=.004))
     for x in (DOOR - HALF - .05, DOOR + HALF + .05):
         o.append(T.slab('jamb', (x - JAMB, x + JAMB), (0, 2.43), (-.17, .004), bevel=.01))
-    o.append(T.slab('beam', (-.2, w + .12), (2.42, HIGH - .03), (-.17, -.004), bevel=.008))
-    o.append(T.slab('flash', (-.21, w + .13), (HIGH - .032, HIGH - .012), (-.2, .018), bevel=.005))
+    o.append(T.slab('beam', (-.2, w + .02), (2.42, HIGH - .03), (-.17, -.004), bevel=.008))
+    o.append(T.slab('flash', (-.21, w + .03), (HIGH - .032, HIGH - .012), (-.2, .018), bevel=.005))
     # The box that opens the doors.
     o.append(T.slab('box', (DOOR - 1.12, DOOR + 1.12), (2.2, 2.405), (-.16, .08), bevel=.012))
     for s in (-1, 1):

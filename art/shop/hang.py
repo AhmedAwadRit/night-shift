@@ -132,8 +132,8 @@ def fittings(d):
     o.append(H.tube('hose', [T.at(.1, .905, ze - .02), T.at(.13, .86, ze - .075), T.at(.14, .72, ze - .09), T.at(.12, .6, ze - .082)], .013, seg=5))
     o.append(T.slab('strap', (.0, .172), (.69, .72), (ze - .078, ze + .078), bevel=.004))
     # Board and clock frames.
-    zb = (5.98, 9.0 - 2.2)[d > WAS_D]
-    o += [T.slab('wood', (0, .03), (h0, h1), (z0, z1), bevel=.005) for h0, h1, z0, z1 in ((1.49, 1.525, zb - .44, zb + .44), (2.115, 2.15, zb - .44, zb + .44), (1.49, 2.15, zb - .44, zb - .41), (1.49, 2.15, zb + .41, zb + .44))]
+    zb = (5.99, 7.32)[d > WAS_D]
+    o += [T.slab('wood', (0, .03), (h0, h1), (z0, z1), bevel=.005) for h0, h1, z0, z1 in ((1.49, 1.525, zb - .47, zb + .47), (2.115, 2.15, zb - .47, zb + .47), (1.49, 2.15, zb - .47, zb - .44), (1.49, 2.15, zb + .44, zb + .47))]
     # The tile that came off, waiting where it was put.
     f = T.slab('fallen', (0, .012), (0, .245), (-.12, .12), bevel=.003)
     f.data.transform(Matrix.Translation(T.at(.11, .002, 5.88)) @ Matrix.Rotation(math.radians(-22), 4, 'Y') @ Matrix.Rotation(math.radians(5), 4, 'Z'))
@@ -186,8 +186,14 @@ def build(w, d):
     C = Papers('room_loose_cut', {k: signs.sheet_room()[k] for k in ('fruit', 'dial', 'poster_2')})
     z = old_door(d)
     up = lambda q, k, x, h, zz, ww, hh, **kw: q.upright(k, k, T.at(x, h, zz), face=X90, w=ww, h=hh, **kw)      # noqa: E731
-    flatp = [up(P_, 'stock', .013, 2.29, z, 1.08, .3), up(P_, 'board', .012, 1.82, at['board'], .82, .6), up(P_, 'exting', .004, 1.2, at['ext'], .2, .2),
-             up(P_, 'odd', .0025, .75, 4.625, .25, .25), up(P_, 'hole', .0025, .25, 5.88, .25, .25), up(C, 'fruit', .003, .875, 2.75, 1.5, .5)]
+    flatp = [up(P_, 'stock', .013, 2.29, z, 1.08, .3), up(P_, 'board', .012, 1.82, at['board'], .88, .6), up(P_, 'exting', .004, 1.2, at['ext'], .2, .2),
+             up(P_, 'odd', .0025, .75, 4.625, .25, .25), up(P_, 'hole', .0025, .25, 5.885, .25, .25), up(C, 'fruit', .003, .75, 4.625, .75, .75),
+             up(P_, 'calendar', .008, 1.92, 4.7, .42, .54, roll=-1.5), up(P_, 'licence', .012, 1.92, .42, .42, .28), up(P_, 'vent', .01, 2.28, .46, .5, .26)]
+    if d > WAS_D:
+        flatp += [up(P_, 'routes', .01, 1.92, 6.22, 1.0, .76, roll=.8), up(P_, 'aid', .118, 1.72, at['ext'] - .02, .34, .33)]
+        solid_aid = T.slab('aidbox', (0, .117), (1.555, 1.885), (at['ext'] - .19, at['ext'] + .15))
+        solid_aid.data.materials.append(flat('aid_side', '#8f958a'))
+        flatp.append(solid_aid)
     # Cables of whatever is plugged in.
     c, x = at['pier'], PIER[2]
     cables = [cord('cable', [T.at(x + .1, 1.21, c), T.at(x + .09, .95, c + .03), T.at(x + .05, .5, c + .16), T.at(x + .03, .14, c + .2)], .009, 4, curly=False),
@@ -197,7 +203,7 @@ def build(w, d):
     things = weld([*solid, *door, *flatp, *cables], 'things', origin=(0, 0, 0))
     posters = []
     for i, (q, roll) in enumerate(((P_, 1.2), (P_, -1), (C, 1.8))):
-        o = up(q, f'poster_{i}', 0, 0, 0, .62, .82, roll=roll)
+        o = up(q, f'poster_{i}', 0, 0, 0, .75, .82, roll=roll)
         o.data.transform(Matrix.Translation(-T.at(0, 0, 0)))
         o.location = T.at(.013, 1.87, 1.6 + 1.12 * i)
         posters.append(o)

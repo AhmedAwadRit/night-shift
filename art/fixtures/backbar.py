@@ -157,7 +157,7 @@ def build():
     o.append(T.slab('lens', (.2495, .252), (DECKS[0] - .054, DECKS[0] - .03), (-.25, .25), mat=lens))
     out = [weld(o, 'backbar', origin=(0, 0, 0))]
     # three ways of finishing it
-    u0 = weld([paper.upright('rota', 'rota', T.at(.014, .63, -.08), face=90, w=22 / EAST[0], h=17 / EAST[1], lean=-3)], 'unit_0', origin=(0, 0, 0))
+    u0 = weld([paper.upright('rota', 'rota', T.at(.014, .6, -.08), face=90, w=1.02, h=.48, lean=-3)], 'unit_0', origin=(0, 0, 0))
     hang(fan(), u0)
     plate = [T.slab('back', (.001, .014), (.5, .83), (-.42, .42), mat=paper.mat), paper.upright('hold', 'hold', T.at(.015, .665, 0), face=90, w=21 / EAST[0], h=14 / EAST[1])]
     x, y = paper.at['card_dark']

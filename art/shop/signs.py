@@ -120,6 +120,53 @@ def exting():
     return p
 
 
+def calendar():
+    """March. Nobody has the heart to turn over the ferry."""
+    p = Pix(12, 24, '#d9d6c4')
+    p.rect(0, 0, 12, 10, '#7fa3a6').rect(0, 6, 12, 4, '#3f6f78').rect(3, 5, 6, 2, '#e9e2cb').rect(5, 3, 2, 2, '#b8431f').rect(0, 9, 12, 1, '#2b4f57')
+    for y in range(12, 23, 3):
+        for x in range(1, 11, 2):
+            p.px(x, y, '#8b8878' if (y, x) != (18, 5) else '#b5372c')
+    p.rect(4, 17, 3, 3, '#b5372c').px(5, 18, '#d9d6c4')
+    p.rect(0, 23, 12, 1, '#a9a695')
+    return p
+
+
+def licence():
+    p = Pix(12, 12, '#4b2c1a')
+    p.rect(1, 1, 10, 10, '#d3c9a5').rect(3, 3, 6, 1, '#6b5c3c').rect(2, 5, 8, 1, '#a19468').rect(2, 7, 5, 1, '#a19468').rect(8, 7, 2, 3, '#9c302d')
+    return p
+
+
+def vent():
+    p = Pix(14, 11, '#6b7672')
+    for y in range(1, 10, 2):
+        p.rect(1, y, 12, 1, '#1c2628')
+    p.rect(0, 0, 14, 1, '#98a49c').rect(6, 8, 1, 3, '#d9d6c4')
+    return p
+
+
+def aid():
+    p = Pix(11, 14, '#cfd3c6')
+    p.rect(0, 0, 11, 1, '#e9ece0').rect(0, 13, 11, 1, '#8f958a').rect(4, 3, 3, 8, '#2f7a5e').rect(2, 5, 7, 3, '#2f7a5e')
+    return p
+
+
+def routes():
+    """The night lines. Whoever drew it began with this stop, so this stop is in the middle."""
+    p = Pix(32, 32, '#d4d3bd')
+    p.rect(0, 0, 32, 7, '#24504f')
+    p.text(2, 1, 'NIGHT', '#e9dfc2')
+    p.rect(24, 2, 5, 3, '#d98a2f')
+    for c, pts in (('#8f3518', ((2, 12), (10, 12), (16, 19), (29, 19))), ('#35495f', ((16, 9), (16, 30))), ('#2f7a5e', ((3, 28), (12, 19), (16, 19), (24, 11), (30, 11))), ('#743a7d', ((3, 21), (13, 21), (22, 30))), ('#a5630f', ((28, 28), (16, 19)))):
+        for a, b in zip(pts, pts[1:]):
+            p.line(*a, *b, c).line(a[0], a[1] + 1, b[0], b[1] + 1, c)
+    for x, y in ((2, 12), (28, 19), (16, 9), (3, 27), (29, 11), (3, 21), (22, 29), (27, 27)):
+        p.rect(x - 1, y - 1, 3, 3, '#23292b')
+    p.rect(14, 17, 5, 5, '#23292b').rect(15, 18, 3, 3, '#e86a32')
+    return p
+
+
 def oddone():
     """Somebody's kitchen had these. One was the right size."""
     p = Pix(8, 12, '#b98a55')
@@ -139,18 +186,16 @@ def hole():
 
 
 def fruit():
-    """One a night, off whatever was for supper: eleven years of them, a tile each."""
-    p = Pix(48, 24)
-    g = random.Random(11)
-    C = ('#b5372c', '#2c5f8f', '#e0d9bd', '#2f7337', '#c9a02e', '#b5372c', '#1f4b6a')
+    """Off whatever was for supper, a tile each. They went round the odd one."""
+    p = Pix(24, 36)
+    C = ('#a8382e', '#d9d2b4', '#2c5f8f', '#2f7337', '#c9a02e', '#a8382e', '#2c5f8f', '#d9d2b4')
     n = 0
-    for r in range(2):
-        for c in range(6):
-            if r == 0 and c < 2:
+    for r in range(3):
+        for c in range(3):
+            if (r, c) == (1, 1):
                 continue
-            x, y = c * 8 + 3 + g.choice((0, 1)), r * 12 + 4 + g.choice((0, 1, 2))
-            k = C[n % 7]
-            p.rect(x, y, 3, 3, k).px(x + 1, y + 1, '#efe7cc' if k != '#e0d9bd' else '#b5372c')
+            x, y = c * 8 + 2 + (n * 5) % 3, r * 12 + 4 + (n * 7) % 3
+            p.rect(x, y, 4, 5, C[n]).rect(x + 1, y + 1, 2, 2, '#efe7cc' if C[n] != '#d9d2b4' else '#a8382e')
             n += 1
     return p
 
@@ -213,7 +258,7 @@ def itself():
 
 
 def sheet_room():
-    return dict(stock=stock(), poster_0=bingo(), poster_1=hold_on(), poster_2=cat(), board=board(), dial=dial(), exting=exting(), odd=oddone(), hole=hole(), fruit=fruit())
+    return dict(stock=stock(), poster_0=bingo(), poster_1=hold_on(), poster_2=cat(), board=board(), dial=dial(), exting=exting(), odd=oddone(), hole=hole(), fruit=fruit(), calendar=calendar(), licence=licence(), vent=vent(), aid=aid(), routes=routes())
 
 
 def lit(p, k=.5):

@@ -84,8 +84,9 @@ class Plan:
         if d > WAS_D:
             west += [(0, WAS_D), (STUB, WAS_D), (STUB, WAS_D + .2), (0, WAS_D + .2)]
         self.east = Run([(w, 0), (DOOR + HALF + .05, 0)])
-        self.west_low = Run([(DOOR - HALF - .05, 0), (0, 0)], self.east.end)
-        self.west = Run([*west, (0, self.jamb[0])], self.west_low.end)
+        grid = lambda s: math.ceil(s * 4 - 1e-6) / 4 + 1e-6            # noqa: E731  tiles start afresh in every corner
+        self.west_low = Run([(DOOR - HALF - .05, 0), (0, 0)], grid(self.east.end))
+        self.west = Run([*west, (0, self.jamb[0])], grid(self.west_low.end))
         self.lintel = Run([(0, self.jamb[0]), (0, self.jamb[1])], self.west.end)
         self.south = Run([(0, self.jamb[1]), (0, d)], self.lintel.end)
         self.low, self.high = [self.east, self.west_low], [self.west, self.south]
@@ -97,7 +98,7 @@ class Plan:
 
         # The two walls the play view leaves out, for looking in from the road.
         self.total0 = self.total
-        self.back = Run([(0, d), (w, d), (w, 0)], self.total)
+        self.back = Run([(0, d), (w, d), (w, 0)], grid(self.total))
         self.total = self.back.end
 
     def z(self, z):
@@ -176,7 +177,7 @@ def plaster(plan):
 
 def trunk(plan, paint, m, wide):
     """White cable trunk the length of the wall, painted over each time the wall was."""
-    f = [(0, 2.49, paint.row('under', 0)), (.03, 2.49, paint.row('under', 1)), (.03, 2.49, paint.row('trunk', 0)), (.03, 2.53, paint.row('trunk', 2)),
+    f = [(.03, 2.49, paint.row('trunk', 0)), (.03, 2.53, paint.row('trunk', 2)),
          (.03, 2.53, paint.row('lid', 0)), (0, 2.532, paint.row('lid', 1))]
     o = [sweep('trunk', Run(plan.west.p, plan.west.s[0]), f, wide, paint.tall, m)]
     o.append(sweep('trunk', Run([plan.lintel.p[0], (0, plan.jamb[0] + .55)], plan.lintel.s[0]), f, wide, paint.tall, m))
