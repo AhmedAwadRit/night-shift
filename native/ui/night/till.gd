@@ -20,6 +20,7 @@ var _tone := DIM
 var _for := 0.0
 var _idle := ""
 var _was := ""
+var _sum := ""
 var _no := 0.0
 ## What the small line says in place of the night and the hour, and in which colour.
 var _idle_tone := DIM
@@ -124,4 +125,6 @@ func _paint(now := false) -> void:
 	l.write_big(sum, 91 - UiLamps.big_wide(sum), 11, DOWN if _no > 0.0 else GREEN)
 	if _no > 0.0:
 		l.invert(89 - UiLamps.big_wide(sum), 10, 92, 15, DOWN)
-	l.turn(now or not is_equal_approx(_shown, _money))
+	# A sum changes at once: half old and half new figures would be money nobody has.
+	l.turn(now or sum != _sum)
+	_sum = sum
