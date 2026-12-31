@@ -50,6 +50,7 @@ func _init(s := Switches.new()) -> void:
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
+	_hang_photos()
 	# In this order: the picture knows where the camera is before anything is written on it.
 	add_child(world)
 	add_child(ui)
@@ -88,6 +89,14 @@ func _ready() -> void:
 		auto = Autoplay.new(self)
 	_first()
 	_light()
+
+
+## Small pictures of everything the interface talks about. Taken by tests/game/studio.gd.
+static func _hang_photos() -> void:
+	const PHOTOS := "res://assets/ui/photos/"
+	for f in ResourceLoader.list_directory(PHOTOS):
+		if f.ends_with(".png"):
+			UiPhotos.put(f.get_basename(), load(PHOTOS + f))
 
 
 ## The title, unless the program was started with something else in mind.

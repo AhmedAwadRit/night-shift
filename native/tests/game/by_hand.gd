@@ -5,6 +5,7 @@ extends Node
 ##
 ##   python tools/native/gd.py shot res://tests/game/by_hand.tscn --part 1 --out x.png
 ##   python tools/native/gd.py shot res://tests/game/by_hand.tscn --part 2 --out y.png       the same games again
+##   python tools/native/gd.py shot res://tests/game/by_hand.tscn --part 3 --out z.png       every page of a later day
 ##
 ## Part 1 ends by pressing Quit on the title, so that it is the program itself that leaves.
 
@@ -56,8 +57,10 @@ func _ready() -> void:
 func _go() -> void:
 	if _part == 1:
 		await _first()
-	else:
+	elif _part == 2:
 		await _second()
+	else:
+		await _pages()
 
 
 func _program() -> void:
@@ -403,6 +406,51 @@ func _open_up() -> void:
 			await me.press("back")
 			await k.frames(6)
 	await k.in_mode("night")
+
+
+# ------------------------------------------------------------- part 3: every page
+
+func _pages() -> void:
+	await k.start(["--day", "9", "--skill", "expert"])
+	k._screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	k._screen.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	await k.in_mode("day")
+	await letters()
+	k.app.save.money = 640.0
+	k.app.ui.screen("day").refresh({})
+	for tab: String in ["shelves", "fittings", "kit", "look"]:
+		await click("t." + tab)
+		await k.frames(40)
+		await snap(tab)
+		var list: Control = k.app.ui.screen("day")._scroll
+		for i in 9:
+			k.mouse(_rect(list).get_center(), true, MOUSE_BUTTON_WHEEL_DOWN)
+			k.mouse(_rect(list).get_center(), false, MOUSE_BUTTON_WHEEL_DOWN)
+			await k.frames(3)
+		await snap(tab + ", further down")
+	await click("t.shelves")
+	k.app.ui.screen("day").pick(k.app.save.fixtures[0].uid, 0)
+	await k.frames(20)
+	await snap("one fitting")
+	await me.press("back")
+	await me.press("notes")
+	await k.on_screen("who", 5.0)
+	await k.frames(60)
+	await snap("who wants what")
+	for i in 3:
+		await me.press("right")
+	await k.frames(20)
+	await snap("who wants what, further on")
+	await me.press("back")
+	await k.frames(10)
+	await me.press("pause")
+	await k.on_screen("settings", 5.0)
+	for tab: String in ["picture", "easier", "keys"]:
+		await click("t." + tab)
+		await k.frames(10)
+		await snap("settings, " + tab)
+	_write()
+	get_tree().quit()
 
 
 # ------------------------------------------------------------- part 2: a pad
