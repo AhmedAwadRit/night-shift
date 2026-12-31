@@ -369,9 +369,7 @@ func _give(id: String, lies := NOBODY, wait := 0.0) -> void:
 			continue
 		b.add_child(n)
 		n.global_position = lies
-		world.later(wait, func() -> void:
-			if is_instance_valid(n) and n in _things:
-				b.hold(n))
+		world.later(wait, b.hold.bind(n), [self, n])
 	_see()
 
 
@@ -396,13 +394,13 @@ func receive(id: String, lies := NOBODY, wait := 0.0) -> void:
 
 ## Coins out of their pocket, to a place or to whoever a Callable finds.
 func pay(to: Variant, n: int) -> void:
-	world.later(0.62, func() -> void: world.fx.coins(hands_at(), to, n))
+	world.later(0.62, func() -> void: world.fx.coins(hands_at(), to, n), [self])
 
 
 ## Something off a shelf, bought in passing.
 func pick(id: String, from: Vector3) -> void:
 	act("pick", from)
-	world.later(0.2, func() -> void: world.fx.fly(id, from, hands_at, 0.22, 0.1))
+	world.later(0.2, func() -> void: world.fx.fly(id, from, hands_at, 0.22, 0.1), [self])
 
 
 ## Out of their hands onto a shelf.
@@ -412,7 +410,7 @@ func put(id: String, to: Vector3, done: Callable) -> void:
 	world.later(0.2, func() -> void:
 		var from := hands_at()
 		_give("")
-		world.fx.fly(id, from, to, 0.2, 0.18, done))
+		world.fx.fly(id, from, to, 0.2, 0.18, done), [self], done)
 
 
 # ------------------------------------------------------------------ on and off the bus

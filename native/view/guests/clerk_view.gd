@@ -305,22 +305,31 @@ func give(id: String, v: GuestView, top: Variant = null) -> void:
 		_reach()
 	if top != null:
 		body.act("give", top, n)
-		world.later(LANDS - TAKEN, v.act.bind("accept", top))
-		world.later(GIVES, func() -> void: world.fx.fly(id, _last_of(n), top, LANDS - GIVES, 0.04, v.receive.bind(id, top, REST)))
+		world.later(LANDS - TAKEN, v.act.bind("accept", top), [self, v])
+		world.later(GIVES, _send_off.bind(id, _id_of(n), top, LANDS - GIVES, 0.04, v.receive.bind(id, top, REST)), [self, v], _drop.bind(_id_of(n)))
 		return
 	var mid := (hands_at() + v.hands_at()) * 0.5
 	body.act("give", Vector3(mid.x, 1.03, mid.z), n)
 	v.act("accept", Vector3(mid.x, 1.0, mid.z).lerp(v.place + Vector3(0, 1.0, 0), 0.25))
-	world.later(GIVES, func() -> void: world.fx.fly(id, _last_of(n), v.hands_at, 0.18, 0.12, v.receive.bind(id)))
+	world.later(GIVES, _send_off.bind(id, _id_of(n), v.hands_at, 0.18, 0.12, v.receive.bind(id)), [self, v], _drop.bind(_id_of(n)))
 
 
-## Where this is now. It is gone from the hand after that.
-func _last_of(n: Node3D) -> Vector3:
-	if not n or not is_instance_valid(n):
-		return hands_at()
-	var at := n.global_position
-	_let_go(n)
-	return at
+## It leaves the hand and goes through the air from there.
+func _send_off(id: String, thing: int, to: Variant, secs: float, arc: float, done: Callable) -> void:
+	var n := instance_from_id(thing) as Node3D if thing else null
+	var from := n.global_position if n and n.is_inside_tree() else hands_at()
+	_drop(thing)
+	world.fx.fly(id, from, to, secs, arc, done)
+
+
+static func _id_of(n: Node3D) -> int:
+	return n.get_instance_id() if n and is_instance_valid(n) else 0
+
+
+func _drop(thing: int) -> void:
+	var n := instance_from_id(thing) as Node3D if thing else null
+	if n:
+		_let_go(n)
 
 
 ## Back onto a shelf, or into the bin.
@@ -331,7 +340,7 @@ func put(id: String, to: Vector3, done: Callable) -> void:
 		_names.remove_at(i)
 		_things.remove_at(i)
 	body.act("put", to, n)
-	world.later(PUTS, func() -> void: world.fx.fly(id, _last_of(n), to, 0.18, 0.2, done))
+	world.later(PUTS, _send_off.bind(id, _id_of(n), to, 0.18, 0.2, done), [self], done)
 
 
 ## Out of the crate, an armful at a time.
@@ -339,7 +348,7 @@ func fill(id: String, to: Vector3, done: Callable) -> void:
 	body.act("put", to)
 	for i in 3:
 		var last := i == 2
-		world.later(0.08 + i * 0.07, func() -> void: world.fx.fly(id, hands_at(), to + Vector3((i - 1) * 0.12, 0, 0), 0.2, 0.34, done if last else Callable()))
+		world.later(0.08 + i * 0.07, _send_off.bind(id, 0, to + Vector3((i - 1) * 0.12, 0, 0), 0.2, 0.34, done if last else Callable()), [self], done if last else Callable())
 
 
 func _marked(m: String) -> void:

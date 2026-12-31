@@ -352,22 +352,29 @@ func update(dt: float, shown := -1.0, between := 1.0) -> void:
 	fx.tick(dt)
 
 
-## Do this in so many seconds of the shop's time.
-func later(secs: float, what: Callable) -> void:
-	_later.append([secs, what])
+## Do this in so many seconds of the shop's time, unless one of `whose` has gone by then: then
+## `instead` is done at once, or nothing.
+func later(secs: float, what: Callable, whose: Array, instead := Callable()) -> void:
+	_later.append([secs, what, whose.map(func(o: Object) -> int: return o.get_instance_id()), instead])
 
 
 func _due(dt: float) -> void:
-	if _later.is_empty() or dt <= 0.0:
+	if _later.is_empty():
 		return
-	var now := []
-	for l: Array in _later:
+	var all := _later
+	_later = []
+	for l: Array in all:
 		l[0] -= dt
-		if l[0] <= 0.0:
-			now.append(l)
-	for l: Array in now:
-		_later.erase(l)
-		l[1].call()
+		var here: bool = l[2].all(func(id: int) -> bool:
+			var o := instance_from_id(id) as Node
+			return o != null and not o.is_queued_for_deletion())
+		if not here:
+			if l[3].is_valid():
+				l[3].call()
+		elif l[0] > 0.0:
+			_later.append(l)
+		else:
+			l[1].call()
 
 
 func _outside(dt: float, between: float) -> void:
