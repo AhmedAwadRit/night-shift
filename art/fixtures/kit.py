@@ -156,6 +156,47 @@ def sheet(name, w, h, curl=0.0, n=1, mat=None, thick=0.0):
     return H.mesh(name, v, f, uvs=uv, mat=mat)
 
 
+def round_rect(x, z, r, n=3):
+    """A rounded rectangle seen from above, x and z its half sizes: points (x, z), from the
+    front left corner on round by the right."""
+    out = []
+    for i, (sx, sz) in enumerate(((-1, 1), (1, 1), (1, -1), (-1, -1))):
+        for k in range(n + 1):
+            a = math.radians(180 + 90 * i + 90 * k / n)
+            out.append((sx * (x - r) + r * math.cos(a), sz * (z - r) - r * math.sin(a)))
+    return out
+
+
+def loft(name, loops, tiles, close=(False, False), mat=None, smooth=50):
+    """Skin over closed loops of as many points each: loops are (points (x, z), height)."""
+    n = len(loops[0][0])
+    v = [tiles.at(x, h, z) for pts, h in loops for x, z in pts]
+    f = [(a * n + i, a * n + (i + 1) % n, (a + 1) * n + (i + 1) % n, (a + 1) * n + i) for a in range(len(loops) - 1) for i in range(n)]
+    if close[0]:
+        f.append(tuple(range(n))[::-1])
+    if close[1]:
+        f.append(tuple(range(len(v) - n, len(v))))
+    return H.smoothed(H.mesh(name, v, f, mat=mat), smooth)
+
+
+def bent(o, at, tiles, turn=0.0, tilt=0.0, roll=0.0):
+    """Turn a part about a point in the game's axes: turn on the floor, tilt back, roll sideways."""
+    p = tiles.at(*at)
+    o.data.transform(Matrix.Translation(p) @ Euler((math.radians(tilt), math.radians(roll), math.radians(turn))).to_matrix().to_4x4() @ Matrix.Translation(-p))
+    o.data.update()
+    return o
+
+
+def gone_cards(paper, name, at, reach, tiles, lift=0.0):
+    """Sold out: one card for whoever stands in front, one for either side. at: where the
+    front one stands; reach: how far the others are from the middle, (across, back)."""
+    x, h, z = at
+    o = [paper.upright('gone', 'gone', tiles.at(x, h, z), w=21 / SOUTH[0], h=12 / SOUTH[1], lean=8)]
+    for k in (1, -1) if reach else ():
+        o.append(paper.upright('gone', 'gone', tiles.at(x + k * reach[0], h, z - reach[1]), face=90 * k, w=12 / EAST[0], h=12 / SOUTH[1], lean=8))
+    return o
+
+
 def drop_faces(o, test):
     """Take away faces nobody can ever see: test(face) says which."""
     import bmesh

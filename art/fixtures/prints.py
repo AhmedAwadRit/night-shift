@@ -455,6 +455,82 @@ def fridge_sheet():
     return a
 
 
+# ---------------------------------------------------------------- the freezer
+
+def deck():
+    """Stencilled on when it still went to sea every night at half past ten."""
+    p = Pix(26, 7)
+    for i, ch in enumerate('DECK 3'):
+        q = Pix(3, 5)
+        q.text(0, 0, ch, ('bone', 3))
+        p.blit(q, 1 + i * 4, 1)
+    return p
+
+
+def not_a_seat():
+    p = paper(23, 17, 'cream', 3)
+    hand(p, 3, 3, 'NOT A', ('petrol', 1), 3)
+    hand(p, 4, 10, 'SEAT', ('red', 2), 5)
+    p.rect(8, 0, 6, 2, ('amber', 2)).rect(8, 0, 6, 1, ('amber', 3))
+    return p
+
+
+def dial_cold():
+    p = Pix(12, 12)
+    p.disc(5.5, 5.5, 5.4, ('slate', 1)).disc(5.5, 5.5, 4.2, ('bone', 4))
+    p.rect(2, 7, 3, 2, ('water', 2)).line(5, 6, 3, 4, ('red', 2)).px(5, 6, ('slate', 0))
+    return p
+
+
+def buttons():
+    """Seven kinds of hot drink, once. The canteen's engineer taped over what had run out, and
+    then there was no canteen."""
+    p = Pix(24, 34, ('slate', 1))
+    p.rect(0, 0, 24, 1, ('slate', 3)).rect(0, 33, 24, 1, ('slate', 0))
+    for i in range(6):
+        y = 2 + i * 5
+        p.rect(2, y, 14, 4, ('bone', 2)).rect(2, y + 3, 14, 1, ('bone', 0)).rect(4, y + 1, (8, 6, 9, 5, 8, 7)[i], 1, ('slate', 1))
+        p.disc(20, y + 1.5, 1.6, ('slate', 3))
+        if i != 1:
+            p.rect(1, y + (i % 2), 21, 3, ('amber', 2)).rect(1, y + (i % 2), 21, 1, ('amber', 3))
+    p.disc(20, 8.5, 2, ('leaf', 4)).px(20, 8, ('leaf', 5))
+    return p
+
+
+def coffee_only():
+    p = paper(27, 19, 'cream', 3)
+    hand(p, 2, 3, 'COFFEE', ('petrol', 1), 6)
+    hand(p, 6, 11, 'ONLY', ('red', 2), 9)
+    p.rect(10, 0, 6, 2, ('amber', 2)).rect(10, 0, 6, 1, ('amber', 3))
+    return p
+
+
+def fascia():
+    """Orange enamel. The canteen's cup is on it, and its steam has been picked at."""
+    p = Pix(42, 12, ('orange', 3))
+    p.rect(0, 0, 42, 1, ('orange', 4)).rect(0, 11, 42, 1, ('orange', 2))
+    p.art(2, 2, ['  ##  ', ' #  # ', '######  ', '########', '###### #', '########', ' ####   '], {'#': ('cream', 3)})
+    return p
+
+
+def sugar():
+    p = Pix(12, 9, ('bone', 3))
+    for i in range(4):
+        p.rect(i * 3, 0, 2, 7, (('bone', 4), ('red', 3), ('bone', 4), ('water', 3))[i]).rect(i * 3 + 2, 0, 1, 7, ('slate', 2))
+    p.rect(0, 7, 12, 2, ('slate', 3))
+    return p
+
+
+def coffee_sheet():
+    return dict(buttons=buttons(), only=coffee_only(), sugar=sugar(), plate=plate(), cups=cups(), cups_top=cups_top())
+
+
+def freezer_sheet():
+    a = {f'ticket_{i}': ticket(i + 21) for i in range(3)}
+    a.update(deck=deck(), seat=not_a_seat(), dial=dial_cold(), warning=warning(), plate=plate(), gone=gone())
+    return a
+
+
 # ---------------------------------------------------------------- the crate and the trolley
 
 # Bottle yellow after twenty summers on loading bays.
