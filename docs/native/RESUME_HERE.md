@@ -1,3 +1,15 @@
+# Paused on 1 January 2027, 01:31
+
+The owner said: "pause all work for now." The three specialists at work and everything they had started were stopped; nothing of this session was left running. Go on only when the owner says so.
+
+- **To play:** demo 4, `builds/demo-4/NightShift.exe`. Demo 5 is not built.
+- **Saved since demo 4:** power cut (56fb5d9), mopping, taking and paying (b3b371d), and the commits after 56fb5d9: the remaining actions, the title's idle events, the camera's way into the shop, the price sticker, "demo 5" as version text. These came in minutes before the pause and I have not looked at them or tested them together: do that first.
+- **Not committed, whole copy in `refs/paused/2027-01-01`** (look: `git diff --stat native refs/paused/2027-01-01 --`).
+- **Movement (ac5288394115664a1):** in the middle of point 4, getting on and off the bus: `bus_step.gd`, `guest_view.gd`, `body.gd`, `more.py`, `human.blend`, `human.glb`, a check in `anim_night.gd`, `ANIMATION_LIBRARY.md`. Then its report.
+- **Interface (a4e189c2232b4b466):** its own tests passed (42 tests, 7,989 checks, by its own word); the game tests `flow window` were next, then its report.
+- **Reviewer (a870b85a528fedc44):** pictures taken, some kept in `docs/native/evidence/review/`; `VISUAL_QA.md` not begun. Left to look at: power cut, endings, title at 720 lines, movement strips. Its pictures from before 01:15 show the old power cut.
+- **Then:** look at what came in, full tests, demo 5, corrections from the review, stage, sound.
+
 # Going again since 31 December 2026, 23:02
 
 The owner said to continue: a demo to play first, then more fixes and polish. At most four specialists at once, no raised priority for our programs.
