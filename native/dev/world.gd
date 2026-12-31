@@ -21,6 +21,7 @@ extends Node
 #   --out FILE     .png or .jpg. {at} becomes the moment, or else a number is added
 #
 #   --fittings     one of every kind in the biggest shop, full; and again, each turned by a quarter
+#   --walls        the other wall styles, one in each size of shop, from inside and from the road
 #   --keepsakes    the clerk out on a clean floor in nothing, in each thing handed back, in all but
 #                  the badge and in everything. With --turn 90 seen from another side
 #
@@ -35,8 +36,7 @@ extends Node
 #   --crop WxH     only so much of each, round the guest, or the clerk with --on clerk
 #
 # WHAT IT COSTS
-#   --perf         play the whole night in real time and write down how long frames take
-#   --cost         at the fullest moment: what each kind of thing costs
+#   --perf         ten people in the biggest shop, then nobody: what the world's own work and a picture cost
 #   --goods X      goods lit this much by themselves (1 as the game has it)
 
 const Viewer := preload("res://dev/viewer.gd")
@@ -47,7 +47,7 @@ var world := World.new()
 var screen := SubViewport.new()
 var opt := {
 	night = 1, seed = 4, bot = "good", save = "", out = "world.png", size = "1920x1080", view = "night", look = "", give = "", only = "", on = "guest", crop = "",
-	goods = -1.0, every = 0.1, strip = 1, turn = 0.0, day = false, front = false, drawn = false, wrong = false, keepsakes = false, fittings = false, perf = false, cost = false,
+	goods = -1.0, every = 0.1, strip = 1, turn = 0.0, day = false, front = false, drawn = false, wrong = false, keepsakes = false, fittings = false, walls = false, perf = false,
 }
 var moments: Array[String] = []
 var save: Save
@@ -87,11 +87,28 @@ func _ready() -> void:
 		for j in 40:
 			world.update(STEP)
 		await _row("day")
-	elif opt.perf or opt.cost:
-		_open("")
+	elif opt.perf:
 		await _measure()
 	elif opt.keepsakes:
 		await _keepsakes()
+	elif opt.walls:
+		var kinds := ["metro", "azulejo", "panel"]
+		for i in 6:
+			save.style.wall = kinds[i / 2]
+			save.up["room"] = i / 2
+			opt.front = i % 2 == 1
+			world.set_save(save)
+			world.start_day()
+			world.front(opt.front)
+			_camera()
+			world.stage.settle()
+			for j in 60:
+				world.update(STEP)
+			for j in 3:
+				await RenderingServer.frame_post_draw
+			var im := screen.get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			_save(im, "%s_%d.%s" % [opt.out.get_basename(), i, opt.out.get_extension()])
 	elif opt.fittings:
 		for turned in 2:
 			save = everything(turned)
@@ -424,4 +441,81 @@ func _who() -> String:
 
 
 func _measure() -> void:
-	print("world: not written yet")
+	save = everything(0)
+	save.night = 9
+	world.set_save(save)
+	var n := Night.new(save, 5)
+	for b in n.plan:
+		b.pax.clear()
+	world.start_night(n)
+	var kinds: Array = Data.SPECIES_IDS + ["moth", "person"]
+	for i in 10:
+		var g := Guest.new()
+		g.id = 100 + i
+		g.species = kinds[i % kinds.size()]
+		g.seed = i * 31
+		g.state = "leaving"
+		g.need = Data.SPECIES[g.species].wants.keys()[0]
+		n.guests.append(g)
+	_camera()
+	world.stage.settle()
+	var views := get_tree().root.find_children("*", "SubViewport", true, false)
+	for v: SubViewport in views:
+		RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), true)
+	for round_ in ["ten people", "nobody"]:
+		var own: Array[float] = []
+		var gap: Array[float] = []
+		var card: Array[float] = []
+		var cpu: Array[float] = []
+		var parts := {"people": 0.0, "clerk": 0.0, "fittings": 0.0, "effects": 0.0}
+		if round_ == "nobody":
+			n.guests.clear()
+		var was := Time.get_ticks_usec()
+		for f in 300:
+			world.keep()
+			# Everybody walks round and round.
+			for i in n.guests.size():
+				var a := f * 0.02 + i * TAU / 10.0
+				var g := n.guests[i]
+				g.x = 5.5 + cos(a) * 3.0
+				g.z = 5.0 + sin(a) * 3.0
+				g.heading = -a
+				g.speed = 1.2
+				g.dist += STEP * 1.2
+				g.t += STEP
+			var t := Time.get_ticks_usec()
+			world.update(STEP)
+			own.append((Time.get_ticks_usec() - t) / 1000.0)
+			await get_tree().process_frame
+			gap.append((Time.get_ticks_usec() - was) / 1000.0)
+			was = Time.get_ticks_usec()
+			var c := 0.0
+			var p := 0.0
+			for v: SubViewport in views:
+				c += RenderingServer.viewport_get_measured_render_time_gpu(v.get_viewport_rid())
+				p += RenderingServer.viewport_get_measured_render_time_cpu(v.get_viewport_rid())
+			card.append(c)
+			cpu.append(p)
+			if f >= 200:
+				# What its parts take, asked for once more without any time going by.
+				t = Time.get_ticks_usec()
+				world._guests(0.0, 1.0)
+				parts.people += Time.get_ticks_usec() - t
+				t = Time.get_ticks_usec()
+				world.clerk.tick(n.clerk, 0.0, 1.0)
+				parts.clerk += Time.get_ticks_usec() - t
+				t = Time.get_ticks_usec()
+				world._fittings.tick(world._t, 0.0, 1.0)
+				parts.fittings += Time.get_ticks_usec() - t
+				t = Time.get_ticks_usec()
+				world.fx.tick(0.0)
+				parts.effects += Time.get_ticks_usec() - t
+		print("%s: from picture to picture %s; world.update %s; drawing, processor %s, card %s ms (middle / slowest of twenty)" % [round_, _mid(gap), _mid(own), _mid(cpu), _mid(card)])
+		print("   of the update, about: ", ", ".join(parts.keys().map(func(k: String) -> String: return "%s %.2f" % [k, parts[k] / 100000.0])))
+
+
+static func _mid(of: Array[float]) -> String:
+	var a := of.slice(60)
+	a.sort()
+	return "%.1f / %.1f" % [a[a.size() / 2], a[int(a.size() * 0.95)]]
+

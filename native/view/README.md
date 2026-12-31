@@ -40,7 +40,7 @@ world.update(dt, real, left / STEP)
 
 | | World | Director |
 | --- | --- | --- |
-| A sale | the thing flies to their hand, coins to the till, the drawer opens | the bell, the price, the camera |
+| A sale | the clerk puts the thing on the counter, they take it up from there; coins to the till, the drawer opens | the bell, the price, the camera |
 | A wrong thing | they shake their head | the voice, the bubble, the tip |
 | A scene | the coat comes off, the scene plays | the shake, the sound |
 | The camera | nothing | `stage.go()`, `stage.follow()`, `stage.shake()`, `stage.cover()` |
@@ -54,6 +54,22 @@ All in the world: `bubble_place(g)`, `pay_place(g)`, `slot_place(ref)`, `prompt_
 `hands_place()`, `till_place()`. `on_screen(place)` turns any of them into pixels. For
 `UiNightHud.open()`: `project = world.on_screen`, `tall = world.tall`.
 
+## What it tells
+
+| | |
+| --- | --- |
+| `tube_out(i)` | a lamp has gone out, one after another, when the shop is locked up |
+| `stepped(species, at)` | a foot is on the floor |
+| `marked(mark, who)` | a movement has reached a marked moment, by the names in the movement library |
+| `car_coming(car, in_front)` | a car is about to pass |
+
+`tally()` counts who and what is on show, for tests.
+
+`later(secs, what, whose, instead)` does something a moment from now, in the shop's time. `whose` lists everybody
+and everything it needs: when one of them has gone by then it is dropped, and `instead` is done, if there is one.
+People leave whenever they like, and a machine that can't keep up lets seconds pass at once: never hold on to
+somebody without it. What the shelves show must be put right even so; that is what `instead` is for.
+
 ## Inside
 
 | | |
@@ -62,6 +78,31 @@ All in the world: `bubble_place(g)`, `pay_place(g)`, `slot_place(ref)`, `prompt_
 | `guests/` | a guest (coat above, truth below), the clerk, who looks like what |
 | `street/` | bus, passing cars, lamps |
 | `fx/` | bits, coins, things in the air, marks on the floor |
+
+In `guests/`: `looks.gd` who wears what, `cloth.gd` coats that come off, `scenes.gd` the eight disasters, `tells.gd`
+what gives somebody away in the floor, `keepsakes.gd` what the clerk has been handed back, `hang_down.gd`.
+
+Names that artists can fill at any time, all taken up by themselves:
+
+| | |
+| --- | --- |
+| `products/<id>_b` | a second copy of a thing on a shelf, every third one |
+| `people/keepsake_<species>` | what was handed back, worn by the clerk |
+| `shop/shell_<size>`, `shop/front_<size>` | the building, inside and from the road, for 9x8, 11x8 and 11x10. Parts: top of `room/shell.gd` |
+| `shop/wall_<style>_<size>`, `shop/back_<style>_<size>` | metro, azulejo and panel, instead of the parts `wall` and `back_wall` |
+
+Parts of fittings that move are listed in `room/doings.gd`, those of the bus and the stop in `street/street.gd`.
+
+## Proving it
+
+```
+python tools/native/gd.py headless res://tests/view/run.gd [part of a name]   # about five minutes, no picture
+python tools/native/gd.py shot res://dev/world.tscn --fittings --out x.png     # and --walls, --perf, --wrong …
+python tools/native/gd.py shot res://dev/world_watch.tscn --fresh --bot decent --fast 14 --nights 8
+```
+
+The first plays nights by three bots and two by somebody who does everything wrong. The last is the program itself,
+saying every few seconds what it is waiting for.
 
 Models come from `assets/models/<group>/<id>.glb`, else from `stand_in/<group>/<id>.glb`, else a
 plain box and one line in the log.
