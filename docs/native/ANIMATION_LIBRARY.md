@@ -152,9 +152,9 @@ in the wrong place is picked up and put down, never pulled.
 ## The mop
 
 A separate object, `Body.hold(mop, "mop")`. Its origin is the middle of the head, on the floor; the
-pole goes up its +Y and is about 1.35 long. The right fist has the pole 1.16 from the head
-(`grip_r`, thumb up the pole: the pole's Y is the grip's Y), the left slides on it at 0.82 to
-0.89. In the game the pole goes through both fists and the head is put where that line meets
+pole goes up its +Y and is about 1.35 long. The right fist has the pole 1.06 from the head
+(`grip_r`, thumb up the pole: the pole's Y is the grip's Y), the left slides on it at 0.79 to
+0.94. In the game the pole goes through both fists and the head is put where that line meets
 the floor, so it never lifts and never sinks. `Body.mop_head()` is that place in the world: the
 wet trail follows it.
 
@@ -218,6 +218,9 @@ own manner, for as long as they have no model.
 python tools/native/gd.py headless res://dev/anim_dump.gd --dump --plain --scene parade --out DIR/{scene}.json
 python art/anim/watch.py DIR/parade.json out.jpg who=all view=0,0
 ```
+
+Elbows are the weakest part of the bodies: no action shuts one further than about 50 degrees
+(180 is straight), and most stay over 60.
 
 `art/anim/acts.py` is the performance: each action is a few curves for hips, chest, head, hands and
 feet. `kit.py` turns them into bones: feet are planted and hands are put on what they touch, and

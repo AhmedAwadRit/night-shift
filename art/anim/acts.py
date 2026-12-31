@@ -57,7 +57,7 @@ def slab(at, size, n=1500, seed=2, turned=None):
     return (at[:, None] + p if len(at) > 1 else at + p), nor
 
 
-GRIP_R, GRIP_L = 1.16, .82                                       # how far up the pole the two hands are
+GRIP_R, GRIP_L = 1.06, .79                                       # how far up the pole the two hands are
 
 
 def mop_in_hands(a, head, top, slide=0.):
@@ -186,7 +186,7 @@ def mop():
     s = lambda at, n=1: np.sin((a.t / T * n - at) * 2 * np.pi)       # noqa: E731
     x = .345 * (s(0) + .10 * s(0, 3))                                # hangs at the ends, whips through the middle
     head = np.stack([x, 0 * x, .60 + .085 * s(0, 2) - .55 * x * x], 1)
-    top = np.stack([-.10 + .115 * s(-.045), 1.075 + .022 * s(-.1, 2), .185 + .035 * s(-.05, 2)], 1)
+    top = np.stack([-.10 + .15 * s(-.045), .97 + .022 * s(-.1, 2), .27 + .035 * s(-.05, 2)], 1)
     a.weight, a.lean = .80 * s(-.16), .012
     a.fl.x, a.fr.x = a.fl.x + .075, a.fr.x - .075
     a.fl.z, a.fr.z = a.fl.z + .085, a.fr.z - .075
@@ -206,7 +206,7 @@ def mop():
     d.yaw = 17 * s(.03)
     d.roll = -5 * s(.0)
     a.l.up = a.r.up = 2.
-    mop_in_hands(a, head, top, slide=.035 * (1 + s(.42)))
+    mop_in_hands(a, head, top, slide=.075 * (1 + s(.5)))
     a.notes['mop'] = True
     return a
 
@@ -220,7 +220,7 @@ def mop_walk():
     s = lambda at, n=1: np.sin((a.t / T * n - at) * 2 * np.pi)       # noqa: E731
     x = .30 * s(-.17)
     head = np.stack([x, 0 * x, .66 + .05 * s(-.17, 2) - .45 * x * x], 1)
-    top = np.stack([-.10 + .10 * s(-.21), 1.03 + .018 * s(0, 2), .235 + .02 * s(.1, 2)], 1)
+    top = np.stack([-.11 + .13 * s(-.21), .94 + .018 * s(0, 2), .33 + .02 * s(.1, 2)], 1)
     half = T / 2
     h, c, d = a.hips, a.chest, a.head
     h.y = k((.06, -.125), (.22, -.070), (.35, -.105), every=half)
@@ -534,7 +534,7 @@ def give():
         # from under it to its sides on the way, or they would be between it and the counter; then they
         # open, and come back over the edge before they drop
         arm.to = arm.to + side * np.array((m * .055, .063, .0)) + np.stack(
-            [m * k((off, 0), (.46, .05), (.66, .02)), k((off, 0), (.47, .05), (.58, .075), (.70, -.02)), k((off, .0), (.41, .02), (.50, -.12), (.62, -.47), (.70, -.65))], -1)
+            [m * k((off, 0), (.46, .05), (.66, .02)), k((off, 0), (.47, .05), (.58, .075), (.70, -.02)), k((off, .0), (.41, .02), (.50, -.12), (.62, -.42), (.70, -.62))], -1)
         arm.thumbs = arm.thumbs * (1 - side) + np.array((-m * .1, 1., -.25)) * side
         arm.fingers = arm.fingers * (1 - side) + np.array((-m * .12, .12, 1.)) * side
         arm.hold = k((0, 1), (.62, 1), (.84, 0))
@@ -718,7 +718,7 @@ def till():
     a.fr.heel = 16 * turn
     a.fr.z = a.fr.z - .02
     keys = [(-.02, .0, .0), (.045, .0, .02), (.0, -.012, -.02)]
-    y = k((0, -.38), (.12, .055), (t1, 0), (t1 + .05, .05), (t2, 0), (t2 + .06, .05), (big - .06, .21), (big, -.012), (big + .06, .06), (.86, .02), (shut, -.035), (1.12, -.03), (1.24, -.01), (1.32, -.10), (1.45, -.4))
+    y = k((0, -.38), (.12, .11), (t1, 0), (t1 + .055, .10), (t2, 0), (t2 + .07, .10), (big - .06, .23), (big, -.012), (big + .06, .06), (.86, .02), (shut, -.035), (1.12, -.03), (1.24, -.01), (1.32, -.10), (1.45, -.4))
     x = k((0, -.36), (.12, keys[0][0]), (t1 + .03, keys[0][0]), (t2 - .02, keys[1][0]), (t2 + .04, keys[1][0]), (big - .04, keys[2][0]), (.86, -.04), (shut, -.06), (1.12, -.06), (1.26, -.20), (1.45, -.36))
     z = k((0, -.5), (.12, -.03), (t1, 0), (t2, .02), (big - .06, -.09), (big, -.02), (.72, -.14), (.90, -.17), (shut, .0), (1.1, -.01), (1.24, -.23), (1.32, -.36), (1.45, -.48))
     a.r.to = at + np.stack([x, y, z], -1)
@@ -858,7 +858,7 @@ def accept():
     base = base0 + (TRAY - base0) * move[:, None] + K.Y * k((touch, 0), (touch + .12, .05), (.80, .055), (.95, -.014), (1.1, 0))[:, None]
     base = base + K.Y * k((.95, 0), (1.1, .04), (1.25, .04), (1.42, 0))[:, None]
     grip = np.array((.02, .13, -.075))
-    out = np.stack([k((0, -.2), (.15, -.18), (touch, at[0])), k((0, .73), (.15, .82), (.36, 1.19), (touch, base0[1] + grip[1])), k((0, .09), (.15, .10), (touch, at[2]))], -1)
+    out = np.stack([k((0, -.2), (.15, -.18), (touch, at[0])), k((0, .73), (.15, .82), (.36, 1.19), (touch, base0[1] + grip[1])), k((0, .09), (.15, .20), (.30, .40), (touch, at[2]))], -1)
     wrap = k((touch + .1, 0), (.90, 1))[:, None]
     show = (a.t >= touch - 1e-6)[:, None]
     a.r.to = np.where(show, base + grip, out) * (1 - wrap) + (base + (-.052, 0, -.02)) * wrap
@@ -895,8 +895,8 @@ def pay():
     pocket = np.array((-.205, .765, .045))
     at = np.array((COUNTER[0], 1.062, COUNTER[2]))
     path = np.stack([k((0, -.235), (.12, -.29), (.24, pocket[0]), (.66, pocket[0]), (.76, -.27), (put_, at[0]), (1.24, at[0] + .01), (1.85, -.23)),
-                     k((0, .72), (.12, .86), (.24, pocket[1] - .01), (.40, pocket[1] + .03), (.52, pocket[1] - .025), (.64, pocket[1]), (.76, .94), (.92, 1.17), (put_, at[1]), (1.14, at[1] + .045), (1.21, at[1]), (1.32, at[1] + .05), (1.44, at[1] - .0), (1.85, .72)),
-                     k((0, .08), (.12, .05), (.24, pocket[2]), (.64, pocket[2]), (.76, .12), (put_, at[2]), (1.24, at[2] - .01), (1.85, .09))], -1)
+                     k((0, .72), (.12, .86), (.24, pocket[1] - .01), (.40, pocket[1] + .03), (.52, pocket[1] - .025), (.64, pocket[1]), (.76, .93), (.92, 1.15), (put_, at[1]), (1.14, at[1] + .045), (1.21, at[1]), (1.32, at[1] + .05), (1.44, at[1] - .0), (1.85, .72)),
+                     k((0, .08), (.12, .05), (.24, pocket[2]), (.64, pocket[2]), (.76, .20), (.88, .40), (put_, at[2]), (1.24, at[2] - .01), (1.85, .09))], -1)
     a.r.to = path
     down = k((.7, 0), (.95, 1), (1.85, 1))[:, None]
     a.r.thumbs = np.array((.55, .05, .8)) * (1 - down) + np.array((.95, .1, .1)) * down
@@ -932,12 +932,12 @@ def happy():
     d.pitch = 7 + k((0, 0), (.16, 12), (.40, -22), (.57, 0), (.78, -22), (.98, 2), (1.25, -9), (1.7, 5), (2.2, 0))
     d.roll = k((.3, 0), (.5, 7), (.80, -8), (1.15, 11), (1.6, 7), (2.0, 0))
     fold_ = k((.95, 0), (1.18, 1))[:, None]
-    m = stand_off(a, (0, 1.135, .19), lag=.03, how=1.)
+    m = stand_off(a, (0, 1.05, .27), lag=.03, how=1.)
     n = stand_off(a, (0, 1.47, .11), lag=.02, how=.6)
     wild = k((.38, 1), (.57, .1), (.76, 1.1), (.95, .4), (1.1, 0))
     for arm, s in ((a.l, 1), (a.r, -1)):
-        high = n + np.stack([s * (.215 + .035 * wild), -.16 + .20 * wild, 0 * wild], -1)
-        arm.to = high * (1 - fold_) + (m + (s * .055, 0, 0)) * fold_
+        high = n + np.stack([s * (.285 + .045 * wild), -.13 + .27 * wild, .05 + 0 * wild], -1)
+        arm.to = high * (1 - fold_) + (m + (s * .085, 0, 0)) * fold_
         arm.thumbs = np.array((-s * .5, .3, -.8)) * (1 - fold_) + np.array((-s * .25, .85, -.3)) * fold_
         arm.fingers = np.array((-s * .35, .85, .2)) * (1 - fold_) + np.array((-s * .7, .25, .55)) * fold_
         arm.elbow = np.array((s * 1., -.35, -.05))
