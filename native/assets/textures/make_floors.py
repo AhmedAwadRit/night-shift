@@ -49,138 +49,177 @@ def out(name, b, c, tone, joint):
     print(name)
 
 
-FIRED = (rnd(TX, TY, 7) - 0.5) * 0.10          # each tile came out of the kiln a little different
 Z = np.zeros((W, W))
+# Dearer floors have larger pieces and fewer joints: sheet from a roll, half-tile squares, a
+# pattern set in cement, slabs two tiles wide. Wear that never changes is painted here, and
+# each floor has one thing somebody did wrong or put right.
 
 
-def bevel(w=2):
-    """Light along the two edges nearest the tubes, dark along the others."""
-    return np.where((x <= w) | (y <= w), 0.07, 0) - np.where((x >= S - 1 - w) | (y >= S - 1 - w), 0.08, 0)
+def grid(n):
+    """Squares n pixels wide: which one, where in it, how each came out of the kiln."""
+    i, j, u, v = X // n, Y // n, X % n, Y % n
+    return i, j, u, v, (rnd(i, j, 7) - .5) * .11
+
+
+def crack(tone, pts):
+    """A line of breaks, light on one side."""
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(abs(x1 - x0), abs(y1 - y0))
+        for k in range(n + 1):
+            px, py = round(x0 + (x1 - x0) * k / n) % W, round(y0 + (y1 - y0) * k / n) % W
+            tone[py, px], tone[(py + 1) % W, px] = -.26, .07
 
 
 def lino():
-    # Sheets two tiles square, marbled in the length of the roll, worn grey in the middle.
-    sheet = (X // 128 + Y // 128) % 2
-    along = np.where(sheet == 1, noise(32, 3) * 0.5 + rnd(X // 11, Y // 2, 5) * 0.5, noise(32, 4) * 0.5 + rnd(X // 2, Y // 11, 6) * 0.5)
-    tone = (along - 0.5) * 0.10
-    fleck = rnd(X // 2, Y // 2, 9)
-    c = np.where(fleck > 0.972, 0.75, 0.0)
-    tone += np.where(fleck < 0.03, 0.09, 0)
-    seam = ((X % 128) < 2) | ((Y % 128) < 2)
-    lip = ((X % 128) == 2) | ((Y % 128) == 2)
-    tone += np.where(seam, -0.2, 0) + np.where(lip, 0.05, 0)
-    out('lino', np.where(sheet == 1, 0.0, 1.0) * (1 - c), c, tone, np.where(seam, 0.7, 0))
+    # Lengths off a roll, two tiles wide, marbled the way they ran through the press, paler
+    # where people walk.
+    ran = noise(32, 3) * .4 + rnd(X // 9, Y // 3, 5) * .3 + rnd(X // 23, Y // 2, 6) * .3
+    tone, b = (ran - .5) * .13, np.where((X // 128) % 2, .25, .85)
+    walked = noise(64, 8) * .6 + noise(32, 9) * .4
+    tone += np.where(walked > .62, .045, 0) + np.where(walked > .72, .035, 0)
+    seam = X % 128 < 2
+    fleck = rnd(X // 3, Y // 2, 9)
+    c = np.where((fleck > .985) & ~seam, .7, 0)
+    tone += np.where(seam, -.2, 0) + np.where(X % 128 == 2, .06, 0)
+    for px, py in ((60, 200), (188, 214), (98, 70)):           # something hot, something heavy
+        tone[(X - px) ** 2 + ((Y - py) * 1.3) ** 2 < 9] = -.2
+    out('lino', b * (1 - c), c, tone, np.where(seam, .7, 0))
 
 
 def checker():
-    dark = (TX + TY) % 2 == 0
-    grout = (x < 2) | (y < 2)
-    tone = FIRED + bevel(3) + (noise(16, 2) - 0.5) * 0.05
-    scuff = (rnd(X // 5, Y // 1, 12) > 0.985) & ~grout
-    tone += np.where(scuff, 0.05, 0)
-    out('checker', np.where(grout, 0, dark), np.where(grout, 1.0, 0), np.where(grout, -0.06, tone), grout)
+    i, j, u, v, fired = grid(32)
+    dark = (i + j) % 2 == 0
+    dark ^= (i == 5) & (j == 2)                                # the last box had only the one colour left
+    grout = (u < 2) | (v < 2)
+    tone = fired + np.where((u == 2) | (v == 2), .06, 0) - np.where((u == 31) | (v == 31), .06, 0) + (noise(16, 2) - .5) * .04
+    crack(tone, [(66, 170), (75, 178), (80, 189), (95, 191)])
+    chip = (np.hypot(X - 193, Y - 98) < 4) | (np.hypot(X - 35, Y - 222) < 3)
+    tone = np.where(chip, -.16, tone)
+    out('checker', np.where(grout, 0, dark), np.where(grout, 1., 0), np.where(grout, -.08, tone), grout)
 
 
 def octagon():
-    s = ax + ay
-    dot = s > 45
-    grout = ((ax > 30) | (ay > 30) | ((s > 43) & (s <= 45)))
-    grout &= ~(dot & (s > 46))
-    tone = FIRED + np.where(~dot & (s > 40.5), -0.05, 0) + np.where(~dot & ((cx < -27) | (cy < -27)), 0.06, 0)
-    tone += np.where(dot & (s < 48), -0.1, 0) + (noise(16, 8) - 0.5) * 0.04
-    out('octagon', np.where(dot & ~grout, 1.0, 0), np.where(grout, 1.0, 0), np.where(grout, -0.05, tone), grout)
+    i, j, u, v, fired = grid(32)
+    a, b_ = np.abs(u - 15.5), np.abs(v - 15.5)
+    s = a + b_
+    dot = s > 22.6
+    grout = ((a > 14.6) | (b_ > 14.6)) & ~dot | (s > 20.8) & (s <= 22.6)
+    lost = (np.hypot((X - 96 + 128) % 256 - 128, (Y - 160 + 128) % 256 - 128) < 11) & dot         # one small one is only cement
+    tone = fired + np.where(~dot & (v < 3), .05, 0) - np.where(~dot & (v > 27), .05, 0) + (noise(16, 8) - .5) * .03
+    grout |= lost
+    out('octagon', np.where(dot & ~grout, 1., 0), np.where(grout, 1., 0), np.where(grout, -.08, tone), grout)
 
 
 def cross():
-    grout = (x < 1) | (y < 1)
-    bar = (ax < 6) | (ay < 6)
-    mid = (ax < 6) & (ay < 6)
-    ray = (np.abs(ax - ay) < 3.2) & (D > 13) & (D < 34) & ~bar
-    star = CORNER < 13
-    ring = (CORNER >= 13) & (CORNER < 15.5)
-    b = (bar & ~mid) | star
-    c = mid | ray
-    tone = FIRED + np.where(ring, -0.12, 0) + np.where(bar & ((ax == 5.5) | (ay == 5.5)), -0.10, 0) + (noise(8, 5) - 0.5) * 0.05
-    tone += np.where(ray & (ax > ay), 0.05, 0)
-    out('cross', np.where(b & ~grout, 1.0, 0), np.where(c & ~grout, 1.0, 0), np.where(grout, -0.2, tone), grout)
+    # Eight-pointed stars, and what is left between them, which is crosses.
+    star = (np.maximum(ax, ay) < 21.5) | (ax + ay < 30.4)
+    edge = star & ~((np.maximum(ax, ay) < 19.5) | (ax + ay < 27.6))
+    half = (np.minimum(CORNER, 99) < 8)
+    fired = np.where(star, (rnd(TX, TY, 7) - .5) * .13, (rnd((X + 32) // 64 % 4, (Y + 32) // 64 % 4, 5) - .5) * .13)
+    eye = (np.maximum(ax, ay) < 5.4) | (ax + ay < 7.6)
+    ring = star & (ax + ay > 15) & (ax + ay < 18.2) & ~edge
+    lozenge = 64 - ax - ay < 9.5
+    turned = (TX == 2) & (TY == 1)                              # this star went in face down
+    b = np.where(star, ring & ~turned, 1.)
+    c = np.where(star, eye & ~turned, lozenge)
+    tone = fired + (noise(8, 5) - .5) * .04 + np.where(turned & star, .07, 0) + np.where(ring & (ay > ax), -.05, 0) + np.where(np.where(star, eye & ~turned, lozenge), .2, 0)
+    b, c = np.where(c > 0, 0, b), c.astype(float)
+    out('cross', np.where(edge, 0, b), np.where(edge, .4, c), np.where(edge, -.17, tone), edge * .8)
 
 
 def terrazzo():
-    b, c, tone = Z.copy(), Z.copy(), (noise(8, 3) - 0.5) * 0.05
+    # Poured, ground and polished, in fields two tiles wide between strips of brass.
+    b, c, tone = Z.copy(), Z.copy(), (noise(64, 3) - .5) * .05 + np.where((X // 128 + Y // 128) % 2, .025, -.015)
     r = np.random.default_rng(5)
-    for _ in range(1500):
+    for k in range(760):
         px, py = r.integers(0, W, 2)
-        big = r.random() < 0.16
-        n = r.integers(3, 6)
-        rad = r.uniform(2.6, 5.2) if big else r.uniform(0.9, 2.2)
-        a0 = r.uniform(0, 6.28)
-        dx = (X - px + W / 2) % W - W / 2
-        dy = (Y - py + W / 2) % W - W / 2
+        rad = r.uniform(3.4, 6.2) if k < 90 else r.uniform(1.7, 3.0) if k < 330 else r.uniform(.9, 1.5)
+        a0, n = r.uniform(0, 6.28), r.integers(4, 7)
+        dx, dy = (X - px + W / 2) % W - W / 2, (Y - py + W / 2) % W - W / 2
         inside = np.ones((W, W), bool)
-        for i in range(n):          # a chip is a few straight breaks
-            a = a0 + i * 6.283 / n + r.uniform(-0.3, 0.3)
-            inside &= dx * np.cos(a) + dy * np.sin(a) < rad * r.uniform(0.6, 1.05)
+        for i in range(n):
+            a = a0 + i * 6.283 / n + r.uniform(-.25, .25)
+            inside &= dx * np.cos(a) + dy * np.sin(a) < rad * r.uniform(.6, 1.0)
         kind = r.random()
-        b[inside], c[inside] = (1, 0) if kind < 0.42 else (0, 1) if kind < 0.68 else (0.35, 0)
-        tone[inside] = r.uniform(-0.12, 0.14)
-        tone[inside & (dy < -rad * 0.35)] += 0.05
-    strip = ((X % 128) < 2) | ((Y % 128) < 2)     # brass
-    b[strip], c[strip] = 0, 1
-    tone[strip] = np.where((X + Y)[strip] % 7 < 5, 0.08, -0.05)
-    out('terrazzo', b, c, tone, np.where(strip, 0.25, 0))
+        b[inside], c[inside] = (.9, 0) if kind < .5 else (0, .8) if kind < .68 else (0, 0)
+        tone[inside] = r.uniform(-.1, .04) if kind < .5 else r.uniform(.1, .2) if kind < .68 else .3
+    strip = (X % 128 < 2) | (Y % 128 < 2)
+    b[strip], c[strip], tone[strip] = 0, 1, .26
+    node = (np.minimum(X % 128, 127 - X % 128 + 1) < 5) & (np.minimum(Y % 128, 127 - Y % 128 + 1) < 5)
+    b[node], c[node], tone[node] = 0, 1, .34
+    out('terrazzo', b, c, tone, np.where(strip & ~node, .2, 0))
 
 
 def rosette():
-    grout = (x < 1) | (y < 1)
-    ang = np.arctan2(cy, cx)
-    petal = 20 * (0.60 + 0.40 * np.abs(np.cos(ang * 4)))
-    b, c, tone = Z.copy(), Z.copy(), FIRED + (noise(8, 2) - 0.5) * 0.05
-    ring = (CORNER > 16) & (CORNER < 23)
-    b[ring] = 1
-    tone[(CORNER > 16) & (CORNER < 17.2)] -= 0.08
-    thin = (CORNER > 26) & (CORNER < 28.6)
-    c[thin] = 1
-    boss = CORNER < 9
-    c[boss] = 1
-    tone[CORNER < 3.5] -= 0.18
-    p = D < petal
-    b[p], c[p] = 1, 0
-    tone[p & (D > petal - 2.6)] += 0.13
-    tone[p & (np.abs(np.sin(ang * 4)) < 0.10) & (D > 6)] -= 0.10
-    eye = D < 5.2
-    b[eye], c[eye] = 0, 0
-    tone[eye] += 0.10
-    c[D < 2.2] = 1
-    b[grout] = c[grout] = 0
-    tone[grout] = -0.22
-    out('rosette', b, c, tone, grout)
+    # Pressed cement, four squares to a flower; a thin ring keeps each flower to itself.
+    i, j, u, v, fired = grid(32)
+    q = (i == 6) & (j == 3)
+    qx, qy = np.where(q, cy - 32, cx), np.where(q, -cx, cy)    # one quarter lies the wrong way round
+    d, ang = np.hypot(qx, qy), np.arctan2(qy, qx)
+    k = np.abs((ang / (np.pi / 4) + .5) % 1 - .5) * (np.pi / 4)           # angle from the nearest petal
+    petal = (d > 6) & (d < 22) & (d * np.sin(k) < 4.3 * np.sin(np.clip((d - 5) / 18, 0, 1) * np.pi) ** .8)
+    band = (d > 25.5) & (d < 29.5)
+    star = CORNER < 11
+    b = np.where(petal | star, 1., 0)
+    c = np.where((d < 4.6) | band & ~star | (CORNER < 4.6), 1., 0)
+    tone = fired * .8 + (noise(8, 2) - .5) * .04 + np.where(petal & (d * np.sin(k) < .8), -.1, 0) + np.where((d > 29.5) & ~star, -.08, 0) + np.where(band & ~star, .24, 0) + np.where((d < 4.6) | (CORNER < 4.6), .24, 0)
+    line = (u < 1) | (v < 1)
+    out('rosette', np.where(c > 0, 0, b), c, np.where(line, tone - .12, tone), line * .45)
 
 
 def wave():
-    # Lisbon pavement: black and white stones set by hand along a wave.
-    w = np.sin(X / 128 * 2 * np.pi) * 14
-    band = ((Y + w) % 64) < 32
-    gx = X // 8
-    gy = np.floor((Y + np.round(w)) / 8).astype(int)
-    fx, fy = X % 8, (Y + np.round(w)) % 8
+    # Small stones set by hand along a line somebody drew with a string.
+    w = np.sin(X / 128 * 2 * np.pi) * 17
+    yy = Y + np.round(w)
+    band = (yy % 128) < 56
+    row = np.floor(yy / 8).astype(int)
+    shift = (rnd(row % 32, 3, 1) * 8).astype(int)
+    gx, fx, fy = (X + shift) // 8, (X + shift) % 8, yy % 8
+    r = rnd(gx % 32, row % 32, 4)
     edge = (fx < 1) | (fy < 1)
-    tone = (rnd(gx % 32, gy % 32, 4) - 0.5) * 0.17 + np.where(fx + fy < 5, 0.05, 0) - np.where(fx + fy > 11, 0.05, 0)
-    out('wave', np.where(edge, 0, np.where(band, 0.0, 1.0)), np.where(edge, 0.7, 0), np.where(edge, -0.14, tone), np.where(edge, 0.5, 0))
+    tone = (r - .5) * .16 + np.where(fy == 1, .04, 0) - np.where(fy == 7, .05, 0)
+    b = np.where(band, 0., 1.)
+    b = np.where((r > .985), 1 - b, b)                          # he took what was in the bucket
+    out('wave', np.where(edge, b * .7, b), np.where(edge, .3, 0), np.where(edge, -.13, tone), np.where(edge, .32, 0))
 
 
 def marble():
-    grout = (x < 1) | (y < 1)
-    turn = rnd(TX, TY, 2) * 40
-    q = X * np.where((TX + TY) % 2, 1, 0.6) + Y * np.where((TX + TY) % 2, 0.6, 1)
-    v = np.sin((q + turn * 9) * 0.075 + (noise(32, 6) - 0.5) * 7 + (noise(16, 7) - 0.5) * 2.2)
-    fine = np.sin((q * 0.8 - turn * 5) * 0.16 + (noise(16, 9) - 0.5) * 8)
-    vein = np.clip(1 - np.abs(v) / 0.055, 0, 1)
-    soft = np.clip(1 - np.abs(v) / 0.42, 0, 1) ** 2
-    thread = np.clip(1 - np.abs(fine) / 0.05, 0, 1) * (noise(32, 11) > 0.5)
-    c = np.clip(vein * 0.85 + thread * 0.45, 0, 1)
-    b = np.where((TX + TY) % 2, 0.12, 0.75) * (1 - c) + soft * 0.2 * (1 - c)
-    tone = FIRED * 0.6 + (noise(64, 1) - 0.5) * 0.08 - soft * 0.05
-    out('marble', np.where(grout, 0.6, b), np.where(grout, 0.4, c), np.where(grout, -0.16, tone), grout * 0.6)
+    # Slabs two tiles wide, sawn from one block and laid like an open book, a thin line of the
+    # third colour let in all round, a small dark square where four meet.
+    m = 128
+    i, j = X // m, Y // m
+    u, v = X % m, Y % m
+    u, v = np.where(i % 2, m - 1 - u, u), np.where(j % 2, m - 1 - v, v)
+    r = np.random.default_rng(12)
+
+    def soft(px, s):
+        g = np.random.default_rng(s).random((m // px + 2, m // px + 2))
+        gx, gy = u / px, v / px
+        ix, iy = gx.astype(int), gy.astype(int)
+        fx, fy = gx - ix, gy - iy
+        fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+        return (g[iy, ix] * (1 - fx) + g[iy, ix + 1] * fx) * (1 - fy) + (g[iy + 1, ix] * (1 - fx) + g[iy + 1, ix + 1] * fx) * fy
+
+    bend = (soft(32, 1) - .5) * 52 + (soft(16, 2) - .5) * 20
+    c, haze = Z.copy(), Z.copy()
+    for k, (at, lean, wide) in enumerate(((18, .55, 1.7), (74, .8, 1.1), (128, .62, 2.1), (176, .7, .9))):
+        d = np.abs(u + v * lean + bend * (.8 + .15 * k) - at)
+        c = np.maximum(c, np.clip(1.25 - d / wide, 0, 1) * np.clip(soft(16, 5 + k) * 2.2 - .35, .15, 1))
+        haze = np.maximum(haze, np.clip(1 - d / 15, 0, 1) ** 2)
+    e = np.minimum(np.minimum(X % m, m - 1 - X % m), np.minimum(Y % m, m - 1 - Y % m))
+    inlay = (e >= 7) & (e < 9)
+    frame_ = e < 7
+    cab = np.maximum(np.minimum(X % m, m - X % m), np.minimum(Y % m, m - Y % m)) < 11
+    b = np.clip(.12 + haze * .5, 0, 1) * (1 - c)
+    b, c = np.where(frame_, .95, b), np.where(frame_, c * .3, c)
+    b, c = np.where(inlay | cab, 0, b), np.where(inlay | cab, 1., c)
+    joint = (e < 1) & ~cab
+    # The shop's light takes the colour out of a floor, so what makes this one dear is in the tone.
+    vein = np.where(frame_ | inlay | cab, 0, c)
+    tone = (soft(32, 9) - .5) * .12 + haze * -.07 - vein * .24 + np.where(frame_, -.13, .1) + np.where((i + j) % 2, .035, -.035)
+    tone = np.where(inlay, .3, tone)
+    tone = np.where(cab, -.3, tone)
+    out('marble', b, c, np.where(joint, -.15, tone), joint * .6)
 
 
 ALL = [lino, checker, octagon, cross, terrazzo, rosette, wave, marble]
