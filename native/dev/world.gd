@@ -98,6 +98,10 @@ func _ready() -> void:
 			world.set_save(save)
 			world.start_day()
 			_camera()
+			# And one more in the hand: where it may stand, and where it may not.
+			var g := world.ghost("jukebox")
+			world.put(g, "jukebox", 5, 7 + turned * 2, turned)
+			world.plan(save, "jukebox", 5, 7 + turned * 2, turned, turned == 0)
 			world.stage.settle()
 			for j in 60:
 				world.update(STEP)

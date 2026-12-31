@@ -138,6 +138,177 @@ func test_nights_by_an_expert() -> void:
 	await _night(12, Bot.EXPERT, 5)
 
 
+## Somebody who gets everything wrong, and leaves everything lying about.
+class Clumsy:
+	var n: Night
+	var rng := Rng.new(9)
+	var inp := NightInput.new()
+	var _think := 0.0
+	var _mop := 0.0
+	var _idle := 0.0
+	var _done := {}
+
+	func _init(night: Night) -> void:
+		n = night
+
+	## One bus in four finds nobody doing anything.
+	func asleep() -> bool:
+		return n.bus.i % 4 == 2
+
+	func step(dt: float) -> NightInput:
+		inp.act = false
+		inp.cycle = 0
+		inp.skip = rng.chance(0.002)
+		inp.mop = _mop > 0.0
+		inp.mx = 0.0
+		inp.mz = 0.0
+		_mop -= dt
+		_think -= dt
+		if asleep() and n.bus.phase == "open":
+			return inp
+		if _think > 0.0:
+			return inp
+		_think = rng.range(0.15, 0.9)
+		var c := n.clerk
+		# Off somewhere else in the middle of whatever this was.
+		if c.path and not rng.chance(0.04):
+			return inp
+		var here := n.guests.filter(func(g: Guest) -> bool: return g.state == "waiting" or g.state == "stranded")
+		# Whoever has not been given the wrong thing yet comes first.
+		here.sort_custom(func(a: Guest, b: Guest) -> bool: return int(_done.has(a.species)) < int(_done.has(b.species)))
+		var g: Guest = here[0] if here else null
+		var k := rng.next()
+		if g and k < 0.75:
+			var wrong := _wrong(g)
+			if c.hands.size() >= n.carry and not c.hands.has(wrong):
+				# Too much of everything: something has to go back first.
+				for r in n.slots:
+					if r.state.product == c.hands[-1]:
+						n.walk_to(0.0, 0.0, {"kind": "slot", "ref": r})
+						return inp
+			elif c.hands.has(wrong) and c.hands[-1] != wrong:
+				inp.cycle = 1
+			elif c.hands and (wrong == "" or c.hands[-1] == wrong or rng.chance(0.3)):
+				n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
+			elif c.hands.size() < n.carry and wrong:
+				for r in n.slots:
+					if r.state.product == wrong and r.state.qty:
+						n.walk_to(0.0, 0.0, {"kind": "slot", "ref": r})
+		elif g and k < 0.8:
+			_mop = 2.5
+			n.walk_to(g.x + 0.3, g.z + 0.2)
+		elif k < 0.87:
+			n.walk_to(0.0, 0.0, {"kind": "slot", "ref": rng.pick(n.slots)})
+		elif k < 0.91:
+			n.walk_to(0.0, 0.0, {"kind": "stock"})
+		elif k < 0.95:
+			inp.act = true
+		elif k < 0.98:
+			inp.cycle = -1 if rng.chance(0.5) else 1
+		else:
+			inp.mx = rng.range(-1.0, 1.0)
+			inp.mz = rng.range(-1.0, 1.0)
+		return inp
+
+	## What upsets them if that is to be had, once for each kind of customer; then just the wrong thing, or the right.
+	func _wrong(g: Guest) -> String:
+		var bad: Array[String] = []
+		for r in n.slots:
+			if r.state.qty and Night._upsets(r.state.product, g.species):
+				bad.append(r.state.product)
+		if g.tries < 2 and bad:
+			return bad[0]
+		return Data.SPECIES[g.species].wants[g.need].item
+
+
+func test_everything_done_wrong() -> void:
+	# Two nights: whoever comes last in the one comes first in the other.
+	var seen := {}
+	await _botched(seen, 78, false)
+	await _botched(seen, 79, true)
+	for what: String in ["refuse", "harm", "strand", "bus-honk", "take", "putback", "crate"]:
+		check(seen.has(what), "nobody ever did this: %s" % what)
+	for sp: String in Data.SPECIES_IDS:
+		if sp != "person":
+			check(seen.has("incident:" + sp), "no trouble from a %s" % sp)
+			check(seen.has("harm:" + sp), "a %s was never given the wrong thing" % sp)
+	print("       %s" % seen)
+
+
+func _botched(seen: Dictionary, luck: int, backwards: bool) -> void:
+	var s := _shop(9)
+	s.up["basket"] = 1
+	# Between them these upset everybody there is.
+	s.up["backbar"] = 1
+	s.backbar.assign([SlotState.new("bulb", 5)])
+	var bad := ["candles", "salt", "pickles", "glue", "fizz"]
+	for r in Shop.all_slots(s):
+		for id: String in bad:
+			if not Shop.is_machine(r.kind) and Shop.keeps_in(r.kind, id):
+				r.state.product = id
+				r.state.qty = Shop.cap_of(s, r.kind)
+				bad.erase(id)
+				break
+	check(bad.is_empty(), "no place for %s" % [bad])
+	world.set_save(s)
+	var n := Night.new(s, luck, true)
+	# Everybody comes at least once.
+	var kinds := Data.SPECIES_IDS.duplicate()
+	if backwards:
+		kinds.reverse()
+	var k := 0
+	for b in n.plan:
+		for q in b.pax:
+			q.species = kinds[k % kinds.size()]
+			q.need = Data.SPECIES[q.species].wants.keys()[0]
+			k += 1
+	world.start_night(n)
+	var who := Clumsy.new(n)
+	var t := 0.0
+	var full := false
+	var crept := {}
+	while n.phase != "over" and t < 1200.0:
+		world.keep()
+		n.update(STEP, who.step(STEP))
+		t += STEP
+		for e in n.events:
+			seen[e.e] = seen.get(e.e, 0) + 1
+			if e.e == "harm":
+				seen["harm:" + e.g.species] = 1
+				who._done[e.g.species] = true
+			if e.e == "incident":
+				seen["incident:" + e.species] = 1
+			world.hear(e)
+		n.events.clear()
+		world.mark(n)
+		world.update(STEP)
+		full = full or n.clerk.hands.size() >= n.carry
+		for g in n.guests:
+			if g.state in ["entering", "leaving", "acting", "thanking"] and g.t > 100.0:
+				crept["%s %s" % [g.species, g.state]] = g.t
+			var v: GuestView = world._views.get(g.id)
+			# Getting off, they are where the step of the bus is.
+			if v and g.state != "riding" and g.z > -2.0 and Vector2(v.place.x - g.x, v.place.z - g.z).length() > 0.6:
+				crept["%s is shown elsewhere while %s" % [g.species, g.state]] = [v.place, g.x, g.z]
+		if int(t * 60.0) % 600 == 0:
+			await process_frame
+	check(n.phase == "over", "the night never ended")
+	check(crept.is_empty(), "stuck: %s" % crept)
+	check(full, "the basket was never full")
+	for i in 90:
+		world.keep()
+		world.update(STEP)
+	check(world.clerk._names.size() == n.clerk.hands.size() or n.clerk.crate > 0, "in hand %s, shown %s" % [n.clerk.hands, world.clerk._names])
+	var goods := 0
+	for r in n.slots:
+		goods += mini(r.state.qty, world._fittings._shelves[Vector2i(r.uid, r.index)].spots.size()) if r.state.product else 0
+	check(world.tally().goods == goods, "%d things on the shelves, the rules say %d" % [world.tally().goods, goods])
+	world.end_night()
+	await process_frame
+	await process_frame
+	check(world._people.get_child_count() == 0, "%d bodies left at dawn" % world._people.get_child_count())
+
+
 func test_nothing_grows_in_a_night() -> void:
 	# Everything but the people, each time a bus has gone. From the third on nothing may be made any more.
 	var s := _shop(9)
@@ -191,6 +362,50 @@ func test_every_fitting_turned_every_way() -> void:
 			if ref.uid >= 0:
 				var at := world.slot_place(ref)
 				check(Vector2(at.x - ref.x, at.z - ref.z).length() < 0.75, "%s place %d: goods at %s, the rules say %s,%s" % [ref.kind, ref.index, at, ref.x, ref.z])
+	world.end_night()
+
+
+func test_placing_every_kind() -> void:
+	var s := Shop.new_save(4)
+	world.set_save(s)
+	world.start_day()
+	var counts: Array[int] = []
+	# The second time round nothing may be made that stays: the lit tiles are kept from the first.
+	for round_ in 2:
+		for kind: String in Data.FIXTURES:
+			for turned in 4:
+				var g := world.ghost(kind)
+				world.put(g, kind, 5, 4, turned)
+				world.plan(s, kind, 5, 4, turned, turned % 2 == 0)
+				world.update(STEP)
+				var f := Shop.footprint(kind, turned)
+				var b := Stage.bounds(g)
+				check(absf(b.get_center().x - 5.0 - f.w / 2.0) < 0.35 and absf(b.get_center().z - 4.0 - f.d / 2.0) < 0.35, "%s turned %d is held at %s" % [kind, turned, b.get_center()])
+				g.queue_free()
+				world.unplan()
+		await process_frame
+		await process_frame
+		counts.append(_nodes(world))
+	check(counts[0] == counts[1], "nodes after each round: %s" % [counts])
+	world.end_night()
+
+
+func test_walls_of_another_style() -> void:
+	# No such model yet, so another one stands in for it: what matters is that it takes the wall's place.
+	var n := world.Models.get_one("shop", "shell_9x8")
+	var parts := n.get_child_count()
+	world.Shell._restyle(n, "wall", "no_such_wall")
+	check(world.Models.part(n, "wall") is MeshInstance3D, "the wall went without another one to take its place")
+	world.Shell._restyle(n, "wall", "front_9x8")
+	check(world.Models.part(n, "wall") != null and not world.Models.part(n, "wall") is MeshInstance3D and n.get_child_count() == parts, "the wall was not changed")
+	n.free()
+	var s := Shop.new_save(4)
+	for w in Data.WALLS:
+		for room in 3:
+			s.style.wall = w.kind
+			s.up["room"] = room
+			world.set_save(s)
+			world.update(STEP)
 	world.end_night()
 
 

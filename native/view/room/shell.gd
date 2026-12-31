@@ -44,11 +44,14 @@ func _init(w: int, d: int, save: Save) -> void:
 	var pal := pal_of(save)
 	var id := "%dx%d" % [w, d]
 	if Models.real("shop", "shell_" + id):
-		_theirs(Models.get_one("shop", "shell_" + id), save, pal)
+		var n := Models.get_one("shop", "shell_" + id)
+		_restyle(n, "wall", "wall_%s_%s" % [save.style.wall, id])
+		_theirs(n, save, pal)
 	else:
 		_ours(w, d, save, pal)
 	if Models.real("shop", "front_" + id):
 		var f := Models.get_one("shop", "front_" + id)
+		_restyle(f, "back_wall", "back_%s_%s" % [save.style.wall, id])
 		_paint(f, save, pal)
 		front.add_child(f)
 	else:
@@ -130,6 +133,19 @@ func _theirs(n: Node3D, save: Save, pal: Array) -> void:
 	for c: Node3D in n.get_children():
 		if not c in _doors and not c in _strips:
 			_still.append(c)
+
+
+## The building comes with the first wall style on it. The others are models of their own, put where that part was.
+static func _restyle(n: Node3D, id: String, by: String) -> void:
+	var was := Models.part(n, id)
+	if not was or not Models.real("shop", by):
+		return
+	var on := was.get_parent()
+	on.remove_child(was)
+	was.free()
+	var now := Models.get_one("shop", by)
+	now.name = id
+	on.add_child(now)
 
 
 ## The player's colours and words on a model.
