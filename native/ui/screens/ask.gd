@@ -2,7 +2,8 @@ class_name UiAsk
 extends UiScreen
 ## Are you sure? A strip of till roll with the question on it, and a ticket for each answer.
 ##
-## In: text, yes, no, and red for something that cannot be undone. Out: yes or no.
+## In: text, yes, no, and red for something that cannot be undone. With "no" empty it is a notice, with one ticket, and
+## going back is the same as taking it. Out: yes or no.
 
 func _init() -> void:
 	super()
@@ -25,21 +26,28 @@ func build() -> void:
 		Ui.cue("print_line")
 		Ui.shove(box, Vector2(0, 12), 0.09, 3)
 	var r := foot()
-	var no: UiTicket = r.add(UiTicket.new(data.get("no", "Never mind"), func() -> void: act("no")))
-	no.key = "back"
-	no.role = "strong"
-	no.named("no")
+	var no: UiTicket = null
+	if not _notice():
+		no = r.add(UiTicket.new(data.get("no", "Never mind"), func() -> void: act("no")))
+		no.key = "back"
+		no.role = "strong"
+		no.named("no")
 	var yes: UiTicket = r.add(UiTicket.new(data.yes, func() -> void: act("yes")))
 	yes.role = "strong"
 	yes.look = "red" if data.get("red", false) else "go"
 	yes.named("yes")
-	yes.focus_neighbor_left = yes.get_path_to(no)
+	if no:
+		yes.focus_neighbor_left = yes.get_path_to(no)
+
+
+func _notice() -> bool:
+	return data.get("no", "Never mind") == ""
 
 
 ## Whatever cannot be undone does not get your hand first.
 func first() -> Control:
-	return UiScreen._named(self, "no" if data.get("red", false) else "yes")
+	return UiScreen._named(self, "no" if data.get("red", false) and not _notice() else "yes")
 
 
 func back() -> void:
-	act("no")
+	act("yes" if _notice() else "no")

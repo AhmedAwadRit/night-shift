@@ -32,6 +32,7 @@ func build() -> void:
 		var card := Card.new()
 		card.of = c
 		card.fresh = data.get("mode", "load") == "new"
+		Ui.say(card, "Card %d" % c.slot, _said(c))
 		card.named("slot.%d" % c.slot)
 		card.pressed.connect(func() -> void: _take(c))
 		card.focus_entered.connect(func() -> void:
@@ -46,6 +47,14 @@ func build() -> void:
 	var r := foot()
 	r.name = "Foot"
 	_buttons()
+
+
+static func _said(c: Variant) -> String:
+	if c.state == "empty":
+		return "Nobody yet"
+	if c.state == "damaged" or c.state == "newer":
+		return c.problem
+	return "Night %d, %s, %d of 8 known" % [c.night, Ui.euro2(c.money), c.met]
 
 
 func _of(slot: int) -> Variant:
@@ -179,7 +188,7 @@ class Card:
 		y += 17.0
 		# A box for each regular: a dot once you have served them, full once they have given something back.
 		Ui.text(self, "tiny", Vector2(8, y), "%d of 8 known" % of.met, soft)
-		y += 12.0
+		y += Ui.face("tiny").cap + 5.0
 		for i in 8:
 			var at := Vector2(8.0 + i * 12.0, y)
 			draw_rect(Rect2(at, Vector2(9, 9)), soft)
@@ -192,7 +201,11 @@ class Card:
 		if of.ended:
 			Ui.text(self, "tiny", Vector2(8, y), "Stayed" if of.ended == "stayed" else "Went home", ink)
 		elif of.minutes >= 0.0:
-			Ui.text(self, "tiny", Vector2(8, y), "%d h %02d min worked" % [int(of.minutes / 60.0), int(of.minutes) % 60], soft)
+			var long := "%d h %02d min worked" % [int(of.minutes / 60.0), int(of.minutes) % 60]
+			for s: String in [long] if Ui.face("tiny").wide(long) <= w else [long.trim_suffix(" worked"), "worked"]:
+				Ui.text(self, "tiny", Vector2(8, y), s, soft)
+				y += Ui.face("tiny").line
+			y -= Ui.face("tiny").line
 		y += 12.0
 		if of.state == "backup" and of.problem:
 			var i := UiInk.lay(of.problem, "tiny", w)

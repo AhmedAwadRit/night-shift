@@ -33,6 +33,11 @@ func _box(i: int, r: Rect2) -> Rect2:
 	return Rect2(r.position.x + i * (w + 3.0) + (9.0 if i > 1 else 0.0), floorf((r.size.y - 21.0) / 2.0), w, 21)
 
 
+func spoken() -> String:
+	var all := (UiKeys.bound[action][0] as Array) + (UiKeys.bound[action][1] as Array)
+	return ", ".join(all.map(UiKeys.called)) if all else "nothing"
+
+
 func paint(r: Rect2) -> void:
 	# Whoever has no key at all for something had better see it.
 	var none: bool = (UiKeys.bound[action][0] as Array).is_empty() and (UiKeys.bound[action][1] as Array).is_empty()

@@ -40,6 +40,22 @@ func test_arrows_alone_get_to_everything() -> void:
 		await frames(1)
 
 
+func test_everything_you_can_get_to_has_a_name_to_be_read_out() -> void:
+	var all := screens()
+	for name in all:
+		if all[name][0] == UiLines:
+			continue
+		var s := put_up(all[name])
+		await frames(2)
+		if s.top() is UiReceipt:
+			s.key("act")
+		for c in holds(s.top()):
+			c.grab_focus()
+			check(c.accessibility_name.strip_edges() and not c.accessibility_name.contains("<null>"), "%s: %s is called \"%s\"" % [name, called(c), c.accessibility_name])
+		sweep()
+		await frames(1)
+
+
 func test_back_always_answers() -> void:
 	var all := screens()
 	for name in all:
@@ -134,6 +150,17 @@ func test_changing_the_lettering_or_the_pad_keeps_your_place() -> void:
 	UiKeys.device = "xbox"
 	await frames()
 	same(called(held(s)), was, "with a pad")
+
+
+func test_a_notice_has_one_ticket_and_back_takes_it() -> void:
+	var s := put_up([UiAsk, {"text": "That file is not a game.", "yes": "Got it", "no": ""}])
+	await frames()
+	var said: Array[String] = []
+	s.action_pressed.connect(func(_s: UiScreen, n: String, _d: Dictionary) -> void: said.append(n))
+	same(holds(s.top()).size(), 1, "tickets")
+	same(called(held(s)), "yes", "the hand is on")
+	s.key("back")
+	same(said, ["yes"] as Array[String], "back says")
 
 
 func test_what_cannot_be_undone_does_not_get_your_hand_first() -> void:

@@ -207,7 +207,7 @@ func _people(n: Night, keep: Array) -> Array[Dictionary]:
 		# Whoever is spoken over may well be speaking too: heads before anything else.
 		keep.append([Rect2(body.position, Vector2(body.size.x, body.size.y * 0.4)), 14.0])
 		keep.append([_body(g.x, g.z, h, -1.0), 7.0 if g.state == "waiting" or g.state == "stranded" else 3.0])
-		who.append({"guest": g, "head": _spot(Vector3(g.x, h - 0.12, g.z)), "body": body})
+		who.append({"guest": g, "head": _spot(Vector3(g.x, h + 0.03, g.z)), "body": body})
 	keep.append([_body(n.clerk.x, n.clerk.z, 1.7), 1.6])
 	return who
 

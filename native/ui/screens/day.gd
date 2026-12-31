@@ -563,6 +563,10 @@ static func _index(of: Array, kind: String) -> int:
 	return 0
 
 
+## What the paint is for, for whoever has the samples read out.
+const PAINT := {"fp": "Floor", "wp": "Walls", "c": "Counter", "a": "Apron", "sc": "Sign outside"}
+
+
 func _pals(col: VBoxContainer, id: String, pals: Array, now: int, then: Callable) -> void:
 	var r := UiRail.new()
 	r.gap = 3.0
@@ -576,6 +580,7 @@ func _pals(col: VBoxContainer, id: String, pals: Array, now: int, then: Callable
 		t.least = 44.0
 		t.button_pressed = i == now
 		t.named("%s.%d" % [id, i])
+		Ui.say(t, "%s, colours %d" % [PAINT[id], i + 1])
 		t.focus_entered.connect(func() -> void: _slip.info = {"text": "Colours %d" % (i + 1)})
 
 
@@ -589,6 +594,7 @@ func _dots(col: VBoxContainer, id: String, of: Array[String], now: String, then:
 		t.least = 22.0
 		t.button_pressed = of[i] == now
 		t.named("%s.%d" % [id, i])
+		Ui.say(t, "%s, colour %d" % [PAINT[id], i + 1])
 		t.focus_entered.connect(func() -> void: _slip.info = {"text": "Colour %d" % (i + 1)})
 
 
@@ -770,6 +776,7 @@ class Due:
 		_b = UiInk.lay("Bonus of %s each if nobody misses the bus, you hand over at most %d wrong %s, and the floor is %d%% clean at dawn." % [
 			Ui.euro(Night.goal_pay(s.night)), wrong, "thing" if wrong == 1 else "things", roundi(Night.CLEAN_GOAL * 100.0)], "small", w - 18.0)
 		custom_minimum_size = Vector2(w, 12.0 + _a.size.y + 8.0 + 30.0 + Ui.face("tiny").line + 6.0 + _b.size.y + 17.0)
+		Ui.say(self, "%d buses, %d people" % [f.buses.size(), f.people])
 
 	## There is nothing to do with it but read on.
 	func push() -> void:

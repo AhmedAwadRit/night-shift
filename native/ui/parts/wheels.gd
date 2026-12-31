@@ -24,6 +24,7 @@ func _init(v := "", c := false, a := "") -> void:
 	asks = a
 	focus_mode = FOCUS_ALL
 	_at = mini(value.length(), MOST - 1)
+	Ui.say(self, asks, value)
 
 
 func _ready() -> void:
@@ -47,6 +48,7 @@ func _put(v: String, at: int) -> void:
 	queue_redraw()
 	if value != was:
 		Ui.cue("ui_pencil")
+		Ui.say(self, asks, value)
 		changed.emit(value.strip_edges())
 
 

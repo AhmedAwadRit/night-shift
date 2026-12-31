@@ -4,16 +4,16 @@ extends UiScreen
 ## number, and the one you are looking at stands inside out.
 ##
 ## In: night (the one to continue to, 0 if there is nothing to continue), money, saves (how many places are taken),
-## records (whether there are any), logo (a texture, if there is one), version.
+## records (whether there are any), version.
 ## Out: continue, new, load, records, settings, credits, quit.
 ##
-## The logo stands in `logo_place`, and the right half of the screen is kept free for the picture of the shop.
+## The name in large letters is not in here: it stands on the roof across the road (RoofSign). The board keeps to the
+## lower left, so that the roof, the door and what the road makes of them stay in sight.
 
 const COLS := 150
 const ROW := 10
 const TITLE := "NIGHT SHIFT"
 
-var logo_place := Rect2(24, 18, 300, 96)
 var _lamps: UiLamps
 var _case: Control
 var _rows: Array[Dictionary] = []
@@ -73,7 +73,7 @@ func build() -> void:
 	_case.add_child(_lamps)
 	_lamps.fit()
 	_case.size = _lamps.size + Vector2(16, 16)
-	_case.position = Vector2(24, minf(size.y - _case.size.y - 18.0, maxf(logo_place.end.y + 8.0, floorf(size.y * 0.42))))
+	_case.position = Vector2(24, minf(size.y - _case.size.y - 18.0, floorf(size.y * 0.42)))
 	_lamps.position = Vector2(8, 8)
 	_case.draw.connect(func() -> void:
 		for x: float in [26.0, 30.0, _case.size.x - 34.0, _case.size.x - 30.0]:
@@ -95,15 +95,6 @@ func build() -> void:
 		_case.add_child(s)
 		s.position = Vector2(8, 8.0 + step * (i + 1))
 		s.size = Vector2(_lamps.size.x, step)
-	if data.get("logo") is Texture2D:
-		var l := TextureRect.new()
-		l.texture = data.logo
-		l.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		l.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		l.mouse_filter = MOUSE_FILTER_IGNORE
-		add_child(l)
-		l.position = logo_place.position
-		l.size = logo_place.size
 	_was = ""
 
 

@@ -18,6 +18,8 @@ const UP := 0.95
 var _n := 0
 var _to := 0
 var _t := 0.0
+## Which journey this is.
+var _run := 0
 var _word := ""
 
 
@@ -43,26 +45,32 @@ func down(word := "") -> void:
 
 func up() -> void:
 	Ui.cue("shutter_up")
-	await _go(0)
-	visible = false
-	mouse_filter = MOUSE_FILTER_IGNORE
+	# Somebody quick can have it come down again before it was all the way up.
+	if await _go(0):
+		visible = false
+		mouse_filter = MOUSE_FILTER_IGNORE
 
 
 func is_down() -> bool:
 	return visible and _n >= _all()
 
 
-func _go(to: int) -> void:
+## True once it is there, false if it was sent the other way in the meantime.
+func _go(to: int) -> bool:
+	_run += 1
+	var mine := _run
 	_to = to
 	_t = 0.0
-	if not Ui.motion or not is_inside_tree():
+	if not Ui.motion or not is_inside_tree() or _n == to:
 		_n = to
 		queue_redraw()
 		if is_inside_tree():
 			await get_tree().process_frame
-		stopped.emit(to > 0)
-		return
+		if mine == _run:
+			stopped.emit(to > 0)
+		return mine == _run
 	await stopped
+	return mine == _run
 
 
 func _process(dt: float) -> void:

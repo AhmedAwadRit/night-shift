@@ -3,8 +3,12 @@ extends GameMode
 ## The shop from across the road, in the rain, and the board at the stop. The game played last is the one standing
 ## behind it, with its own floor and sign.
 
+const Roof := preload("res://ui/logo/roof_sign.gd")
+
 ## What the rack of cards was opened for.
 var _cards_for := "load"
+## The name of the game, on the roof. Only the road ever sees it.
+var _sign: Roof
 
 
 func _init(a: App) -> void:
@@ -24,15 +28,20 @@ func enter() -> void:
 	w.set_save(app.save)
 	w.start_day(0.0)
 	w.front(true)
+	_sign = Roof.new()
+	_sign.failed.connect(func(on: bool) -> void: app.sound.play("tube_on" if on else "tube_off", null, {"gain": 0.4}))
+	w.stage.world.add_child(_sign)
 	app.ui.open("title", _board())
 	app.sound.scene("title")
 
 
 func leave() -> void:
+	_sign.queue_free()
 	app.ui.clear()
 
 
 func tick(real: float) -> void:
+	_sign.calm = app.world.calm
 	app.world.update(real, real)
 
 
@@ -42,13 +51,10 @@ func _board() -> Dictionary:
 		for c in SaveIo.list():
 			if c.state != "empty":
 				taken += 1
-	var d := {
+	return {
 		"night": app.save.night if app.slot else 0, "money": app.save.money, "saves": taken, "records": app.slot > 0 and not app.save.history.is_empty(),
 		"version": ProjectSettings.get_setting("application/config/version", ""),
 	}
-	if ResourceLoader.exists("res://assets/ui/logo.png"):
-		d.logo = load("res://assets/ui/logo.png")
-	return d
 
 
 func heard(screen: String, what: String, d: Dictionary) -> void:
@@ -130,14 +136,14 @@ func dropped(files: PackedStringArray) -> void:
 	for f in files:
 		var s := SaveIo.from_browser(FileAccess.get_file_as_string(f))
 		if not s:
-			app.ask(SaveIo.problem, "Got it", Callable())
+			app.ask(SaveIo.problem, "Got it", Callable(), false, "")
 			return
 		for c in SaveIo.list():
 			if c.state == "empty":
 				if SaveIo.write(c.slot, s):
 					app.go(TitleMode.new(app))
 				else:
-					app.ask(SaveIo.problem, "Got it", Callable())
+					app.ask(SaveIo.problem, "Got it", Callable(), false, "")
 				return
-		app.ask("Every card is taken. Tear one up first.", "Got it", Callable())
+		app.ask("Every card is taken. Tear one up first.", "Got it", Callable(), false, "")
 		return

@@ -364,7 +364,7 @@ func page_hud_first() -> void:
 	n.bus.wait = 21.0
 	n.clock = 22 * 60 + 4
 	var h := hud_on(n, "first")
-	h.hint(Data.HINTS.keys.mop)
+	h.hint(Data.HINTS["touch" if UiKeys.device == "touch" else "keys"].mop)
 
 
 func page_hud_tip() -> void:

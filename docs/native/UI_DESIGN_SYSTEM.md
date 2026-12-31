@@ -56,7 +56,9 @@ The lamps are lamps, not a font.
 4. Movement is mechanical and short: a ticket is pushed in (3 steps), paper comes out a
    line at a time, lamps change column by column. All of it lands on whole pixels, and all
    of it can be interrupted. With reduced motion things are simply there.
-5. A name of a customer's kind is only ever shown once the game says it is known.
+5. A name of a customer's kind is only ever shown once the game says it is known. Whoever
+   has not been seen in the floor yet is the flat outline of their **coat**, never of what
+   they are.
 
 ## Every piece
 
@@ -94,6 +96,29 @@ The lamps are lamps, not a font.
 - *Could it belong to another game?* A till and tickets could sit in any shop game. A till
   that has no name to print, a menu that is a night bus, and customers filed upside down
   could not.
+
+## The logo
+
+NIGHT stands in lit letters on the shop's roof. In the wet road under it, where its reflection should be, stands SHIFT.
+Both words have five letters and both end in T: every letter is somebody else in the floor except the last one. That is
+what the game is about, and it says nothing about who. Nobody is told: it is simply there, upside down, on the first
+picture anybody sees.
+
+- **Lettering** drawn for this game (`art/ui/logo/letters.py`), no font: square letters of one stroke, cut on a grid, with
+  feet where a sign maker would need them to stand. Three cuts, for large, half and tiny.
+- **Colours:** warm cream with an orange rim above; the green of the shop's tubes below.
+- **Eight ideas were drawn black**, large and small, and two taken into colour (`evidence/logo/`). The second best was
+  *the stop*, one tall T shared by both words that is also the bus shelter: a good sign, but for any bus game. The others
+  fell apart small (tubes), read as something else (the corner: a cross) or could stand over any shop (ticket, shutter).
+- **On the roof:** `res://ui/logo/roof_sign.gd` (`RoofSign`). `RoofSign.POSE` is the only place to see it from: there the
+  whole of SHIFT falls into one puddle and no lamp post stands before a letter. The G goes out now and then; what stands
+  under it burns on. With `calm` (setting "Flickering lamps" off) nothing flickers. `failed(on)` is for the sound.
+- **Without a floor to lie in** (a page, a box, a document): `art/ui/logo/out/`: 320, 160 and 80 pixels wide, on night and
+  clear, in one colour, and upright in one line.
+- **The program's icon:** `assets/ui/icon.ico` (16, 24, 32, 48, 64, 128, 256; the small ones are drawn, not shrunk) and
+  `icon.png`: the first letter of each word, N over the orange edge of the roof, S under it.
+- **Everything again:** `python art/ui/logo/logo.py`. **The title from any place, without the game:**
+  `python tools/native/gd.py shot res://dev/title_try.tscn --out <file.png> --night 5 --pose x,y,z,yaw,pitch,view`.
 
 # Part two: for whoever wires the game to it
 
@@ -149,13 +174,13 @@ wait for you, because you will want the dark first: `ui.close(name)`.
 
 | Name | In | Out | Closes |
 | --- | --- | --- | --- |
-| `title` | `night` (to continue to, 0 for nothing to continue), `money`, `saves` (how many cards are taken), `records` (are there any), `logo` (a texture), `version` | `continue` `new` `load` `records` `settings` `credits` `quit` | you |
+| `title` | `night` (to continue to, 0 for nothing to continue), `money`, `saves` (how many cards are taken), `records` (are there any), `version` | `continue` `new` `load` `records` `settings` `credits` `quit` | you |
 | `saves` | `cards`: `SaveIo.list()`; `mode`: `"load"` or `"new"`; `now`: the card being played | `take {slot, state}` `erase {slot}`. **Nothing has been asked yet**: for `erase`, and for `take` with mode `"new"` on a card that is not `"empty"`, open `ask` with `red` first | you; `back` itself |
 | `records` | `save` | `back` | itself |
 | `credits` | `lines`, or nothing for `credits.json` | `back`, `licences` | itself |
 | `licences` | nothing. Every font, Godot and all it is made of, word for word. `UiRoot` opens it from the credits by itself | `back` | itself |
 | `settings` | `values`, `where`: `"night"` `"day"` `"title"`, `sizes`, `without`, `start_over`. See below | `set {what, value}` `keys {bound}` `notes` `leave` `start_over` | `back` itself |
-| `ask` | `text`, `yes`, `no`, `red` (cannot be undone). A no-break space keeps words together: `"It starts again at night\u00a05."` | `yes` `no` | itself |
+| `ask` | `text`, `yes`, `no` (`""` for a notice with one ticket: back is `yes` then), `red` (cannot be undone). A no-break space keeps words together: `"It starts again at night\u00a05."` | `yes` `no` | itself |
 | `day` | `save`. See below | see below | you |
 | `who` | `save`, `start`: a species to open at | `back` | itself |
 | `manual` | `save` | `back` | itself |
@@ -192,8 +217,8 @@ many pixels are covered on the right and along the bottom; fit the shop into the
 ### Settings
 
 `UiSettings.USUAL` has every one of them with what it is until somebody changes it; store
-only `values`. The interface's own (`text_size` 0-2, `plain_hand`, `colours`, `motion`,
-`flicker`) work at once. The rest is yours to act on: `master` `music` `sfx` `voices`
+only `values`. The interface's own (`text_size` 0-2, `plain_hand`, `colours`: `""` or `"blue"`,
+`motion`, `flicker`) work at once. The rest is yours to act on: `master` `music` `sfx` `voices`
 `ambience` `interface` (0-1), `detail` (300, 400 or 540 lines), `window` (`window`
 `borderless` `full`), `size`, `vsync`, `relaxed`, `need_icons`, `hints`, `keys`, `shake`, and
 `smaller` (pass it to `ui.layer.smaller`). `sizes` is `[["1600x900", "1600 × 900"], ...]`;
@@ -217,10 +242,19 @@ pixel of the interface. Anything larger is squeezed and loses pixels here and th
 | `upgrade_mop_1` | 36 x 36 | Every step of every `Data.UPGRADES`, counted from 1; `upgrade_backbar_1` is also the shelf behind the till |
 | `floor_checker_0`, `wall_dado_0` | 128 x 128, 64 x 86 | Every kind in every set of colours |
 
-A customer nobody has seen in the floor yet is never drawn from their picture.
+Put in the two coat pictures for **everybody**, met or not: from them comes the outline of
+somebody nobody has seen in the floor yet. The other two are only ever drawn once they are known.
 
 The interface sets itself to nearest-pixel drawing. If it is ever drawn inside a `SubViewport`, give
 that `canvas_item_default_texture_filter = NEAREST` as well: it does not take the project's setting.
+
+## The pointer, and being read aloud
+
+`UiRoot` puts up a pointer of its own, as large as everything else, and an open hand over whatever
+can be pressed. Over things in the shop the game says so itself:
+`Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)`, `CURSOR_DRAG` while something is in the
+air, `CURSOR_ARROW` afterwards. Tickets, sliders, switches, customers' strips and save cards carry a
+name for screen readers (`Ui.say`); Godot reads it out, nothing to do for that.
 
 ## Sounds
 
@@ -241,14 +275,21 @@ the CMU motion library is ever used, its line has to go in word for word.
 
 Everything is laid out on 640 by 360 and enlarged by a whole number: 2 at 1280x720, 3 at
 1920x1080, 4 at 2560x1440, 6 at 3840x2160. Other windows get more room round the edges, never
-half pixels; below 1280x720 it shrinks. Lettering has its own scale of three.
+half pixels; below 1280x720 it shrinks. Lettering has its own scale of three; the day, the receipt
+and the notes become wider with it, so ask the day's `takes()` again when it has changed.
+
+On a save card there is a box for each of the eight regulars: a dot once they have been served, full
+once they have given something back.
 
 ## Looking and checking
 
 ```
 python tools/native/gd.py shot res://dev/ui_gallery.tscn --pages day,receipt --sizes 1280x720,3840x2160 --dir <folder>
-        --text 2 --device xbox --calm 0        every page: --pages all
-python tools/native/gd.py headless res://tests/ui/run.gd        everything reachable, Back, sizes, speech, a day by keys
+        --text 2 --device xbox --calm 0 --colours blue        every page: --pages all
+        --pages day:2,hud::touch,badge:1:playstation          a page with its own lettering and pad
+python tools/native/gd.py headless res://tests/ui/run.gd      everything reachable, Back, sizes, speech, a day by keys, UiRoot itself
+        root   speech:pictures   every                        one file; one test of a file; all of it at every size of window
+                                                              and lettering, which takes ten minutes and more (NS_LIMIT=1500)
 python native/tests/ui/words.py                                  every word of the browser version is still here
 ```
 

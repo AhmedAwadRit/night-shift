@@ -186,6 +186,16 @@ static func cap_for(code: Variant) -> Dictionary:
 	return {"text": letter(code)}
 
 
+## What a key or a button is called out loud.
+static func called(code: Variant) -> String:
+	const XBOX := {"a": "A", "b": "B", "x": "X", "y": "Y", "lb": "LB", "rb": "RB", "lt": "LT", "rt": "RT", "start": "Menu", "select": "View"}
+	const PS := {"a": "Cross", "b": "Circle", "x": "Square", "y": "Triangle", "lb": "L1", "rb": "R1", "lt": "L2", "rt": "R2", "start": "Options", "select": "Create"}
+	const PAD := {"l3": "Left stick pressed", "r3": "Right stick pressed", "up": "D-pad up", "down": "D-pad down", "left": "D-pad left", "right": "D-pad right", "stick": "Left stick"}
+	if code is String:
+		return (PS if device == "playstation" else XBOX).get(code, PAD.get(code, code))
+	return (_ARROWS[code] as String).trim_prefix("arrow_") if _ARROWS.has(code) else letter(code)
+
+
 static func letter(code: int) -> String:
 	var k := code
 	if DisplayServer.get_name() != "headless" and code < KEY_SPECIAL:

@@ -23,6 +23,7 @@ func build() -> void:
 	card.position = Vector2(floorf((size.x - WIDE) / 2.0), 10)
 	var ink := Color("#3a2f1c")
 	var soft := Color("#6a583a")
+	var line := 36.0 + Ui.face("label").line
 	card.draw.connect(func() -> void:
 		Ui.nine(card, "card", Rect2(Vector2.ZERO, card.size))
 		Ui.text(card, "head", Vector2(14, 12), "Shift records", ink)
@@ -32,13 +33,13 @@ func build() -> void:
 			card.draw_rect(Rect2(WIDE - 104.0, 25, 90, 1), soft)
 		for i in 4:
 			Ui.text(card, "label", Vector2(COLUMNS[i], 36), ["Night", "Served", "Taken", "Bonuses"][i], soft)
-		card.draw_rect(Rect2(14, 49, WIDE - 28.0, 1), soft))
+		card.draw_rect(Rect2(14, line, WIDE - 28.0, 1), soft))
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
 	card.add_child(_scroll)
-	_scroll.position = Vector2(8, 52)
-	_scroll.size = card.size - Vector2(16, 60)
+	_scroll.position = Vector2(8, line + 3.0)
+	_scroll.size = card.size - Vector2(16, line + 11.0)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 0)
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
