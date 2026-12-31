@@ -91,8 +91,8 @@ def sandwich(b=False):
     if b:                                               # reduced, and somebody has had a go at the sticker
         c, w, h = np.array([-.008, -Y - .0016, .098]), .172, .062
         T.panel('red', c, (w * .74, 0, 0), (0, 0, h), like='red', w=22, h=8)
-        T.panel('curl', c + (w * .74, 0, 0), (.03, -.026, .004), (0, 0, h), w=6, h=8)
-        T.panel('curl_in', c + (w * .74 + .03, -.026, .004), (-.03, .026, -.004), (0, 0, h), w=6, h=8)
+        T.panel('curl', c + (w * .74, 0, 0), (.036, -.015, .004), (0, 0, h), w=6, h=8)
+        T.panel('curl_in', c + (w * .74 + .036, -.015, .004), (-.036, .015, -.004), (0, 0, h), w=6, h=8)
 
     c = T.coat()
     cream, KRAFT = ('cream', 3), ['#5a3718', '#8a5a2b', '#b07b42', '#cb9a5e']
@@ -394,7 +394,7 @@ def painkillers():
             p.rect(0, p.h // 2, p.w, 1, ('foil', 2)).rect(p.w - 1, 0, 1, p.h, ('foil', 5))
     c['pill.edge'].rect(0, 0, 32, 4, '#b52a24')
     c['pill.dome'].rect(0, 0, 8, 8, '#e4473c').rect(0, 3, 8, 1, '#f3e9e0').rect(1, 1, 2, 1, '#ffc9ba')
-    T.label = (((x0 + x1) / 2, 0, 0), 0, 90)
+    T.label = ((.021, .002, 0), 0, 90)
     return c.finish(form=.35, contact=1.0)
 
 
@@ -520,7 +520,7 @@ def bulb():
     for sx in (-1, 1):
         T.tube('wire', [(sx * .009, 0, .222), (sx * .040, 0, .284)], .0045, 3, like='wire', ends=False)
     zig = [(-.040, 0, .284), (-.026, -.006, .266), (-.012, .006, .288), (.002, -.006, .266), (.015, .006, .288), (.028, -.006, .268), (.040, 0, .284)]
-    T.tube('fil', zig, .0062, 4, ends=False)
+    T.tube('fil', zig, .0078, 4, ends=False)
     c = T.coat()
     BLUE, YEL = ('water', 1), ('sun', 3)
     for k in 'frbl':
@@ -555,17 +555,17 @@ def bulb():
     for y in range(1, p.h, 3):
         p.rect(0, y, p.w, 1, '#4d3413').rect(0, y + 1, p.w, 1, '#cf9f4c')
     p = c['far.f']
-    p.rect(0, 0, p.w, p.h, '#ffd766')
-    p.rect(0, 0, p.w, p.h // 3, '#ffe795').rect(0, p.h * 3 // 4, p.w, p.h, '#e8a93c')
+    p.rect(0, 0, p.w, p.h, '#ffe07a')
+    p.rect(0, 0, p.w, p.h // 3, '#fff0b4').rect(0, p.h * 3 // 4, p.w, p.h, '#f0b648')
     p = c['glass.g']
     p.rect(0, 0, p.w, p.h, '#ffd25a', 52)
     for i in range(4):
         x = int((i + .30) * p.w / 4)
-        p.rect(x, 9, 7, 8, '#ffffff', 225).rect(x + 1, 8, 5, 1, '#ffffff', 225).rect(x + 1, 19, 2, 5, '#ffffff', 150)
+        p.rect(x + 1, 9, 2, 6, '#ffffff', 215).rect(x + 4, 8, 1, 6, '#ffffff', 170).rect(x + 1, 18, 1, 4, '#ffffff', 120)     # a window, on each quarter
     p.rect(0, p.h - 5, p.w, 5, '#c98a2a', 130)
     c['stem'].rect(0, 0, 32, 32, '#f7f2dc')
     c['wire'].rect(0, 0, 16, 32, '#8a7a58')
-    c['fil'].rect(0, 0, 16, 64, '#e07a12')
+    c['fil'].rect(0, 0, 16, 64, '#d9540a')
     c.keep('fil', 'wire', 'far', 'glass')
     T.label = ((0, 0, 0), 0, 90)
     return c.finish(form=.35, contact=1.1)
@@ -646,7 +646,7 @@ def pickles():
             p.rect(4, 9, 3, 1, '#a98a4c').rect(5, 8, 1, 1, '#c4ab70')
     c.keep('far', 'glass', 'onion', 'onion2')
     # the lid: pressed, gold, and a paper seal somebody has already picked at
-    GOLD = ['#7a4d12', '#b47c1f', '#dba637', '#f1cd66', '#fff0ae']
+    GOLD = ['#5e3a0e', '#8f5e19', '#b98529', '#d8a944', '#f3d98a']      # old brass: the lemon lid belongs to the fish
     p = c['lid.skirt']
     p.rect(0, 0, p.w, p.h, GOLD[2])
     for x in range(0, p.w, 4):

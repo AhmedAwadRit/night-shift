@@ -9,6 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import numpy as np  # noqa: E402
 
 import first  # noqa: E402
+import bpy  # noqa: E402
 import house as H  # noqa: E402
 from kit import D  # noqa: E402
 
@@ -20,6 +21,7 @@ except ImportError:
     pass
 
 for name in H.args or MAKE:
+    bpy.context.preferences.filepaths.save_version = 0      # git keeps the old ones
     H.begin()
     c = MAKE[name]()
     T = c.T

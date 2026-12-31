@@ -55,7 +55,7 @@ def crisps(b=False):
     """A yellow pillow with red ends. Mostly air, and says so."""
     T = Thing('crisps_b' if b else 'crisps', smooth=62)
     pillow(T, 'bag', .288, .362, .206, waist=.12, lean=-.35 if not b else .3, seed=3 if not b else 8, flip=1 if not b else -1)
-    T.label = ((0, .095, .075), 180, 0)
+    T.label = ((0, .072, .097), 180, 36)
     T.centre()
     c = T.coat()
     YEL, RED, DEEP = '#ffc81f', '#e23a1c', '#ab2512'
@@ -381,7 +381,7 @@ def chocolate():
     T.sheet('foil_in', [[(x * .985, y * .9, z) for x, y, z in high][::-1], [(x * .97, y * .8, z) for x, y, z in low][::-1]], loop=True)
     T.label = ((0, Y, .05), 180, 0)
     c = T.coat()
-    PLUM, DEEP, GOLD = '#6a2f9c', '#431a68', '#ffcf4a'
+    PLUM, DEEP, GOLD = '#8b47c9', '#4f2180', '#ffcf4a'
     for k in 'fb':
         p = c['sleeve_' + k]
         w, h_ = p.w, p.h
@@ -397,15 +397,14 @@ def chocolate():
         p = c['sleeve_' + k]
         p.rect(0, 0, p.w, p.h, PLUM).rect(0, p.h - 2, p.w, 1, GOLD)
     c['sleeve_u'].rect(0, 0, 64, 16, DEEP)
-    BROWN = ['#3d2010', '#5f3519', '#834c26', '#a86a3a', '#c98f5c']
+    BROWN = ['#5a321a', '#6b3d1f', '#875029', '#9c6335', '#b67d4b']
     for k in 'frblt':
         c['bar_' + k].rect(0, 0, 64, 64, BROWN[1])
     p = c['square']
     w = p.w
     p.rect(0, 0, w, w, BROWN[2])                                # the bevels, then the face with an F pressed into it
-    for i in range(2):
-        p.rect(i, i, w - 2 * i, 1, BROWN[4]).rect(i, i, 1, w - 2 * i, BROWN[3]).rect(i, w - 1 - i, w - 2 * i, 1, BROWN[0]).rect(w - 1 - i, i, 1, w - 2 * i, BROWN[1])
-    p.rect(3, 2, 2, 1, BROWN[3])
+    p.rect(0, 0, w, 1, BROWN[4]).rect(0, 0, 1, w, BROWN[3]).rect(0, w - 1, w, 1, BROWN[0]).rect(w - 1, 0, 1, w, BROWN[1])
+    p.rect(3, 3, 2, 1, BROWN[3]).rect(3, 4, 1, 1, BROWN[3])
     for k in ('foil', 'foil_in'):
         p = c[k]
         for x in range(0, p.w):
@@ -430,7 +429,7 @@ def glue():
         p = c[k]
         yy, xx = np.mgrid[0:p.h, 0:p.w]
         p.rect(0, 0, p.w, p.h, YEL)
-        p.a[(((xx + yy) % 12) < 6) & (yy > 16)] = (*B.rgb(INK), 255)
+        p.a[(((xx + yy) % 12) < 4) & (yy > 16)] = (*B.rgb(INK), 255)            # more yellow than black, or the far end of the shop turns it olive
         p.rect(p.w // 2 - 3, 2, 6, 3, '#4a3a08')                                 # the hole for the hook
         x0 = p.w // 2 - 11
         word(p, x0, 9, 'PEGADO', INK)
@@ -458,29 +457,30 @@ def glue():
 # ---------------------------------------------------------------- batteries
 
 def batteries():
-    """Three fat cells in a paper band, hung on a tab with a spark on it. Nothing else has nubs."""
+    """Four cells in a paper band, hung on a tab with a spark on it. Nothing else has nubs."""
     T = Thing('batteries', smooth=50)
-    r, s = .0385, .081
-    for i in (-1, 0, 1):
-        T.lathe('cell', [(.034, 0), (r, .005, 'side'), (r, .252), (.034, .260, 'end'), (.0165, .261), (.0150, .280), (0, .281)], 10, (i * s, 0, 0))
-    T.prism('card', [(-.112, .010), (.112, .010), (.112, .236), (.066, .250), (.066, .334), (.050, .350), (-.050, .350), (-.066, .334), (-.066, .250), (-.112, .236)], .006, .028)
-    N = 16
+    r, s = .0305, .0625
+    for i in range(4):
+        T.lathe('cell', [(.026, 0), (r, .005, 'side'), (r, .252), (.026, .260, 'end'), (.0135, .261), (.0120, .280), (0, .281)], 10, ((i - 1.5) * s, 0, 0))
+    T.prism('card', [(-.118, .010), (.118, .010), (.118, .236), (.066, .250), (.066, .334), (.050, .350), (-.050, .350), (-.066, .334), (-.066, .250), (-.118, .236)], .006, .0255)
+    N, e, q = 16, s * 1.5, r + .0025
     ring = []
     for i in range(N):
         a = -math.pi + math.tau * (i + .5) / N
         n = np.array([math.sin(a), -math.cos(a)])
-        ring.append(np.array([math.copysign(s, n[0]), 0]) + n * (r + .0025))
-    T.sheet('band', [[(*q, z) for q in ring] for z in (.154, .066)], loop=True)
-    T.flat('under', [(-s - r * .8, -r * .8, .001), (s + r * .8, -r * .8, .001), (s + r * .8, r * .8, .001), (-s - r * .8, r * .8, .001)], [(3, 2, 1, 0)], (-1, 0, 0), (0, 1, 0))
-    T.label = ((.078, .041, .11), 180, 0)
+        ring.append(np.array([math.copysign(e, n[0]), 0]) + n * q)
+    T.sheet('band', [[(*k, z) for k in ring] for z in (.154, .066)], loop=True)
+    e, q = e + r * .8, r * .8
+    T.flat('under', [(-e, -q, .001), (e, -q, .001), (e, q, .001), (-e, q, .001)], [(3, 2, 1, 0)], (-1, 0, 0), (0, 1, 0))
+    T.label = ((-.018, .034, .11), 180, 0)
     c = T.coat()
     NAVY, CYAN, COPPER, INK, BOLT = '#1d3a7c', '#2fd0da', '#e0812c', '#1a1e24', '#ffe04a'
     p = c['cell.side']
     p.rect(0, 0, p.w, p.h, COPPER).rect(0, p.h - 14, p.w, 14, INK).rect(0, 0, p.w, 1, '#ffd9a0')
-    for x in (p.w // 2 - 6, 2):
+    for x in (p.w // 2 - 5, 2):
         p.rect(x, 1, 2, p.h - 15, '#ffb765')
     m = p.w // 2
-    p.rect(m - 1, 3, 2, 6, INK).rect(m - 3, 5, 6, 2, INK)                       # plus. The other end is a matter of trust
+    p.rect(m - 1, 3, 2, 6, '#a4561a').rect(m - 3, 5, 6, 2, '#a4561a')                       # plus. The other end is a matter of trust
     p = c['cell.end']
     k = p.w / 2
     p.rect(0, 0, p.w, p.h, ('foil', 4)).disc(k, k, k * .56, ('foil', 2)).disc(k, k, k * .42, ('foil', 5))
@@ -500,8 +500,8 @@ def batteries():
             p.rect(cx - 4 + x, 3 + y, n, 1, BOLT).px(cx - 4 + x + n, 3 + y, NAVY)
     c['card_rim'].rect(0, 0, 256, 8, '#8896ad')
     c['under'].rect(0, 0, 64, 32, INK)
-    for i in (-1, 0, 1):
-        c['under'].disc(c['under'].w / 2 + i * s * D, c['under'].h / 2, 3, ('foil', 3))
+    for i in range(4):
+        c['under'].disc(c['under'].w / 2 + (i - 1.5) * s * D, c['under'].h / 2, 2.6, ('foil', 3))
     return c.finish(form=.5, contact=1.0)
 
 
@@ -570,8 +570,8 @@ def foil():
     m = c.mask('sheet')                                         # metal is a few large pieces of light and dark
     q = np.stack([c.x / .034, c.y / .05, c.z / .055], -1)
     t = noise(q, 1, 3) + .35 * noise(q * 2.1, 1, 8) - .17 + .10 * (c.nz - .5)
-    for lo, col in ((-9, 1), (.36, 2), (.44, 3), (.52, 4), (.60, 5)):
-        c.pix.a[m & (t > lo), :3] = B.rgb(('foil', col))
+    for lo, col in ((-9, '#4d6672'), (.38, '#7f96a2'), (.47, '#b2c4cc'), (.57, '#dfecee'), (.64, '#ffffff')):
+        c.pix.a[m & (t > lo), :3] = B.rgb(col)
     c.keep('roll', 'sheet')
     return c.finish(form=.4, contact=1.0)
 
@@ -593,17 +593,17 @@ def coffee():
     p = c['cup.side']
     p.rect(0, 0, p.w, p.h, CREAM)
     for cx in (p.w // 2, 0, p.w):
-        middle(p, 2, 'PIRES', BROWN, cx=cx)
+        middle(p, 2, 'PIRES', '#cf9c62', cx=cx)
     for x in range(0, p.w, 8):                                  # a row of saucers, seen from the side
-        p.rect(x, p.h - 5, 6, 1, BROWN).rect(x + 1, p.h - 4, 4, 1, BROWN)
+        p.rect(x, p.h - 5, 6, 1, '#cf9c62').rect(x + 1, p.h - 4, 4, 1, '#cf9c62')
     p = c['sleeve.low'] if 'sleeve.low' in c.at else c['sleeve']
     w, h = p.w, p.h
     p.rect(0, 0, w, h, BROWN)
     for x in range(0, w, 2):                                    # corrugated
         p.rect(x, 0, 1, h, '#97592a')
-    for cx in (w // 2, 0, w):
-        p.rect(cx - 6, 2, 11, 5, CREAM).rect(cx + 5, 3, 2, 1, CREAM).rect(cx + 6, 4, 1, 1, CREAM).rect(cx + 5, 5, 2, 1, CREAM).rect(cx - 5, 7, 9, 1, CREAM)
-        p.rect(cx - 9, 9, 17, 1, CREAM).rect(cx - 7, 10, 13, 1, CREAM)
+    INKED = '#6f3f18'
+    for cx in (w // 2, 0, w):                                   # a cup on its saucer, printed in the same brown
+        p.rect(cx - 5, 3, 9, 4, INKED).rect(cx + 4, 3, 2, 1, INKED).rect(cx + 5, 4, 1, 1, INKED).rect(cx + 4, 5, 2, 1, INKED).rect(cx - 4, 7, 7, 1, INKED).rect(cx - 7, 9, 13, 1, INKED)
     for k in ('sleeve.top',):
         if k in c.at:
             c[k].rect(0, 0, 64, 64, '#c98f52')
@@ -643,7 +643,8 @@ def hotdog():
     T.sheet('boat', [top, ring(.150, .056, 0)], loop=True)
     T.sheet('boat_in', [[(x * .99, y * .97, z) for x, y, z in top][::-1], ring(.146, .052, .004)[::-1]], loop=True)
     T.flat('under', ring(.150, .056, 0), [tuple(range(11, -1, -1))], (-1, 0, 0), (0, 1, 0))
-    T.label = ((0, -.066, .03), 0, 0)
+    T.label = ((0, -.066, .032), 0, 0)
+    T.V = [np.array(v) * (1, 1, 1.06) for v in T.V]
     T.centre()
     c = T.coat()
     p = c['bun']
@@ -695,7 +696,7 @@ def fizz():
     N = 14
     T.lathe('can', [(0, .010, 'foot'), (.046, .007), (.052, 0), (.060, .003, 'low'), (.0735, .024, 'side'), (.0735, .198), (.061, .222, 'neck'), (.0635, .226), (.0635, .234), (.059, .236, 'lid'), (.056, .226), (0, .227)], N)
     T.box('tab', .022, .044, .005, M=turn_by(turn=20, tilt=7, at=(.002, -.004, .228)), skip='u')
-    T.label = ((-.043, .0595, .16), -144, 0)
+    T.label = ((-.0405, .060, .190), -146, 0)
     c = T.coat()
     CRIM, DEEP = '#d0173f', '#850c2b'
     B.FACE['gaspar'] = GASPAR
@@ -747,7 +748,7 @@ def milk():
     T.box('fin', 2 * s, 2 * t, .030, at=(0, 0, r - .001), skip='u')
     tilt = math.degrees(math.atan2(r - e, s - t))
     T.lathe('cap', [(.021, 0, 'side'), (.021, .017), (.018, .020, 'lid'), (0, .020)], 10, M=turn_by(tilt=tilt, at=(0, -s + .040, e + .037)))
-    T.label = ((.012, s, .074), 180, 0)
+    T.label = ((.026, s, .100), 180, 0)
     c = T.coat()
     BLUE, DEEP, INK = '#2f86e0', '#1a56a4', '#1f262b'
     for k in 'frbl':
@@ -755,20 +756,22 @@ def milk():
         w, h = p.w, p.h
         p.rect(0, 0, w, h, WHITE)
         for x in range(w):                                      # milk, standing in blue
-            t_ = round(1.6 * math.sin(math.tau * x / w))
-            p.rect(x, h - 11 + t_, 1, 12, BLUE).rect(x, h - 11 + t_, 1, 1, '#9fd0ff')
+            t_ = round(1.1 * math.sin(math.tau * x / w))
+            p.rect(x, h - 7 + t_, 1, 9, BLUE).rect(x, h - 7 + t_, 1, 1, '#9fd0ff')
         p.rect(0, h - 1, w, 1, DEEP)
-        for q in {'f': ((13, 0, 7, 6), (15, 5, 5, 3), (0, 14, 3, 5)), 'r': ((0, 0, 8, 5), (0, 5, 5, 4), (12, 9, 6, 6), (11, 11, 8, 3)), 'b': ((3, 0, 7, 4), (14, 8, 6, 7)), 'l': ((9, 2, 8, 7), (12, 8, 6, 3), (0, 11, 5, 7))}[k]:
+        for q in {'f': ((9, 0, 11, 6), (12, 6, 8, 2), (0, 17, 7, 6), (0, 19, 9, 3)), 'r': ((0, 0, 9, 6), (0, 6, 6, 3), (9, 9, 9, 9), (8, 11, 12, 5)), 'b': ((2, 0, 10, 5), (4, 5, 6, 2), (13, 14, 7, 7)), 'l': ((8, 1, 10, 9), (11, 10, 6, 3), (0, 13, 7, 8), (0, 15, 9, 4))}[k]:
             p.rect(*q, INK)
     p = c['side_f']
     word(p, 2, 9, 'LEITE', BLUE, 'lean')
-    word(p, 1, p.h - 7, 'BONES', '#9fd0ff')
     p = c['side_b']
-    barcode(p, 2, 17, 13, 8, 65)
+    word(p, 1, 8, 'BONES', BLUE)
+    barcode(p, 1, 14, 11, 7, 65)
     for k in ('roof_f', 'roof_b', 'gable_r', 'gable_l'):
         c[k].rect(0, 0, 64, 64, WHITE)
-    c['roof_f'].rect(13, 6, 7, 10, INK).rect(15, 4, 5, 3, INK)
-    c['roof_b'].rect(2, 5, 8, 10, INK)
+    q = c['roof_f']
+    q.rect(11, q.h - 6, 9, 6, INK).rect(14, q.h - 9, 6, 4, INK).rect(0, 2, 5, 5, INK).rect(0, 3, 7, 2, INK)
+    q = c['roof_b']
+    q.rect(3, q.h - 7, 9, 7, INK).rect(5, q.h - 9, 5, 3, INK)
     for k in 'frblt':
         c['fin_' + k].rect(0, 0, 64, 64, '#e7eee8')
         c['fin_' + k].rect(0, 2, 64, 1, '#c5d2cc')
@@ -813,15 +816,10 @@ def ice(b=False):
     T.sheet('far', [ring(.060, .050, .268)[::-1], ring(.128, .098, .205)[::-1], ring(.134, .102, .110)[::-1], ring(.112, .088, .004)[::-1]], loop=True)
     T.flat('under', ring(.120, .094, .001), [tuple(range(N - 1, -1, -1))], (-1, 0, 0), (0, 1, 0))
     T.flat('bed', ring(.112, .088, .006), [tuple(range(N))], (1, 0, 0), (0, 1, 0))
+    side = -1 if b else 1
     for x, y, z in ((-.085, -.055, .052), (-.018, -.070, .050), (.058, -.062, .055), (.098, -.010, .050), (-.095, .000, .115), (.090, -.040, .125), (-.055, -.045, .195), (.010, -.052, .188), (.070, -.012, .195), (-.010, .012, .228), (.098, .045, .130)):
-        cube(T, turn_by(g.uniform(0, 90), g.uniform(-40, 40), g.uniform(-40, 40), (x, y, z)), .060)
-    if b:
-        a = math.radians(28)
-        R = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
-        V = np.array(T.V) @ R.T
-        V[:, 0] *= .150 / max(.150, np.abs(V[:, 0]).max())
-        T.V = list(V)
-    T.label = ((.148, 0, .10), 90, 0) if not b else ((.131, .070, .10), 118, 0)
+        cube(T, turn_by(g.uniform(0, 90), g.uniform(-40, 40), g.uniform(-40, 40), (x * side, y, z)), .060)
+    T.label = ((.148, 0, .10), 90, 0) if not b else ((.1355, .067, .10), 118, 0)
     c = T.coat()
     BLUE, DEEP, PALE = '#2a78dc', '#174a9c', '#d6f3fb'
     c['far'].rect(0, 0, 256, 64, '#9ad8ec')
@@ -839,7 +837,8 @@ def ice(b=False):
         x = int((i + .15) * w / 6)
         for y in range(3, h - 3):
             p.px(x + (y // 5) % 2, y, '#ffffff', 190).px(x + 1 + (y // 5) % 2, y, '#ffffff', 120)
-    for cx in (w // 2, 0, w):                                   # printed on the film: a hill with snow on it, and what it is
+    off = round(w * 28 / 360) if b else 0                       # the second bag is the first one turned a little
+    for cx in (w // 2 + off, off, w + off):                     # printed on the film: a hill with snow on it, and what it is
         y0 = h - 27
         for y in range(7):
             p.rect(cx - 2 - 2 * y, y0 + y, 4 + 4 * y, 1, WHITE if y < 3 else BLUE)
@@ -847,10 +846,11 @@ def ice(b=False):
         p.rect(cx - 14, y0 + 7, 28, 14, BLUE).rect(cx - 14, y0 + 20, 28, 1, DEEP)
         q = Pix(16, 10)
         word(q, 0, 0, 'I', WHITE, 'fat'), word(q, 3, 0, 'C', WHITE, 'fat'), word(q, 10, 0, 'E', WHITE, 'fat')
-        p.blit(q, cx - 8, y0 + 9)
-    p.rect(w // 4 - 7, h - 16, 14, 7, WHITE)
-    middle(p, h - 15, 'NEVE', BLUE, cx=w / 4)
-    barcode(p, w * 3 // 4 - 8, h - 17, 16, 9, 68, ink=DEEP, paper=WHITE)
+        if cx - 8 < w:
+            p.blit(q, cx - 8, y0 + 9)
+    p.rect(w // 4 - 7 + off, h - 16, 14, 7, WHITE)
+    middle(p, h - 15, 'NEVE', BLUE, cx=w / 4 + off)
+    barcode(p, w * 3 // 4 - 8 + off, h - 17, 16, 9, 68, ink=DEEP, paper=WHITE)
     p = c['tuft']
     p.rect(0, 0, p.w, p.h, PALE, 90)
     for x in range(0, p.w, 6):
@@ -866,10 +866,10 @@ def ice(b=False):
 # ---------------------------------------------------------------- peas
 
 def peas(b=False):
-    """A soft bag that has slid down on itself, white at the top where the cold got in."""
+    """A soft bag that has slid down on itself. Green all over: a freezer shows only the top of it."""
     T = Thing('peas_b' if b else 'peas', smooth=66)
     pillow(T, 'bag', .322, .318, .202, seals=(.036, .022), nu=8, nv=8, waist=.03, sag=.62, lean=.55 if not b else -.5, crease=.005, seed=21 if not b else 27, flip=1 if not b else -1)
-    T.label = ((0, .075, .25), 180, 0)
+    T.label = ((0, .049, .262), 180, -55)
     T.centre()
     c = T.coat()
     GREEN, DEEP, SNOW = '#2c9a3e', '#176428', '#eefaf6'
@@ -877,29 +877,31 @@ def peas(b=False):
         p = c['bag_' + k]
         w, h = p.w, p.h
         g = random.Random(5 if k == 'f' else 6)
-        p.rect(0, 0, w, h, GREEN).rect(0, 0, w, 17, SNOW)
+        p.rect(0, 0, w, h, GREEN).rect(0, 0, w, 4, SNOW)
         crimp(p, 0, 4, SNOW, '#bfe0dc')
+        cx = w // 2
+        p.rect(0, 4, w, 12, '#1f8636')
         for x in range(w):                                      # the cold has an uneven edge
-            n = (0, 1, 2, 2, 1, 0, 0, 1)[(x // 2) % 8]
-            p.rect(x, 16, 1, 1 + n, SNOW).rect(x, 17 + n, 1, 1, '#a9dcc0')
+            n = (0, 1, 1, 2, 1, 0, 0, 1)[(x // 2) % 8]
+            p.rect(x, 3, 1, n, SNOW).rect(x, 3 + n, 1, 1, '#a9dcc0')
+            p.rect(x, h - 5 - n, 1, 2 + n, '#d9f2e4').rect(x, h - 6 - n, 1, 1, '#7fc794')
         crimp(p, h - 3, 3, GREEN, DEEP)
         if k == 'f':
-            middle(p, 5, 'VERDE', DEEP, 'fat', gap=1)
+            middle(p, 6, 'VERDE', SNOW, 'fat', gap=1)
         else:
-            barcode(p, w // 2 - 8, 5, 16, 9, 66, paper=SNOW)
-        cx = w // 2
+            barcode(p, cx - 8, 6, 16, 9, 66, paper=SNOW)
         yy, xx = np.mgrid[0:h, 0:w] + .5
         u = (xx - cx) / 19                                      # a pod, open along the top, with five in it
-        mid = 31 + 4.5 * u * u * -1 + 3
-        p.a[(np.abs(u) < 1) & (yy > mid - 6.5 * np.sqrt(np.maximum(0, 1 - u * u))) & (yy < mid + 6.5 * np.sqrt(np.maximum(0, 1 - u * u)))] = (*B.rgb(DEEP), 255)
-        p.a[(np.abs(u) < .95) & (yy > mid + 1) & (yy < mid + 5.4 * np.sqrt(np.maximum(0, 1 - u * u)))] = (*B.rgb('#7fce3f'), 255)
+        q = np.sqrt(np.maximum(0, 1 - u * u))
+        mid = 24.5 - 3.5 * u * u
+        p.a[(np.abs(u) < 1) & (np.abs(yy - mid) < 6.5 * q)] = (*B.rgb(DEEP), 255)
+        p.a[(np.abs(u) < .95) & (yy > mid + 1) & (yy < mid + 5.4 * q)] = (*B.rgb('#93e04a'), 255)
         for i, r in enumerate((3.2, 4.2, 4.6, 4.2, 3.2)):
             x = cx + (i - 2) * 7.2
-            y = 34 - 4.5 * ((x - cx) / 19) ** 2 - .5
-            p.disc(x, y, r, '#5fae30').disc(x - .2, y - .4, r - .8, '#a9e35c').disc(x - 1, y - 1.3, r * .36, '#f0ffc8')
-        p.rect(cx + 18, 26, 2, 3, DEEP).rect(cx + 19, 24, 2, 3, DEEP)
-        for _ in range(12):                                     # crystals
-            p.px(g.randrange(w), g.randrange(17, 27), '#d6f3de')
+            y = 24 - 3.5 * ((x - cx) / 19) ** 2
+            p.disc(x, y, r, '#6fbf35').disc(x - .2, y - .4, r - .8, '#bdf268').disc(x - 1, y - 1.3, r * .4, '#f6ffd6')
+        for _ in range(8):                                      # crystals
+            p.px(g.randrange(w), g.randrange(17, h - 6), '#d6f3de')
     return c.finish(form=.4, contact=.5)
 
 
@@ -909,11 +911,11 @@ def lolly():
     """Red, amber, green, on a stick, in a clear sleeve. It melts in that order."""
     T = Thing('lolly', smooth=45)
     N = 10
-    T.lathe('ice', [(0, .104, 'foot'), (.044, .104), (.050, .112, 'green'), (.0535, .178, 'amber'), (.050, .246, 'red'), (.038, .300), (.020, .332), (0, .340)], N, sx=1, sy=.62)
+    T.lathe('ice', [(0, .100, 'foot'), (.050, .100), (.056, .108, 'green'), (.0585, .176, 'amber'), (.055, .246, 'red'), (.042, .304), (.022, .338), (0, .346)], N, sx=1, sy=.56)
     T.box('stick', .024, .011, .108, at=(0, 0, 0))
     # its sleeve
     rows = []
-    for z, w, d in ((.370, .062, .003), (.350, .060, .006), (.300, .060, .030), (.180, .061, .038), (.112, .060, .030), (.086, .048, .012), (.066, .056, .004)):
+    for z, w, d in ((.374, .065, .003), (.356, .063, .006), (.304, .063, .031), (.180, .064, .038), (.108, .063, .031), (.084, .050, .012), (.064, .058, .004)):
         rows.append([(x * w, -d * (1 - abs(x) ** 2.4) - .001, z + (.004 if z > .36 and i % 2 else 0)) for i, x in enumerate((-1, -.5, 0, .5, 1))])
     T.sheet('film_f', rows, glass=True)
     T.sheet('film_b', [[(x, -y, z) for x, y, z in r[::-1]] for r in rows], glass=True)
