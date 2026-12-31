@@ -20,6 +20,7 @@ extends Node
 #   --wrong        whoever is first at the counter gets something that is very bad for them
 #   --out FILE     .png or .jpg. {at} becomes the moment, or else a number is added
 #
+#   --fittings     one of every kind in the biggest shop, full; and again, each turned by a quarter
 #   --keepsakes    the clerk out on a clean floor in nothing, in each thing handed back, in all but
 #                  the badge and in everything. With --turn 90 seen from another side
 #
@@ -46,7 +47,7 @@ var world := World.new()
 var screen := SubViewport.new()
 var opt := {
 	night = 1, seed = 4, bot = "good", save = "", out = "world.png", size = "1920x1080", view = "night", look = "", give = "", only = "", on = "guest", crop = "",
-	goods = -1.0, every = 0.1, strip = 1, turn = 0.0, day = false, front = false, drawn = false, wrong = false, keepsakes = false, perf = false, cost = false,
+	goods = -1.0, every = 0.1, strip = 1, turn = 0.0, day = false, front = false, drawn = false, wrong = false, keepsakes = false, fittings = false, perf = false, cost = false,
 }
 var moments: Array[String] = []
 var save: Save
@@ -91,6 +92,20 @@ func _ready() -> void:
 		await _measure()
 	elif opt.keepsakes:
 		await _keepsakes()
+	elif opt.fittings:
+		for turned in 2:
+			save = everything(turned)
+			world.set_save(save)
+			world.start_day()
+			_camera()
+			world.stage.settle()
+			for j in 60:
+				world.update(STEP)
+			for j in 3:
+				await RenderingServer.frame_post_draw
+			var im := screen.get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			_save(im, "%s_%d.%s" % [opt.out.get_basename(), turned, opt.out.get_extension()])
 	else:
 		for who: String in (opt.only.split(",") if opt.only else PackedStringArray([""])):
 			_open(who)
@@ -318,6 +333,42 @@ static func _save(im: Image, out: String) -> void:
 		im.save_jpg(out, 0.9)
 	else:
 		im.save_png(out)
+
+
+## A shop with one of every kind of fitting in it, full of different goods.
+static func everything(turned: int) -> Save:
+	var out := Shop.new_save(4)
+	out.up["room"] = 2
+	out.fixtures.clear()
+	var x := 3
+	var z := 1
+	var deep := 0
+	var uid := 10
+	var goods := Data.PRODUCT_IDS.duplicate()
+	var kinds: Array = Data.FIXTURES.keys()
+	kinds.sort_custom(func(a: String, b: String) -> bool: return Data.FIXTURES[a].height > Data.FIXTURES[b].height)
+	for kind: String in kinds:
+		var f := Shop.footprint(kind, turned)
+		if x + f.w > 11:
+			x = 3
+			z += deep
+			deep = 0
+		var slots: Array[SlotState] = []
+		for i in Data.FIXTURES[kind].slots:
+			var st := SlotState.new()
+			for id: String in goods:
+				if Shop.keeps_in(kind, id):
+					st.product = id
+					goods.erase(id)
+					goods.append(id)
+					break
+			st.qty = 8
+			slots.append(st)
+		out.fixtures.append(Placed.new(uid, kind, x, z, turned, slots))
+		uid += 1
+		x += f.w
+		deep = maxi(deep, f.d + 1)
+	return out
 
 
 func _keepsakes() -> void:

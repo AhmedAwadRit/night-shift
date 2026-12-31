@@ -265,7 +265,7 @@ func _behind_the_till(k: Kit, d: int, save: Save) -> void:
 	board.generate_mipmaps()
 	var words := HouseMaterial.plain(Color.WHITE)
 	words.set_shader_parameter("albedo_texture", ImageTexture.create_from_image(board))
-	Kit.hang(self, Kit.card(Vector2(1.06, 0.343)), words, Vector3(0.032, 2.14, z), PI / 2.0)
+	Kit.hang(self, Kit.card(Vector2(1.06, 0.343)), words, Vector3(0.032, 2.1, z), PI / 2.0)
 	# Notices, and a fire extinguisher that has seen things.
 	k.box(Vector3(0.03, 0.55, 0.8), "#a87a3c", Vector3(0.015, 1.42, 5.9))
 	for i in 5:
@@ -279,7 +279,7 @@ func _behind_the_till(k: Kit, d: int, save: Save) -> void:
 ## when the power goes.
 func _emergency_light(z: float) -> void:
 	var k := Kit.new()
-	k.box(Vector3(0.07, 0.19, 0.42), "#8d978f", Vector3(0.035, 2.4, z))
+	k.box(Vector3(0.07, 0.19, 0.42), "#8d978f", Vector3(0.035, 2.5, z))
 	add_child(k.done())
 	const RUNS := ["...##.......", "...##.....#.", "..####....##", ".#.##.######", "..###.....##", "..#.##....#.", ".##..#......"]
 	var face := Kit.picture(12, 7, func(x: int, y: int) -> Color: return Color("#eafff2") if RUNS[y][x] == "#" else Color("#0f8a4c"))
@@ -288,7 +288,7 @@ func _emergency_light(z: float) -> void:
 	m.set_shader_parameter("emission_texture", face)
 	m.set_shader_parameter("emission", Color.WHITE)
 	m.set_shader_parameter("emission_energy", 1.5)
-	_way_out = Kit.hang(self, Kit.card(Vector2(0.36, 0.15)), m, Vector3(0.072, 2.42, z), PI / 2.0)
+	_way_out = Kit.hang(self, Kit.card(Vector2(0.36, 0.15)), m, Vector3(0.072, 2.52, z), PI / 2.0)
 	_way_out.name = "WayOut"
 
 
