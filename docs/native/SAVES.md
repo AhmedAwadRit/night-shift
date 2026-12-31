@@ -20,10 +20,12 @@ The browser version keeps one game, inside the browser you played it in.
 
    Nothing seems to happen, but your game is now on the clipboard. If the browser wants you to
    type `allow pasting` first, do that, or type the line by hand.
-4. In the native game, choose to bring a game over from the browser, and paste.
+4. Paste it into an empty file in Notepad and save that, under any name.
+5. Start Night Shift and, with its title on the screen, drag the file onto the window and let go.
+   Choose which of the five places it should have.
 
 If step 3 does not work, look under the tab called Application (Storage in Firefox), then Local
-Storage. Copy the whole value beside `night-shift.save` and paste that.
+Storage. Copy the whole value beside `night-shift.save` and paste that into the file.
 
 It does not matter if the text comes with quotation marks round it, with line breaks, or as
 part of everything the page has stored. Nothing is lost on the way: the shop and what is on
