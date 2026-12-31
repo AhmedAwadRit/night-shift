@@ -86,7 +86,7 @@ func _rows(page: String) -> Array[UiRow]:
 			out.append(UiChoice.new("Window", null, [["window", "In a window"], ["borderless", "No frame"], ["full", "Full screen"]]).named("window"))
 			if data.get("sizes") and get_value("window") == "window":
 				out.append(UiChoice.new("Window size", null, data.sizes).named("size"))
-			out.append(UiChoice.new("Light and shadow", null, [["auto", "By itself"], [2, "Full"], [1, "Less"], [0, "Least"]], "Less is quicker").named("quality"))
+			out.append(UiChoice.new("Light and shadow", null, [["auto", "Automatic"], [2, "Full"], [1, "Less"], [0, "Least"]], "Less is quicker").named("quality"))
 			out.append(UiFlip.new("V-sync", null, "Keeps the picture from tearing").named("vsync"))
 			out.append(UiFlip.new("Flickering lamps").named("flicker"))
 			out.append(UiFlip.new("Camera shake").named("shake"))
