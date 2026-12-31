@@ -20,7 +20,7 @@ def weights(P, ankle=.10):
     for s, m in (('_l', P[:, 0] >= 0), ('_r', P[:, 0] < 0)):
         t = np.clip((flesh.BALL[1] + .030 - P[:, 1]) / .055, 0, 1)
         t = t * t * (3 - 2 * t)
-        c = np.clip((P[:, 2] - ankle) / .07, 0, 1) * .8
+        c = np.clip((P[:, 2] - ankle) / .07, 0, 1) * .8 + np.clip((P[:, 2] - ankle - .07) / .08, 0, 1) * .2
         W[m, flesh.INDEX['ball' + s]] = t[m] * (1 - c[m])
         W[m, flesh.INDEX['foot' + s]] = (1 - t[m]) * (1 - c[m])
         W[m, flesh.INDEX['calf' + s]] = c[m]
@@ -28,18 +28,20 @@ def weights(P, ankle=.10):
 
 
 def shoe(heel=.080, toe=-.222, wide=1.0, sole=.028, lip=.005, spring=.010, box=.066, front=.122, side=.098, back=.116, collar=(.050, .037), tread=0.0,
-         laces=4, tongue=True, loop=True, puff=.005, prefix='', laced=(.50, .88)):
+         laces=4, tongue=True, loop=True, puff=.005, prefix='', laced=(.50, .88), along=ALONG, outer=OUTER, inner=INNER, shaft=None, calf=(.070, .066)):
     """sole: its thickness. spring: how far the toe is off the floor. box: height over the toes.
-    front, side, back: heights of the opening. laced: from where to
-    where up the instep. loop: tied in a bow."""
+    front, side, back: heights of the opening. laced: from where to where up the instep. loop: tied
+    in a bow. along, outer, inner: the outline, from heel to toe; if the last widths are not 0 the toe is
+    square. shaft: how high a boot goes on, and calf how wide it is up there."""
     A, B = np.array([.105, heel]), np.array([.124, toe])
     d = B - A
     L = np.linalg.norm(d)
     d = d / L
     o = np.array([-d[1], d[0]])
     o = o if o[0] > 0 else -o
-    v = np.array(ALONG + ALONG[-2:0:-1])
-    w = np.array(OUTER + [-x for x in INNER[-2:0:-1]]) * wide
+    last = -1 if inner[-1] else -2
+    v = np.array(list(along) + list(along)[last:0:-1])
+    w = np.array(list(outer) + [-x for x in list(inner)[last:0:-1]]) * wide
     n = len(v)
     out = A + v[:, None] * L * d + w[:, None] * o                 # heel, outer side, toe, inner side
     ctr = A + v[:, None] * L * d
@@ -99,6 +101,12 @@ def shoe(heel=.080, toe=-.222, wide=1.0, sole=.028, lip=.005, spring=.010, box=.
         zz = wm - .003 + lift * .8 * (1 - x) + rise * (zc - wm) + toe_z * k
         q = q + away * puff * np.sin(np.pi * np.clip(x * 1.2, 0, 1))[..., None]
         R.append(np.c_[q, zz])
+    if shaft:
+        z0 = zc.mean()
+        for x in np.linspace(0, 1, 5)[1:]:
+            c = an + (np.array([flesh.KNEE[0] + .002, flesh.KNEE[1] + .012]) - an) * x * (shaft - z0) / (flesh.KNEE[2] - z0)
+            a, b = (np.interp(x, [0, .55, .9, 1], [k_, (k_ + e) / 2 + .003, e, e + .003]) for k_, e in zip(collar, calf))
+            R.append(np.c_[c - np.cos(ph)[:, None] * a * d + np.sin(ph)[:, None] * b * o, zc + (shaft + .010 * (f_ - .5) - zc) * x])
     R = np.stack(R[::-1])
     ids = np.arange(R.size // 3).reshape(R.shape[:2])
     # rolled edge of the opening, and a little way down inside
@@ -169,6 +177,13 @@ def shoe(heel=.080, toe=-.222, wide=1.0, sole=.028, lip=.005, spring=.010, box=.
         P = np.vstack(Ps)
         parts.append(Part(prefix + 'laces', P, np.vstack(Fs), weights(P), np.concatenate(Us), '', 60))
     return parts
+
+
+def boot(high=.34, wide=1.10, **kw):
+    """A rubber boot: the shoe with a shaft."""
+    k = dict(sole=.026, lip=.006, front=.150, side=.128, back=.140, box=.074, collar=(.060, .052), puff=.008, laces=0, tongue=False, loop=False, shaft=high)
+    k.update(kw)
+    return shoe(wide=wide, **k)
 
 
 def _flat(p):

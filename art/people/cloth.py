@@ -8,15 +8,23 @@ A garment is a sheet of quads. Everything here works on the bare sheet; thicknes
 and trimmings are added afterwards (see sew.py)."""
 import hashlib
 import inspect
+import json
+import os
 import pathlib
+import shutil
+import subprocess
+import tempfile
 
 import numpy as np
 from scipy import sparse
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.sparse.linalg import splu
 from scipy.spatial import ConvexHull, cKDTree
 
 import flesh
+
+HERE = pathlib.Path(__file__).resolve().parent
+KEPT = HERE.parents[1] / 'artifacts/people/hung'           # what has been worked out before
 
 
 def unit(v, axis=-1):
@@ -29,15 +37,30 @@ def unit(v, axis=-1):
 class Field:
     """Signed distance to a skin, from a grid: quick enough to ask thousands of times."""
 
-    def __init__(self, co, n, h=.012, pad=.15):
+    def __init__(self, co, n, h=.012, pad=.15, near=.055, keep=True):
         self.lo, self.h, self.pad = co.min(0) - pad, h, pad
         s = np.ceil((co.max(0) + pad - self.lo) / h).astype(int) + 1
-        g = np.stack(np.meshgrid(*[np.arange(k) for k in s], indexing='ij'), -1).reshape(-1, 3) * h + self.lo
-        d, i = cKDTree(co).query(g, workers=-1)
-        flat = ((g - co[i]) * n[i]).sum(1)
-        v = np.where(d < .02, flat, np.sign(flat) * d)
-        self.v = v.reshape(s)
-        self.g = np.gradient(self.v, h)
+        kept = KEPT / ('field_' + hashlib.sha1(np.ascontiguousarray(np.hstack([co, n]).round(6)).tobytes() + repr((h, pad, near)).encode()).hexdigest()[:16] + '.npy')
+        if keep and kept.exists():
+            self.v = np.load(kept)
+        else:
+            g = np.stack(np.meshgrid(*[np.arange(k) for k in s], indexing='ij'), -1).reshape(-1, 3) * h + self.lo
+            # the nearest cell with skin in it for all of them, and the very nearest point only close by
+            who = np.full(s, -1)
+            k = np.round((co - self.lo) / h).astype(int)
+            who[k[:, 0], k[:, 1], k[:, 2]] = np.arange(len(co))
+            d, at = distance_transform_edt(who < 0, sampling=h, return_indices=True)
+            i, d = who[at[0], at[1], at[2]].ravel(), d.ravel()
+            c = np.nonzero(d < near)[0]
+            i[c] = cKDTree(co).query(g[c])[1]
+            r = g - co[i]
+            d = np.sqrt((r * r).sum(1))
+            flat = (r * n[i]).sum(1)
+            self.v = np.where(d < .02, flat, np.sign(flat) * d).reshape(s).astype('f4')
+            if keep:
+                KEPT.mkdir(parents=True, exist_ok=True)
+                np.save(kept, self.v)
+        self.g = np.gradient(self.v, np.float32(h))
 
     def __call__(self, p, slope=False):
         q = ((np.asarray(p) - self.lo) / self.h).T
@@ -367,6 +390,8 @@ def hang(P, F, form, start=None, grow=None, gap=.008, steps=140, iters=12, dt=.0
             sets.append((c[q, 0], c[q, 1], l[q], kind))
     f = field or form.skin
     gap = np.broadcast_to(np.asarray(gap, float), n)
+    if NODE:
+        return _hang_fast(x, sets, f, gap, pin, wind, cords, holds, dict(steps=steps, iters=iters, dt=dt, g=g, stiff=stiff, squash=squash, shear=shear, damp=damp, rub=rub, floor=floor))
     if pin is not None:
         pw, pp = pin
         pw = np.asarray(pw, float)[:, None]
@@ -413,6 +438,39 @@ def hang(P, F, form, start=None, grow=None, gap=.008, steps=140, iters=12, dt=.0
         v = w * damp
         x = y
     return x
+
+
+NODE = None if os.environ.get('NO_NODE') else shutil.which('node')
+
+
+def _hang_fast(x, sets, f, gap, pin, wind, cords, holds, o):
+    """The same, walked by hang.mjs: seconds, not minutes. NO_NODE=1 does without."""
+    kind = np.concatenate([np.full(len(q[0]), q[3]) for q in sets]).astype('<i4')
+    i, j, l = (np.concatenate([q[k] for q in sets]) for k in range(3))
+    f8 = lambda a: np.ascontiguousarray(a, '<f8').tobytes()
+    i4 = lambda a: np.ascontiguousarray(a, '<i4').tobytes()
+    n = len(x)
+    out = [f8(x), f8(gap), i4(i), i4(j), f8(l), i4(kind)]
+    if pin is not None:
+        out += [f8(pin[0]), f8(np.broadcast_to(pin[1], (n, 3)))]
+    if wind is not None:
+        out.append(f8(np.broadcast_to(wind, (n, 3))))
+    head = dict(o, n=n, m=len(i), pin=pin is not None, wind=wind is not None, cords=[], holds=[], shape=list(f.v.shape), lo=list(map(float, f.lo)), h=float(f.h))
+    for ids, r, ax in cords:
+        ids = np.asarray(ids)
+        head['cords'].append([len(ids), *(float(a) for a in np.broadcast_to(ax, 3))])
+        out += [i4(ids), f8(np.broadcast_to(r, len(ids)))]
+    for ids, c, k in holds:
+        ids = np.asarray(ids)
+        head['holds'].append([len(ids), *(float(a) for a in c), float(k)])
+        out.append(i4(ids))
+    out.append(np.ascontiguousarray(f.v, '<f4').tobytes())
+    with tempfile.TemporaryDirectory(prefix='hang') as d:
+        a, b = os.path.join(d, 'in'), os.path.join(d, 'out')
+        with open(a, 'wb') as h:
+            h.write(json.dumps(head).encode() + b'\n' + b''.join(out))
+        subprocess.run([NODE, str(HERE / 'hang.mjs'), a, b], check=True)
+        return np.frombuffer(pathlib.Path(b).read_bytes(), '<f8').reshape(-1, 3).copy()
 
 
 def settle(fine, S, keep=.02, calm=0.0, F=None):
@@ -537,7 +595,6 @@ class Hung:
     """A garment after it has fallen: P the coarse sheet, N the way it faces, fine for the painter."""
 
 
-KEPT = pathlib.Path(__file__).resolve().parents[2] / 'artifacts/people/hung'
 
 
 def drape(sheet, form, M, W, pin, cords=(), gap=.010, stiff=.7, squash=.5, rub=.5, floor=None, grow=None, steps=(150, 70), near=.004, start=None, seed=1, keep=None, calm=1.5):
@@ -591,6 +648,18 @@ def press(P, Q, N, gap=.006, slope=.55, near=.012, reach=.05):
     side = np.linalg.norm(r - (r * n).sum(1, keepdims=True) * n, axis=1)
     by = np.minimum(-gap + slope * np.maximum(side - near, 0) - s, 0)
     return P + n * np.where((side < reach) & (np.abs(s) < .09), by, 0)[:, None]
+
+
+def tuck_in(parts, P, W, hems, over=.028):
+    """The top of a shoe is inside a trouser leg and moves with it, or it comes through the cloth when the
+    foot bends. P, W: the trousers. hems: the points of their lower edges."""
+    tree = cKDTree(hems[:, :2])
+    for p in parts:
+        _, i = tree.query(p.P[:, :2], k=3)
+        k = np.clip((p.P[:, 2] - hems[i, 2].mean(1)) / over, 0, 1)
+        k = (k * k * (3 - 2 * k))[:, None]
+        if k.any():
+            p.W = p.W * (1 - k) + borrow(p.P, P, W) * k
 
 
 def borrow(P, over_P, over_W, near=4):

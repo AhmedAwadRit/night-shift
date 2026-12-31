@@ -252,11 +252,15 @@ class Legs:
         c0 = ring0.mean(0)
         end = np.array([ANK[0] + .002, ANK[1] - .014, bottom])
         path = np.array([c0, (HIP * .45 + KNEE * .55) * [1.0, 1, 1], KNEE, (KNEE + ANK) / 2 + [0, .008, 0], end])
+        if bottom > KNEE[2]:                                       # shorts
+            path = np.array([c0, HIP * .62 + KNEE * .38, HIP + (KNEE - HIP) * (HIP[2] - bottom) / (HIP[2] - KNEE[2])])
+        elif bottom > .22:                                         # tucked into boots
+            path = np.vstack([path[:3], KNEE + (ANK - KNEE) * (KNEE[2] - bottom) / (KNEE[2] - ANK[2]) + [0, .010, 0]])
         s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
         t = np.linspace(0, 1, rows + 1)
         cen = np.stack([curve(np.c_[s / s[-1], path[:, i]], t) for i in range(3)], 1)
         kn = s[2] / s[-1]
-        rad = curve([(0, thigh * 1.05), (.18, thigh), (kn, knee), (1, hem)], t)
+        rad = curve([(0, thigh * 1.05), (.18, thigh), (kn, knee), (1, hem)] if kn < 1 else [(0, thigh * 1.05), (.35, thigh), (1, hem)], t)
         q = ring0 - c0
         ph = np.unwrap(np.arctan2(q[:, 0], -q[:, 1]))
         ra = np.hypot(q[:, 0], q[:, 1])

@@ -110,7 +110,7 @@ def posed(parts, M, action, time=0.0):
     """The same parts in one of the animator's poses."""
     import flesh
     import moves
-    G = moves.pose(action, time)
+    G = moves.Moves().at(action, time)
     from copy import copy
     out = []
     for p in parts:

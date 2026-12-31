@@ -3,7 +3,6 @@
     python art/people/moth.py            # cut and hang the clothes, then paint and export
     python art/people/moth.py paint      # only the second half"""
 import pathlib
-import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -19,13 +18,14 @@ def cut_out():
     import flesh
     import hair
     import heads
+    import ride
     import sew
     import shoes
     M = flesh.stance(flesh.EASY)
     b = flesh.body('plain')
     parts = []
     # ---- shoes and trousers
-    sh = shoes.pair(shoes.shoe(sole=.022, lip=.004, wide=1.02, front=.128, side=.108, back=.118, box=.064, laces=3, laced=(.44, .66), loop=False, puff=.007))
+    sh = shoes.pair(shoes.shoe(sole=.022, lip=.004, wide=1.02, front=.128, side=.108, back=.118, box=.064, laces=0, tongue=False, loop=False, puff=.007))
     parts += sh
     form = C.Form(b)
     stand = C.Form(flesh.posed(flesh.mitten(b), M), over=[(p.P, p.F) for p in sh if p.name in ('sole', 'upper')], barefoot=False)
@@ -37,8 +37,10 @@ def cut_out():
     t = sew.Part('trousers', h.P, h.F, W, lines=legs.seams(h.P))
     t.fine = h.fine
     legs.lay_flat(t)
+    C.tuck_in(sh, h.P, W, h.P[legs.cuffs().ravel()])
     lc = legs.charts(h.P, h.N, W)
     under = (h.P, h.F)
+    moving = [(p.P, p.F, p.W) for p in sh if p.name in ('sole', 'upper')] + [(h.P, h.F, W)]
     parts.append(t.drop(t.middle()[:, 2] > .665))
     for k in ('leg_l', 'leg_r'):
         parts.append(sew.lining('hem_in', lc[k], 1, thick=.006))
@@ -59,6 +61,7 @@ def cut_out():
     for r, k in ((-1, 1.0), (-2, 1.0), (-3, .9), (-4, .25)):
         pin[top.sleeves[:, r].ravel()] = k
     h = C.drape(top, stand, M, W, pin, cords=[(top.ring(9), .92, (1, 1, 0))], gap=.020, stiff=.8, squash=.6, grow=grow, near=.010)
+    W = ride.fit(h.P, h.F, W, moving, lumps, only=body, say=True)
     t.W = C.follow(t.W, t.P, h.P, W, .57, .635)                      # the trousers go with the coat where it hides them
     coat = sew.Part('coat', h.P, h.F, W, lines=top.seams(h.P))
     coat.fine = h.fine
@@ -137,16 +140,11 @@ FACE = dict(iris=('#2a1a12', '#7a4a22'), white='#ded8c6', big=1, thick=1, lip='#
 
 
 def paint():
-    import bpy
     import numpy as np
     import dress as D
-    import house as H
-    import rig as R
-    H.begin()
-    bpy.context.preferences.filepaths.save_version = 0
     w = D.Wardrobe(MADE)
     skin = [o for o in w.objs if not o.name.split('.')[0].endswith('_cut')]
-    s = D.Cloth(w, skin, density=128, rays=32, reach=.15)
+    s = D.Cloth(w, skin, density=128)
     print('texture', s.w, s.h, round(s.used, 2))
     of, rise = s.of, np.clip((s.z - .45) / .75, 0, 1)
     coat, trims = of('coat'), of('storm', 'pocket', 'flap', 'cuff')
@@ -196,25 +194,11 @@ def paint():
     s.paint(HAIR, 2.0 + 1.6 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), of('hair'), form=1.0, contact=1.1, edge=.7, dither=.12)
     s.done('moth')
     D.face(w, SKIN, HAIR[3], **FACE)
-    rig = R.make_rig()
-    w.finish(rig, {'moth': list(dict.fromkeys(w.names))})
-    H.export('native/assets/models/people/moth.glb', [rig])
-    H.keep('art/people/moth.blend')
-    if 'look' in H.args:
-        H.review('art/people/review/moth.jpg', [rig], close={'face': ((0, -.05, 1.42), .42), 'collar': ((0, -.1, 1.15), .5), 'pockets': ((.05, -.15, .72), .5), 'shoes': ((.05, -.1, .12), .45)}, pose=lambda: R.pose(rig, 'stand'))
+    w.write('native/assets/models/people/moth.glb')
 
 
 if __name__ == '__main__':
-    try:
-        import bpy
-    except ImportError:
-        bpy = None
-    if bpy is None:
-        if 'paint' not in sys.argv:
-            cut_out()
-        elif not MADE.exists():
-            sys.exit('nothing cut yet: run without paint first')
-        if 'cut' not in sys.argv:
-            sys.exit(subprocess.run([sys.executable, str(ROOT / 'tools/native/bl.py'), str(HERE / 'moth.py'), *[a for a in sys.argv[1:] if a != 'paint']]).returncode)
-    else:
+    if 'paint' not in sys.argv:
+        cut_out()
+    if 'cut' not in sys.argv:
         paint()
