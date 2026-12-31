@@ -4,6 +4,9 @@ The owner said to continue: a demo to play first, then more fixes and polish. At
 **Demo 1** is `builds/demo-1/NightShift.exe`, tag `demo-1`: built from a commit with `python tools/native/demo.py`, tried in five scenes, started 30 times, 60 frames a second in a real window.
 At work now: game engineer (what a person at the screen needs, then 15 nights per bot), world engineer (long runs, day view, ending), people (the seven disguises), room artist (walls, shopfront). Finished: interface, logo and title, products.
 Next when a place is free: independent reviewer, then creatures, street and bus, second fittings artist, animation, stage, sound.
+**Demo 2** is due when the eight returned things, the two bigger rooms and the clumsy-player test are in. In since demo 1: room and shopfront 9x8 (ccce4ef), the seven disguises (a725903), clerk and parka rebuilt (8282268).
+Seen in pictures on 31 December, for the stage specialist: the ice under the frost customer is one flat pale polygon with hard edges and thick white lines; it should lie in the floor like real ice, with the reflection still showing in it.
+
 Everything below is how it stood at the pause; the table of ids is still right.
 
 # Paused on 30 December 2026, 18:02
