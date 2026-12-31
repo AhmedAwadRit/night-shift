@@ -984,3 +984,6 @@ def upset():
         arm.hang = 1.
     a.mark('sigh', .52)
     return a
+
+
+import more  # noqa: E402,F401  the rest of them, in a file of their own

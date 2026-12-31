@@ -83,7 +83,44 @@ and carrying for nothing. Without them it still plays its actions.
 | `pay` | 1.85 |  | `pocket` 0.26 `touch` 1.06 | -0.42, 1.062, 0.56 |
 | `happy` | 2.2 |  | `up` 0.4 0.76 |  |
 | `upset` | 2.7 |  | `sigh` 0.52 |  |
+| `idle_tired` | 8 | loop |  |  |
+| `browse` | 6.6 | loop |  |  |
+| `tap` | 4.8 | loop |  |  |
+| `worry` | 4.4 | loop |  |  |
+| `sit` | 7 | loop |  |  |
+| `watch` | 2.5 |  | `look` 0.42 |  |
+| `look_bus` | 2.7 |  | `look` 0.5 |  |
+| `adjust` | 2.1 |  |  |  |
+| `startle` | 1.9 |  | `up` 0.09 |  |
+| `yawn` | 3.2 |  |  |  |
+| `look_round` | 2.9 |  | `look` 0.42 |  |
+| `pick` | 1.3 |  | `touch` 0.2 `held` 0.46 | -0.045, 0.665, 0.74 |
+| `reject` | 1.8 |  |  |  |
+| `bye` | 1.7 |  |  |  |
+| `alight` | 1.5 |  | `step_l` 0.43 |  |
+| `board` | 1.3 |  | `step_r` 0.44 |  |
+| `inspect` | 2.4 |  | `look` 0.42 |  |
+| `coin` | 1.5 |  | `touch` 0.3 `held` 0.7 `drawer` 1 | -0.1, 1.035, 0.6 |
+| `receipt` | 1.4 |  | `touch` 0.24 `release` 0.96 | 0.09, 1.19, 0.49 |
+| `fridge` | 1.5 |  | `open` 0.22 `touch` 0.56 `held` 1.1 | -0.045, 0.995, 0.775 |
+| `lift` | 1.5 |  | `touch` 0.42 `held` 1.1 | 0, 0.235, 0.42 |
+| `set_down` | 1.6 |  | `release` 0.46 | 0, 0.235, 0.42 |
+| `tube` | 1.5 |  | `touch` 0.44 0.78 | -0.1, 1.7, 0.26 |
+| `salt` | 1.7 |  | `release` 0.38 1.06 |  |
+| `apron` | 1.9 |  |  |  |
+| `wave` | 2.4 |  | `up` 0.42 |  |
+| `clock_in` | 1.8 |  | `touch` 0.54 `key` 0.86 | -0.06, 1.22, 0.52 |
+| `clock_out` | 2.1 |  | `touch` 0.54 `key` 0.84 | -0.06, 1.22, 0.52 |
 <!-- /actions -->
+
+Every name in the tables is made. What the game asks for by itself: `idle` `wait` `browse` `sit` `mop`
+as loops, and `take` `put` `give` `accept` `pay` `ask` `reject` `pick` `happy` `upset` `alight` `tube` `salt`
+`wave`. As a habit while waiting, from `manner.gd`: `tap` or `worry` in place of `wait`, and `watch`
+`look_bus` `look_round` `adjust` `yawn` `apron` now and then. Whatever a regular does, some stranger does too.
+Nobody asks yet for `idle_tired` `board` `bye` `startle` `inspect` `coin` `receipt` `fridge` `lift` `set_down`
+`clock_in` `clock_out`: they are only seen in strips.
+
+`sit` is for a bench 0.46 high, with the figure's own place in the middle of the seat.
 
 **The place it is made for** is where the thing stands (the middle of its base), or for `till` and
 `pay` where the finger or the money comes down: metres to the figure's left, up, and ahead of
@@ -176,6 +213,7 @@ the name.
 | `release` | the hands let go of it: `release(world)` |
 | `beep` | the code is over the glass |
 | `key` `drawer` `shut` | the till: three keys, the drawer out, the drawer home |
+| `open` | the fridge's door gives |
 | `pocket` `point` `look` `sigh` `up` | what it says |
 
 They come when the pose that shows them comes, so that a foot is heard when it is seen.
@@ -219,9 +257,10 @@ python tools/native/gd.py headless res://dev/anim_dump.gd --dump --plain --scene
 python art/anim/watch.py DIR/parade.json out.jpg who=all view=0,0
 ```
 
-Elbows are the weakest part of the bodies: no action shuts one further than about 50 degrees
-(180 is straight), and most stay over 60.
+Elbows are the weakest part of the bodies: keep them over 60 degrees (180 is straight) where it can
+be done. `alight`, `look_bus`, `salt`,
+`mop_walk` and `mop` go down to between 43 and 50 for a moment.
 
-`art/anim/acts.py` is the performance: each action is a few curves for hips, chest, head, hands and
+`art/anim/acts.py` and `more.py` are the performance: each action is a few curves for hips, chest, head, hands and
 feet. `kit.py` turns them into bones: feet are planted and hands are put on what they touch, and
 the joints follow. `gait.py` is what feet do in any walk.
