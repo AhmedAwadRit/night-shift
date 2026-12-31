@@ -9,7 +9,7 @@ Next when a place is free: independent reviewer, stage, sound, interface.
 
 Small things not to forget:
 - Stage: the power cut is very dark for its nine seconds, and street lamps stay on in it.
-- Interface: settings rows for `mop` (hold or press) and `quality`; the price sticker can cover the first words of a thank-you; the title says 1.0.0-dev.
+- Interface: the price sticker can cover the first words of a thank-you; the title says 1.0.0-dev.
 - Sound: passing cars are not tied to `World.car_coming`; nobody has listened to anything yet.
 - People: a few pixels of shirt at the clerk's right elbow under the trench coat.
 - After new models: `gd.py shot res://tests/game/studio.tscn --sheet x.png`, then `gd.py import`, for the interface's photographs; keepsake pictures are not made yet.
