@@ -320,7 +320,13 @@
       {"say": "I had a cousin who got into a headlight. Happiest day of his life."},
       {"say": "You've got a standing lamp. You've got a STANDING LAMP.", "if": ["@lamp"]},
       {"say": "The moon's out and nobody's using it.", "if": ["!@rain"]},
-      {"say": "Rain on glass with a light behind it. They should charge for that.", "if": ["@rain"]}],
+      {"say": "Rain on glass with a light behind it. They should charge for that.", "if": ["@rain"]},
+      {"say": "There are two moons now. Yours doesn't go behind things.", "if": ["@hung.neon_moon"]},
+      {"say": "You've put a little one on the counter. At face height. I'm fine. I'm fine.", "if": ["@hung.lamp_small"]},
+      {"say": "That's my aunt, on the wall. Second row. It's a good likeness. It's very flat.", "if": ["@hung.moths"]},
+      {"say": "You've changed the tubes. These ones taste of toast.", "if": ["@light_warm"]},
+      {"say": "These new tubes are very serious. I like them. I'd never tell them.", "if": ["@light_cold"]},
+      {"say": "Everybody looks lovely in here now. Who did that? Was it the long one?", "if": ["@light_rose"]}],
     "talks": [
       {"id": "sale", "from": 3, "start": "a", "nodes": {
         "a": {"say": "How much is that one? The long one. On the ceiling.", "choices": [
@@ -345,7 +351,10 @@
       {"say": "Is that puddle mine? Don't say it if it is.", "if": ["!@clean"]},
       {"say": "You've done the floor. I can see him in it. I can see him waving.", "if": ["@clean"]},
       {"say": "It's coming down out there. That's my mother's side.", "if": ["@rain"]},
-      {"say": "You have a tank. Who lives there? Does he get on with people?", "if": ["@aquarium"]}],
+      {"say": "You have a tank. Who lives there? Does he get on with people?", "if": ["@aquarium"]},
+      {"say": "That's me. On your wall. I was so full then.", "if": ["@hung.reservoir"]},
+      {"say": "You've got a rug. I'll go round it. I'll go a long way round it.", "if": ["@rug"]},
+      {"say": "I stood on your machine. It gave me two metres forty. It's not wrong.", "if": ["@scales"]}],
     "talks": [
       {"id": "mop", "from": 4, "start": "a", "nodes": {
         "a": {"say": "When you mop up after me. Where does it go?", "choices": [
@@ -364,7 +373,10 @@
       {"say": "Carrots think they can see in the dark. They can't. They just don't mention it."},
       {"say": "Good rain. I nearly took my shoes off at the stop.", "if": ["@rain"]},
       {"say": "Your rubber plant says hello. It doesn't say much else.", "if": ["@plant"]},
-      {"say": "You keep pickles. I saw. I'm not saying anything. I'm just saying I saw.", "if": ["@pickles"]}],
+      {"say": "You keep pickles. I saw. I'm not saying anything. I'm just saying I saw.", "if": ["@pickles"]},
+      {"say": "There's one in a jar on your counter. Is it all right in there? It says it's all right.", "if": ["@hung.fern"]},
+      {"say": "Ferns. They let themselves go, ferns. I'd never say it to their face.", "if": ["@hung.ferns"]},
+      {"say": "Is that where things go when nobody picks them?", "if": ["@bin"]}],
     "talks": [
       {"id": "sister", "from": 7, "start": "a", "nodes": {
         "a": {"say": "If you ever get a jar in and it says Mother's Choice, would you turn it to face the front?", "choices": [
@@ -383,7 +395,10 @@
       {"say": "Somebody in here wants a sandwich. It's not me. It's lower down."},
       {"say": "I don't shed. That was here before."},
       {"say": "There is a statue on your bus. We know his head. We know it very well.", "if": ["@statue"]},
-      {"say": "You moved the shelves. Number five walked into one. I walked into one.", "if": ["@moved"]}],
+      {"say": "You moved the shelves. Number five walked into one. I walked into one.", "if": ["@moved"]},
+      {"say": "That's us. That is a picture of me and nobody else.", "if": ["@hung.pigeons"]},
+      {"say": "There's somebody in your clock. He only gets out on the hour. We are writing to him.", "if": ["@hung.loft"]},
+      {"say": "Your mat says this way up. Number two has found that very useful.", "if": ["@mat"]}],
     "talks": [
       {"id": "vote", "from": 5, "start": "a", "nodes": {
         "a": {"say": "We would like a sandwich. No. We would like three sandwiches. One moment.", "then": "b"},
@@ -412,7 +427,10 @@
       {"say": "Eighteen ninety-five. That was a proper one. You could walk to work on me."},
       {"say": "Is that a heater? No, no. I'll stand over there.", "if": ["@heater"]},
       {"say": "You've got a freezer. I'm not asking. I'm just standing near it.", "if": ["@freezer"]},
-      {"say": "It ought to be snowing, this. Somebody isn't trying.", "if": ["@rain"]}],
+      {"say": "It ought to be snowing, this. Somebody isn't trying.", "if": ["@rain"]},
+      {"say": "You've got one with no lid. Anybody could just get in. I'm only saying what I see.", "if": ["@cooler"]},
+      {"say": "It's snowing in that one. The little one. Who did you speak to?", "if": ["@hung.globe"]},
+      {"say": "Good hat. I know a lot of hats. I've kept most of them.", "if": ["@wears.bobble"]}],
     "talks": [
       {"id": "small", "from": 8, "start": "a", "nodes": {
         "a": {"say": "Do you remember me being bigger?", "choices": [
@@ -431,7 +449,10 @@
       {"say": "I was a duke. Or a general. The plaque fell off in 1840 and nobody liked to ask."},
       {"say": "It is raining. I will have a streak. I have had it since the railways.", "if": ["@rain"]},
       {"say": "You have moved a shelf. I had only just learnt where it was.", "if": ["@moved"]},
-      {"say": "Your floor is very clean. I can see up my own tunic.", "if": ["@clean"]}],
+      {"say": "Your floor is very clean. I can see up my own tunic.", "if": ["@clean"]},
+      {"say": "I tried your weighing machine. The needle has asked not to be involved.", "if": ["@scales"]},
+      {"say": "Your clock stops at the top of every minute. I find that very well judged.", "if": ["@hung.station"]},
+      {"say": "You have put out stools. I have not sat since 1811. I would not know where to begin.", "if": ["@table"]}],
     "talks": [
       {"id": "pose", "from": 8, "start": "a", "nodes": {
         "a": {"say": "I am considering a new pose. Two hundred years is long enough to point at a wall.", "choices": [
@@ -450,7 +471,10 @@
       {"say": "What's this, a ring pull? No, don't help me. …All right, help me."},
       {"say": "Do you still do ferns? No. You had such good ferns."},
       {"say": "My nephew's in petrol. Well. All of them are.", "if": ["@oldman"]},
-      {"say": "Very dark tonight. It was dark the last time, too. Ignore me.", "if": ["!@rain"]}],
+      {"say": "Very dark tonight. It was dark the last time, too. Ignore me.", "if": ["!@rain"]},
+      {"say": "Third from the left. That was outside my bedroom window. Well. Window.", "if": ["@hung.ferns"]},
+      {"say": "Those trousers. I knew somebody with a back like that.", "if": ["@wears.cords"]},
+      {"say": "Chairs with no backs. At last. Somebody's thought about tails. Ties. I said ties.", "if": ["@table"]}],
     "talks": [
       {"id": "sky", "from": 9, "start": "a", "nodes": {
         "a": {"say": "Can I ask you something? You work nights. Do you ever see anything come down?", "choices": [
@@ -469,7 +493,9 @@
       {"say": "Coming up, rain. Then more about rain.", "if": ["@rain"]},
       {"say": "You have a jukebox. We don't get on. It repeats itself.", "if": ["@jukebox"]},
       {"say": "I dreamt I was a kettle. It was very well received."},
-      {"say": "There's a tall one comes in who only knocks. I understood every word. Ask about the kettle.", "if": ["@headland", "!@tea"]}],
+      {"say": "There's a tall one comes in who only knocks. I understood every word. Ask about the kettle.", "if": ["@headland", "!@tea"]},
+      {"say": "That's my cousin, on the counter. We don't sound alike. He's mostly weather.", "if": ["@hung.radio"]},
+      {"say": "NEPO. Good evening, Nepo. I've heard so much about you.", "if": ["@hung.neon_open"]}],
     "talks": [
       {"id": "request", "from": 9, "start": "a", "nodes": {
         "a": {"say": "We have four minutes before the news. Is there anything you'd like to hear?", "choices": [
@@ -498,7 +524,22 @@
       {"say": "Is it always this quiet? No, leave it. It's nice."},
       {"say": "I work at the lamp works. I know. I've heard all of them."},
       {"say": "My umbrella's on the bus. It's having a better night than me.", "if": ["@rain"]},
-      {"say": "You've changed it round. I went to the wrong shelf with real confidence.", "if": ["@moved"]}],
+      {"say": "You've changed it round. I went to the wrong shelf with real confidence.", "if": ["@moved"]},
+      {"say": "Your clock flips over. I missed a bus watching it do quarter to.", "if": ["@hung.flip"]},
+      {"say": "I pressed that, sorry. I thought something might stop.", "if": ["@hung.bell_push"]},
+      {"say": "I've seen that film. It turns out it was the bus.", "if": ["@hung.film"]},
+      {"say": "That's the N2. My mum used to get that. Seat four. She said it was warm already.", "if": ["@hung.n2"]},
+      {"say": "I saw the cup from the road. I don't even like coffee. I just came towards it.", "if": ["@hung.neon_cup"]},
+      {"say": "Is that the cat on the cushion? He's let himself go.", "if": ["@hung.notice"]},
+      {"say": "That's the seat off the N4, on the floor. I'd know it anywhere. I've slept on that.", "if": ["@runner"]},
+      {"say": "I got three socks out of your bin. I'm not complaining. It's a start.", "if": ["@bin"]},
+      {"say": "I sat down for a minute. At the table. It's the first thing I've finished all week.", "if": ["@table"]},
+      {"say": "Sorry, I thought you were the driver. Is it the hat? It's the hat.", "if": ["@wears.driver"]},
+      {"say": "I have got a ticket. I've just put it somewhere.", "if": ["@wears.inspector"]},
+      {"say": "Are those slippers? No, good. Somebody should.", "if": ["@wears.slippers"]},
+      {"say": "Your apron's the same as the seats. I nearly said excuse me to it.", "if": ["@wears.seat"]},
+      {"say": "You look different. Don't tell me. No, tell me.", "if": ["@looked"]},
+      {"say": "Have you done something? It suits you. I don't know what it is, but it suits you.", "if": ["@looked"]}],
     "talks": []
   }
 },

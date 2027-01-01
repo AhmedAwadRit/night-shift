@@ -40,6 +40,13 @@ static func facts(s: Save, clean := false, rain := true) -> Dictionary:
 		f[who] = s.folk.has(who)
 	var h := s.history
 	f.moved = s.taught.has("moved-%d" % s.night)
+	f.looked = s.taught.has("looked-%d" % s.night)
+	# What hangs where somebody hung it, and what the clerk has on: "hung.radio", "wears.driver".
+	for hook: String in s.hung:
+		f["hung." + s.hung[hook] if hook != "light" else s.hung[hook]] = true
+	for part: String in s.look:
+		if not part.ends_with("_colour"):
+			f["wears." + str(s.look[part])] = true
 	f.busy = h.size() > 0 and h[-1].served >= 10
 	return f
 
@@ -165,6 +172,10 @@ static func small_talk(s: Save, species: String, f: Dictionary, rng: RandomNumbe
 		# They have said everything they had to say. From the top, in a week or so.
 		m.heard = m.heard.filter(func(h: String) -> bool: return b.talks.any(func(t: Dictionary) -> bool: return t.id == h))
 		return {}
+	# What they see in this shop comes before what they would say anywhere.
+	var here := fits.filter(func(c: Dictionary) -> bool: return c.has("if"))
+	if here and rng.randf() < 0.6:
+		fits = here
 	return {"say": fits[rng.randi() % fits.size()].say}
 
 

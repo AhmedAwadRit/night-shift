@@ -190,7 +190,11 @@ func route(no: String, name_: String) -> void:
 	for i in _boards.size():
 		var im: Image = _boards[i][0]
 		im.fill(Color("#0c0a06"))
-		Dots.centre(im, said.strip_edges() if i == 0 else said.strip_edges().left(13).strip_edges(), 2, LAMPS)
+		# As much as there are lamps for. The gap behind the last letter needs none.
+		var words := said.strip_edges()
+		while words and Dots.columns(words).size() - 1 > im.get_width():
+			words = words.left(-1).strip_edges()
+		Dots.centre(im, words, 2, LAMPS)
 		if _upside_down:
 			im.flip_y()
 		_boards[i][1].update(im)

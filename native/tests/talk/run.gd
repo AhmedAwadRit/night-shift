@@ -168,6 +168,24 @@ func _outcomes() -> void:
 	ok(Daytime.hang(s, "counter", "bell_push") and s.hung.counter == "bell_push", "and stands on it")
 	s = Shop.new_save(1)
 	s.night = 20
+	# What somebody hung up and put on gets a word, and nothing that isn't there does.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var lines := {}
+	for i in 400:
+		lines[Folk.small_talk(s, "person", Folk.facts(s), rng).get("say", "")] = true
+	ok(not lines.has("I've seen that film. It turns out it was the bus."), "nobody talks about a poster that isn't there")
+	s.hung = {"poster_0": "film", "light": "light_rose"} as Dictionary[String, String]
+	s.look = {"hat": "driver"}
+	for i in 400:
+		lines[Folk.small_talk(s, "person", Folk.facts(s), rng).get("say", "")] = true
+	ok(lines.has("I've seen that film. It turns out it was the bus.") and lines.has("Sorry, I thought you were the driver. Is it the hat? It's the hat."), "but about one that is")
+	for sp: String in Folk.book().REGULARS:
+		for c: Dictionary in Folk.book().REGULARS[sp].chat:
+			for k: String in c.get("if", []):
+				var id := k.get_slice(".", 1)
+				ok(not k.contains("hung.") or Data.DECOR.has(id), "%s: there is a %s to hang up" % [sp, id])
+				ok(not k.contains("wears.") or Wardrobe.parts().values().any(func(q: Dictionary) -> bool: return q.of.has(id)), "%s: there is a %s to wear" % [sp, id])
 	s.fixtures.append(Placed.new(90, "cat", 3, 6, 0, []))
 	s.folk.biscuit = {"visits": 1, "last": 15, "visit": "third", "next": 18}
 	_say(s, "biscuit", [])

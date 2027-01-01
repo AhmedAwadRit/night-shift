@@ -214,7 +214,11 @@ func _label(n: Night, keep: Array) -> void:
 	if not at or n.frozen or looking or n.phase == "over":
 		tag.visible = false
 		return
-	tag.show_for(at, n, _spot(Vector3(at.x, UiShelfTag.height(at), at.z)), Rect2(4, 4, size.x - 8.0, size.y - 60.0), keep)
+	# What somebody says matters more than what is on a shelf: where the words are now, the label is not.
+	var clear := keep.duplicate()
+	for r in speech.rects():
+		clear.append([r, 10.0])
+	tag.show_for(at, n, _spot(Vector3(at.x, UiShelfTag.height(at), at.z)), Rect2(4, 4, size.x - 8.0, size.y - 60.0), clear)
 	if tag.visible:
 		keep.append([Rect2(tag.position, tag.size).grow(2.0), 14.0])
 

@@ -71,8 +71,10 @@ func _spot(at: Vector2, inside: Rect2, keep: Array) -> Vector2:
 	var to := Vector2.ZERO
 	var stay := Vector2.ZERO
 	var side := 0
-	for i in 4:
-		var p: Vector2 = at + [Vector2(-size.x / 2.0, -size.y - 4.0), Vector2(-14.0, -size.y - 4.0), Vector2(14.0 - size.x, -size.y - 4.0), Vector2(16.0, -size.y / 2.0)][i]
+	for i in 6:
+		var p: Vector2 = at + [Vector2(-size.x / 2.0, -size.y - 4.0), Vector2(-14.0, -size.y - 4.0), Vector2(14.0 - size.x, -size.y - 4.0), Vector2(16.0, -size.y / 2.0),
+			# Behind the counter: along the wall, where nobody stands.
+			Vector2(-size.x - 8.0, -size.y - 4.0), Vector2(-size.x - 18.0, -size.y / 2.0)][i]
 		p = p.clamp(inside.position, inside.end - size).round()
 		var c := i * 30.0
 		for k: Array in keep:
