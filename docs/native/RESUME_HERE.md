@@ -1,6 +1,6 @@
 # Where the native Night Shift stands
 
-The one progress file. Last brought up to date on 1 January 2027, 11:55. What it said before is in the git history of this file.
+The one progress file. Last brought up to date on 1 January 2027, 23:30. What it said before is in the git history of this file.
 
 **The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. On 1 January 2027 the owner asked for the game to be a native download and for the GitHub page to say so. Demo 9 is released (tag `demo-9`, `NightShift-Windows.zip`), `main` was moved forward to `native`, and https://ahmedawadrit.github.io/night-shift/ is now the download page out of `site/`, with the browser version kept at `/browser/`. Push `native` after each commit without asking. A new release, `main` and the page wait for a yes. To release: a file over 100 MB cannot be pushed and the browser pane uploads at most 10 MB, so demo 9 went up in 40 MB pieces on a throwaway branch whose workflow joined them, compared the checksum and ran `gh release create`. Then change the address, number and size in `site/index.html` and `README.md` and run `npm run deploy`. When the owner asks for rest, stop everything this session started.
 

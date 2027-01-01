@@ -4,7 +4,7 @@
 
 The same demo, for macOS 11 and later, on Intel Macs and on those with an Apple chip. Control, Command and F fills the screen, the trackpad scrolls the receipt and the credits. Older Intel Macs draw the picture in a simpler way that looks nearly the same; the game notices by itself.
 
-**Checked:** GitHub's Macs played it unseen (title, first night, a day, a later night with customers served, up to the receipt) and opened it in a window, where it closed when asked: an Intel Mac whose graphics card behaves like one from before 2016, and an Apple chip with the Intel half and with its own, all on macOS 15. The build before this one, with the same Apple half, also passed on macOS 26. The very first start was photographed on two fresh Intel Macs: the window opens after about half a minute, the title is there after about a minute and a half. All tests passed in Godot 4.6.3 on Windows.
+**Checked:** GitHub's Macs played it unseen (title, first night, a day, a later night with customers served, up to the receipt) and opened it in a window, where it closed when asked: an Intel Mac whose graphics card behaves like one from before 2016 (macOS 15), an Apple chip with its own half (macOS 15 and 26) and with the Intel half (macOS 15). The very first start was photographed on two fresh Intel Macs: the window opens after about half a minute, the title is there after about a minute and a half. All tests passed in Godot 4.6.3 on Windows.
 
 **Not checked:** macOS 11 to 14 (so not 12.7.6 either), a real Mac with somebody at it, sound by ear, the trackpad and a controller by hand, and the Mac's warning when it is opened for the first time after a download from a browser.
 
