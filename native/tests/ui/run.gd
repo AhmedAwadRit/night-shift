@@ -10,7 +10,7 @@ extends SceneTree
 ##
 ## Exits with 1 if anything is wrong. Pictures are made by dev/ui_gallery; the words are checked by words.py.
 
-const FILES := ["keys", "root", "screens", "receipt", "day", "speech", "things", "till"]
+const FILES := ["keys", "root", "screens", "receipt", "day", "speech", "things", "till", "cards"]
 
 
 ## A mistake in a script stops the test it is in without a word, so listen for the engine's.

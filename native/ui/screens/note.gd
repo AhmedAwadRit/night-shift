@@ -27,7 +27,7 @@ func build() -> void:
 		Ui.cue("ui_page")
 		Ui.shove(p, Vector2(0, -10), 0.09, 2)
 	var r := foot()
-	var words := "Pick up the mop" if data.get("first", false) else "There’s another one" if data.get("more", false) else "Got it"
+	var words := "There’s another one" if data.get("more", false) else "Got it"
 	var t: UiTicket = r.add(UiTicket.new(words, func() -> void: act("done")))
 	t.key = "act"
 	t.role = "strong"

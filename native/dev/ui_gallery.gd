@@ -537,6 +537,39 @@ func page_things_none() -> void:
 	stack.push(UiThings.new(), {"save": UiShopStandIn.shop_on(2)})
 
 
+func page_unlocked() -> void:
+	sheet(UiUnlocked.new(), {"night": 5, "items": UiShopStandIn.unlocked()}, "day")
+
+
+func page_unlocked_one() -> void:
+	sheet(UiUnlocked.new(), {"night": 5, "items": UiShopStandIn.unlocked(1)}, "day")
+
+
+## Half-way through turning them over.
+func page_unlocked_turning() -> void:
+	var s: UiUnlocked = sheet(UiUnlocked.new(), {"night": 5, "items": UiShopStandIn.unlocked()}, "day")
+	for i in 4:
+		s._tags[i].turned = [0.2, 0.17, 0.04, -1.0][i]
+		s._tags[i].set_process(false)
+
+
+func page_doomed() -> void:
+	doomed_("moth")
+
+
+func page_doomed_water() -> void:
+	doomed_("reservoir")
+
+
+func page_doomed_signal() -> void:
+	doomed_("signal")
+
+
+func doomed_(by: String) -> void:
+	var d: Dictionary = Data.DOOM[by]
+	sheet(UiDoomed.new(), {"by": by, "night": 5, "why": d.end, "tip": d.tip}, "busy")
+
+
 ## Somebody has paid with a note and a coin; two things are in the tray already.
 func page_change() -> void:
 	till_({"bill": {"price": 7.5, "given": 20.0, "pieces": [20.0], "due": 12.5}, "who": "Moth", "line": "Keep the light on for me."}, [0.5, 2.0, 10.0])

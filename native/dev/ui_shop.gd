@@ -119,6 +119,14 @@ static func bought_from(night: int) -> Save:
 	return s
 
 
+## What a morning has to show: something to eat, something for the shop, something for the clerk and a tool.
+static func unlocked(n := 4) -> Array[Dictionary]:
+	var all: Array[Dictionary] = []
+	for id: String in ["product.hotdog", "fixture.table", "hat.beanie", "upgrade.mop.1"].slice(0, n):
+		all.append(Unlocks.one(id))
+	return all
+
+
 static func result(night: int, met := ["moth"]) -> Dictionary:
 	var s := lived_in(night)
 	var n := Night.new(s, 5)
