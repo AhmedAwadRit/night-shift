@@ -482,6 +482,12 @@ func _speed() -> void:
 		k._screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		k._screen.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 		await k.in_mode("night")
+		# Everything on that there is to put on.
+		var look := {}
+		for part: String in Wardrobe.parts():
+			look[part] = Wardrobe.parts()[part].of.keys()[-1]
+		k.app.save.look = look
+		k.app.world.clerk.change(look, k.app.save.style.apron)
 		k.let_play(1.0)
 		await k.app.wait(22.0)
 		var gaps: Array[float] = []
