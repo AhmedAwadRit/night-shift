@@ -120,7 +120,7 @@ func _init() -> void:
 	_street = Street.new(stage)
 	_street.car_coming.connect(car_coming.emit)
 	_people.name = "People"
-	for n: Node in [_street, _fittings, _people, _ice, fx, _marks]:
+	for n: Node in [_street, _fittings, _hung, _people, _ice, fx, _marks]:
 		stage.world.add_child(n)
 
 
@@ -367,6 +367,7 @@ func update(dt: float, shown := -1.0, between := 1.0) -> void:
 	_shell.tick(dt, power)
 	stage.power(power)
 	_fittings.tick(_t, dt, power)
+	_hung.tick(dt, _clock)
 	if _grime and _grime.changed:
 		_grime.changed = false
 		stage.set_grime(_grime.data, _grime.w, _grime.h)

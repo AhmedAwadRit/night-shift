@@ -616,7 +616,7 @@ func _open_drawer(which: String) -> void:
 
 ## A photograph of something small, or of what its place looked like.
 static func _small(id: String, hook: String) -> Variant:
-	var t: Texture2D = UiPhotos.take("decor_" + (id if id else "no_" + str(Data.HOOKS[hook].takes)))
+	var t: Texture2D = UiPhotos.take("decor_" + (id if id else "no_" + hook))
 	return t if t else "empty"
 
 
