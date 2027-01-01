@@ -73,6 +73,8 @@ func hear(e: Dictionary, n: NightMode) -> void:
 			app.sound.play("till_bell", Vector3(1.7, 1.1, e.g.z), {"gain": 0.8})
 		"punch":
 			n.punched()
+		"prepare":
+			n.make(e)
 		"story":
 			n.listen(e.g)
 		"clock-in":
@@ -156,7 +158,14 @@ func _look(at: Vector3, view: float, secs: float) -> void:
 
 ## Across the counter from somebody, for as long as it takes.
 func sit_with(g: Guest) -> void:
-	_look(Vector3(g.x - 0.2, 0.75, g.z + 0.75), 3.3, INF)
+	var p := TalkScreen.pose(g, app.get_viewport().get_visible_rect().size)
+	_look(p.target, p.view, INF)
+
+
+## Close to a machine, with both hands on it. The clerk would stand in the way.
+func work_at(pose: Dictionary) -> void:
+	focus = {"target": pose.target, "pose": pose, "t": INF}
+	app.ui.hud.looking = true
 
 
 func stand_up() -> void:
@@ -180,7 +189,7 @@ func frame(cut := false) -> void:
 		s.follow((s._pose.target as Vector3) + (w.get("lean", Vector3.ZERO) as Vector3))
 		if cut:
 			s.go({}, 0.0)
-	app.world.deep = 1.0 if focus or w.get("deep", false) else 0.0
+	app.world.deep = 1.0 if focus and not focus.has("pose") or w.get("deep", false) else 0.0
 
 
 ## {id, pose, secs, lean, deep}. The camera only moves when the id changes.
@@ -195,6 +204,8 @@ func _wish() -> Dictionary:
 	if app.mode is DayMode:
 		var pose := over_the_floor(dm, wh, (app.mode as DayMode).covered())
 		return {"id": "%s %s" % [id, pose], "pose": pose, "secs": 0.5}
+	if focus.has("pose"):
+		return {"id": "work %s" % focus.target, "pose": focus.pose, "secs": 0.45}
 	if focus:
 		return {"id": "at %s" % focus.target, "pose": {"target": focus.target, "yaw": YAW, "pitch": PITCH, "view": focus.view}, "secs": NEAR}
 	var c: Clerk = (app.mode as NightMode).night.clerk

@@ -11,6 +11,8 @@ var walk_ins := true
 var ask_first := true
 ## Dirt comes from somewhere, and there is less of it.
 var dirt := true
+## Coffee and hot dogs are made by hand.
+var by_hand := true
 ## Some of them have a story of their own, and the regulars say more than what they want.
 var stories := true
 
@@ -21,5 +23,6 @@ static func old() -> Rules:
 	r.walk_ins = false
 	r.ask_first = false
 	r.dirt = false
+	r.by_hand = false
 	r.stories = false
 	return r

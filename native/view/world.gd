@@ -227,6 +227,7 @@ func start_night(n: Night) -> void:
 	_deep = 0.0
 	_light = 0.0
 	night = n
+	_fittings.by_hand = n.rules.by_hand
 	stock()
 	_show_floor(n.grime)
 	for s in n.slots:
@@ -460,7 +461,8 @@ func _things() -> void:
 		var o := _fittings.one(s.uid)
 		if o:
 			o.busy = night.brewing(s)
-			o.ready = s.state.qty
+			# Worked by hand it is always ready.
+			o.ready = maxi(s.state.qty, int(night.rules.by_hand))
 	_ice.show_zones(night.zones)
 	if clerk:
 		var c := night.clerk
@@ -548,6 +550,11 @@ func hear(e: Dictionary) -> void:
 				fx.coins(v.hands_at(), Vector3(e.x, 0.95, e.z), 1)
 		"serve":
 			_serve(e, v)
+			if v and v.guest.folk:
+				GuestView.Guise.served(v)
+		"tap":
+			if v:
+				v.tap(e.down)
 		"knock":
 			var from := slot_place(e.ref)
 			count(e.id)

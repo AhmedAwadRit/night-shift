@@ -33,6 +33,8 @@ var _sees: Dictionary[int, String] = {}
 var _picks: Dictionary[int, String] = {}
 var _route: Array[PackedFloat64Array] = []
 var _stuck := 0.0
+## At the machine, for so long already.
+var _busy := 0.0
 var _inp := NightInput.new()
 
 
@@ -48,6 +50,13 @@ func step(dt: float) -> NightInput:
 	i.mop = false
 	i.skip = false
 	var c := _n.clerk
+	if _n.bench:
+		_busy += dt
+		if _busy > 6.0:
+			_busy = 0.0
+			var b := _n.bench
+			_n.made(b.ref, b.id, Handmade.rightly(b.id, b.order))
+		return i
 	# Following a mopping route.
 	if _route:
 		i.mop = true
@@ -155,7 +164,7 @@ func _decide(i: NightInput) -> void:
 			if not empty:
 				empty = s
 			var d := JsMath.hypot(s.x - c.x, s.z - c.z)
-			if s.state.qty > 0 and d < bd:
+			if (s.state.qty > 0 or n.rules.by_hand and Shop.is_machine(s.kind)) and d < bd:
 				bd = d
 				full = s
 		if full:

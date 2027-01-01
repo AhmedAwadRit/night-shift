@@ -216,6 +216,18 @@ func play(ok: Callable, what: String, secs := 400.0) -> bool:
 			me.let_go()
 			await k.frames(40)
 			await me.press("act")
+		elif top == "ask":
+			me.let_go()
+			await k.frames(20)
+			await me.press("act")
+			await k.frames(20)
+		elif top == "prep":
+			me.let_go()
+			me.make(k.app.ui.screen("prep"))
+		elif top == "talk":
+			me.let_go()
+			await k.frames(20)
+			await me.press("act")
 		elif top == "receipt":
 			me.let_go()
 			return k.check(ok.call(), what)

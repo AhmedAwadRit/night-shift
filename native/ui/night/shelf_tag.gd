@@ -37,7 +37,7 @@ func show_for(r: SlotRef, n: Night, at: Vector2, inside: Rect2, keep: Array) -> 
 		return
 	var p := Data.PRODUCTS[id]
 	var machine := Shop.is_machine(r.kind)
-	var left := ("Ready" if r.state.qty else "%d%%" % roundi(n.brewing(r) * 100.0)) if machine else "%d left" % r.state.qty if r.state.qty else "Sold out"
+	var left := ("%d made" % r.state.qty if r.state.qty else "Made here") if machine and n.rules.by_hand else ("Ready" if r.state.qty else "%d%%" % roundi(n.brewing(r) * 100.0)) if machine else "%d left" % r.state.qty if r.state.qty else "Sold out"
 	var key := "%d.%d|%s|%s|%d" % [r.uid, r.index, id, left, Ui.text_size]
 	if key != _was or not visible:
 		var other := not _was.begins_with("%d.%d|%s|" % [r.uid, r.index, id]) or not visible

@@ -101,7 +101,12 @@ func press(action: String) -> bool:
 func wants(e: InputEvent) -> bool:
 	if not (e is InputEventKey or e is InputEventJoypadButton):
 		return false
-	var means := UiKeys.meaning(e, ["act"] as Array[String]) == "act"
+	# UiKeys only knows presses, and a tap that nobody closes runs over.
+	var p := e
+	if not e.is_pressed():
+		p = e.duplicate()
+		p.pressed = true
+	var means := UiKeys.meaning(p, ["act"] as Array[String]) == "act"
 	if not means:
 		means = UiStack.ALWAYS.get(e.physical_keycode if e is InputEventKey else e.button_index, "") == "act"
 	if not means:

@@ -67,6 +67,8 @@ var _solids: Array = []
 ## A place with nothing to sell still has a mesh, or the engine complains.
 var _nothing := ArrayMesh.new()
 var _lit := -1.0
+## Machines that only work when somebody stands at them: no card that says they are empty.
+var by_hand := false
 
 
 func _init(stage_: Stage, fx_: WorldFx) -> void:
@@ -388,7 +390,7 @@ func _fill(s: Shelf, save: Save, planned: bool) -> void:
 	if s.other:
 		s.other.visible_instance_count = others
 	if s.gone:
-		s.gone.visible = s.id != "" and n <= 0
+		s.gone.visible = s.id != "" and n <= 0 and not (by_hand and Shop.is_machine(s.one.kind))
 
 
 ## As many of this product as the rules say, in all its places.

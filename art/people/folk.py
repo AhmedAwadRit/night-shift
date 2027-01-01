@@ -187,9 +187,9 @@ def anyone(v=1):
         P, F = sew.disc(.013, .007, 6)
         p.add(sew.solid('pin', p.tr, r, c, P, F, out=.006, uv=sew.flat_uv(P, F)))
     q = p.tr
-    r, c = q.near((.128, 0, .665), 'front')                             # one strip is half off
+    r, c = q.near((.118, 0, .640), 'front')                             # one strip is half off
     n = np.asarray(q.normal(r, c))
-    strip = p.lies('strip', np.asarray(q.at(r, c, .016)), n + [.1, 0, -.1], (.030, .135), turn=-9, curl=.2, bow=.10)
+    strip = p.lies('strip', np.asarray(q.at(r, c, .026)), n + [.1, 0, -.1], (.042, .165), turn=-13, curl=.25, bow=.16)
     p.head('soft', chest=True)
     p.hair('parted', seed=6)
     p.hands()
@@ -221,13 +221,13 @@ def anyone(v=1):
             bend = .006 * (1 - t * t)
             d = np.hypot(s.x - x0 - t * dx, s.z - z0 - t * dz - bend)
             s.flat('#d9762c', s.of('coat', 'storm') & (s.ny * side > .2) & (d < .0036))
-        W_ = ['#8f8a7c', '#b5afa0', '#d8d3c4', '#ece8da', '#f8f5ea']
+        W_ = ['#3b3a36', '#8f7f52', '#c9b578', '#e8d79a', '#f6ebbf']
         q = s.of('strip')
         s.paint(W_, 3.2, q, form=.6, contact=.6, dither=0)
         Y, X = np.mgrid[:s.h, :s.w]
         if q.any():
             x0 = X[q].min()
-            s.nudge(W_, -2.4, q & ((X - x0) % 20 == 1) & (Y % 3 > 0), 0)   # a number, too small to read
+            s.paint(W_, 0, q & ((X - x0) % 7 > 1) & ((X - x0) % 7 < 4) & (Y % 4 < 3) & (s.z < s.z[q].max() - .02), form=0, edge=0, contact=0, dither=0)   # a number, too small to read
         s.paint(D.ramp('#8d9294'), 3.6, s.of('pin'), form=1.2, dither=0)
         s.cloth(D.ramp('#9a9688'), 2.6, s.of('inner'), form=.8, folds=0, dither=0)
     return p, dict(coat='#dcd8c8', weave='cotton', value=3.05, lining='#c9853f', trim='#c9c4b2', trousers='#5d6163', shoes='#4a4a48', skin='#dfb394', hair='#7d6a55', damp=.15, worn=.1, bags=.5,

@@ -365,7 +365,7 @@ func _listen() -> void:
 
 func _covered(_yes: bool) -> void:
 	_listen()
-	sound.pause(mode is NightMode and mode.running() and ui.stack.depth() > 0)
+	sound.pause(mode is NightMode and mode.running() and ui.stack.depth() > 0 and not ui.beside())
 
 
 func _heard(screen: String, what: String, d: Dictionary) -> void:

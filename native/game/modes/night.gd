@@ -257,6 +257,10 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			asked(what)
 		"talk over":
 			_heard_out()
+		"prep done":
+			_made(d)
+		"prep back":
+			_made({})
 		"keepsake taken":
 			app.director.taken(d.name, self)
 		"receipt lock_up":
@@ -279,6 +283,7 @@ func listen(g: Guest) -> void:
 		"head": func() -> Vector2: return app.world.on_screen(app.world.bubble_place(g)),
 	})
 	s.beat.connect(func(down: bool) -> void:
+		app.world.hear({"e": "tap", "g": g, "down": down})
 		if down:
 			app.sound.play("knock", Vector3(1.7, 1.05, g.z), {"gain": 0.5}))
 	app.came.emit("talk")
@@ -319,6 +324,53 @@ func ropes(yes: bool) -> void:
 	coach.teach()
 	app.ui.hud.hint("")
 	coach.text = ""
+
+
+# ------------------------------------------------------------- made by hand
+
+## What stands on the machine meanwhile.
+var _top: PrepBench
+
+
+## The camera goes to the machine, and the shop goes on slowly behind it.
+func make(e: Dictionary) -> void:
+	var w := app.world
+	var on_ := w.fixture(e.ref.uid)
+	if bot:
+		return
+	if not on_:
+		night.bench = {}
+		return
+	var p := Handmade.prep(e.kind, e.order, night.save.up.get("brew", 0) > 0)
+	_top = PrepBench.make(p, w.fx)
+	on_.add_child(_top)
+	app.director.work_at(PrepBench.pose(on_, _top))
+	var s: PrepScreen = app.ui.open("prep", {
+		"prep": p, "place": func(id: String) -> Vector2: return w.on_screen(_top.place(id)) if is_instance_valid(_top) else Vector2.ZERO,
+		"title": "Hot dog" if e.kind == "hotdog" else CoffeePrep.said(e.order).get_slice(",", 0) if e.order else "Coffee",
+		"first": not night.save.taught.has("made-" + e.kind),
+	})
+	app.came.emit("prep")
+	await app.wait(0.22)
+	if is_instance_valid(s) and app.ui.is_open("prep") and w.clerk:
+		w.clerk.visible = false
+
+
+## It is in the clerk's hand, or with nothing in `how` nothing has happened.
+func _made(how: Dictionary) -> void:
+	var b := night.bench
+	app.ui.close("prep")
+	if is_instance_valid(_top):
+		_top.queue_free()
+	_top = null
+	app.director.stand_up()
+	if app.world.clerk:
+		app.world.clerk.visible = true
+	night.bench = {}
+	if b and how:
+		night.made(b.ref, b.id, how)
+		if not night.save.taught.has("made-" + b.id):
+			night.save.taught.append("made-" + b.id)
 
 
 # ------------------------------------------------------------- before opening time

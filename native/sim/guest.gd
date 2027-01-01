@@ -97,6 +97,8 @@ var stays := false
 ## What they want, if it is not what their kind wants, and how: see CoffeePrep and HotdogPrep.
 var wish: Data.Want
 var order := {}
+## Has said how: once somebody goes to make it.
+var ordered := false
 ## Brings exactly this much money, whatever it costs.
 var pays := 0.0
 ## Shelves they still want to look at before they go to the counter.
