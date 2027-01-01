@@ -11,6 +11,7 @@ static var _all := {}
 static func book() -> Dictionary:
 	if not _all:
 		_all = JSON.parse_string(FileAccess.get_file_as_string("res://data/talk.json"))
+		_all.REGULARS.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/talk_newcomers.json")).REGULARS)
 	return _all
 
 

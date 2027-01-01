@@ -9,6 +9,7 @@ const HandBasket := preload("res://view/room/hand_basket.gd")
 const Works := preload("res://view/room/works.gd")
 const LAMP := Vector3(0.24, 2.44, 1.35)
 const TOP := 1.03
+const CANDLE := Vector3(1.19, TOP, 3.0)
 const GLASS_AT := Vector3(6.35, 0, -0.34)
 const COPPER := ["#ffe9b8", "#ffb54a", "#fff6dd"]
 const SPARKS := {"n": 12, "colours": ["#fff4c2", "#ffd34d", "#9fd8ff"], "speed": 2.3, "up": 1.2, "life": 0.32, "size": 0.022}
@@ -30,6 +31,8 @@ var _hand: Node3D
 ## The hand basket on the counter, and what was in it when it was last looked at.
 var _basket: HandBasket
 var _inside := ""
+## Candles for whoever has lost this night before: {node, flame, left} each.
+var _candles: Array[Dictionary] = []
 var _lift := 0.0
 var _seen := 0.0
 var _spark := 0.0
@@ -53,6 +56,7 @@ func clear() -> void:
 	for n: Node in _hang.get_children():
 		n.queue_free()
 	_lamps.clear()
+	_candles.clear()
 	_down.clear()
 	_what.clear()
 	_mop = null
@@ -74,6 +78,8 @@ func begin(world: World, n: Night) -> void:
 	if n.danger:
 		for i in 3:
 			_lamps.append(_make_lamp(LAMP + Vector3(0, 0, i * 1.5), i))
+		for i in n.danger.candles:
+			_candles.append(_make_candle(CANDLE + Vector3(0.03 * (i % 2), 0, i * 0.17), i))
 	if n.mop_at:
 		_mop = Models.get_one("fixtures" if Models.real("fixtures", "mop") else "people", "mop")
 		_mop.position = Vector3(n.mop_at[0], 0.02, 0.24)
@@ -132,6 +138,60 @@ func _make_lamp(at: Vector3, i: int) -> Dictionary:
 	l.light_cull_mask = Stage.BOTH | Stage.ABOVE
 	n.add_child(l)
 	return {"node": n, "mat": mat, "halo": halo, "light": l, "want": 1.0, "now": 1.0, "swing": 0.0, "buzz": 0.0, "phase": i * 1.7}
+
+
+## A stub of candle in a saucer, from upstairs. The one that has been left longest is the shortest.
+func _make_candle(at: Vector3, i: int) -> Dictionary:
+	var n := Node3D.new()
+	n.position = at
+	n.rotation.y = i * 1.9
+	add_child(n)
+	var tall := 0.15 - 0.028 * i
+	var k := Kit.new()
+	k.round_([[0.0, 0.03], [0.006, 0.05], [0.014, 0.062], [0.017, 0.06]], "#dfe6dc", Vector3.ZERO, Vector3.ZERO, 14)
+	k.round_([[0.009, 0.034], [0.016, 0.031], [0.03, 0.025], [tall - 0.02, 0.023], [tall - 0.004, 0.025], [tall, 0.02]], "#f1e6c6", Vector3.ZERO, Vector3.ZERO, 10)
+	k.round_([[0.02, 0.006], [tall - 0.03, 0.0075], [tall - 0.006, 0.005]], "#e6d8b0", Vector3(0.022, 0, 0.006), Vector3.ZERO, 6)
+	k.box(Vector3(0.004, 0.016, 0.004), "#33291f", Vector3(0, tall, 0))
+	n.add_child(k.done())
+	_grow(n)
+	var flame := MeshInstance3D.new()
+	flame.mesh = QuadMesh.new()
+	(flame.mesh as QuadMesh).size = Vector2(0.26, 0.26)
+	flame.material_override = _halo()
+	(flame.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.66, 0.26, 0.75)
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame.layers = Stage.ABOVE
+	flame.position.y = tall + 0.03
+	n.add_child(flame)
+	var f := Kit.new()
+	f.round_([[0.0, 0.004], [0.01, 0.0105], [0.022, 0.008], [0.042, 0.001]], "#fff0b8", Vector3(0, tall + 0.008, 0), Vector3.ZERO, 8)
+	var tongue := f.done(false)
+	tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(tongue)
+	var l := OmniLight3D.new()
+	l.light_color = Color("#ffab4a")
+	l.omni_range = 1.1
+	l.omni_attenuation = 1.5
+	l.position = Vector3(0, tall + 0.09, 0)
+	l.light_cull_mask = Stage.BOTH | Stage.ABOVE
+	n.add_child(l)
+	return {"flame": flame, "tongue": tongue, "light": l, "at": at + Vector3(0, tall + 0.03, 0), "left": 1.0, "phase": i * 2.3}
+
+
+func _burn(dt: float) -> void:
+	for i in _candles.size():
+		var c := _candles[i]
+		if i >= _night.danger.candles:
+			if c.left == 1.0:
+				_world.fx.puff(c.at, "#b9b4a4", 0.035)
+			c.left = maxf(0.0, c.left - dt * 7.0)
+		var w: float = c.left * (1.0 if _world.calm else 0.88 + 0.12 * sin(_t * 9.0 + c.phase) * sin(_t * 5.3 + c.phase * 2.0))
+		c.flame.visible = w > 0.02
+		c.tongue.visible = w > 0.02
+		c.light.visible = w > 0.02
+		c.flame.scale = Vector3.ONE * (0.5 + 0.5 * w)
+		c.tongue.scale = Vector3(1, maxf(0.05, w), 1)
+		c.light.light_energy = 0.3 * w
 
 
 ## The glow round a bulb: soft, added to what is behind it, always facing us.
@@ -431,6 +491,7 @@ func tick(dt: float, power: float) -> void:
 	if _mop and not _night.mop_at:
 		_mop.queue_free()
 		_mop = null
+	_burn(dt)
 	_counter()
 	_on_the_counter()
 	if _phone:

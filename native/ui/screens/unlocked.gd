@@ -17,7 +17,7 @@ var _slip: UiDay.Slip
 
 func _init() -> void:
 	super()
-	veil = 0.7
+	veil = 0.86
 
 
 ## A photograph where there is one, else the drawn piece, else one of Odete's notes.

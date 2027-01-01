@@ -40,10 +40,14 @@ func _init() -> void:
 		var bot := Bot.new(n, skill, Rng.new(seed_ + tries * 7))
 		var left := 30 * 60 * 25
 		var seen := {}
+		var wrongs := PackedStringArray()
 		while n.phase != "over" and n.phase != "doom" and left:
 			n.update(STEP, bot.step(STEP))
 			for e: Dictionary in n.events:
 				var k: String = e.e
+				if k in ["refuse", "harm"]:
+					var g: Guest = e.g
+					wrongs.append("%s %s%s wanted %s%s, saw %s, got %s, hands %s" % [k, g.species, " (has %s)" % g.main.id if g.main else " (listed)" if g.also else "", g.want().item, " +" + ",".join(g.also) if g.also else "", bot._sees.get(g.id, "-"), e.id, n.clerk.hands])
 				if k == "lamp":
 					k = "-" + e.why if e.lamps < e.was else "+"
 				elif k == "quirk":
@@ -69,6 +73,8 @@ func _init() -> void:
 		for k: String in seen:
 			words.append("%s %d" % [k, seen[k]] if seen[k] > 1 else k)
 		print("    ", ", ".join(words))
+		if wrongs:
+			print("    w: ", "; ".join(wrongs))
 		if n.phase == "doom":
 			s = Daytime.rewind(s, was)
 		elif n.phase == "over":

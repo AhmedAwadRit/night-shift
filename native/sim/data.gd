@@ -406,6 +406,8 @@ static var HOUSE_WORDS: Dictionary
 static var INSPECTOR: String
 ## What is said afterwards: {end, tip}, by whoever it was.
 static var DOOM: Dictionary
+## What Odete writes about the candles she leaves, for one, two and three of them.
+static var CANDLES: Array
 
 
 static func _static_init() -> void:
@@ -521,6 +523,7 @@ static func _static_init() -> void:
 	HOUSE_WORDS = j.WORDS
 	INSPECTOR = j.INSPECTOR
 	DOOM = _read("doom").DOOM
+	CANDLES = _read("doom").CANDLES
 	SPECIALS = _read("specials")
 
 

@@ -64,6 +64,8 @@ var ordered: Dictionary[String, int] = {}
 var owed := 0.0
 ## Pieces in boxes about the shop, while a night is under way. On the disk they are behind the curtain.
 var loose: Dictionary[String, int] = {}
+## How often this night has been lost already. See Danger.candles.
+var again := 0
 
 
 ## The shape the browser version keeps, key for key, so that either can be read the same way.
@@ -91,6 +93,8 @@ func to_data() -> Dictionary:
 		out.ordered = ordered.duplicate()
 	if owed > 0.0:
 		out.owed = owed
+	if again > 0:
+		out.again = again
 	return out
 
 
@@ -146,6 +150,7 @@ static func from_data(d: Dictionary) -> Save:
 	if d.get("owned") is Array:
 		s.owned.assign(d.owned.filter(func(q: Variant) -> bool: return q is String))
 	s.owed = clampf(float(d.owed), 0.0, 1000.0) if d.get("owed") is float or d.get("owed") is int else 0.0
+	s.again = clampi(int(d.again), 0, 99) if d.get("again") is float or d.get("again") is int else 0
 	s.finite = d.has("stock")
 	for id: String in d.get("stock", {}):
 		s.stock[id] = int(d.stock[id])

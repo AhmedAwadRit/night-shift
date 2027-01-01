@@ -73,7 +73,7 @@ func first_words(g: Guest) -> bool:
 	var b := Folk.book()
 	var says := ""
 	var dice := luck.randf()
-	if g.open and dice < 0.6:
+	if g.open and dice < 0.6 and b.REGULARS.has(g.species):
 		says = _one_of(b.REGULARS[g.species].hello)
 	elif dice < 0.1 and night.slots.any(func(s: SlotRef) -> bool: return s.state.product != "" and s.state.qty == 0 and not Shop.is_machine(s.kind)):
 		says = _one_of(b.EMPTY)

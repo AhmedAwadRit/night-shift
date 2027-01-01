@@ -106,6 +106,11 @@ func step(dt: float) -> NightInput:
 			_route.clear()
 		return i
 	if c.path:
+		if _n.quirks and not c.crate:
+			# Whoever has read the note goes past these slowly. A mop in front of you does that.
+			for g in _n.guests:
+				if g.state == "waiting" and not g.minded and _n.quirks.of(g) == "rush" and _n.quirks.knows(g.species) and JsMath.hypot(c.x - g.x, c.z - g.z) < 1.5:
+					i.mop = true
 		_stuck += dt
 		if _stuck > 6.0:
 			c.path = []
@@ -209,8 +214,6 @@ func _decide(i: NightInput) -> void:
 		return
 	for g in live:
 		if n.orders and not g.ready and not g.tale and not g.laid:
-			if g.main and g.also:
-				_picks[g.id] = g.also[0]
 			if n.orders.wanted(g).any(func(id: String) -> bool: return not n.orders.in_shop(id)):
 				if JsMath.hypot(c.x - 0.52, c.z - g.z) < 0.5 or c.target and c.target.kind == "guest" and c.target.guest == g:
 					n.orders.sorry(g)
@@ -224,6 +227,8 @@ func _decide(i: NightInput) -> void:
 			# They have said it in so many words.
 			_picks[g.id] = g.wish.item
 			_sees[g.id] = "person"
+		if g.main and g.also:
+			_picks[g.id] = g.also[0]
 		var way := n.quirks.of(g) if n.quirks else ""
 		var knows := way and (n.quirks.knows(g.species) or _rng.chance(_s.wise * 0.1))
 		if g.ready and way == "asleep" and knows:
@@ -248,7 +253,8 @@ func _decide(i: NightInput) -> void:
 		# A refusal comes with a hint, and the hint is as good as an answer.
 		if g.says and g.says.tone == "hint":
 			_sees[g.id] = g.species
-			_picks[g.id] = g.want().item
+			# Somebody with a list may have the first of it already, and the hint is about what is left.
+			_picks[g.id] = g.also[0] if g.main and g.also else g.want().item
 		elif not _sees.has(g.id) and (g.open or n.sight(g) > 0.3):
 			_sees[g.id] = g.species if g.open or _rng.chance(_s.eye) else "person"
 	# Hand over anything already carried.

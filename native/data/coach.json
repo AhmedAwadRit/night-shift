@@ -154,7 +154,7 @@
 			"secs": 10
 		},
 		"streak": {
-			"text": "Four right in a row, and some of the light comes back.",
+			"text": "Three right in a row, and some of the light comes back.",
 			"secs": 6
 		},
 		"lodger": {
@@ -170,7 +170,7 @@
 			"secs": 7
 		},
 		"fuse": {
-			"text": "A fuse has gone. The box is on the wall behind the counter, at the street end.",
+			"text": "A fuse has gone. The box hangs beside the curtain, behind the counter.",
 			"secs": 8
 		},
 		"drain": {
@@ -238,6 +238,7 @@
 				"The {name} like it here"
 			]
 		},
+		"candle": "%s. A candle paid for it",
 		"lamp": {
 			"wrong": "Wrong thing",
 			"harm": "That hurt them",
@@ -248,7 +249,7 @@
 			"dirty": "Dirty corner",
 			"quirk": "Not like that",
 			"lodger": "It got hold of you",
-			"streak": "Four in a row"
+			"streak": "Three in a row"
 		},
 		"lodger": {
 			"comes": "A lamp flickers over there",

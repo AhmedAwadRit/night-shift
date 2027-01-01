@@ -98,7 +98,7 @@ func open(d: Dictionary) -> void:
 	_hush()
 	under.visible = false
 	if night.danger:
-		bulbs.put(night.danger.lamps)
+		bulbs.put(night.danger.lamps, night.danger.candles)
 	hover = null
 	lesson = {"mark": {}, "skip": false}
 	_tips.clear()
@@ -171,7 +171,7 @@ func _process(dt: float) -> void:
 	board.refresh(n)
 	bulbs.visible = n.danger != null and not quiet
 	if bulbs.visible:
-		bulbs.refresh(n.danger.lamps, dt)
+		bulbs.refresh(n.danger.lamps, dt, n.danger.candles)
 	till.hold(n.save.money)
 	till.idle("NIGHT %d  %s" % [n.save.night, Ui.clock(n.clock)])
 	streak.hold(n.streak)
@@ -470,6 +470,8 @@ func hear(e: Dictionary) -> void:
 			till.ring(Data.PRODUCTS[e.id].name, e.price)
 			if e.tip:
 				_tips.append({"what": "TIP", "sum": e.tip, "t": 0.9})
+		"candle":
+			tell(str(Data.NOTICES.candle) % _word("lamp", e.why), [], true, 3.6, "small_lamp_dim")
 		"lamp":
 			var i := UiBulbs.changed(e.lamps, e.was)
 			var mark: String = "small_" + UiBulbs.SHAPES[UiBulbs.state(e.lamps, i)]

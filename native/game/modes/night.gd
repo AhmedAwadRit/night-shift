@@ -617,7 +617,7 @@ func _done_for() -> void:
 	kill = null
 	app.sound.scene("doomed")
 	var d: Dictionary = Data.DOOM.get(_by, Data.DOOM.person)
-	app.ui.open("doomed", {"by": _by, "night": app.save.night, "why": d.end, "tip": d.tip, "slip": _why})
+	app.ui.open("doomed", {"by": _by, "night": app.save.night, "why": d.end, "tip": "%s %s" % [d.tip, Data.CANDLES[mini(app.save.again, Danger.CANDLES) - 1]], "slip": _why})
 	app.came.emit("doomed")
 
 

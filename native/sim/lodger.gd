@@ -41,7 +41,7 @@ func _init(n: Night, seed_: int) -> void:
 
 
 static func visits(night: int) -> int:
-	return 0 if night < 2 else 1 if night < 4 else 2 if night < 7 else 3
+	return 0 if night < 2 else 1 if night < 4 else 2 if night < 8 else 3
 
 
 ## Seconds between two blinks.

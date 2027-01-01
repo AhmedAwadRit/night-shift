@@ -33,7 +33,7 @@ func _init(n: Night, seed_: int) -> void:
 	var where := RandomNumberGenerator.new()
 	where.seed = hash([n.save.seed, "drain"])
 	drain = Lodger.far_corner(n, where)
-	var many := 1 if night < 7 else 2
+	var many := 1 if night < 9 else 2
 	var first := (night - 3) % KINDS.size()
 	for i in many:
 		var at := _luck.randf_range(23 * 60.0, 25.2 * 60.0) if i == 0 else _luck.randf_range(26.2 * 60.0, 28.6 * 60.0)

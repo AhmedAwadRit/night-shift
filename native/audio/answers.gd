@@ -211,6 +211,8 @@ func event(e: Variant) -> void:
 			var now: float = field(e, "lamps", 0.0)
 			var was: float = field(e, "was", now)
 			play("lamp_up" if now > was else "lamp_out" if ceilf(now) < ceilf(was) else "lamp_low", LAMPS)
+		"candle":
+			play("bench_air", Vector3(1.0, 1.1, 2.4), {"pitch": 2.1, "gain": 0.8})
 		"lodger":
 			play("lodger_under" if field(e, "what", "") in ["under", "takes"] else "lodger_there", _spot(e, 0.4) if field(e, "x") != null else null)
 		"phone":

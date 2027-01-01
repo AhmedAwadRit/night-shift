@@ -1,4 +1,9 @@
 {
+	"CANDLES": [
+		"I’ve left a candle on the counter. It pays for one mistake.",
+		"There are two candles on the counter now. One mistake each.",
+		"Three candles on the counter. One mistake each. I’m out of saucers."
+	],
 	"DOOM": {
 		"moth": {
 			"end": "It only wanted the light. You were standing in it.",

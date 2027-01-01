@@ -154,6 +154,7 @@ static func rewind(s: Save, was: Dictionary) -> Save:
 	# What somebody gave them that night they will be given again.
 	var given: Array = Data.DECOR.values().map(func(d: Variant) -> String: return d.has)
 	t.taught.assign(s.taught.filter(func(id: String) -> bool: return t.taught.has(id) or not given.has(id)))
+	t.again = s.again + 1
 	return t
 
 

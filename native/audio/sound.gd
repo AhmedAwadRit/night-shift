@@ -67,6 +67,12 @@ const KILLS := {
 	"arms": [["kill_grab"]], "roar": [["kill_roar"]], "crunch": [["kill_bite"], ["kill_crunch", {"delay": 0.05}]], "rattle": [["kill_rattle"]], "topple": [["kill_fall"], ["kill_rattle", {"delay": 0.05}]], "legs": [["kill_fall", {"gain": 0.7}]],
 	"static": [["kill_static"]], "cut": [["kill_cut"]], "slip": [["kill_cut", {"pitch": 0.8}], ["kill_split", {"gain": 0.4, "pitch": 1.4}]], "hold": [["kill_static", {"gain": 0.5}]], "apart": [["kill_fall"], ["kill_split"]], "slab": [["kill_bite", {"gain": 0.8, "pitch": 0.8}]], "signal_off": [["computer_off"]],
 	"stain": [["kill_drip"]], "hands": [["kill_split", {"pitch": 0.7}]], "grab": [["kill_grab"]], "fall": [["kill_fall"]], "gurgle": [["fault_drain"]], "clean": [["mop_wet"]], "mop": [["mop_down"]],
+	"hand": [["kill_grab", {"pitch": 1.2, "gain": 0.6}]], "sip": [["kill_drink"]], "let_go": [["kill_fall"]], "sheet": [["cloth"]], "dab": [["cloth", {"pitch": 1.5, "gain": 0.7}]],
+	"wax_split": [["kill_split", {"pitch": 0.75}]], "set": [["kill_frost", {"pitch": 0.6, "gain": 0.6}]], "bleed": [["kill_drip"], ["kill_drip", {"delay": 0.3, "pitch": 1.15}]], "gutter": [["kill_wings", {"pitch": 1.8, "gain": 0.5}]],
+	"pour": [["kill_under", {"pitch": 1.3}]], "wick": [["kill_cut", {"pitch": 1.3, "gain": 0.6}]], "light": [["bench_air", {"pitch": 0.7}]],
+	"wrap": [["kill_squeeze", {"pitch": 1.3}]], "slurp": [["kill_drink", {"pitch": 1.25}]], "dregs": [["kill_gulp", {"pitch": 1.3}]], "tighten": [["kill_creak", {"pitch": 1.4}]], "hoist": [["kill_creak"]], "label": [["pick_paper"]], "straw": [["kill_cut", {"pitch": 0.7}]],
+	"tick": [["clock_tock"]], "found": [["kill_grab", {"gain": 0.7}]], "again": [["bench_fuse_in", {"pitch": 0.6}]], "wind": [["bench_fuse_in", {"pitch": 0.55}], ["kill_creak", {"pitch": 1.5, "gain": 0.6, "delay": 0.1}]], "snap": [["kill_crunch"], ["kill_split", {"delay": 0.03}]],
+	"thud": [["kill_fall"]],
 	"curtain": [["curtain"]], "creak": [["kill_creak"]], "off": [["tube_off"]],
 }
 

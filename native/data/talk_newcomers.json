@@ -1,0 +1,129 @@
+{
+"REGULARS": {
+	"sleeper": {
+		"hello": ["Is this the landing?", "Oh. It's the kitchen again. You've moved the kitchen.", "I was on a boat. You were on the boat."],
+		"chat": [
+			{"say": "Zzz. Platform four. Platform four. No, the other four."},
+			{"say": "Mm. Can't fly in these shoes. Could fly in the other ones."},
+			{"say": "Zzz. Tell them I've revised. I've revised all of it."},
+			{"say": "You're very good at this. Are you the dentist?"},
+			{"say": "The window's open. I can hear it. Somebody ought to shut it.", "if": ["@rain"]},
+			{"say": "Mm. There's a light on. It's never off, this one.", "if": ["@lamp"]},
+			{"say": "Zzz. Budge over, cat. Budge OVER.", "if": ["@cat"]},
+			{"say": "It's gone ever so shiny down there. I can see up under the bed.", "if": ["@clean"]}
+		],
+		"talks": [
+			{"id": "stairs", "from": 4, "start": "a", "nodes": {
+				"a": {"say": "Zzz. There are more stairs than last night. Do I go up or down?", "choices": [{"text": "Down. Slowly.", "to": "b"}, {"text": "Hold the rail.", "to": "c"}, {"text": "There aren't any stairs.", "to": "d"}]},
+				"b": {"say": "Down. Yes. It's warmer, down. Night, mum.", "do": ["trust:1"]},
+				"c": {"say": "Holding it. Mm. It's got a sleeve on.", "do": ["trust:2"]},
+				"d": {"say": "Then what have I been DOING all this time?", "do": ["mood:upset"]}
+			}}
+		]
+	},
+	"vampire": {
+		"hello": ["Good evening. Two hundred and eleven tubes, and one of them yours.", "You asked me in. So few people remember to.", "Seven jars on that shelf. Last week it was nine. I am glad for you."],
+		"chat": [
+			{"say": "I used to have a castle. The heating was ruinous."},
+			{"say": "They have put a bell on the chemist's door. I counted it four times. One."},
+			{"say": "You are paid by the night. So was I, in a manner of speaking."},
+			{"say": "I do not care for garlic. Nobody cares for garlic. They simply do not say so."},
+			{"say": "One thousand, two hundred and six drops, from the stop to your door. I may have missed some.", "if": ["@rain"]},
+			{"say": "Your floor is spotless. I looked for myself in it out of habit.", "if": ["@clean"]},
+			{"say": "You keep salt. In an open bag. I shall stand over here.", "if": ["@salt"]},
+			{"say": "Candles. Now there is a light that knows how to behave.", "if": ["@candles"]}
+		],
+		"talks": [
+			{"id": "mirror", "from": 7, "start": "a", "nodes": {
+				"a": {"say": "May I ask? I have not seen it since 1711. How is my hair?", "choices": [{"text": "Very distinguished.", "to": "b"}, {"text": "A bit flat at the back.", "to": "c"}, {"text": "I'll hold up a tray.", "to": "d"}]},
+				"b": {"say": "Distinguished. Yes. That is what the last one said, and I never saw them again.", "do": ["trust:1"]},
+				"c": {"say": "Three hundred years. Three hundred years, and nobody said a word. Thank you.", "do": ["trust:2"]},
+				"d": {"say": "Kind. Look in it yourself first, and then tell me which of us it is being rude to.", "do": ["trust:1"]}
+			}}
+		]
+	},
+	"wax": {
+		"hello": ["Evening. Don't stand so near, you're ever so warm.", "I've been saving myself for this.", "Still burning. Mustn't grumble."],
+		"chat": [
+			{"say": "My father was a taper. Very thin man. Gone in an evening."},
+			{"say": "They sang at me once. Then they blew. I don't talk about it."},
+			{"say": "If I nod off, somebody pinch the top."},
+			{"say": "I had a longer chin when I came in."},
+			{"say": "Look at it come down. That's how they'd do it, you know. If they wanted to.", "if": ["@rain"]},
+			{"say": "You've a whole box of us on that shelf. I said hello. They're shy.", "if": ["@candles"]},
+			{"say": "That floor wants to be careful. I come off on things.", "if": ["@clean"]},
+			{"say": "Nice and cool by that freezer. I could stop there. I could stop there for years.", "if": ["@freezer"]}
+		],
+		"talks": [
+			{"id": "wick", "from": 11, "start": "a", "nodes": {
+				"a": {"say": "I've about a thumb's length left. Would you burn it all at once, or go out and save it?", "choices": [{"text": "All at once. With everybody there.", "to": "b"}, {"text": "A little every night.", "to": "c"}, {"text": "Is there any more where you came from?", "to": "d"}]},
+				"b": {"say": "With everybody there. Yes. I'd want a cake.", "do": ["trust:2"]},
+				"c": {"say": "That's what I do. It's very dark, in between.", "do": ["trust:1"]},
+				"d": {"say": "There's a drawer. We don't talk about the drawer.", "do": ["trust:1"]}
+			}}
+		]
+	},
+	"backwards": {
+		"hello": ["Goodbye. Lovely to have seen you.", "Well, that's me done. Goodbye.", "Goodbye, goodbye. Same again yesterday?"],
+		"chat": [
+			{"say": "You'll have a quiet one tonight. I don't remember it at all."},
+			{"say": "I've just met my wife. Terribly sad. We'd been so happy."},
+			{"say": "Don't tell me how it started. I don't want to spoil it."},
+			{"say": "My knees are getting better. I'll be crawling before long."},
+			{"say": "It's stopped raining. It'll stop again in a minute, upwards.", "if": ["@rain"]},
+			{"say": "Horrible floor. I can't see a thing in it. Least of all me.", "if": ["@clean"]},
+			{"say": "You put that shelf back where it will be. Very wrong of you.", "if": ["@moved"]}
+		],
+		"talks": [
+			{"id": "ending", "from": 12, "start": "a", "nodes": {
+				"a": {"say": "I've already had this talk. You were very rude in it. What did you say?", "choices": [{"text": "I said sorry.", "to": "b"}, {"text": "I told you to go away.", "to": "c"}, {"text": "You tell me.", "to": "d"}]},
+				"b": {"say": "You did. I hated that. Best part of the night.", "do": ["trust:2"]},
+				"c": {"say": "And I stayed. I wouldn't do it again. I'll do it tomorrow.", "do": ["trust:1"]},
+				"d": {"say": "I don't remember. I remember everything except this bit. So it matters, probably. Not.", "do": ["trust:1"]}
+			}}
+		]
+	},
+	"tailor": {
+		"hello": ["Forty long. Still a forty long. Good.", "Stand up straight, dear. No, the other straight.", "You've a thread loose. Don't pull it. Never pull it."],
+		"chat": [
+			{"say": "I do all my own thread. People always ask where I keep it."},
+			{"say": "A gentleman came for a fitting in March. Lovely quiet gentleman. Very still."},
+			{"say": "Two sleeves. I don't know how you manage with two."},
+			{"say": "I never cut. I go round and round until it holds."},
+			{"say": "Wet weather puts beads on everything. I don't mind. It shows off the work.", "if": ["@rain"]},
+			{"say": "There's a bit of mine up by your lamp. I'd leave it. It's holding something.", "if": ["@lamp"]},
+			{"say": "You've been round the corners with that mop. I had a few things in the corners.", "if": ["@clean"]},
+			{"say": "Who did those trousers? No, don't say. I'd only go and see them.", "if": ["@wears.cords"]}
+		],
+		"talks": [
+			{"id": "fitting", "from": 13, "start": "a", "nodes": {
+				"a": {"say": "I've a suit that wants finishing. I only need somebody to stand in it. For a while.", "choices": [{"text": "How long a while?", "to": "b"}, {"text": "I'm on until six.", "to": "c"}, {"text": "I've an apron. I'm happy in the apron.", "to": "d"}]},
+				"b": {"say": "That's what the other gentleman asked. Nobody's ever asked him since.", "do": ["trust:1"]},
+				"c": {"say": "Until six. Such a shame. It's the evenings that fit you best.", "do": ["trust:1"]},
+				"d": {"say": "So you are. I looked at it in your floor, dear. Nobody's ever fitted one so loosely.", "do": ["trust:2"]}
+			}}
+		]
+	},
+	"windup": {
+		"hello": ["Tick. Good evening. Tick. Good evening. That's one too many.", "I walked here in one go. I had to sit down twice. That's two goes.", "You've lovely warm hands for a key."],
+		"chat": [
+			{"say": "There were twelve of us in the box. I hear from the drum sometimes."},
+			{"say": "I've a little tune in me. It sticks at the sad part, so I have to hear it twice."},
+			{"say": "Made in, and then it's scratched. I've always wanted to go there."},
+			{"say": "A boy had me for a week in 1953. Best week. Best week. Best week."},
+			{"say": "You stopped as well, just now. Only for a second. I thought I'd say.", "if": ["@clean"]},
+			{"say": "I mustn't be out in this. I'll go red in all the wrong places.", "if": ["@rain"]},
+			{"say": "You sell batteries. Is it nice, having somebody do it for you?", "if": ["@batteries"]},
+			{"say": "Biscuits. In a tin. Would you ask the tin if it knows a Gerald?", "if": ["@biscuits"]}
+		],
+		"talks": [
+			{"id": "key", "from": 14, "start": "a", "nodes": {
+				"a": {"say": "Somebody has to wind me. Who does you?", "choices": [{"text": "I do it by myself.", "to": "b"}, {"text": "Coffee.", "to": "c"}, {"text": "I think it's the shop.", "to": "d"}]},
+				"b": {"say": "You can reach? You can REACH?", "do": ["trust:1"]},
+				"c": {"say": "I tried that. It came out of my knees.", "do": ["trust:1"]},
+				"d": {"say": "I thought so. I heard it, when I came in. Tick. It goes when you go.", "do": ["trust:2"]}
+			}}
+		]
+	}
+}
+}

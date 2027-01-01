@@ -82,6 +82,7 @@ func _stand_here(species: String, state := "waiting") -> Guest:
 
 
 func _one(what: String) -> Image:
+	save.again = 3
 	night = Night.new(save, save.night * 91 + opt.seed, false, Rules.new())
 	world.start_night(night)
 	if what != "mop":
@@ -100,6 +101,10 @@ func _one(what: String) -> Image:
 			for why: String in ["harm", "wrong"]:
 				night.danger.slip(why)
 			_pass(1.6)
+		"candle":
+			at_ = Vector3(1.06, 1.05, 2.3)
+			night.danger.slip("wrong")
+			_pass(0.5)
 		"phone":
 			night.house.ringing = 2
 			at_ = Vector3(1.5, 1.0, night.dm.counter + 0.5)

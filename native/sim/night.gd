@@ -220,6 +220,8 @@ var _tempting: Array[SlotRef] = []
 var _tempting_x := PackedFloat64Array()
 var _tempting_z := PackedFloat64Array()
 var _sour: Array[SlotRef] = []
+## Somebody has come too close to the pickles tonight, and it has been said.
+var _vinegar := false
 ## Product places a clerk standing on each tile could reach, in the usual order.
 var _in_reach: Array[Array] = []
 ## How good the best thing to press the button on is so far, and where the clerk is and faces.
@@ -272,6 +274,10 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 		if save.night >= Orders.FROM:
 			for b in plan:
 				b.dwell += 2.5 * b.pax.size()
+	if rules.change:
+		# And so does counting out what they get back.
+		for b in plan:
+			b.dwell += 2.0 * b.pax.size()
 	if patient:
 		for b in plan:
 			b.dwell = JsMath.round(b.dwell * 1.5)
@@ -1765,14 +1771,20 @@ func _harm(g: Guest, id: String, handed: bool) -> void:
 	g.harmed = true
 	g.tries += 1
 	tally.harmed += 1
-	_lose_streak()
-	if not save.burned.has(g.species):
+	if handed or not danger:
+		_lose_streak()
+	var knew := save.burned.has(g.species)
+	if not knew:
 		save.burned.append(g.species)
 	_trust(g, -0.5 if handed else 0.0)
 	_emit({"e": "harm", "g": g, "id": id})
 	_act(g, "back", id)
-	if danger:
-		danger.slip("harm" if handed else "wrong", g)
+	if danger and handed:
+		danger.slip("harm", g)
+	elif danger and knew and not _vinegar:
+		# A jar left where they walk past. Nobody can know that the first time, and once a night is enough to say so.
+		_vinegar = true
+		danger.slip("wrong", g)
 
 
 func _act(g: Guest, then: String, id: String) -> void:
@@ -2864,4 +2876,5 @@ func finish() -> Result:
 	r.takings = tally.sales + tally.tips + tally.impulse + tally.coins
 	save.history.append({"night": save.night, "served": tally.served, "total": tally.total, "takings": r.takings + r.bonus, "goals": met})
 	save.night += 1
+	save.again = 0
 	return r
