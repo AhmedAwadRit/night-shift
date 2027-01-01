@@ -1,6 +1,6 @@
 # Where the native Night Shift stands
 
-The one progress file. Last brought up to date on 1 January 2027, 08:50. What it said before is in the git history of this file.
+The one progress file. Last brought up to date on 1 January 2027, 10:05. What it said before is in the git history of this file.
 
 **The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. Nothing is pushed, published or released before the owner says yes: branch `native` is local only. When the owner asks for rest, stop everything this session started.
 
@@ -21,23 +21,21 @@ The one progress file. Last brought up to date on 1 January 2027, 08:50. What it
 | 17 title, line "Your clerk" | demo 7 |
 | 18 notes: who wants what, who comes back, how it's made | after demo 7 (d55f414) |
 
-## At work
+| 15, 16 movement: a box in both hands, eight strangers' habits, disappointments, Ditto copies the clerk, boots | after demo 7 (8aeabc7) |
+| 19 sound: real Morse knocks, voices of the four, making by hand, boxes, van, computer, punch clock | after demo 7 (210ffd1) |
+| People talk about what hangs in the shop, what the clerk has on, and being mopped under | after demo 7 |
 
-- Sound, a5d5b95bc625dec03: Morse knocks, making by hand, boxes, van, computer, punch clock, small things in the shop.
-- Movement, ac5288394115664a1: the clerk with a box, the four new people, customers who differ, the Statue's arm, a look down at new clothes.
-- Lead: pace over many nights, figures of speed, final check, last build.
+Nobody is at work. Both helpers have reported and sleep.
 
 ## Then
 
-1. Section 15 and 16: what still looks weakest in the running game.
-2. Section 22, once: whole nights by bots and by `tests/game/by_hand.gd`, an old save, both endings, every window size, speed.
-3. Section 23: last Windows build, short changelog, what is not tested.
+1. Speed with a fully dressed clerk: `gd.py shot res://tests/game/by_hand.tscn --part 5 --out x.png`. Only with the charger in: on 1 January at 09:21 and 10:01 the laptop's battery was empty.
+2. Section 22, once: sim, ui, talk, game, view, audio and shopfit tests; `by_hand.tscn` parts 1 and 2 (played, 0 wrong); an old save; both endings; every window size.
+3. Section 23: version text in `project.godot` to demo 8, last Windows build into `builds/demo-8`, tag, short changelog, what is not tested.
 
 ## Known, not yet put right
 
-- THANK YOU and NOT IN SERVICE on the bus are hard to read; the counter bell stands out of reach (`art/fixtures/counter.py`, line 350).
-- People of the bus and the poster slide one or two pixels when they run.
-- `tests/game/person.gd` and `by_hand.gd` do not know boxes yet.
+- People of the bus and the poster slide one or two pixels when they run; boots can show a speck at the hem when running.
 - Nobody has listened to the sound. Exclusive full screen, a real controller and touch were never tried by hand.
 
 ## How to go on
