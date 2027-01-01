@@ -85,7 +85,7 @@ HEAD = flesh.INDEX['head']
 N = 24                                                       # columns round a hat
 slope = lambda front, back: (lambda a: front - (front - back) * (1 - np.cos(np.radians(a))) / 2)
 # where each one's band runs, degrees up at degrees round, and how far below it hair is pressed
-BAND = {'beanie': (slope(26, -8), 8), 'bucket': (slope(24, 0), 13), 'flat_cap': (slope(28, 4), 12), 'cap': (slope(27, 2), 12), 'wide': (slope(25, 2), 13), 'headscarf': (lambda a: np.where(np.minimum(np.asarray(a) % 360, 360 - np.asarray(a) % 360) < 52, 36, -60), 4),
+BAND = {'beanie': (slope(26, -8), 8), 'bucket': (slope(24, 0), 13), 'flat_cap': (slope(28, 4), 12), 'cap': (slope(27, 2), 12), 'wide': (slope(25, 2), 13), 'bowler': (slope(27, 6), 12), 'headscarf': (lambda a: np.where(np.minimum(np.asarray(a) % 360, 360 - np.asarray(a) % 360) < 52, 36, -60), 4),
         'hood': (lambda a: np.where(np.minimum(np.asarray(a) % 360, 360 - np.asarray(a) % 360) < 58, 44, -60), 4), 'phones': (lambda a: 0 * np.asarray(a, float) + 200, 0)}
 
 
@@ -300,6 +300,23 @@ def wide(sk, rise=BAND['wide'][0], brim=.165, tall=.136, off=.014, dip=.020, cur
     w = brim * (1 + .04 * np.cos(a))
     h = lambda t: (curl * s * t ** 2 - dip * (1 - s) * t - .006 * np.sin(2 * a + .8) * t)
     e = [P + o * (w * t)[:, None] + np.outer(h(t), up) for t in (1, .55, 0)]
+    b1 = turned('brim', e, end=False, flat=(0, 1))
+    b2 = turned('brim_in', [e[2] - up * .004, e[1] - up * .006, e[0] - up * .006, e[0]], end=False, flat=(0, 1), inside=True)
+    face_up(b1), face_up(b2, down=True)
+    b1.lines['edge'] = [np.vstack([e[0], e[0][:1]])]
+    return [crown, band, b1, b2]
+
+
+def bowler(sk, rise=BAND['bowler'][0], brim=.060, tall=.120, off=.014, curl=.016):
+    """A hard round hat: a dome, a band, and a narrow brim turned up a little at the sides."""
+    P, o, a, c = ring(sk, rise, off)
+    lev = P[:, 2].mean() - P[:, 2]
+    R = [scaled(P, c, k, tall * u + lev * min(1, u * 1.3), (0, .002)) for u, k in ((0, 1.0), (.30, 1.0), (.58, .95), (.80, .80), (.94, .54), (1.0, .24))]
+    crown = clear_of(sk, turned('hat', R, flat=(4,)))
+    up = np.array([0, 0, 1.0])
+    band = turned('hatband', [P + o * .004 + up * .002, P + o * .007 + up * .004, R[1] + o * .007 - up * .004, R[1] + o * .002], end=False)
+    s = np.sin(a) ** 2
+    e = [P + o * (brim * t) + np.outer(curl * (s - .35) * t ** 2, up) for t in (1, .55, 0)]
     b1 = turned('brim', e, end=False, flat=(0, 1))
     b2 = turned('brim_in', [e[2] - up * .004, e[1] - up * .006, e[0] - up * .006, e[0]], end=False, flat=(0, 1), inside=True)
     face_up(b1), face_up(b2, down=True)

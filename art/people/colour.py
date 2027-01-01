@@ -106,7 +106,7 @@ def scarf(s, w, C, look):
     s.paint(C if bars is None else D.ramp(bars), 3.3, s.of('fringe'), form=.4, dither=0)
 
 
-HATS = {'beanie': 'knit', 'bucket': 'twill', 'flat_cap': 'tweed', 'cap': 'cotton', 'wide': 'stone', 'headscarf': 'cotton'}
+HATS = {'beanie': 'knit', 'bucket': 'twill', 'flat_cap': 'tweed', 'cap': 'cotton', 'wide': 'stone', 'bowler': 'wool', 'headscarf': 'cotton'}
 
 
 def hat(s, w, C, kind, look):
@@ -192,14 +192,17 @@ def bag(s, w, C, look):
     s.wear(C, 4.5, amount=.5, where=s.of('bag', 'bag_flap'))
 
 
-def paint(p, look, who, path=None, tall=1.0, extra=None, density=128, keep=False):
+def paint(p, look, who, path=None, tall=1.0, extra=None, density=128, keep=False, apart=None):
     """look: colours by name, and
     weave, hat_kind, shoe_kind, trouser_weave; damp, worn 0..1; mud; bags, lines, stubble (skin);
     face: as faces.eyes(). extra(s, w, R): what only this one has. Material names that end in
-    _wet shine (look['wet'])."""
+    _wet shine (look['wet']). apart: (names, paint(w, those, the others), what to tell w.write): parts that
+    have a picture of their own."""
     w = D.Wardrobe(p.parts, p.M)
     on = set(w.names)
-    s = D.Cloth(w, density=density)
+    aside = w.of(*apart[0]) if apart else []
+    own = [q for q in w.objs if q not in aside and not q.name.endswith('_cut')]
+    s = D.Cloth(w, own, density=density, near=aside)
     R = {k: D.ramp(v) for k, v in look.items() if isinstance(v, str) and v.startswith('#') and k not in ('skin',)}
     cold = look.get('cold', False)
     R['skin'] = S = skins(look['skin'], cold)
@@ -246,5 +249,7 @@ def paint(p, look, who, path=None, tall=1.0, extra=None, density=128, keep=False
     f.update(look.get('face', {}))
     brow = f.pop('brow', None) or (mix(H[3], H[2], .4) if H else mix(look['skin'], '#1a1210', .45))
     D.face(w, S, brow, **f)
-    w.write(path or f'native/assets/models/people/{who}.glb', tall=tall)
+    if apart:
+        apart[1](w, aside, own)
+    w.write(path or f'native/assets/models/people/{who}.glb', tall=tall, **(apart[2] if apart else {}))
     return w, s

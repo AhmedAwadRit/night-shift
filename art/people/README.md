@@ -53,6 +53,7 @@ All of it is plain Python with numpy and scipy, about 25 seconds a person, strai
 | The clerk, with the apron as an object of its own | `python art/people/clerk.py` |
 | The Moth, three faces | `python art/people/moth.py` |
 | The other seven regulars, three faces each | `python art/people/cast.py reservoir frost:2 all` |
+| The four who come back to talk, and the lorry driver | `python art/people/folk.py` |
 | Strangers, by number | `python art/people/strangers.py 1-16`. Any number more works, and the game takes as many as there are |
 | What the regulars hand back | `python art/people/keepsakes.py`, after the clerk |
 
@@ -114,5 +115,5 @@ their left and from behind. Shoulders, hem and hat first.
 | `tailor.py`, `colour.py` | Whole garments in one call each, and their paint |
 | `heads.py`, `faces.py`, `hair.py`, `hats.py`, `shoes.py` | What the names say |
 | `dress.py` | Lays out, measures and paints one picture for a person; writes the .glb |
-| `cast.py`, `clerk.py`, `moth.py`, `strangers.py`, `keepsakes.py` | Who there is |
+| `cast.py`, `folk.py`, `clerk.py`, `moth.py`, `strangers.py`, `keepsakes.py` | Who there is |
 | `peek.py`, `moves.py`, `ride.py` | Looking, posing in the animator's actions, counting what comes through |

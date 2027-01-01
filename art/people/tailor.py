@@ -54,6 +54,13 @@ class Somebody:
         """Weights for something lying on the clothes."""
         return C.borrow(np.atleast_2d(P), np.vstack([c[0] for c in self.clothes]), np.vstack([c[1] for c in self.clothes]))
 
+    def trunk(self, out=0.0):
+        """The coat without its sleeves: what to lie on, and whose weights to take, for whatever goes round the body."""
+        F = self.h.F[~self.t.arm]
+        k = np.unique(F[F >= 0])
+        P = self.h.P + self.h.N * out
+        return C.Form(self.b, self.lumps, over=[(P, F)], barefoot=False).skin, lambda q: C.borrow(np.atleast_2d(q), P[k], self.W[k])
+
     def wears(self, P, F, W):
         self.under.append((P, F)), self.clothes.append((P, W))
 
@@ -155,7 +162,8 @@ class Somebody:
         low = getattr(self, 'low', None)
         if low and low[1] and name == 'coat':
             hem = h.P[t.ring(t.rows - 1), 2].min()
-            low[0].W = C.follow(low[0].W, low[0].P, h.P, W, hem - .02, hem + .05)
+            k = np.unique(t.F[~t.arm])                                 # the trunk: a sleeve may hang closer, and would take a hip along with it
+            low[0].W = C.follow(low[0].W, low[0].P, h.P[k], W[k], hem - .02, hem + .05)
         return part
 
     def inside(self, rows=8, thick=.014, step=2, cuffs=2, neck=0):
@@ -220,7 +228,7 @@ class Somebody:
             K = half[:, None] * np.linspace(-1, 1, 5)
             self.add(panel('inner', self.tr, np.repeat(r[:, None], 5, 1), K, np.full(K.shape, .0065), sink=.001))
 
-    def vneck(self, to, start=3.1, wide=.028, thick=.011, n=6, rib='ribbing', shirt='inner'):
+    def vneck(self, to, start=3.1, wide=.028, thick=.011, n=6, rib='ribbing', shirt='inner', rise=.003):
         """The neck of a cardigan: a ribbed edge down to row `to`, and a shirt inside it."""
         t = np.linspace(0, 1, n)
         for s in (-1, 1):
@@ -233,7 +241,7 @@ class Somebody:
         r = np.linspace(0, to, 6)
         half = start * (1 - (r / to) ** 1.25) + .30 + .4
         K = half[:, None] * np.linspace(-1, 1, 5)
-        self.add(panel(shirt, self.tr, np.repeat(r[:, None], 5, 1), K, np.full(K.shape, .003), sink=.001))
+        self.add(panel(shirt, self.tr, np.repeat(r[:, None], 5, 1), K, np.full(K.shape, rise), sink=.001))
 
     def ribbed(self, hem=1.15, cuff=1.4, thick=.007, name='ribbing'):
         """Knitted edges, drawn in a little."""
@@ -424,8 +432,8 @@ class Somebody:
         self.hair(cut_)
         return self.add(H.ball(self.sk, at, r, **kw))
 
-    def beard(self, thick=.012, low=1.262, high=1.400, chin=.010, name='beard'):
-        """Lies on the jaw, thickest under the chin, with a way out for the mouth."""
+    def beard(self, thick=.012, low=1.262, high=1.400, chin=.010, name='beard', only=False):
+        """Lies on the jaw, thickest under the chin, with a way out for the mouth. only: just the moustache."""
         h = self.of('head')[0]
         q = np.where(h.F[:, 3:] >= 0, h.F[:, 3:], h.F[:, :1])
         c = h.P[np.hstack([h.F[:, :3], q])].mean(1)
@@ -433,7 +441,7 @@ class Somebody:
         top = np.interp(x, [0, .045, .075, .105, .125], [1.318, 1.322, 1.362, high, high + .030])
         lip = (np.abs(c[:, 2] - 1.3725) < .012) & (x < .055) & (c[:, 1] < -.10)
         mine = ((c[:, 2] < top) | lip) & (c[:, 2] > low) & (c[:, 1] < .012) & (x < .128) & ~((np.hypot(x / .050, (c[:, 2] - 1.3475) / .020) < 1) & (c[:, 1] < -.09))
-        F = h.F[mine]
+        F = h.F[lip if only else mine]
         ids = np.unique(F[F >= 0])
         n = C.point_normals(h.P, h.F)[ids]
         new = np.full(len(h.P), -1)

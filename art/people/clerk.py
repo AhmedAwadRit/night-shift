@@ -201,6 +201,51 @@ MARK = ['......####......', '....########....', '..############..', '..#########
 FACE = dict(iris=('#241712', '#5f4029'), thick=2, lip='#b06a52', mild=1)
 
 
+def paint_apron(w, ap, bits, own):
+    """The apron in greys, to be tinted, and what is on it in its own colours."""
+    import numpy as np
+    import dress as D
+    # ---- the apron, in greys
+    s = D.Cloth(w, ap, near=own)
+    of = s.of
+    print('apron texture', s.w, s.h, round(s.used, 2))
+    s.cloth(GREY, 5.9, of('apron'), form=1.4, folds=1.7, mottle=.3, contact=2.0, dither=0)
+    s.cloth(GREY, 4.1, of('ap_pocket'), form=1.0, folds=.8, mottle=.2, edge=1.0, dither=0)
+    s.cloth(GREY, 4.2, of('strap', 'tie', 'bow'), form=1.4, folds=0, mottle=.2, edge=1.0, dither=0)
+    front = of('apron') & (s.ny < 0)
+    # paler where hands are wiped, all night, and where the counter's edge rubs
+    hand = np.hypot((np.abs(s.x) - .165) / .055, (s.z - .640) / .085) + 1.1 * (s.blotch(.035, 6) - .5)
+    s.nudge(GREY, 1, front & (hand < 1.05), 0).nudge(GREY, 1, front & (hand < .6), 0)
+    s.nudge(GREY, 1, front & (np.abs(s.z - .895 - .01 * s.blotch(.03, 2)) < .013) & (s.blotch(.04, 11) > .42), 0)
+    d, a = s.run(w.line('apron', 'edge'), within=of('apron'))
+    s.nudge(GREY, -2, of('apron') & (np.abs(d - .018) < .004), 0).nudge(GREY, 1, of('apron') & (d < .009), 0)
+    d, a = s.run(w.line('ap_pocket', 'edge'), within=of('ap_pocket'))
+    m = of('ap_pocket')
+    top = m & (s.z > s.z[m].max() - .012)
+    s.nudge(GREY, 2, top, 0).nudge(GREY, -1, m & ~top & (np.abs(d - .010) < .004) & (np.floor(a * 128) % 3 < 2), 0)
+    s.nudge(GREY, -2, m & ~top & (np.abs(s.x - .020) < .004), 0)
+    s.done('tint_apron')
+    # ---- what is in its pockets and on it
+    s = D.Cloth(w, bits, reach=.05, near=ap)
+    of = s.of
+    s.paint(['#16324a', '#2a5a86', '#3f7fb4', '#7fb2d8'], 1.8, of('pen'), form=.7, dither=0)
+    s.cloth(['#7d8f98', '#aebcc0', '#d9e0dc', '#f2f4ec'], 2.2, of('rag'), folds=.8, dither=0)
+    s.nudge(['#2f5f8a', '#5f8fb4'], 0, of('rag') & (np.floor((s.x * .98 + s.z * .15) / .0085) % 4 == 0), 0)
+    # the badge has nothing written on it
+    s.flat('#fffbe8', of('badge')).flat('#d8cfb8', of('badge') & (s.lo < .95))
+    m = of('badge')
+    s.flat('#c9c0a8', m & (s.z < s.z[m].min() + .010))
+    m = of('mark')
+    cx, cz = (s.x[m].min() + s.x[m].max()) / 2, (s.z[m].min() + s.z[m].max()) / 2
+    mh, mw = len(MARK), len(MARK[0])
+    col, row = np.floor((s.x - cx) * 128 + mw / 2).astype(int), np.floor((cz - s.z) * 128 + mh / 2).astype(int)
+    art = np.array([[c == '#' for c in r] for r in MARK])
+    ink = art[np.clip(row, 0, mh - 1), np.clip(col, 0, mw - 1)] & (row >= 0) & (row < mh) & (col >= 0) & (col < mw)
+    s.flat('#f3ebd5', m)
+    s.clear = m & ~ink
+    s.done('things_cut')
+
+
 def paint():
     import numpy as np
     import dress as D
@@ -256,45 +301,7 @@ def paint():
     s.paint(HAIR, 1.9 + 1.7 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), of('hair'), form=1.0, contact=1.0, edge=.7, dither=.1)
     s.done('clerk')
     D.face(w, SKIN, HAIR[3], **FACE)
-    # ---- the apron, in greys
-    s = D.Cloth(w, ap, near=own)
-    of = s.of
-    print('apron texture', s.w, s.h, round(s.used, 2))
-    s.cloth(GREY, 5.9, of('apron'), form=1.4, folds=1.7, mottle=.3, contact=2.0, dither=0)
-    s.cloth(GREY, 4.1, of('ap_pocket'), form=1.0, folds=.8, mottle=.2, edge=1.0, dither=0)
-    s.cloth(GREY, 4.2, of('strap', 'tie', 'bow'), form=1.4, folds=0, mottle=.2, edge=1.0, dither=0)
-    front = of('apron') & (s.ny < 0)
-    # paler where hands are wiped, all night, and where the counter's edge rubs
-    hand = np.hypot((np.abs(s.x) - .165) / .055, (s.z - .640) / .085) + 1.1 * (s.blotch(.035, 6) - .5)
-    s.nudge(GREY, 1, front & (hand < 1.05), 0).nudge(GREY, 1, front & (hand < .6), 0)
-    s.nudge(GREY, 1, front & (np.abs(s.z - .895 - .01 * s.blotch(.03, 2)) < .013) & (s.blotch(.04, 11) > .42), 0)
-    d, a = s.run(w.line('apron', 'edge'), within=of('apron'))
-    s.nudge(GREY, -2, of('apron') & (np.abs(d - .018) < .004), 0).nudge(GREY, 1, of('apron') & (d < .009), 0)
-    d, a = s.run(w.line('ap_pocket', 'edge'), within=of('ap_pocket'))
-    m = of('ap_pocket')
-    top = m & (s.z > s.z[m].max() - .012)
-    s.nudge(GREY, 2, top, 0).nudge(GREY, -1, m & ~top & (np.abs(d - .010) < .004) & (np.floor(a * 128) % 3 < 2), 0)
-    s.nudge(GREY, -2, m & ~top & (np.abs(s.x - .020) < .004), 0)
-    s.done('tint_apron')
-    # ---- what is in its pockets and on it
-    s = D.Cloth(w, bits, reach=.05, near=ap)
-    of = s.of
-    s.paint(['#16324a', '#2a5a86', '#3f7fb4', '#7fb2d8'], 1.8, of('pen'), form=.7, dither=0)
-    s.cloth(['#7d8f98', '#aebcc0', '#d9e0dc', '#f2f4ec'], 2.2, of('rag'), folds=.8, dither=0)
-    s.nudge(['#2f5f8a', '#5f8fb4'], 0, of('rag') & (np.floor((s.x * .98 + s.z * .15) / .0085) % 4 == 0), 0)
-    # the badge has nothing written on it
-    s.flat('#fffbe8', of('badge')).flat('#d8cfb8', of('badge') & (s.lo < .95))
-    m = of('badge')
-    s.flat('#c9c0a8', m & (s.z < s.z[m].min() + .010))
-    m = of('mark')
-    cx, cz = (s.x[m].min() + s.x[m].max()) / 2, (s.z[m].min() + s.z[m].max()) / 2
-    mh, mw = len(MARK), len(MARK[0])
-    col, row = np.floor((s.x - cx) * 128 + mw / 2).astype(int), np.floor((cz - s.z) * 128 + mh / 2).astype(int)
-    art = np.array([[c == '#' for c in r] for r in MARK])
-    ink = art[np.clip(row, 0, mh - 1), np.clip(col, 0, mw - 1)] & (row >= 0) & (row < mh) & (col >= 0) & (col < mw)
-    s.flat('#f3ebd5', m)
-    s.clear = m & ~ink
-    s.done('things_cut')
+    paint_apron(w, ap, bits, own)
     w.write('native/assets/models/people/clerk.glb', {'apron': [*APRON, *THINGS], 'clerk': [n for n in dict.fromkeys(w.names) if n not in APRON + THINGS]}, tint={'tint_apron': '#e4572e'})
 
 
