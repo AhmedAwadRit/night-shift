@@ -5,7 +5,7 @@ render_mode world_vertex_coords, ambient_light_disabled, cull_back;
 // hit from one place, and a glow is inside. Set as material_overlay, see KillScene.cover().
 #include "res://shaders/common.gdshaderinc"
 
-uniform int kind = 0;             // 0 frost, 1 blood, 2 wax, 3 thread, 4 glow, 5 wet, 6 marble, 7 snow (a bad picture)
+uniform int kind = 0;             // 0 frost, 1 blood, 2 wax, 3 thread, 4 glow, 5 wet, 6 marble, 7 snow (a bad picture), 8 pale
 uniform float amount = 0.0;       // 0 nothing yet, 1 all over
 uniform vec3 from = vec3(0.0);    // blood and glow: where it comes from. the others: where the feet are
 uniform float reach = 1.7;        // and how far it gets, or how tall they are
@@ -14,7 +14,7 @@ uniform vec3 second : source_color = vec3(0.45, 0.66, 0.8);
 uniform float grow = 0.004;
 uniform float body = 0.0;
 uniform float now = 0.0;          // snow: what moves it
-uniform float red = 0.0;          // marble: how far it has run down from `from`
+uniform float red = 0.0;          // marble: how far it has run down from `from`. wax and thread: how much has soaked through
 uniform mat4 space = mat4(1.0);   // from the world into whatever it is on, so that it goes along with it
 
 varying vec3 wn;
@@ -64,12 +64,16 @@ void fragment() {
 		c = mix(second, colour, clamp(0.55 + 0.45 * n.y + 0.3 * step(k, 0.035), 0.0, 1.0));
 		glow = c * 0.07;
 		wet = 0.6;
+		// What is underneath finds its way out, low down first.
+		float out_ = ns_noise(vec2(way * 6.0 + 1.0, dots.y * 2.0)) * 0.7 + ns_noise(vec2(way * 17.0, 5.0)) * 0.3;
+		if (red > 0.0 && out_ > 0.56 && h < red * (out_ - 0.35) * 2.6) { c = mix(vec3(0.16, 0.008, 0.012), vec3(0.34, 0.02, 0.02), step(0.66, out_)); glow = vec3(0.0); wet = 0.8; }
 	} else if (kind == 3) {
 		float way = atan(mine.x - from.x, mine.z - from.z) / 6.2832;
 		float turn_ = h * 11.0 + way;
 		if (floor(turn_) + fract(turn_) * 0.2 > amount * 12.0) discard;
 		float line = fract(h * 46.0 + way * 2.0 + ns_noise(dots.xy * 7.0) * 0.5), other = fract(h * 38.0 - way * 3.0);
 		c = mix(second, colour, step(0.3, line) * (0.55 + 0.45 * step(0.25, other)));
+		if (red > 0.0 && n3(dots * vec3(11.0, 6.0, 11.0)) * 0.7 + n3(dots * 31.0) * 0.3 < red * (0.25 + 0.75 * clamp(h, 0.0, 1.0))) c *= vec3(0.52, 0.035, 0.045);
 		glow = c * 0.05;
 	} else if (kind == 4) {
 		float l = length(mine - from) / reach;
@@ -99,6 +103,12 @@ void fragment() {
 		if (h2 > 0.62) discard;
 		c = vec3(0.05);
 		glow = mix(vec3(h2 * 1.5), mix(colour, second, step(0.5, h1 / max(amount * 0.75, 0.01))), 0.35);
+	} else if (kind == 8) {
+		// The colour goes out of them, from where it is drawn. Their face stays: this lies over it in dots.
+		float k = min(amount * 1.5 - length(mine - from) / reach - n3(dots * 7.0) * 0.25, 0.60);
+		if (k < ns_bayer(ivec2(FRAGCOORD.xy)) + 0.5) discard;
+		c = mix(second, colour, clamp(0.5 + 0.5 * n.y, 0.0, 1.0));
+		wet = 0.05;
 	} else {
 		if (n3(dots * 9.0) > amount * 1.2) discard;
 		wet = 0.95;

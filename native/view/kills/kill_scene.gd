@@ -28,10 +28,12 @@ const Doll := preload("res://view/kills/doll.gd")
 const Loose := preload("res://view/kills/loose.gd")
 const Models := preload("res://view/room/models.gd")
 const COVER := preload("res://view/kills/cover.gdshader")
-const KINDS := {frost = 0, blood = 1, wax = 2, thread = 3, glow = 4, wet = 5, marble = 6, snow = 7}
+const KINDS := {frost = 0, blood = 1, wax = 2, thread = 3, glow = 4, wet = 5, marble = 6, snow = 7, pale = 8}
 ## How high the counter is. Its own box goes as far up as the till.
 const DESK := 1.03
-const ALL := ["moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal", "wax", "tailor", "windup", "person", "lodger"]
+const ALL := ["moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal", "vampire", "wax", "tailor", "windup", "person", "lodger"]
+## What the joints of a creature are called in somebody who is one of us.
+const HUMAN := {"hips": "spine_01", "chest": "spine_03", "neck": "neck_01", "arm_l_1": "upperarm_l", "arm_l_2": "lowerarm_l", "arm_l_3": "hand_l", "arm_r_1": "upperarm_r", "arm_r_2": "lowerarm_r", "arm_r_3": "hand_r", "leg_l_1": "thigh_l", "leg_l_2": "calf_l", "leg_l_3": "foot_l", "leg_r_1": "thigh_r", "leg_r_2": "calf_r", "leg_r_3": "foot_r"}
 
 var by := ""
 var world: World
@@ -81,6 +83,7 @@ var _falling: Array = []
 ## right)}, counted from how it was built. reach() fills in arms.
 var bends := {}
 var _reaches := {}
+var _gives := {}
 ## And how big: {bone: size}. 0 takes it away with all that hangs on it.
 var sizes := {}
 ## Not a breath: whoever it is stays exactly as they are, but for bends and reach().
@@ -188,6 +191,8 @@ func tick(dt: float) -> void:
 	if body and is_instance_valid(body):
 		if doll:
 			doll.tick(dt)
+			for arm: String in _gives:
+				_arm_to(body.skeleton, arm, _gives[arm])
 		else:
 			body.position = at
 			body.turn_to(heading)
@@ -368,6 +373,15 @@ func shot() -> Dictionary:
 	return _cam
 
 
+## The yaw from which the clerk and whoever stands there are side by side, or as near to it as we may go.
+func side_on(p: Vector3, most := 48.0) -> float:
+	var yaw := rad_to_deg(atan2(p.z - at.z, at.x - p.x))
+	var off := wrapf(yaw - 28.0, -180.0, 180.0)
+	if absf(off) > 90.0:
+		off = wrapf(off + 180.0, -180.0, 180.0)
+	return 28.0 + clampf(off, -most, most)
+
+
 ## Look at this place, so many tiles high. Yaw and pitch: where nothing stands in the way, near these.
 func look(target: Vector3, high := 3.4, secs_ := 0.8, yaw := 28.0, pitch := 33.0, must: Array = []) -> void:
 	_cam_from = shot().duplicate()
@@ -472,10 +486,10 @@ func _bend() -> void:
 		return
 	var s := view.truth.skeleton
 	for b: String in sizes:
-		if s.find_bone(b) >= 0:
-			s.set_bone_pose_scale(s.find_bone(b), Vector3.ONE * maxf(0.001, sizes[b]))
+		if _bone(s, b) >= 0:
+			s.set_bone_pose_scale(_bone(s, b), Vector3.ONE * maxf(0.001, sizes[b]))
 	for b: String in bends:
-		var i := s.find_bone(b)
+		var i := _bone(s, b)
 		if i < 0:
 			continue
 		var p := s.get_bone_parent(i)
@@ -493,14 +507,24 @@ func reach(arm: String, to: Vector3, pole := Vector3(0, -1, -0.3), much := 1.0) 
 	_reaches[arm] = [to, pole, much]
 
 
+## The same for the clerk, once they are a doll: this hand there, and no arguing.
+func give(arm: String, to: Vector3, pole := Vector3(0.3, -1, -0.3), much := 1.0) -> void:
+	_gives[arm] = [to, pole, much]
+
+
+static func _bone(s: Skeleton3D, name_: String) -> int:
+	var i := s.find_bone(name_)
+	return i if i >= 0 or not HUMAN.has(name_) else s.find_bone(HUMAN[name_])
+
+
 func let_arm(arm: String) -> void:
 	_reaches.erase(arm)
 
 
 func _arm_to(s: Skeleton3D, arm: String, r: Array) -> void:
-	var a := s.find_bone(arm + "_1")
-	var b := s.find_bone(arm + "_2")
-	var c := s.find_bone(arm + "_3")
+	var a := _bone(s, arm + "_1")
+	var b := _bone(s, arm + "_2")
+	var c := _bone(s, arm + "_3")
 	if a < 0 or b < 0 or c < 0:
 		return
 	var p := s.get_bone_parent(a)
@@ -544,7 +568,7 @@ func to_us() -> Vector3:
 ## Where a joint of theirs is now.
 func joint(bone: String) -> Vector3:
 	var s := view.truth.skeleton
-	var i := s.find_bone(bone)
+	var i := _bone(s, bone)
 	return s.global_transform * s.get_bone_global_pose(i).origin if i >= 0 else from + Vector3.UP
 
 
