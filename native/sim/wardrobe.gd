@@ -11,6 +11,11 @@ static func book() -> Dictionary:
 	if not _book:
 		const AT := "res://data/looks.json"
 		_book = (load(AT) as JSON).data if ResourceLoader.exists(AT) else {"PARTS": {}, "COLOURS": {}}
+		for night: int in Data.UNLOCKS:
+			for id: String in Data.UNLOCKS[night]:
+				var part := id.get_slice(".", 0)
+				if (_book.PARTS as Dictionary).has(part):
+					_book.PARTS[part].of[id.get_slice(".", 1)].night = night
 	return _book
 
 

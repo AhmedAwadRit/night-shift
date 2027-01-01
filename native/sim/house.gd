@@ -14,7 +14,8 @@ extends RefCounted
 ##   midnight    punch the clock again at midnight
 ##
 ## Night emits {e: "rule", id} for a broken one, {e: "kept", id} for one that had its moment and was kept, {e: "phone", n}
-## for each ring, {e: "phone-stop"}, {e: "phone-answer", right} and {e: "glass", on}.
+## for each ring, {e: "phone-stop"}, {e: "phone-answer", right}, {e: "glass", on}, {e: "still"} when the lights go, and
+## {e: "midnight"} and {e: "three"} when it is time for those.
 
 const RINGS := 6
 const RING := 3.1
@@ -117,6 +118,7 @@ func step(dt: float) -> void:
 				"still":
 					_dark = DARK
 					_moved = 0.0
+					_n._emit({"e": "still"})
 					_n.dark(DARK)
 				"glass":
 					tapping = TAPS
@@ -198,11 +200,16 @@ func _clock(dt: float) -> void:
 	var c := _n.clock
 	if tonight.has("midnight") and not _at.has("midnight!"):
 		if c >= MIDNIGHT and c < MIDNIGHT + 45.0:
+			if not punch:
+				_n._emit({"e": "midnight"})
 			punch = true
 		elif punch:
 			punch = false
 			_at["midnight!"] = INF
 			_break("midnight")
+	if tonight.has("three") and not _at.has("soon!") and c >= THREE - 14.0:
+		_at["soon!"] = INF
+		_n._emit({"e": "three"})
 	if tonight.has("three") and not _at.has("three!"):
 		if c >= THREE and c < THREE + 12.0:
 			if _n._staff_side():

@@ -29,6 +29,15 @@ func _init() -> void:
 		var b := SandwichPrep.ask(rng, i == 0)
 		r = _follow(SandwichPrep.new(b))
 		ok(r.grade == "right", "and a sandwich: %s %s" % [b, r])
+		for id: String in ["noodles", "slush", "waffle"]:
+			var q: Dictionary = Handmade._work(id).call("ask", rng, i == 0)
+			r = _follow(Handmade.prep(id, q, i % 2 == 1))
+			ok(r.grade == "right", "and %s: %s %s" % [id, q, r])
+			ok(Handmade.said(id, q) != "", "%s can be asked for" % id)
+			ok(Handmade.judge(id, q, Handmade.rightly(id, q)).grade == "right", "%s made by somebody who knows how: %s" % [id, q])
+		for kind in Faults.KINDS:
+			r = _follow(Mend.of(kind, i))
+			ok(r.grade == "right", "the %s works again" % kind)
 	_slips()
 	_sandwiches()
 	print("%d checks, %d wrong" % [checks, wrong])

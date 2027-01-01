@@ -34,6 +34,7 @@ func enter() -> void:
 	app.director.reset()
 	if app.rules.finite:
 		Stockroom.open_up(app.save)
+		Unlocks.give(app.save)
 	var w := app.world
 	w.set_save(app.save)
 	w.front(false)
@@ -43,7 +44,13 @@ func enter() -> void:
 	_post = Post.due(app.save, app.poor)
 	app.poor = false
 	app.keep(true)
-	_next_letter()
+	var new := Unlocks.of(app.save)
+	if new and app.announced != app.save.night and app.rules.finite:
+		app.announced = app.save.night
+		app.ui.open("unlocked", {"night": app.save.night, "items": new})
+		app.came.emit("unlocked")
+	else:
+		_next_letter()
 
 
 func leave() -> void:
@@ -78,7 +85,7 @@ func _next_letter() -> void:
 # ------------------------------------------------------------- what the panel wants
 
 func heard(screen: String, what: String, d: Dictionary) -> void:
-	if screen == "note" and what == "done":
+	if screen in ["note", "unlocked"] and what == "done":
 		_next_letter()
 	var s := app.save
 	if screen == "supplier":

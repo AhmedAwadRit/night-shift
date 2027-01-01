@@ -128,6 +128,33 @@ func hear(e: Dictionary) -> void:
 		"incident":
 			if e.species == "frost":
 				_tip("ice")
+		"no-mop":
+			notice(Data.TIPS["no-mop"].text, Data.TIPS["no-mop"].secs)
+		"lamp":
+			_tip("lamp" if e.lamps < e.was else "streak")
+		"lodger":
+			match e.what:
+				"comes":
+					_tip("lodger")
+				"blink":
+					_tip("lodger-near")
+		"pays":
+			_tip("pays")
+		"fault":
+			if e.on:
+				_tip(e.kind)
+		"phone", "glass", "midnight", "three", "still":
+			if e.get("on", true) and e.get("n", 1) == 1:
+				_rule(e.e)
+		"inspector":
+			_tip("inspector")
+		"laid":
+			_tip("laid")
+		"stopped":
+			_tip("wind")
+		"quirk":
+			if e.first:
+				notice(Data.SPECIES[e.species].quirk.note, 8.0)
 		"last-bus":
 			# Straight onto the screen: a tip that is still up will take it down again when it goes.
 			text = Data.TIPS["last-bus"].text
@@ -143,6 +170,11 @@ func hear(e: Dictionary) -> void:
 func notice(words: String, secs := 5.0) -> void:
 	if not (lessons and lessons.words):
 		_tell(words, secs)
+
+
+## Each of them is pointed out once. What to do about it is on the card.
+func _rule(id: String) -> void:
+	tip("card-" + id, Data.TIPS.card.text, Data.TIPS.card.secs)
 
 
 func _tip(id: String) -> void:

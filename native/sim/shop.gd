@@ -237,7 +237,7 @@ static func tube_spots(w: int, d: int) -> Array[PackedFloat64Array]:
 static func cap_of(s: Save, kind: String) -> int:
 	if kind == "coffee":
 		return 2 if s.up.get("brew", 0) else 1
-	if kind == "grill" or kind == "deli":
+	if is_machine(kind):
 		return 3
 	var deep: int = s.up.get("deep", 0)
 	if kind == "backbar":
@@ -258,7 +258,12 @@ static func is_stocked(s: Save, id: String) -> bool:
 
 ## Makes its own, and is never delivered to.
 static func is_machine(kind: String) -> bool:
-	return kind == "coffee" or kind == "grill" or kind == "deli"
+	return makes(kind) != ""
+
+
+## What comes out of it, or "".
+static func makes(kind: String) -> String:
+	return {"coffee": "coffee", "grill": "hotdog", "deli": "sandwich", "noodles": "noodles", "slush": "slush", "waffle": "waffle"}.get(kind, "")
 
 
 ## What a full delivery would cost right now.
@@ -349,9 +354,10 @@ static func learned_key(sp: String, need: String) -> String:
 
 
 ## Products the timetable will call for tonight, and that the supplier has.
-static func wanted_by(night: int) -> Array[String]:
+## `all_of_them`: also by those the browser version has never met.
+static func wanted_by(night: int, all_of_them := false) -> Array[String]:
 	var out: Array[String] = []
-	for sp in Data.SPECIES_IDS:
+	for sp in Data.SPECIES_IDS + Data.NEWCOMERS if all_of_them else Data.SPECIES_IDS:
 		if Data.SPECIES[sp].night > night:
 			continue
 		for need in Routes.needs_of(sp, night):
@@ -362,4 +368,4 @@ static func wanted_by(night: int) -> Array[String]:
 
 
 static func missing_stock(s: Save) -> Array[String]:
-	return wanted_by(s.night).filter(func(p: String) -> bool: return not is_stocked(s, p))
+	return wanted_by(s.night, s.finite).filter(func(p: String) -> bool: return not is_stocked(s, p))

@@ -55,6 +55,11 @@ func done() -> Dictionary:
 	return {"grade": "right" if not f else "nearly" if f.size() == 1 and not made.get("odd", false) else "wrong", "faults": f, "made": made.duplicate()}
 
 
+## Something that has to be watched, as a measure beside it: {at (a thing), v, from, to, word}, or nothing.
+func gauge() -> Dictionary:
+	return {}
+
+
 ## The order as somebody would say it, and as it stands on the slip.
 static func said(_order: Dictionary) -> String:
 	return ""

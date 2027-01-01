@@ -221,6 +221,15 @@ func making(prep: RefCounted, at: Variant = null) -> void:
 	_hands.follow(prep, at)
 
 
+## A moment of the last thing that happens to the clerk tonight: view/kills/. Each has a sound of its own, or one that
+## fits all of them.
+func kill(by: String, what: String, at: Variant = null) -> void:
+	for n: String in ["kill_%s_%s" % [by, what], "kill_" + what]:
+		if _shelf.find(n):
+			play(n, at)
+			return
+
+
 # ------------------------------------------------------------------ the rules
 
 

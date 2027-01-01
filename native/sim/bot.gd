@@ -387,6 +387,8 @@ func _lanes(everywhere: bool) -> Array[PackedFloat64Array]:
 
 ## Spend the day the way a sensible person might. Returns what it could not stock.
 static func day_shift(s: Save, keep := 12.0) -> Array[String]:
+	if s.finite:
+		Unlocks.give(s)
 	for guard in 30:
 		var need := Shop.missing_stock(s)
 		if not need:
@@ -415,6 +417,10 @@ static func day_shift(s: Save, keep := 12.0) -> Array[String]:
 		var steps := Data.UPGRADES[u].steps
 		if lv < steps.size() and s.money - keep >= steps[lv].price:
 			Daytime.buy_upgrade(s, u)
+	if s.finite:
+		for kind: String in Data.CRAVINGS:
+			if Data.FIXTURES[kind].night <= s.night and not Shop.count(s, kind) and s.money - keep >= Data.FIXTURES[kind].price:
+				Daytime.buy_fixture(s, kind)
 	if s.night >= 3 and s.money > 260.0 and not Shop.count(s, "plant"):
 		Daytime.buy_fixture(s, "plant")
 	if not s.finite:

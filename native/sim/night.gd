@@ -209,6 +209,8 @@ var _mud_in: float
 var _makers: Array[SlotRef] = []
 ## Somebody makes sandwiches here.
 var _board := false
+## Machines in the shop for what people only ask for where there is one.
+var _craved: Array[String] = []
 var _tempting: Array[SlotRef] = []
 var _tempting_x := PackedFloat64Array()
 var _tempting_z := PackedFloat64Array()
@@ -228,6 +230,8 @@ var _eased: Dictionary[float, float] = {}
 var _purse := RandomNumberGenerator.new()
 ## Tiles somebody coming in by the door can get to.
 var _inside := PackedByteArray()
+## Seconds of mopping without a mop.
+var _empty_handed := 0.0
 
 
 func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> void:
@@ -265,6 +269,8 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 		if Shop.is_machine(s.kind):
 			_makers.append(s)
 			_board = _board or s.kind == "deli"
+			if Data.CRAVINGS.has(s.state.product) and not _craved.has(s.state.product):
+				_craved.append(s.state.product)
 			if rules.by_hand:
 				s.state.qty = 0
 		if Data.IMPULSE.has(s.state.product):
@@ -720,6 +726,8 @@ func _plan_visit(g: Guest) -> void:
 	if rules.ask_first:
 		g.looks = 1 + int(rng.chance(0.35))
 	g.patience = LOCAL if g.bus < 0 else 0.0
+	if rules.quirks:
+		Newcomers.crave(g, _craved)
 	if rules.by_hand and not g.folk:
 		g.order = Handmade.order(g, save.night == 1, _board)
 	if g.folk:
@@ -1917,6 +1925,8 @@ static func _said(sum: float) -> String:
 
 ## They had to run, with what they came for and the money still in their hand.
 func _unpaid(g: Guest) -> void:
+	if bench.get("till") == g:
+		bench = {}
 	tally.unpaid += g.bill.price
 	tally.cost += Data.PRODUCTS[g.bill.sale.id].cost
 	g.bill = {}
@@ -1978,7 +1988,7 @@ func _sold(g: Guest, id: String, how: Dictionary, price: float, late: bool, hand
 		save.met.append(g.species)
 		_emit({"e": "met", "species": g.species})
 	var k := Shop.learned_key(g.species, g.need)
-	if not save.learned.has(k):
+	if not save.learned.has(k) and not g.wish:
 		save.learned.append(k)
 		_emit({"e": "learned", "species": g.species, "need": g.need})
 	_trust(g, -0.25 if how.grade == "wrong" else (1.0 if perfect else 0.5) + (0.25 if how.grade == "right" else 0.0))
@@ -1993,7 +2003,7 @@ func _trust(g: Guest, d: float) -> void:
 	if now <= was:
 		return
 	_emit({"e": "trust", "species": g.species, "level": now, "g": g})
-	if now == 3 and not Shop.has(save, g.species):
+	if now == 3 and not Shop.has(save, g.species) and not Data.SPECIES[g.species].extra:
 		save.found.append(g.species)
 		g.open = true
 		g.says = null
@@ -2087,6 +2097,11 @@ func _move_clerk(dt: float, inp: NightInput) -> void:
 				interact(then)
 	var mop := Data.MOP[save.up.get("mop", 0)]
 	c.mopping = inp.mop and not c.crate and c.z > 0.0 and not mop_at
+	if inp.mop and mop_at:
+		_empty_handed += dt
+		if _empty_handed > 0.35:
+			_empty_handed = -6.0
+			_emit({"e": "no-mop"})
 	var zone := _slippery(c.x, c.z)
 	var slip := (2.2 if zone.kind == "ice" else 5.0) if zone and not Shop.has(save, "beetroot") else 34.0
 	var top := pace * (mop.pace if c.mopping else 1.0) * (0.86 if c.crate else 1.0) * (0.8 if zone and zone.kind == "puddle" and slip < 30.0 else 1.0)

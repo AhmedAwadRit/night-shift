@@ -9,32 +9,36 @@ static var _for: Dictionary[String, Array] = {}
 const FRESH := {"sandwich": 1.0}
 
 
+## Each has its work in prep/<id>.gd and what one works with in prep/<id>_bench.gd.
+const KINDS: Array[String] = ["coffee", "hotdog", "sandwich", "noodles", "slush", "waffle"]
+const _TITLES := {"hotdog": "Hot dog", "sandwich": "Sandwich", "noodles": "Noodles", "slush": "Slush", "waffle": "Waffle"}
+
+
 static func makes(id: String) -> bool:
-	return id == "coffee" or id == "hotdog" or id == "sandwich"
+	return KINDS.has(id)
+
+
+static func _work(id: String) -> GDScript:
+	return load("res://prep/%s.gd" % id)
 
 
 ## The word for it when it is made here.
 static func word(id: String) -> String:
-	return "sandwich" if id == "sandwich" else Data.PRODUCTS[id].name.to_lower()
+	return _TITLES[id].to_lower() if id in ["sandwich", "noodles"] else Data.PRODUCTS[id].name.to_lower()
 
 
 ## Somebody at work on it. `by_itself`: with the better machine.
 static func prep(id: String, order: Dictionary, by_itself := false) -> Prep:
-	match id:
-		"hotdog":
-			return HotdogPrep.new(order, by_itself)
-		"sandwich":
-			return SandwichPrep.new(order, by_itself)
-	return CoffeePrep.new(order, by_itself)
+	return _work(id).new(order, by_itself)
 
 
 static func said(id: String, order: Dictionary) -> String:
-	return HotdogPrep.said(order) if id == "hotdog" else SandwichPrep.said(order) if id == "sandwich" else CoffeePrep.said(order)
+	return _work(id).call("said", order)
 
 
 ## What it says at the top of the slip.
 static func title(id: String, order: Dictionary) -> String:
-	return "Hot dog" if id == "hotdog" else "Sandwich" if id == "sandwich" else CoffeePrep.said(order).get_slice(",", 0) if order else "Coffee"
+	return _TITLES[id] if _TITLES.has(id) else CoffeePrep.said(order).get_slice(",", 0) if order else "Coffee"
 
 
 ## What of this somebody has a way of taking, or "". Whoever is not what they seem says what people say, so that a
@@ -79,7 +83,7 @@ static func order(g: Guest, plain: bool, board := false) -> Dictionary:
 		return {}
 	var luck := RandomNumberGenerator.new()
 	luck.seed = g.seed * 7919 + 13
-	return HotdogPrep.ask(luck, plain) if id == "hotdog" else SandwichPrep.ask(luck, plain) if id == "sandwich" else CoffeePrep.ask(luck, plain)
+	return _work(id).call("ask", luck, plain)
 
 
 ## Something made, perhaps for somebody else, held against what this one asked for.

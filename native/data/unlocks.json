@@ -1,0 +1,166 @@
+{
+	"UNLOCKS": {
+		"2": [
+			"fixture.deli",
+			"product.crisps",
+			"product.candles",
+			"upgrade.mop.1"
+		],
+		"3": [
+			"product.fizz",
+			"product.fishflakes",
+			"product.salt",
+			"upgrade.floor.1"
+		],
+		"4": [
+			"fixture.noodles",
+			"product.plantfood",
+			"product.pickles",
+			"upgrade.basket.1"
+		],
+		"5": [
+			"product.birdseed",
+			"product.biscuits",
+			"upgrade.backbar.1",
+			"hat.beanie"
+		],
+		"6": [
+			"fixture.freezer",
+			"product.ice",
+			"product.peas",
+			"product.chocolate"
+		],
+		"7": [
+			"fixture.grill",
+			"product.glue",
+			"upgrade.mat.1",
+			"decor.radio"
+		],
+		"8": [
+			"product.milk",
+			"product.batteries",
+			"product.foil",
+			"upgrade.brew.1"
+		],
+		"9": [
+			"fixture.slush",
+			"product.lolly",
+			"upgrade.flap.1",
+			"apron.waist"
+		],
+		"10": [
+			"upgrade.floor.2",
+			"fixture.bench",
+			"decor.neon_open",
+			"shirt.flannel"
+		],
+		"11": [
+			"fixture.waffle",
+			"upgrade.deep.1",
+			"fixture.lamp",
+			"badge.smile"
+		],
+		"12": [
+			"upgrade.room.1",
+			"upgrade.trolley.1",
+			"fixture.plant",
+			"trousers.checks"
+		],
+		"13": [
+			"upgrade.basket.2",
+			"fixture.gumball",
+			"decor.moths",
+			"shoes.slipons"
+		],
+		"14": [
+			"upgrade.mop.2",
+			"fixture.heater",
+			"decor.station",
+			"hat.paper"
+		],
+		"15": [
+			"upgrade.floor.3",
+			"upgrade.backbar.2",
+			"fixture.cat",
+			"glasses.square"
+		],
+		"16": [
+			"upgrade.room.2",
+			"fixture.cooler",
+			"decor.light_warm",
+			"apron.striped"
+		],
+		"17": [
+			"upgrade.backbar.3",
+			"fixture.jukebox",
+			"decor.lamp_small",
+			"extra.pencil"
+		],
+		"18": [
+			"upgrade.mat.2",
+			"fixture.table",
+			"decor.neon_cup",
+			"hat.bobble"
+		],
+		"19": [
+			"fixture.claw",
+			"fixture.umbrellas",
+			"decor.ferns",
+			"shirt.rollneck"
+		],
+		"20": [
+			"fixture.aquarium",
+			"decor.light_cold",
+			"shoes.boots",
+			"badge.month"
+		],
+		"21": [
+			"fixture.photobooth",
+			"fixture.rug",
+			"decor.globe",
+			"glasses.half"
+		],
+		"22": [
+			"fixture.scales",
+			"decor.reservoir",
+			"decor.film",
+			"trousers.cords"
+		],
+		"23": [
+			"fixture.bin",
+			"decor.flip",
+			"extra.gloves",
+			"glasses.shades"
+		],
+		"24": [
+			"fixture.cactus",
+			"decor.n2",
+			"extra.plaster",
+			"shirt.uniform"
+		],
+		"25": [
+			"fixture.runner",
+			"decor.pigeons",
+			"decor.light_rose",
+			"extra.scarf"
+		],
+		"26": [
+			"decor.neon_moon",
+			"shoes.slippers",
+			"extra.watch",
+			"hat.driver"
+		],
+		"27": [
+			"decor.loft",
+			"fixture.mat",
+			"extra.pin",
+			"apron.seat"
+		],
+		"28": [
+			"badge.inspector"
+		]
+	},
+	"FREE": [
+		"fixture.deli"
+	]
+}

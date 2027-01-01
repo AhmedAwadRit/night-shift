@@ -210,6 +210,7 @@ func _draw() -> void:
 		return
 	_draw_slip()
 	_draw_level()
+	_draw_gauge()
 	for t in _things:
 		if t.id != at:
 			_dot(t)
@@ -262,6 +263,27 @@ func _draw_level() -> void:
 	var say: String = prep.waits() if prep.has_method("waits") else ""
 	if say:
 		Ui.text(self, "tiny", Vector2(box.end.x + 6, box.end.y - 8), say, Ui.LIGHT)
+
+
+## How far it is, with the stretch marked where it is right.
+func _draw_gauge() -> void:
+	var g := prep.gauge()
+	if not g:
+		return
+	var box := Rect2((_spot(g.at) + Vector2(40, -40)).floor(), Vector2(11, 76))
+	box.position = box.position.clamp(Vector2(4, 4), size - box.size - Vector2(60, 4))
+	draw_rect(box.grow(1), Ui.NIGHT)
+	draw_rect(box, Color("#1d302c"))
+	var inner := box.grow(-1)
+	var up := func(k: float) -> float: return roundf(inner.end.y - inner.size.y * clampf(k, 0.0, 1.0))
+	var in_it: bool = g.v >= g.from and g.v <= g.to
+	draw_rect(Rect2(inner.position.x, up.call(g.to), inner.size.x, up.call(g.from) - up.call(g.to)), Color(Ui.MINT, 0.4))
+	draw_rect(Rect2(inner.position.x + 3, up.call(g.v), inner.size.x - 6, inner.end.y - up.call(g.v)), Ui.MINT if in_it else Ui.LIGHT)
+	for k: float in [g.from, g.to, 0.5] if g.get("half", false) else [g.from, g.to]:
+		draw_rect(Rect2(box.position.x - 3, up.call(k), box.size.x + 6, 1), Ui.LIGHT)
+	draw_rect(Rect2(box.position.x - 5, up.call(g.v) - 1, box.size.x + 10, 2), Ui.LIGHT)
+	if g.word:
+		Ui.text(self, "label", Vector2(box.end.x + 7, clampf(up.call(g.v) - 5.0, box.position.y, box.end.y - 10.0)), g.word, Ui.LIGHT)
 
 
 func _dot(t: Dictionary) -> void:

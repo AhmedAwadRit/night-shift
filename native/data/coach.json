@@ -30,6 +30,10 @@
 			"keys": "Evening. It’s yours till six. Have a walk round: {walk}.",
 			"touch": "Evening. It’s yours till six. Tap the floor to walk."
 		},
+		"corner": {
+			"keys": "The mop’s in the corner by the window. Go and get it: {act}.",
+			"touch": "The mop’s in the corner by the window. Tap it."
+		},
 		"counter": "That’s the counter. You go behind it, they stay in front. Mostly.",
 		"curtain": "The stockroom’s behind the curtain. Go and see.",
 		"label": "Stop at a shelf and its label tells you what’s there.",
@@ -62,6 +66,10 @@
 		"give": {
 			"keys": "Now behind the counter, and hand it over: {act}.",
 			"touch": "Now tap them to hand it over."
+		},
+		"till": {
+			"keys": "They’ve put money down. Same place, {act}: count out what’s left of it and give it back.",
+			"touch": "They’ve put money down. Tap it, count out what’s left of it and give it back."
 		},
 		"paid": "That’s all it is. They say something, you work out what.",
 		"coffee": "That’s a coffee. The machine’s at the end of the counter.",
@@ -131,6 +139,58 @@
 		},
 		"last-bus": {
 			"text": "There’s one more bus. Walk out to it, or stay behind the counter."
+		},
+		"no-mop": {
+			"text": "The mop’s still in its corner, by the window. Fetch it first.",
+			"secs": 5
+		},
+		"lamp": {
+			"text": "See the lamps over the counter? That mistake cost you light. When the last one’s out, whoever put it out comes and gets you.",
+			"secs": 10
+		},
+		"streak": {
+			"text": "Four right in a row, and some of the light comes back.",
+			"secs": 6
+		},
+		"lodger": {
+			"text": "A lamp’s flickering, over in a corner. Something has moved in where nobody mops. Clean it away before it gets closer.",
+			"secs": 11
+		},
+		"lodger-near": {
+			"text": "It’s closer now. Follow the flickering, and mop what’s under it.",
+			"secs": 7
+		},
+		"pays": {
+			"text": "They’ve put money down. Go to them and count out the change.",
+			"secs": 7
+		},
+		"fuse": {
+			"text": "A fuse has gone. The box is on the wall behind the counter, at the street end.",
+			"secs": 8
+		},
+		"drain": {
+			"text": "The drain’s coming up. Find it, before the whole floor’s under water.",
+			"secs": 8
+		},
+		"fridge": {
+			"text": "One of the fridges has stopped humming. What’s in it won’t last.",
+			"secs": 8
+		},
+		"card": {
+			"text": "What did the card by the clock say about that?",
+			"secs": 6
+		},
+		"inspector": {
+			"text": "That’s the inspector. They look in the corners, not at you.",
+			"secs": 8
+		},
+		"laid": {
+			"text": "It won’t take it while somebody’s looking.",
+			"secs": 7
+		},
+		"wind": {
+			"text": "It doesn’t move. There’s a keyhole in its coat. Go round to the front.",
+			"secs": 8
 		}
 	},
 	"NOTICES": {
@@ -148,6 +208,55 @@
 				"The {name} remember you",
 				"The {name} like it here"
 			]
-		}
+		},
+		"lamp": {
+			"wrong": "Wrong thing",
+			"harm": "That hurt them",
+			"change": "Wrong change",
+			"walkout": "Nobody served them",
+			"rule": "Against the card",
+			"dirty": "Dirty corner",
+			"quirk": "Not like that",
+			"lodger": "It got hold of you",
+			"streak": "Four in a row"
+		},
+		"lodger": {
+			"comes": "A lamp flickers over there",
+			"blink": "It’s closer",
+			"under": "It’s under you. Move!",
+			"gone": "Mopped away",
+			"missed": "That was close"
+		},
+		"inspect": {
+			"ok": "Clean",
+			"bad": "Dirty"
+		},
+		"inspected": {
+			"clean": "Every corner clean",
+			"bad": "{bad} of {of} corners dirty"
+		},
+		"change": {
+			"short": "{sum} short",
+			"over": "{sum} too much",
+			"unpaid": "Gone without paying"
+		},
+		"rule": "Against the card",
+		"kept": "By the card",
+		"fault": {
+			"fuse": [
+				"The lights are out",
+				"Light again"
+			],
+			"drain": [
+				"The drain’s coming up",
+				"The drain’s clear"
+			],
+			"fridge": [
+				"A fridge has stopped",
+				"It hums again"
+			]
+		},
+		"spoilt": "Spoilt",
+		"half": "One more of those"
 	}
 }

@@ -19,7 +19,7 @@ var _away: Array[Node3D] = []
 
 ## The worktop that goes with this kind of work.
 static func make(p: Prep, fx_: WorldFx) -> PrepBench:
-	return load("res://prep/%s_bench.gd" % ("hotdog" if p is HotdogPrep else "sandwich" if p is SandwichPrep else "coffee")).new(p, fx_)
+	return load((p.get_script() as GDScript).resource_path.replace(".gd", "_bench.gd")).new(p, fx_)
 
 
 func _init(p: Prep, fx_: WorldFx) -> void:

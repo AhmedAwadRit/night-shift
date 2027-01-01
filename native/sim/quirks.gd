@@ -78,9 +78,9 @@ func step(g: Guest, dt: float) -> void:
 				learn(g)
 				_n._ask(g)
 		"rush":
-			if c.x > 1.9 and d < 1.25 and c.speed > 2.7:
+			if c.x > 1.9 and d < 1.0 and c.speed > 2.7:
 				g.itch += dt
-				if g.itch > 0.12 and not g.minded:
+				if g.itch > 0.14 and not g.minded:
 					_n.grime.splash(g.x + 0.3, g.z + 0.2, 0.8, 0.35, 0.0, _n.rng)
 					slip(g)
 		"hot":
@@ -160,7 +160,7 @@ func spoken_to(g: Guest) -> bool:
 func wind(g: Guest) -> void:
 	if _n._staff_side():
 		g.says = Guest.Says.new(Data.NEWCOMER_WORDS.stopped, "chat")
-		_n._emit({"e": "chat", "g": g})
+		_n._emit({"e": "stopped", "g": g})
 		return
 	learn(g)
 	g.wound = minf(1.0, g.wound + 1.0 / TURNS + 0.001)

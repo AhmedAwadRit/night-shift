@@ -40,6 +40,7 @@ func enter() -> void:
 	w.set_save(s)
 	var seed_ := app.switches.luck if app.switches.luck >= 0 else Daytime.night_seed(s)
 	app.switches.luck = -1
+	app.before = s.to_data()
 	night = Night.new(s, seed_, app.settings.value("relaxed"), app.rules)
 	if app.prepared and app.prepared.save == s:
 		night.resume(app.prepared)
@@ -65,9 +66,14 @@ func enter() -> void:
 		app.ui.open("note", {"text": n.text, "ps": n.ps, "first": true})
 		Post.read(s, n)
 		app.came.emit("note")
+	elif night.house and not bot and not s.taught.has("card-%d" % s.night):
+		s.taught.assign(s.taught.filter(func(q: String) -> bool: return not q.begins_with("card-") or not q.trim_prefix("card-").is_valid_int()))
+		s.taught.append("card-%d" % s.night)
+		rules_of_the_house()
 
 
 func leave() -> void:
+	kill = null
 	app.ui.hud.visible = false
 	app.ui.close("receipt")
 	app.world.mark(null)
@@ -290,6 +296,14 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			app.ui.close("supplier")
 		"keepsake taken":
 			app.director.taken(d.name, self)
+		"change done":
+			_counted(d.back)
+		"change back":
+			_counted(-1.0)
+		"doomed again":
+			app.shut("Night %d" % app.save.night, NightMode.new(app))
+		"doomed menu":
+			app.go(TitleMode.new(app))
 		"receipt lock_up":
 			app.shut("", DayMode.new(app))
 
@@ -400,10 +414,79 @@ func _made(how: Dictionary) -> void:
 	if app.world.clerk:
 		app.world.clerk.visible = true
 	night.bench = {}
-	if b and how:
+	if b.has("mend"):
+		if how:
+			night.faults.mended()
+		if is_instance_valid(_place):
+			_place.queue_free()
+	elif b and how:
 		night.made(b.ref, b.id, how)
 		if not night.save.taught.has("made-" + b.id):
 			night.save.taught.append("made-" + b.id)
+
+
+## Something is broken, and this is how it is put right. The bench stands where the thing is.
+var _place: Node3D
+
+
+func mend(kind: String) -> void:
+	if bot:
+		return
+	var w := app.world
+	var p := Mend.of(kind, night.save.seed + night.save.night)
+	var f := night.faults.now
+	_place = w.fixture(f.ref.uid) if kind == "fridge" and f.ref else null
+	if not _place:
+		_place = Node3D.new()
+		_place.position = Vector3(f.x, 0, f.z)
+		w.stage.world.add_child(_place)
+	_top = PrepBench.make(p, w.fx)
+	_place.add_child(_top)
+	_place.set_meta("bench", true)
+	app.sound.making(p, _place.global_position + Vector3.UP)
+	app.director.work_at(PrepBench.pose(_place, _top))
+	var s: PrepScreen = app.ui.open("prep", {
+		"prep": p, "place": func(id: String) -> Vector2: return w.on_screen(_top.place(id)) if is_instance_valid(_top) else Vector2.ZERO,
+		"title": Mend.title(kind), "first": not night.save.taught.has("mended-" + kind),
+	})
+	if kind == "fridge":
+		_place = null
+	app.came.emit("mend")
+	await app.wait(0.22)
+	if is_instance_valid(s) and app.ui.is_open("prep") and w.clerk:
+		w.clerk.visible = false
+
+
+# ------------------------------------------------------------- money
+
+## Somebody has put it on the counter. The drawer comes out.
+func count(g: Guest) -> void:
+	if bot:
+		return
+	var s := night.save
+	app.ui.open("change", {"bill": g.bill, "who": Folk.book().FOLK[g.folk].name if g.folk else Data.SPECIES[g.species].name if s.met.has(g.species) else "", "line": "", "first": not s.taught.has("change")})
+	app.came.emit("change")
+
+
+## `back`: what they get. Less than nothing: the drawer was shut again and the money still lies there.
+func _counted(back: float) -> void:
+	var g: Guest = night.bench.get("till")
+	night.bench = {}
+	if app.ui.hud:
+		app.ui.hud.come_back()
+	if g and back >= 0.0 and running():
+		if not night.save.taught.has("change"):
+			night.save.taught.append("change")
+		night.settle(g, back)
+
+
+# ------------------------------------------------------------- what is on the card
+
+func rules_of_the_house() -> void:
+	if bot or not night.house or not app.ui.SCREENS.has("house"):
+		return
+	app.ui.open("house", {"rules": night.house.card(), "night": night.save.night, "inspector": Data.INSPECTOR if night.inspector and Inspector.due(night.save.night) else ""})
+	app.came.emit("house")
 
 
 # ------------------------------------------------------------- goods
@@ -430,6 +513,9 @@ func _out_again() -> void:
 func put_away() -> void:
 	if app.ui.is_open("prep"):
 		_made({})
+	if app.ui.is_open("change"):
+		app.ui.close("change")
+		_counted(-1.0)
 	if app.ui.is_open("stockroom"):
 		_out_again()
 	app.ui.close("supplier")
@@ -474,6 +560,61 @@ func punched() -> void:
 func opened() -> void:
 	if not night.clerk.hands:
 		app.keep(true)
+
+
+# ------------------------------------------------------------- the last lamp
+
+## What is being done to the clerk.
+var kill: KillScene
+var _by := ""
+var _why := ""
+
+
+## Somebody has had enough. They come over the counter, and the night begins again. The save is as it was this evening
+## from the first moment on: whoever switches off now has lost nothing but the night.
+func doom(e: Dictionary) -> void:
+	if _over:
+		return
+	put_away()
+	_over = true
+	_by = e.by
+	_why = e.why
+	var s := app.save
+	app.save = Daytime.rewind(s, app.before)
+	app.keep(true)
+	app.ui.hud.visible = false
+	app.world.mark(null)
+	app.sound.scene("doom")
+	app.came.emit("doom")
+	kill = KillScene.make(_by, app.world, e.g)
+	kill.still = not app.settings.value("shake") or not app.settings.value("motion")
+	kill.marked.connect(func(what: String) -> void: app.sound.kill(_by, what, app.director.focus_of_kill()))
+	kill.said.connect(func(text: String, at: Vector3) -> void:
+		if app.ui.hud.has_method("cry"):
+			app.ui.hud.call("cry", text, at))
+	kill.over.connect(_done_for)
+	kill.play()
+
+
+## Once is enough for everybody. Who has seen this one before may have it over with.
+func seen_it() -> void:
+	if kill and kill.t > 0.8 and app.save.taught.has("doom-" + _by):
+		kill.skip()
+
+
+func _done_for() -> void:
+	if not app.save.taught.has("doom-" + _by):
+		app.save.taught.append("doom-" + _by)
+		app.keep(true)
+	app.world.stage.cover(Color.BLACK, 0.35)
+	await app.wait(0.6)
+	if not on:
+		return
+	kill = null
+	app.sound.scene("doomed")
+	var d: Dictionary = Data.DOOM.get(_by, Data.DOOM.person)
+	app.ui.open("doomed", {"by": _by, "night": app.save.night, "why": d.end, "tip": d.tip, "slip": _why})
+	app.came.emit("doomed")
 
 
 # ------------------------------------------------------------- how it ends

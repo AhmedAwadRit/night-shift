@@ -85,6 +85,20 @@ func hear(e: Dictionary, n: NightMode) -> void:
 			n.listen(e.g)
 		"clock-in":
 			n.opened()
+		"till":
+			n.count(e.g)
+		"unpaid":
+			if app.ui.is_open("change"):
+				app.ui.close("change")
+		"repair":
+			n.mend(e.kind)
+		"card":
+			n.rules_of_the_house()
+		"lodger":
+			if e.what == "under":
+				n.put_away()
+		"doom":
+			n.doom(e)
 		"incident":
 			if app.settings.value("shake"):
 				app.world.stage.shake(SHAKES.get(e.species, 0.0))
@@ -173,6 +187,11 @@ func work_at(pose: Dictionary) -> void:
 	app.ui.hud.looking = true
 
 
+## Where the ears are during the last thing that happens tonight.
+func focus_of_kill() -> Vector3:
+	return app.mode.kill.at + Vector3.UP if app.mode is NightMode and app.mode.kill else Vector3.ZERO
+
+
 func stand_up() -> void:
 	_look_away()
 
@@ -184,8 +203,14 @@ func _look_away() -> void:
 
 ## Send the camera wherever it belongs now. `cut`: it is there already.
 func frame(cut := false) -> void:
-	var w := _wish()
 	var s := app.world.stage
+	if app.mode is NightMode and app.mode.kill:
+		# It knows best where to look.
+		s.go(app.mode.kill.shot(), 0.0)
+		app.world.deep = 0.0
+		_at = "kill"
+		return
+	var w := _wish()
 	if w.has("pose") and (cut or w.id != _at):
 		s.go(w.pose, 0.0 if cut else w.get("secs", HOME))
 	_at = w.id

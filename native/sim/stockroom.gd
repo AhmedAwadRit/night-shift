@@ -113,7 +113,7 @@ static func cancel(s: Save) -> float:
 static func usual(s: Save, keep := 0.0) -> Dictionary:
 	var cart := {}
 	var left := s.money - keep
-	var wanted := Shop.wanted_by(s.night)
+	var wanted := Shop.wanted_by(s.night, true)
 	# Every shelf first, then the spare boxes.
 	for turn: Array in [[true, 0], [false, 0], [true, BOX]]:
 		for id in sold(s):

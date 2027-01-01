@@ -48,6 +48,23 @@ static func plan(night: int, buses: Array[Routes.BusPlan], visits: Array[Footfal
 			seat[0][seat[1]].stays = was.stays
 
 
+# ------------------------------------------------------------- what people come in for
+
+
+## Once there is a machine for it in the shop, some people want what comes out of it, and say so.
+static func crave(g: Guest, here: Array[String]) -> void:
+	if g.species != "person" or g.folk or g.duty or g.wish or not here:
+		return
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash([g.seed, "craves"])
+	if luck.randf() > 0.2 + 0.1 * here.size():
+		return
+	var id := here[luck.randi() % here.size()]
+	var c: Dictionary = Data.CRAVINGS[id]
+	g.line = c.lines[luck.randi() % c.lines.size()]
+	g.wish = Data.Want.new({"item": id, "hint": c.hint, "thanks": c.thanks[luck.randi() % c.thanks.size()]})
+
+
 static func _has(b: Routes.BusPlan, sp: String) -> bool:
 	return b.pax.any(func(p: Routes.Passenger) -> bool: return p.species == sp)
 

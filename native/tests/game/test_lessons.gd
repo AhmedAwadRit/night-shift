@@ -42,11 +42,16 @@ func _obey() -> void:
 	if app.ui.is_open("stockroom"):
 		app.ui.screen("stockroom").act("take", {"id": "newspaper"})
 		return
+	if app.ui.is_open("change"):
+		app.ui.screen("change").act("done", {"back": n.bench.till.bill.due})
+		return
 	if c.path or c.filling:
 		return
 	match say:
 		"walk":
 			n.walk_to(3.2, 3.5)
+		"corner":
+			_go({"kind": "mop"})
 		"counter":
 			n.walk_to(0.5, 3.0)
 		"curtain":
@@ -71,6 +76,8 @@ func _obey() -> void:
 			_go({"kind": "punch"})
 			if app.ui.is_open("ask"):
 				app.ui.screen("ask").act("yes")
+		"till":
+			_go({"kind": "till", "guest": l._g})
 		"talk", "give", "careful", "same", "odd":
 			if say == "same" or say == "odd":
 				var id := Lessons._wish(l._g)
@@ -88,7 +95,9 @@ func _obey() -> void:
 		"":
 			# Whoever comes in between is looked after as well.
 			for g in n.guests:
-				if g.ready:
+				if g.state == "paying":
+					_go({"kind": "till", "guest": g})
+				elif g.ready:
 					_go({"kind": "guest", "guest": g})
 				elif g.state == "waiting" and g.says:
 					var id := Lessons._wish(g)
@@ -120,9 +129,9 @@ func test_done_as_told() -> void:
 	app.controls.mop_on = false
 	same(n.phase, "dawn", "the night comes to its end")
 	print("       ", " ".join(_lines))
-	for id: String in ["walk", "counter", "curtain", "label", "cold", "hot", "take", "back", "crate", "fill", "mop", "down", "you", "dries", "clock", "look_round", "talk", "find", "give", "paid", "coffee", "careful", "look", "same", "notes"]:
+	for id: String in ["walk", "corner", "counter", "curtain", "label", "cold", "hot", "take", "back", "crate", "fill", "mop", "down", "you", "dries", "clock", "look_round", "talk", "find", "give", "till", "paid", "coffee", "careful", "look", "same", "notes"]:
 		same(_lines.count(id), 1, "%s, once" % id)
-	for id: String in ["counter", "label", "take", "crate", "fill", "clock", "talk", "coffee", "look"]:
+	for id: String in ["corner", "counter", "label", "take", "crate", "fill", "clock", "talk", "till", "coffee", "look"]:
 		check(_marks.has(id), "an arrow for %s" % id)
 	check(app.save.taught.has("basics"), "and that is the lesson")
 	check(app.settings.value("knows"), "which is remembered for the next game")

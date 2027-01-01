@@ -42,6 +42,10 @@ var minutes := 0.0
 var poor := false
 ## The night as it was left to order and arrange things, before the shop opened. What was mopped stays mopped.
 var prepared: Night
+## The save as it was when tonight began, for when somebody does not get through it.
+var before := {}
+## Of which day the new things have been shown already.
+var announced := 0
 ## By which rules a night is played. A test may want the old ones.
 var rules := Rules.new()
 ## Between two modes: nothing pressed counts, and nobody may ask for a third.
@@ -303,6 +307,10 @@ func _on_the_way(secs: float) -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if mode is NightMode and mode.kill and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch):
+		mode.seen_it()
+		get_viewport().set_input_as_handled()
+		return
 	if _walking and e.is_pressed() and not e.is_echo() and (e is InputEventKey or e is InputEventMouseButton or e is InputEventJoypadButton or e is InputEventScreenTouch):
 		_hurry = true
 		get_viewport().set_input_as_handled()

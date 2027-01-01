@@ -61,6 +61,7 @@ func begin(who: Guest) -> void:
 	bad = 0
 	_looking = 0.0
 	todo = corners(_n)
+	_n._emit({"e": "inspector", "g": g})
 	_next()
 
 

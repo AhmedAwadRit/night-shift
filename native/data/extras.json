@@ -1,0 +1,134 @@
+{
+	"PRODUCTS": {
+		"noodles": {
+			"id": "noodles",
+			"name": "Night noodles",
+			"keep": "noodles",
+			"cost": 1,
+			"price": 4.5,
+			"night": 4,
+			"tags": [
+				"hot"
+			],
+			"blurb": "Out of a pot, with whatever you put on them."
+		},
+		"slush": {
+			"id": "slush",
+			"name": "Slush",
+			"keep": "slush",
+			"cost": 0.5,
+			"price": 3.5,
+			"night": 9,
+			"tags": [
+				"cold"
+			],
+			"blurb": "Blue or red. Nobody has ever said what of."
+		},
+		"waffle": {
+			"id": "waffle",
+			"name": "Waffle",
+			"keep": "waffle",
+			"cost": 1,
+			"price": 5,
+			"night": 11,
+			"tags": [
+				"hot"
+			],
+			"blurb": "Golden for about four seconds."
+		}
+	},
+	"FIXTURES": {
+		"noodles": {
+			"kind": "noodles",
+			"name": "Noodle bar",
+			"w": 1,
+			"d": 1,
+			"slots": 1,
+			"keep": [
+				"noodles"
+			],
+			"cap": 3,
+			"price": 64,
+			"night": 4,
+			"charm": 1,
+			"height": 1.4,
+			"group": "fittings",
+			"blurb": "Water, noodles, toppings. People start asking for them."
+		},
+		"slush": {
+			"kind": "slush",
+			"name": "Slush machine",
+			"w": 1,
+			"d": 1,
+			"slots": 1,
+			"keep": [
+				"slush"
+			],
+			"cap": 3,
+			"price": 78,
+			"night": 9,
+			"charm": 1,
+			"height": 1.5,
+			"group": "fittings",
+			"blurb": "Two tanks that never stop turning. Mind the overflow."
+		},
+		"waffle": {
+			"kind": "waffle",
+			"name": "Waffle iron",
+			"w": 1,
+			"d": 1,
+			"slots": 1,
+			"keep": [
+				"waffle"
+			],
+			"cap": 3,
+			"price": 84,
+			"night": 11,
+			"charm": 1,
+			"height": 1.4,
+			"group": "fittings",
+			"blurb": "Turn it over at the right moment. There is only one."
+		}
+	},
+	"CRAVINGS": {
+		"noodles": {
+			"lines": [
+				"Could you do me some noodles?",
+				"Noodles, please. I can smell them from the bus.",
+				"I came in for the noodles."
+			],
+			"hint": "No, the noodles. In the pot.",
+			"thanks": [
+				"Oh, that steams up my glasses.",
+				"Long ones. Lovely.",
+				"I'll drink the rest at home."
+			]
+		},
+		"slush": {
+			"lines": [
+				"One of those slushes, please.",
+				"Is the slush machine on? One of those.",
+				"A slush. I know what month it is."
+			],
+			"hint": "Out of the machine, I meant. The slush.",
+			"thanks": [
+				"Oh. Oh, my forehead.",
+				"It's turned my tongue already.",
+				"Worth it."
+			]
+		},
+		"waffle": {
+			"lines": [
+				"Is that a waffle iron? Then a waffle.",
+				"A waffle, please. I've been thinking about it since the ring road.",
+				"Could I have a waffle?"
+			],
+			"hint": "Just the waffle, please.",
+			"thanks": [
+				"Crisp at the edges. You've done this before.",
+				"That won't make it to the bus.",
+				"Warm all the way through. Thank you."
+			]
+		}
+	}
+}

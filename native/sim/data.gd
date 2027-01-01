@@ -313,6 +313,12 @@ static var HOOKS: Dictionary[String, Dictionary]
 static var SPECIES: Dictionary[String, SpeciesDef]
 static var SPECIES_IDS: Array[String]
 static var REGULARS: Array[String]
+## What is made by hand and the browser version never sold, in PRODUCTS and FIXTURES but not in PRODUCT_IDS: what people
+## say who come in for it, {lines, hint, thanks}.
+static var CRAVINGS: Dictionary
+## Names of what is new, by night: see Unlocks. Those in the second list cost nothing.
+static var UNLOCKS: Dictionary[int, Array]
+static var UNLOCKS_FREE: Array[String]
 ## Those who came later. Not in SPECIES_IDS: see Newcomers.
 static var NEWCOMERS: Array[String]
 static var NEWCOMER_WORDS: Dictionary
@@ -406,6 +412,13 @@ static func _static_init() -> void:
 	for id: String in j.DECOR:
 		DECOR[id] = DecorDef.new(id, j.DECOR[id])
 	HOOKS.assign(j.HOOKS)
+	j = _read("extras")
+	for id: String in j.PRODUCTS:
+		PRODUCTS[id] = Product.new(j.PRODUCTS[id])
+	for kind: String in j.FIXTURES:
+		FIXTURES[kind] = FixtureDef.new(j.FIXTURES[kind])
+		FIXTURES[kind].extra = true
+	CRAVINGS = j.CRAVINGS
 
 	j = _read("species")
 	for id: String in j.SPECIES:
@@ -435,6 +448,7 @@ static func _static_init() -> void:
 	for id: String in j.UPGRADES:
 		UPGRADES[id] = UpgradeDef.new(j.UPGRADES[id])
 	UPGRADE_IDS.assign(j.UPGRADE_IDS)
+	_spread()
 	FLOOR_GLOSS = PackedFloat64Array(j.FLOOR_GLOSS)
 	FLOOR_BLUR = PackedFloat64Array(j.FLOOR_BLUR)
 	for m: Dictionary in j.MOP:
@@ -482,6 +496,26 @@ static func _static_init() -> void:
 	HOUSE_WORDS = j.WORDS
 	INSPECTOR = j.INSPECTOR
 	DOOM = _read("doom").DOOM
+
+
+## When what becomes available, all from one table.
+static func _spread() -> void:
+	var j := _read("unlocks")
+	UNLOCKS_FREE.assign(j.FREE)
+	for n: String in j.UNLOCKS:
+		var night := int(n)
+		UNLOCKS[night] = j.UNLOCKS[n]
+		for id: String in j.UNLOCKS[n]:
+			var at := id.split(".")
+			match at[0]:
+				"product":
+					PRODUCTS[at[1]].night = night
+				"fixture":
+					FIXTURES[at[1]].night = night
+				"decor":
+					DECOR[at[1]].night = night
+				"upgrade":
+					UPGRADES[at[1]].steps[int(at[2]) - 1].night = night
 
 
 static func _read(name: String) -> Dictionary:

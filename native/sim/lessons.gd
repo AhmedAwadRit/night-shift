@@ -271,6 +271,7 @@ func _step(id: String, done: Callable, at := Callable(), least := 0.0) -> Step:
 func _welcome() -> Array[Step]:
 	return [
 		_step("walk", func() -> bool: return _n.clerk.dist - _walked > 2.5),
+		_step("corner", func() -> bool: return not _n.mop_at, func() -> Dictionary: return _spot(Vector3(_n.mop_at[0], 1.35, _n.mop_at[1])) if _n.mop_at else {}),
 		_step("counter", _n._staff_side, _spot.bind(Vector3(0.75, 0.3, _n.dm.counter * 0.5 + 0.8)), 2.2),
 		_step("curtain", func() -> bool: return Vector2(_n.clerk.x - 0.6, _n.clerk.z - Shop.stock_z(_n.dm.d)).length() < 1.15, _stockroom, 1.6),
 	]
@@ -344,9 +345,10 @@ func _first() -> Array[Step]:
 			# First they may think about it.
 			return _shelf_with(id) if _t > 7.0 else {}),
 		_step("give", func() -> bool: return not _here(g), _them.bind(g)),
+		_step("till", func() -> bool: return g.state != "paying", _them.bind(g)),
 		_step("paid", func() -> bool: return true, Callable(), 5.0),
 	]
-	for i in [1, 2, 3]:
+	for i in [1, 2, 3, 4]:
 		out[i].still = true
 	return out
 

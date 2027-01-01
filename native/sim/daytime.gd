@@ -63,12 +63,8 @@ static func place(s: Save, kind: String, x: int, z: int, rot: int) -> Placed:
 	for i in f.slots:
 		p.slots.append(SlotState.new())
 	# Machines only make the one thing.
-	if kind == "coffee":
-		p.slots[0] = SlotState.new("coffee", 1)
-	if kind == "grill":
-		p.slots[0] = SlotState.new("hotdog", 3)
-	if kind == "deli":
-		p.slots[0] = SlotState.new("sandwich", 3)
+	if Shop.is_machine(kind):
+		p.slots[0] = SlotState.new(Shop.makes(kind), 1 if kind == "coffee" else 3)
 	s.fixtures.append(p)
 	return p
 
@@ -310,21 +306,9 @@ static func top_up(s: Save) -> bool:
 
 # ------------------------------------------------------------- what is new
 
-## Everything that can be bought for the first time today, by name: furniture first, it is what people save for.
+## Everything that can be had for the first time today, by name.
 static func news(s: Save) -> Array[String]:
 	var out: Array[String] = []
-	for k: String in Data.FIXTURES:
-		if Data.FIXTURES[k].night == s.night:
-			out.append(Data.FIXTURES[k].name)
-	for id: String in Data.PRODUCTS:
-		if Data.PRODUCTS[id].night == s.night:
-			out.append(Data.PRODUCTS[id].name)
-	for id: String in Data.DECOR:
-		if Data.DECOR[id].night == s.night and not Data.DECOR[id].has:
-			out.append(Data.DECOR[id].name)
-	for part: String in Wardrobe.parts():
-		for id: String in Wardrobe.parts()[part].of:
-			var it: Dictionary = Wardrobe.parts()[part].of[id]
-			if it.get("night", 1) == s.night and it.get("price", 0):
-				out.append(it.name)
+	for o in Unlocks.of(s):
+		out.append(o.name)
 	return out
