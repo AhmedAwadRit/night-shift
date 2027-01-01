@@ -67,6 +67,8 @@ static func place(s: Save, kind: String, x: int, z: int, rot: int) -> Placed:
 		p.slots[0] = SlotState.new("coffee", 1)
 	if kind == "grill":
 		p.slots[0] = SlotState.new("hotdog", 3)
+	if kind == "deli":
+		p.slots[0] = SlotState.new("sandwich", 3)
 	s.fixtures.append(p)
 	return p
 

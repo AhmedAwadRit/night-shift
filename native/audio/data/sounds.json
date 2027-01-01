@@ -2199,6 +2199,23 @@
   ],
   "weight": 1
  },
+ "prep_crisps": {
+  "bus": "effects",
+  "db": -15.5,
+  "files": [
+   "making/prep_crisps_1",
+   "making/prep_crisps_2",
+   "making/prep_crisps_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.36,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
  "prep_cup": {
   "bus": "effects",
   "db": -11.4,
@@ -2213,6 +2230,23 @@
   "secs": 0.501,
   "vary": [
    0.6,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_cut": {
+  "bus": "effects",
+  "db": -22.0,
+  "files": [
+   "making/prep_cut_1",
+   "making/prep_cut_2",
+   "making/prep_cut_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.689,
+  "vary": [
+   0.8,
    1.5
   ],
   "weight": 1

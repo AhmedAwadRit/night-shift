@@ -26,7 +26,11 @@ func _init() -> void:
 		ok(r.grade == "right", "and a hot dog: %s %s" % [d, r])
 		r = _follow(CoffeePrep.new({"drink": "tea", "cup": "small", "milk": i % 3 > 0, "sugar": i % 2, "extra": ""}, i % 2 == 1))
 		ok(r.grade == "right", "and a tea: %s" % r)
+		var b := SandwichPrep.ask(rng, i == 0)
+		r = _follow(SandwichPrep.new(b))
+		ok(r.grade == "right", "and a sandwich: %s %s" % [b, r])
 	_slips()
+	_sandwiches()
 	print("%d checks, %d wrong" % [checks, wrong])
 	quit(1 if wrong else 0)
 
@@ -51,6 +55,30 @@ func _follow(p: Prep) -> Dictionary:
 				p.release()
 	ok(p.finished, "it comes to an end: %s" % p.order)
 	return p.done()
+
+
+## What they say about one that is not theirs, and the one out of the fridge.
+func _sandwiches() -> void:
+	var mine := {"bread": "white", "in": ["cheese", "pickle"], "crusts": true}
+	for c: Array in [[{"bread": "brown"}, "nearly"], [{"in": ["cheese"]}, "nearly"], [{"in": ["pickle", "cheese"]}, "right"], [{"in": ["cheese", "pickle", "crisps"]}, "nearly"],
+			[{"crusts": false}, "nearly"], [{"bread": "brown", "in": ["crisps"]}, "wrong"]]:
+		var p := SandwichPrep.new(mine.merged(c[0], true))
+		_follow(p)
+		p.order = mine
+		ok(p.done().grade == c[1], "%s is %s: %s" % [c[0], c[1], p.done()])
+	var p := SandwichPrep.new(mine)
+	p.press("cheese")
+	p.press("top")
+	ok(not p.made["in"] and not p.made.top, "nothing without bread")
+	p.press("brown")
+	p.press("top")
+	ok(not p.made.top, "two slices and nothing between them is not a sandwich")
+	p.press("clear")
+	ok(_follow(p).grade == "right", "start again, and it is")
+	ok(SandwichPrep.said(mine) == "Cheese and pickle, on white", SandwichPrep.said(mine))
+	ok(SandwichPrep.said({"bread": "brown", "in": ["cheese", "pickle", "salad"], "crusts": false}) == "Cheese, pickle and salad, on brown, no crusts", "said in one breath")
+	ok(Handmade.judge("sandwich", mine, {"made": SandwichPrep.PACKET}).grade == "nearly", "one out of the fridge is not quite it")
+	ok(Handmade.judge("sandwich", SandwichPrep.ask(RandomNumberGenerator.new(), true), {"made": SandwichPrep.PACKET}).grade == "right", "unless that is what they wanted")
 
 
 ## What goes wrong costs a cup and nothing else, and what they say about it is true.

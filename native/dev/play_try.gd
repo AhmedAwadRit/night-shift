@@ -210,3 +210,56 @@ func _notes() -> void:
 	await _snap(0.5)
 	kit.app.ui.stack.key("next")
 	await _snap(0.5)
+
+
+## A sandwich counter in the shop: on the list before it is bought, standing there, somebody asking, one being made, two
+## left over under the glass, and the page of the notebook.
+func _sandwich() -> void:
+	var app: App = await kit.start(["--night", "4", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("night")
+	app.mode.ropes(false)
+	app.save.money += 300.0
+	Daytime.buy_fixture(app.save, "deli")
+	app.go(load("res://game/modes/night.gd").new(app))
+	await kit.frames(4)
+	await kit.in_mode("night")
+	app.mode.ropes(false)
+	app.ui.clear()
+	var n: Night = app.mode.night
+	var deli: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.kind == "deli")[0]
+	n.clock_in()
+	n.visits.clear()
+	var g := Guest.new()
+	g.id = 901
+	g.species = "person"
+	g.need = "hungry"
+	g.state = "waiting"
+	g.x = 2.6
+	g.z = 1.5
+	g.order = {"bread": "brown", "in": ["cheese", "pickle"], "crusts": true}
+	g.order_for = "sandwich"
+	g.ordered = true
+	g.says = Guest.Says.new(SandwichPrep.said(g.order), "note")
+	n.guests.append(g)
+	n.walk_to(0.0, 0.0, {"kind": "slot", "ref": deli})
+	n.clerk.then = null
+	await kit.wait_for(func() -> bool: return not n.clerk.path, "there", 20.0)
+	await _snap(0.6)
+	n.interact({"kind": "slot", "ref": deli})
+	await kit.on_screen("prep", 10.0)
+	await _snap(1.2)
+	var s: PrepScreen = app.ui.screen("prep")
+	for i in 30:
+		if not app.ui.is_open("prep") or not is_instance_valid(s):
+			break
+		if s.prep.next():
+			s.at = s.prep.next()
+		await kit.tap_key(KEY_E)
+		await kit.frames(20)
+	await kit.wait_for(func() -> bool: return not app.ui.is_open("prep"), "made", 5.0)
+	deli.state.qty = 2
+	for i in 2:
+		n._standing.get_or_add(deli, []).append({"id": "sandwich", "how": Handmade.rightly("sandwich", g.order)})
+	app.world.stock()
+	await _snap(0.5)
+	await _snap(0.6)

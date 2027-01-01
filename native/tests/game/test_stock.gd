@@ -15,14 +15,29 @@ static func everything(n: Night) -> Dictionary:
 	for id in n.save.loose:
 		add.call(id, n.save.loose[id])
 	for id in n.clerk.hands:
-		if not Handmade.makes(id):
-			add.call(id, 1)
+		add.call(id, 1)
+	# What was made here never stood on a shelf.
+	for m in n.clerk.made:
+		all[m.id] -= 1
 	return all
 
 
 ## Six nights with the bot, counted ten times a second against what was sold, used up and broken.
 func test_nothing_is_made_or_lost() -> void:
+	_counted(Shop.new_save(5))
+
+
+## The same where sandwiches come out of the fridge and off a board.
+func test_nothing_is_lost_round_a_board() -> void:
 	var s := Shop.new_save(5)
+	s.night = 4
+	s.money = 300.0
+	s.up["basket"] = 1
+	check(Daytime.buy_fixture(s, "deli") != null, "bought")
+	_counted(s)
+
+
+func _counted(s: Save) -> void:
 	while s.night <= 6:
 		Bot.day_shift(s)
 		var coming := s.ordered.duplicate()
@@ -36,6 +51,7 @@ func test_nothing_is_made_or_lost() -> void:
 		for i in 30 * 1500:
 			if n.phase == "over" or wrong:
 				break
+			var by_hand := n.clerk.made.map(func(m: Dictionary) -> String: return m.id)
 			n.update(1.0 / 30.0, b.step(1.0 / 30.0))
 			if i == 900 and n.van.is_empty():
 				s.money += 100.0
@@ -43,7 +59,7 @@ func test_nothing_is_made_or_lost() -> void:
 				there["water"] = there.get("water", 0) + 10
 			for e in n.events:
 				var id: String = e.get("id", "")
-				if e.e == "serve" and not Handmade.makes(id) or e.e == "impulse" or e.e == "knock":
+				if e.e == "serve" and not by_hand.has(id) or e.e == "impulse" or e.e == "knock":
 					there[id] -= 1
 				elif e.e == "tube" and e.on:
 					there["bulb"] -= 1

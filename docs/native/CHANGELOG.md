@@ -1,5 +1,14 @@
 # What is new
 
+## Demo 9, 1 January 2027
+
+- **Sandwiches by hand.** From night 4 the shop sells a sandwich counter (€68). Hungry customers then say how they like theirs: white or brown, cheese, pickle, salad or crisps, with or without crusts. You stack it, cut it, wrap it, and it sells for a euro more than one out of the fridge. One out of the fridge will still do, with a remark. You can start again or walk away at any point, and the shop goes on slowly meanwhile.
+- The page "how it's made" has the sandwich, once you have made one.
+
+**Put right since demo 8:** pressing the button at a customer by the far end of the counter opened the supplier's computer behind you; somebody walking to a spot right beside a shelf could brush its corner for ever; after a close-up, what people say is back over their heads at once.
+
+**Checked:** the rules, making by hand, fittings, pictures, interface and conversations, all right. The whole program once; what it found was put right and those parts checked again. Saves from demo 2 and demo 6 still open and play on. The sandwich was made with real key presses and looked at in the shop and up close. Nobody has listened to its sounds.
+
 ## Demo 8, 1 January 2027
 
 The second brief is in. Since demo 4:
@@ -7,7 +16,7 @@ The second brief is in. Since demo 4:
 **Running the shop**
 - The stockroom curtain no longer shakes. The shop stays shut until you punch in, with no clock running against you.
 - Shelves hold what is on them and no more. Boxes stand behind the curtain, you carry them out and fill the shelf by hand, and the computer by the clock orders more. The van comes the same night for a little extra.
-- Coffee, tea and hot dogs are made by hand. Sandwiches are sold ready made.
+- Coffee, tea and hot dogs are made by hand. Sandwiches are sold ready made (by hand since demo 9).
 - Less dirt, and customers on foot who have no bus to catch. Nobody orders before you speak to them, except when they have been waiting.
 - A first night that explains itself, one thing at a time, and can be skipped.
 
@@ -37,7 +46,7 @@ The second brief is in. Since demo 4:
 
 ### Not checked, and known
 
-- Making a sandwich by hand is not in; neither are noodles and slushies, which the shop does not sell.
+- Noodles and slushies are not in: the shop does not sell them.
 - Nobody has listened to the sound. It was only measured.
 - Exclusive full screen, a real controller in the hand and a touch screen were not tried.
 - The prices and the pace were only judged by what bots earn.

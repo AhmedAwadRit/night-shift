@@ -114,6 +114,43 @@ func test_asked_once() -> void:
 	same(n.tally.refused, 0, "nothing was handed over by mistake")
 
 
+## The supplier's computer is on the wall behind the far end of the counter.
+func test_the_computer_waits_for_the_customer() -> void:
+	var n := await _night_one()
+	n.clock_in()
+	n.visits.clear()
+	var g := Guest.new()
+	g.id = 77
+	g.species = "person"
+	g.need = "sore"
+	g.line = "My head."
+	g.state = "waiting"
+	g.ready = true
+	g.chatted = true
+	g.bus = -1
+	g.x = 2.55
+	g.z = 4.8
+	g.patience = 60.0
+	n.guests.assign([g])
+	n.clerk.x = 0.6
+	n.clerk.z = 4.8
+	n.clerk.heading = PI / 2.0
+	n.events.clear()
+	var seen: Array[String] = []
+	for i in 90:
+		var inp := NightInput.new()
+		inp.act = i % 6 == 0
+		n.update(1.0 / 60.0, inp)
+		for e in n.events:
+			seen.append(e.e)
+		n.events.clear()
+	same([seen.count("computer"), seen.count("ask")], [0, 1], "facing them, it is them")
+	over(seen.count("talk"), 1, "as often as one likes")
+	n.clerk.heading = -PI / 2.0
+	n.update(1.0 / 60.0, NightInput.new())
+	same(n.clerk.target.kind if n.clerk.target else "", "computer", "turned to the wall, it is the computer")
+
+
 func test_nobody_asks() -> void:
 	var n := await _night_one()
 	n.clock_in()

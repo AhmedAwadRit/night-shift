@@ -3,6 +3,7 @@ extends Node
 #
 #   python tools/native/gd.py shot res://dev/prep_try.tscn --out prep.png [--large] [--milk] [--sugar 2] [--extra can] [--upgraded] [--tea]
 #   ... --hotdog [--dark] [--mustard] [--ketchup] [--onions]
+#   ... --sandwich [--brown] [--in cheese,pickle] [--nocrusts]
 
 const Viewer := preload("res://dev/viewer.gd")
 
@@ -28,9 +29,11 @@ func _ready() -> void:
 	screen.add_child(ui)
 	ui.root.add_child(stack)
 	var save := Shop.new_save(4)
-	var kind := "grill" if a.has("--hotdog") else "coffee"
+	var kind := "grill" if a.has("--hotdog") else "deli" if a.has("--sandwich") else "coffee"
 	if kind == "grill":
 		save.fixtures[0] = Placed.new(1, "grill", 0, 0, 0, [SlotState.new("hotdog", 3)])
+	if kind == "deli":
+		save.fixtures[0] = Placed.new(1, "deli", 0, 0, 0, [SlotState.new("sandwich", 3)])
 	world.set_save(save)
 	var night := Night.new(save, 95)
 	world.start_night(night)
@@ -44,7 +47,10 @@ func _ready() -> void:
 		order.drink = "tea"
 	if kind == "grill":
 		order = {"how": "dark" if a.has("--dark") else "golden", "mustard": a.has("--mustard"), "ketchup": a.has("--ketchup"), "onions": a.has("--onions")}
-	var prep: Prep = HotdogPrep.new(order, a.has("--upgraded")) if kind == "grill" else CoffeePrep.new(order, a.has("--upgraded"))
+	if kind == "deli":
+		order = {"bread": "brown" if a.has("--brown") else "white", "in": Array(of.call("--in", "cheese,pickle,salad").split(",")), "crusts": not a.has("--nocrusts")}
+	var what: String = {"grill": "hotdog", "deli": "sandwich"}.get(kind, "coffee")
+	var prep := Handmade.prep(what, order, a.has("--upgraded"))
 	var bench := PrepBench.make(prep, world.fx)
 	on.add_child(bench)
 	world.clerk.visible = false
@@ -52,7 +58,7 @@ func _ready() -> void:
 	world.stage.settle()
 	world.stock()
 	var s := PrepScreen.new()
-	stack.push(s, {"prep": prep, "place": func(id: String) -> Vector2: return world.on_screen(bench.place(id)), "title": "Hot dog" if kind == "grill" else CoffeePrep.said(order).get_slice(",", 0), "first": true})
+	stack.push(s, {"prep": prep, "place": func(id: String) -> Vector2: return world.on_screen(bench.place(id)), "title": Handmade.title(what, order), "first": true})
 	var ends := {}
 	s.action_pressed.connect(func(n: String, d: Dictionary) -> void: ends[n] = d)
 	var rows: Array[Image] = []

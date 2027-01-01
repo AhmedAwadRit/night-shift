@@ -77,7 +77,7 @@ Masters are not in git (`audio/out`). Everything needed to make them again is, e
 ## Every sound
 
 <!-- sounds -->
-254 sounds in 799 takes: 193 from recordings alone, 28 from the browser version's code alone, 14 from both, 19 computed. 172 outside recordings, every one CC0: titles, makers and checksums in `audio/outside/sources.json`. The numbers in the table lead to them.
+256 sounds in 805 takes: 194 from recordings alone, 28 from the browser version's code alone, 14 from both, 20 computed. 172 outside recordings, every one CC0: titles, makers and checksums in `audio/outside/sources.json`. The numbers in the table lead to them.
 
 ### The till, money and paper
 
@@ -162,7 +162,9 @@ Masters are not in git (`audio/out`). Everything needed to make them again is, e
 | `prep_bin` | a hot dog that went wrong goes into the bin | Paper crumpled, and something soft at the bottom of a bin. [332112](https://freesound.org/s/332112/) [390171](https://freesound.org/s/390171/) [390175](https://freesound.org/s/390175/) | recordings | 2 × 0.7 s | -34 |
 | `prep_bun` | a bun is laid open on its paper | Greaseproof paper, and something soft landing on it. [332112](https://freesound.org/s/332112/) [390171](https://freesound.org/s/390171/) [390175](https://freesound.org/s/390175/) [391500](https://freesound.org/s/391500/) [429508](https://freesound.org/s/429508/) | recordings | 3 × 0.4 s | -34 |
 | `prep_clear` | it is tipped away to start again | A cup emptied through a grille and dropped into the bin. [390171](https://freesound.org/s/390171/) [390175](https://freesound.org/s/390175/) [391500](https://freesound.org/s/391500/) | recordings | 3 × 1.1 s | -32 |
+| `prep_crisps` | crisps go into a sandwich | A handful of thin dry plates landing on each other. [390171](https://freesound.org/s/390171/) [390175](https://freesound.org/s/390175/) [391500](https://freesound.org/s/391500/) | recordings | 3 × 0.4 s | -35 |
 | `prep_cup` | a paper cup comes off the stack and is stood under the tap | Paper sliding out of paper, a hollow cup on steel bars. [332112](https://freesound.org/s/332112/) | recordings | 4 × 0.5 s | -31 |
+| `prep_cut` | the crusts come off a sandwich, one side after the other | A bread knife through four edges, and the board under it | computed | 3 × 0.7 s | -35 |
 | `prep_drop` | sugar goes into the coffee | One bubble closing over a small thing, and what it threw up coming down. [389693](https://freesound.org/s/389693/) [433887](https://freesound.org/s/433887/) | recordings | 5 × 0.2 s | -34 |
 | `prep_drop_dry` | sugar goes into a cup with nothing in it | A lump of sugar on paper, twice | computed | 3 × 0.2 s | -36 |
 | `prep_glug` | something goes in out of a can or a bottle that was not meant for it | A metal can tipped: two gulps of air going in | computed | 3 × 0.6 s | -33 |

@@ -35,3 +35,7 @@ var slide := 0.0
 var outside := false
 ## Seconds spent pushing against something without getting anywhere.
 var stall := 0.0
+## Where the next leg goes, the closest they have come to it, and how long ago that was.
+var aim := PackedFloat64Array()
+var nearest := INF
+var held := 0.0

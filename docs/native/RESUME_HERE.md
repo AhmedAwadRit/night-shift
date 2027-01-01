@@ -1,10 +1,10 @@
 # Where the native Night Shift stands
 
-The one progress file. Last brought up to date on 1 January 2027, 11:10. What it said before is in the git history of this file.
+The one progress file. Last brought up to date on 1 January 2027, 11:24. What it said before is in the git history of this file.
 
 **The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. Nothing is pushed, published or released before the owner says yes: branch `native` is local only. When the owner asks for rest, stop everything this session started.
 
-**To play:** `builds/demo-8/NightShift.exe` (tag `demo-8`). Older ones are beside it and stay.
+**To play:** `builds/demo-9/NightShift.exe` (tag `demo-9`). Older ones are beside it and stay.
 
 ## Done from the second brief
 
@@ -12,7 +12,8 @@ The one progress file. Last brought up to date on 1 January 2027, 11:10. What it
 | --- | --- |
 | 2 stockroom curtain, 3 preparation and punch clock, 4 walk-ins, 5 talk first, 7 less dirt | demo 5 |
 | 6 first-shift tutorial | demo 6 |
-| 8 coffee, tea, hot dog by hand | demo 6; a sandwich by hand is left out, it is sold ready |
+| 8 coffee, tea, hot dog by hand | demo 6 |
+| 8 sandwiches by hand, at a counter to buy from night 4 | demo 9 |
 | 13, 14 conversations, memory, four people with a story, Morse | demo 6 |
 | 9 counted stock, boxes, supplier's computer, van | demo 7 |
 | 10 receipt with costs and news, day screen before the next night | demo 7 |
@@ -28,7 +29,7 @@ The second brief is done. What is new, what was checked and what was not: `CHANG
 
 ## Then
 
-What the owner says after playing demo 8. Pushing or releasing waits for a yes.
+What the owner says after playing demo 9. Pushing or releasing waits for a yes.
 
 ## Known, not yet put right
 
@@ -40,5 +41,5 @@ What the owner says after playing demo 8. Pushing or releasing waits for a yes.
 - Helpers are woken with SendMessage to their id and remember everything: gameplay a89ec59052b98acb5, people a17fc184ed035c632, creatures a4a8f32fd8749005f, interface a4e189c2232b4b466, stage af08439eac0cfa9b7, fittings a7c3e196b99c7cda8, street ae85c98b2d46bec57, products a7070c5933c93bbb9, world a23b9f049037a4b79.
 - `python tools/native/gd.py import | shot | headless | play`; `python tools/native/save.py "message" paths` commits only those paths; `python tools/native/demo.py <worktree>` builds from the last commit and tries it.
 - Pictures of the interface's goods, clothes and people: `gd.py shot res://tests/game/studio.tscn --only look_ --sheet x.png`, then `gd.py import`.
-- Scenes of the running game: `gd.py shot res://dev/play_try.tscn --what talk,coffee,arrange,you,paper,notes --out x.png`.
+- Scenes of the running game: `gd.py shot res://dev/play_try.tscn --what talk,coffee,sandwich,arrange,you,paper,notes --out x.png`.
 - `demo.py` wants a worktree of its own: `git worktree add --detach <folder> native`. The old ones are cleared away.

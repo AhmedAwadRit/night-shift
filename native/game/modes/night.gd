@@ -377,7 +377,7 @@ func make(e: Dictionary) -> void:
 	app.director.work_at(PrepBench.pose(on_, _top))
 	var s: PrepScreen = app.ui.open("prep", {
 		"prep": p, "place": func(id: String) -> Vector2: return w.on_screen(_top.place(id)) if is_instance_valid(_top) else Vector2.ZERO,
-		"title": "Hot dog" if e.kind == "hotdog" else CoffeePrep.said(e.order).get_slice(",", 0) if e.order else "Coffee",
+		"title": Handmade.title(e.kind, e.order),
 		"first": not night.save.taught.has("made-" + e.kind),
 	})
 	app.came.emit("prep")

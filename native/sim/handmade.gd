@@ -5,19 +5,36 @@ extends RefCounted
 
 ## What somebody's words could mean, for each thing that is made by hand: the needs it is an answer to.
 static var _for: Dictionary[String, Array] = {}
+## What one made while they watch brings on top of one out of the fridge.
+const FRESH := {"sandwich": 1.0}
 
 
 static func makes(id: String) -> bool:
-	return id == "coffee" or id == "hotdog"
+	return id == "coffee" or id == "hotdog" or id == "sandwich"
+
+
+## The word for it when it is made here.
+static func word(id: String) -> String:
+	return "sandwich" if id == "sandwich" else Data.PRODUCTS[id].name.to_lower()
 
 
 ## Somebody at work on it. `by_itself`: with the better machine.
 static func prep(id: String, order: Dictionary, by_itself := false) -> Prep:
-	return HotdogPrep.new(order, by_itself) if id == "hotdog" else CoffeePrep.new(order, by_itself)
+	match id:
+		"hotdog":
+			return HotdogPrep.new(order, by_itself)
+		"sandwich":
+			return SandwichPrep.new(order, by_itself)
+	return CoffeePrep.new(order, by_itself)
 
 
 static func said(id: String, order: Dictionary) -> String:
-	return HotdogPrep.said(order) if id == "hotdog" else CoffeePrep.said(order)
+	return HotdogPrep.said(order) if id == "hotdog" else SandwichPrep.said(order) if id == "sandwich" else CoffeePrep.said(order)
+
+
+## What it says at the top of the slip.
+static func title(id: String, order: Dictionary) -> String:
+	return "Hot dog" if id == "hotdog" else "Sandwich" if id == "sandwich" else CoffeePrep.said(order).get_slice(",", 0) if order else "Coffee"
 
 
 ## What of this somebody has a way of taking, or "". Whoever is not what they seem says what people say, so that a
@@ -25,10 +42,18 @@ static func said(id: String, order: Dictionary) -> String:
 static func of(g: Guest) -> String:
 	if g.wish:
 		return g.wish.item if makes(g.wish.item) else ""
+	return _would(g, false) if g.order_for == "?" else g.order_for
+
+
+## The same before anybody has been asked. `board`: somebody makes sandwiches here; else they come out of the fridge and
+## there is nothing to say about them.
+static func _would(g: Guest, board: bool) -> String:
 	var item := g.want().item
 	if makes(item):
-		return item
+		return item if item != "sandwich" or board else ""
 	if g.species != "person":
+		if board and _needs("sandwich").has(g.need):
+			return "sandwich"
 		for id: String in ["coffee", "hotdog"]:
 			if _needs(id).has(g.need):
 				return id
@@ -47,13 +72,14 @@ static func _needs(id: String) -> Array:
 
 
 ## How they take it. Their own luck, so that nothing else of the night changes. `plain`: on the first night.
-static func order(g: Guest, plain: bool) -> Dictionary:
-	var id := of(g)
+static func order(g: Guest, plain: bool, board := false) -> Dictionary:
+	var id := g.wish.item if g.wish and makes(g.wish.item) else "" if g.wish else _would(g, board)
+	g.order_for = id
 	if not id:
 		return {}
 	var luck := RandomNumberGenerator.new()
 	luck.seed = g.seed * 7919 + 13
-	return HotdogPrep.ask(luck, plain) if id == "hotdog" else CoffeePrep.ask(luck, plain)
+	return HotdogPrep.ask(luck, plain) if id == "hotdog" else SandwichPrep.ask(luck, plain) if id == "sandwich" else CoffeePrep.ask(luck, plain)
 
 
 ## Something made, perhaps for somebody else, held against what this one asked for.

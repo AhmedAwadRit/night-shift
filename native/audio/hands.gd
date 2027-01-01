@@ -14,7 +14,8 @@ const LOW := 0.74
 const HIGH := 1.5
 ## Louder and higher than coffee, by what comes out.
 const STREAM := {"black": [1.0, 1.0], "water": [0.9, 0.95], "milk": [0.62, 1.14], "mustard": [1.0, 0.94], "ketchup": [1.0, 1.05]}
-const DROPS := {"sugar": "prep_drop", "bag": "prep_bag", "salt": "prep_pinch", "onions": "prep_onions", "can": "prep_glug", "plantfood": "prep_glug"}
+const DROPS := {"sugar": "prep_drop", "bag": "prep_bag", "salt": "prep_pinch", "onions": "prep_onions", "can": "prep_glug", "plantfood": "prep_glug",
+	"cheese": "prep_sausage", "pickle": "prep_onions", "salad": "prep_bag", "crisps": "prep_crisps"}
 
 var _answers: Answers
 var _players: Players
@@ -74,7 +75,7 @@ func _on(what: String, id: String, whose: WeakRef) -> void:
 	var made: Dictionary = p.get("made")
 	match what:
 		"cup":
-			if id == "bun":
+			if id == "bun" or made.has("bread"):
 				_play("prep_bun")
 			else:
 				_play("prep_cup", {"pitch": 0.88 if id == "large" else 1.06})
@@ -102,17 +103,21 @@ func _on(what: String, id: String, whose: WeakRef) -> void:
 			_play(n, {"pitch": 1.25 if id == "plantfood" else lerpf(0.9, 1.15, level(p))})
 		"sausage":
 			_play("prep_sausage")
+		"top":
+			_play("prep_bun", {"pitch": 0.92})
+		"cut":
+			_play("prep_cut")
 		"lid":
 			if id == "wrap":
 				_play("prep_wrap")
 			else:
 				_play("prep_lid", {"pitch": 0.9 if made.get("cup") == "large" else 1.05})
 		"take":
-			_play("pick_paper" if made.has("bun") else "prep_take")
+			_play("pick_paper" if made.has("bun") or made.has("bread") else "prep_take")
 		"clear":
 			_shut()
 			# It has been emptied by now: what was in it has to be remembered.
-			_play("prep_bin" if made.has("bun") or _full < 0.05 else "prep_clear")
+			_play("prep_bin" if made.has("bun") or made.has("bread") or _full < 0.05 else "prep_clear")
 	_full = level(p) if made.has("cup") else 0.0
 
 

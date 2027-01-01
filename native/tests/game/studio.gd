@@ -17,7 +17,7 @@ const K := 6
 const EDGE := Color("#0b1f1b")
 const STOCK := {
 	"rack": ["pickles", "biscuits"], "stand": ["socks"], "fridge": ["milk"], "freezer": ["peas", "ice"], "coffee": ["coffee"], "grill": ["hotdog"],
-	"bin": ["socks"], "cooler": ["milk", "peas"],
+	"bin": ["socks"], "cooler": ["milk", "peas"], "deli": ["sandwich"],
 }
 
 ## How much of what somebody really is counts as their face, from the crown down. 0: all of them.

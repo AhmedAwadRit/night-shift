@@ -237,7 +237,7 @@ static func tube_spots(w: int, d: int) -> Array[PackedFloat64Array]:
 static func cap_of(s: Save, kind: String) -> int:
 	if kind == "coffee":
 		return 2 if s.up.get("brew", 0) else 1
-	if kind == "grill":
+	if kind == "grill" or kind == "deli":
 		return 3
 	var deep: int = s.up.get("deep", 0)
 	if kind == "backbar":
@@ -258,7 +258,7 @@ static func is_stocked(s: Save, id: String) -> bool:
 
 ## Makes its own, and is never delivered to.
 static func is_machine(kind: String) -> bool:
-	return kind == "coffee" or kind == "grill"
+	return kind == "coffee" or kind == "grill" or kind == "deli"
 
 
 ## What a full delivery would cost right now.

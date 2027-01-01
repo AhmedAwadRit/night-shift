@@ -2092,6 +2092,22 @@
   "takes": 3,
   "when": "it is tipped away to start again"
  },
+ "prep_crisps": {
+  "clips": [
+   "390171",
+   "390175",
+   "391500"
+  ],
+  "family": "making",
+  "from": "recorded",
+  "loud": -35,
+  "made": "A handful of thin dry plates landing on each other",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.36,
+  "takes": 3,
+  "when": "crisps go into a sandwich"
+ },
  "prep_cup": {
   "clips": [
    "332112"
@@ -2105,6 +2121,18 @@
   "secs": 0.501,
   "takes": 4,
   "when": "a paper cup comes off the stack and is stood under the tap"
+ },
+ "prep_cut": {
+  "clips": [],
+  "family": "making",
+  "from": "synthesised",
+  "loud": -35,
+  "made": "A bread knife through four edges, and the board under it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.689,
+  "takes": 3,
+  "when": "the crusts come off a sandwich, one side after the other"
  },
  "prep_drop": {
   "clips": [

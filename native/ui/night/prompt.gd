@@ -55,7 +55,7 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 			var cap := Shop.cap_of(n.save, r.kind)
 			var full := c.hands.size() >= n.carry
 			if machine and n.rules.by_hand and (not c.crate or n.rules.finite):
-				o.text = {"make": "Make a %s", "take": "Take the %s", "put": "Put the %s down"}[n.at_machine(r)] % p.name.to_lower()
+				o.text = {"make": "Make a %s", "take": "Take the %s", "put": "Put the %s down"}[n.at_machine(r)] % Handmade.word(id)
 				return o
 			if c.crate and n.rules.finite:
 				if c.filling == r:

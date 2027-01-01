@@ -6,6 +6,7 @@ const ALL := {
 	"coffee": ["Coffee", "item_coffee", ["Cup. Small or large.", "Coffee, past the first line. Over the brim it runs.", "Milk takes the other half, if they want it.", "Sugar, one at a time.", "Lid."]],
 	"tea": ["Tea", "item_coffee", ["Cup. Small or large.", "Bag first, then hot water on it.", "Let it stand.", "Milk last. Always last.", "Lid."]],
 	"hotdog": ["Hot dog", "item_hotdog", ["Bun.", "A golden one, unless they say dark. They go on turning.", "Sauce from end to end, once.", "Onions, if they said so.", "Paper."]],
+	"sandwich": ["Sandwich", "item_sandwich", ["White bread or brown.", "What they asked for, one on top of the other.", "A second slice.", "Crusts off, if they said so.", "Paper."]],
 }
 
 var id := ""
@@ -20,6 +21,8 @@ static func known(s: Save) -> Array[String]:
 		out.append("tea")
 	if s.taught.has("made-hotdog"):
 		out.append("hotdog")
+	if s.taught.has("made-sandwich"):
+		out.append("sandwich")
 	return out
 
 

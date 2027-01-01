@@ -125,3 +125,125 @@ func test_left_alone_it_leaves_nothing() -> void:
 	n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
 	await wait_for(func() -> bool: return n.tally.served == 1, "they take it all the same", 20.0)
 	same([n.tally.tips, n.tally.perfect, g.says.tone], [0.0, 0, "note"], "but pay nothing for it and say so: %s" % g.says.text)
+
+
+# ------------------------------------------------------------- sandwiches
+
+
+## A night with a sandwich counter, without the program round it: [night, somebody hungry at the counter].
+func _hungry(luck := 5) -> Array:
+	var s := Shop.new_save(7)
+	s.night = 4
+	s.money = 300.0
+	var deli := Daytime.buy_fixture(s, "deli")
+	check(deli != null and deli.slots[0].product == "sandwich", "there is room for it, and it knows what it makes")
+	var n := Night.new(s, 5, false, Rules.new())
+	var g := _guest("person", "hungry", luck)
+	g.state = "waiting"
+	g.order = Handmade.order(g, false, true)
+	g.says = Guest.Says.new("Is there anything to eat?", "ask")
+	n.guests.append(g)
+	n.phase = "shift"
+	return [n, g]
+
+
+func _slot(n: Night, kind: String) -> SlotRef:
+	return n.slots.filter(func(r: SlotRef) -> bool: return r.kind == kind and r.state.product == "sandwich")[0]
+
+
+func test_a_sandwich_made_here() -> void:
+	same(Handmade.order(_guest("person", "hungry"), false), {}, "without the counter nobody says how")
+	for sp: String in ["moth", "fossil"]:
+		var h := _guest(sp, "hungry")
+		Handmade.order(h, false, true)
+		same(Handmade.of(h), "hotdog" if sp == "fossil" else "sandwich", "%s, hungry, and a counter" % sp)
+	var all := _hungry()
+	var n: Night = all[0]
+	var g: Guest = all[1]
+	var board := _slot(n, "deli")
+	same(n.at_machine(board), "make", "theirs is made")
+	n._use_machine(board)
+	same([n.bench.id, n.bench.order, g.ordered], ["sandwich", g.order, true], "and they have said how")
+	n.made(board, "sandwich", Handmade.rightly("sandwich", g.order))
+	n.offer(g)
+	same([g.state, n.clerk.hands.size(), n.clerk.made.size()], ["thanking", 0, 0], "handed over")
+	same(n.tally.sales, Data.PRODUCTS.sandwich.price + 1.0, "for a euro more")
+
+
+func test_one_out_of_the_fridge_and_one_off_the_board() -> void:
+	var all := _hungry()
+	var n: Night = all[0]
+	var g: Guest = all[1]
+	var c := n.clerk
+	var board := _slot(n, "deli")
+	var fridge := _slot(n, "fridge")
+	var there := fridge.state.qty
+	n._use_slot(fridge)
+	same([c.hands, c.made.size(), fridge.state.qty], [["sandwich"] as Array[String], 0, there - 1], "one out of the fridge")
+	n._use_machine(board)
+	n.made(board, "sandwich", Handmade.rightly("sandwich", g.order))
+	same([c.hands.size(), c.made.size(), fridge.state.qty, n.tally.waste], [1, 1, there, 0.0], "it goes back into the fridge, and nothing is thrown away")
+	n._use_slot(fridge)
+	same([c.hands.size(), c.made.size(), fridge.state.qty, board.state.qty], [1, 0, there - 1, 1], "the other way round it waits on the board")
+	n.save.up.basket = 1
+	n._use_machine(board)
+	same([c.hands.size(), c.made.size()], [2, 1], "one of each")
+	n.offer(g)
+	same([c.hands.size(), c.made.size(), n.tally.perfect], [1, 0, 1], "they get the one that was made for them")
+	n._reshelve(c.hands.pop_back())
+	same([fridge.state.qty, board.state.qty], [there, 0], "and the other is a fridge's business")
+	all = _hungry(9)
+	n = all[0]
+	g = all[1]
+	g.ordered = true
+	n._use_slot(_slot(n, "fridge"))
+	n.offer(g)
+	same([g.state, n.tally.sales, n.tally.botched], ["thanking", Data.PRODUCTS.sandwich.price, 0], "one out of the fridge will do: %s" % g.says.text)
+
+
+func test_a_sandwich_with_the_keys() -> void:
+	await start(["--night", "4", "--seed", "4", "--skill", "expert"])
+	await in_mode("night")
+	app.mode.ropes(false)
+	app.save.money += 300.0
+	check(Daytime.buy_fixture(app.save, "deli") != null, "bought")
+	app.go(load("res://game/modes/night.gd").new(app))
+	await frames(4)
+	await in_mode("night")
+	app.mode.ropes(false)
+	app.ui.clear()
+	var n: Night = app.mode.night
+	n.walk_to(0.0, 0.0, {"kind": "slot", "ref": _slot(n, "deli")})
+	await on_screen("prep", 20.0)
+	var s: PrepScreen = app.ui.screen("prep")
+	var turns := 0
+	while app.ui.is_open("prep") and is_instance_valid(s) and turns < 60:
+		turns += 1
+		if s.prep.next() and s.at != s.prep.next():
+			await tap_key(KEY_D)
+		else:
+			await tap_key(KEY_E)
+		await frames(2)
+	await wait_for(func() -> bool: return not app.ui.is_open("prep"), "finished", 5.0)
+	await frames(3)
+	same([n.clerk.hands, n.clerk.made.size()], [["sandwich"] as Array[String], 1], "in the hand, in %d presses" % turns)
+	check(app.save.taught.has("made-sandwich") and UiRecipe.known(app.save).has("sandwich"), "and in the notebook")
+
+
+## Right beside a shelf there is no room to stand. One gets as near as one can, and that is that.
+func test_a_walk_comes_to_an_end() -> void:
+	var s := Shop.new_save(7)
+	s.fixtures.append(Placed.new(40, "freezer", 2, 2, 0, [SlotState.new("peas", 3), SlotState.new("ice", 3)]))
+	var n := Night.new(s, 5, false, Rules.new())
+	var inp := NightInput.new()
+	inp.mop = true
+	for to: Array in [[4.05, 3.1], [3.98, 2.5], [3.0, 3.06], [2.0, 2.2]]:
+		for from: Array in [[4.243, 3.142], [4.4, 3.4], [4.4, 1.6], [3.0, 3.6]]:
+			n.clerk.x = from[0]
+			n.clerk.z = from[1]
+			n.clerk.path = [PackedFloat64Array(to)]
+			var secs := 0.0
+			while n.clerk.path and secs < 6.0:
+				n.update(1.0 / 30.0, inp)
+				secs += 1.0 / 30.0
+			check(secs < 5.0, "from %s to %s in %.1f s" % [from, to, secs])

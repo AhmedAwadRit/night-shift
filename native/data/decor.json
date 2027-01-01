@@ -2,6 +2,7 @@
   "FIXTURES": {
     "bin": {"kind": "bin", "name": "Bargain bin", "w": 1, "d": 1, "slots": 1, "keep": ["shelf"], "cap": 8, "price": 28, "night": 3, "charm": 0, "height": 0.7, "group": "fittings", "blurb": "Nobody needs it. Everybody puts a hand in."},
     "cooler": {"kind": "cooler", "name": "Open cooler", "w": 2, "d": 1, "slots": 2, "keep": ["fridge"], "cap": 8, "price": 96, "night": 5, "charm": 0, "height": 0.9, "group": "fittings", "blurb": "Two cold products, and you can see over it."},
+    "deli": {"kind": "deli", "name": "Sandwich counter", "w": 1, "d": 1, "slots": 1, "keep": ["deli"], "cap": 3, "price": 68, "night": 4, "charm": 1, "height": 1.4, "group": "fittings", "blurb": "Made while they watch, and worth a euro more."},
     "table": {"kind": "table", "name": "Table and stools", "w": 2, "d": 1, "slots": 0, "keep": [], "cap": 0, "price": 64, "night": 3, "charm": 3, "height": 0.95, "group": "decor", "blurb": "For eating a sandwich as if it were a meal."},
     "scales": {"kind": "scales", "name": "Weighing machine", "w": 1, "d": 1, "slots": 0, "keep": [], "cap": 0, "price": 140, "night": 6, "charm": 5, "height": 1.7, "group": "decor", "blurb": "Most people get a weight. Some get a depth."},
     "mat": {"kind": "mat", "name": "Doormat", "w": 2, "d": 1, "slots": 0, "keep": [], "cap": 0, "price": 18, "night": 1, "charm": 1, "height": 0.02, "group": "floor", "flat": true, "blurb": "Put it at the door. Fewer muddy prints."},

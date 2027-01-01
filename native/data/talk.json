@@ -397,6 +397,7 @@
       {"say": "There is a statue on your bus. We know his head. We know it very well.", "if": ["@statue"]},
       {"say": "You moved the shelves. Number five walked into one. I walked into one.", "if": ["@moved"]},
       {"say": "That's us. That is a picture of me and nobody else.", "if": ["@hung.pigeons"]},
+      {"say": "You cut the edges off and throw them away. We have seen where. We are only saying that we've seen.", "if": ["@deli"]},
       {"say": "There's somebody in your clock. He only gets out on the hour. We are writing to him.", "if": ["@hung.loft"]},
       {"say": "Your mat says this way up. Number two has found that very useful.", "if": ["@mat"]}],
     "talks": [
@@ -534,6 +535,7 @@
       {"say": "That's the seat off the N4, on the floor. I'd know it anywhere. I've slept on that.", "if": ["@runner"]},
       {"say": "I got three socks out of your bin. I'm not complaining. It's a start.", "if": ["@bin"]},
       {"say": "I sat down for a minute. At the table. It's the first thing I've finished all week.", "if": ["@table"]},
+      {"say": "My dad did them corner to corner. I've never told anybody how I like mine. Nobody had a knife out.", "if": ["@deli"]},
       {"say": "Sorry, I thought you were the driver. Is it the hat? It's the hat.", "if": ["@wears.driver"]},
       {"say": "I have got a ticket. I've just put it somewhere.", "if": ["@wears.inspector"]},
       {"say": "Are those slippers? No, good. Somebody should.", "if": ["@wears.slippers"]},

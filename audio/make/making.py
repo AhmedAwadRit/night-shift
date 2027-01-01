@@ -131,6 +131,28 @@ def prep_sausage(i):
     return mix((tong(i), 0, -6), (tong(i + 5), 0.07, -3), (fat, 0.09, -12), (land, 0.44, 0), (bit(PAPER, 0.12, i, 700), 0.44, -12))
 
 
+@sound('prep_cut', loud=-35, takes=3, vary=(0.8, 1.5), when='the crusts come off a sandwich, one side after the other', made='A bread knife through four edges, and the board under it')
+def prep_cut(i):
+    g = rng(100 + i)
+    out = []
+    for k in range(4):
+        d = 0.125
+        s = t(d)
+        teeth = 0.45 + 0.55 * np.abs(np.sin(TAU * g.uniform(21, 26) * s)) ** 1.5
+        saw = moving(coloured(d, -3, 100 + i * 4 + k), np.linspace(1500, 2300 + 200 * (k % 2), 8), 'bp', 1.6) * teeth * env([(0, 0), (0.02, 1), (0.1, 0.8), (d, 0)], d)
+        board = level(modes(0.1, [(232 + 14 * k, 0.035, 0), (540, 0.022, -5), (1120, 0.012, -11)], tap(4, i * 4 + k, 0.8)), 0)
+        out += [(level(saw, 0), 0.05 + 0.138 * k, -5), (board, 0.05 + 0.138 * k + d, -2 if k == 3 else -7)]
+    return mix(*out)
+
+
+@sound('prep_crisps', loud=-35, takes=3, vary=(0.8, 1.5), when='crisps go into a sandwich', made='A handful of thin dry plates landing on each other')
+def prep_crisps(i):
+    def flake(k, r):
+        return modes(0.035, [(r.uniform(1300, 3000), 0.007, 0), (r.uniform(3200, 6800), 0.005, -2)], tap(0.6, k, 0.95)) * r.uniform(0.25, 1) ** 1.4
+    x = grains(0.36, flake, [60, 320, 240, 70, 20], 110 + i)
+    return mix((level(fade(x, 0.01, 0.1), 0), 0, 0), (fade(bit(THIN, 0.2, i, 1100), 0.02, 0.08), 0.03, -9))
+
+
 @sound('prep_lid', loud=-32, takes=4, vary=(0.6, 1.5), when='the lid is pressed on, all the way round', made='Thin plastic snapping over a rim, a hollow cup under it')
 def prep_lid(i):
     g = rng(110 + i)

@@ -32,6 +32,7 @@ var _think := 1.0
 var _sees: Dictionary[int, String] = {}
 var _picks: Dictionary[int, String] = {}
 var _route: Array[PackedFloat64Array] = []
+var _was: Array[PackedFloat64Array] = []
 var _stuck := 0.0
 ## At the machine, for so long already.
 var _busy := 0.0
@@ -72,8 +73,15 @@ func step(dt: float) -> NightInput:
 		i.mop = true
 		if not c.path and not _n.walk_to(_route[0][0], _route[0][1]):
 			_route.remove_at(0)
-		if _route and JsMath.hypot(c.x - _route[0][0], c.z - _route[0][1]) < 0.3:
+		if _n.rules.finite:
+			# What is behind something stays as it is.
+			if _route != _was:
+				_was = _route.duplicate()
+				_stuck = 0.0
+			_stuck += dt
+		if _route and (JsMath.hypot(c.x - _route[0][0], c.z - _route[0][1]) < 0.3 or _stuck > 5.0):
 			_route.remove_at(0)
+			_stuck = 0.0
 		if _route.size() > 6 and _urgent():
 			_route.clear()
 		return i
@@ -264,11 +272,13 @@ func _zone_dirt() -> float:
 	while z < 6.8:
 		var x := 2.4
 		while x < 4.2:
-			s += _n.grime.dirt_at(x, z)
-			k += 1
+			# Under a freezer it may be as it likes.
+			if not _n.rules.finite or _n.nav.clear(x, z, x, z, false):
+				s += _n.grime.dirt_at(x, z)
+				k += 1
 			x += 0.4
 		z += 0.4
-	return s / k
+	return s / maxi(1, k)
 
 
 func _lanes(everywhere: bool) -> Array[PackedFloat64Array]:

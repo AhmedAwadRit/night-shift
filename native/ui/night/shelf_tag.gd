@@ -44,8 +44,9 @@ func show_for(r: SlotRef, n: Night, at: Vector2, inside: Rect2, keep: Array) -> 
 	if key != _was or not visible:
 		var other := not _was.begins_with("%d.%d|%s|" % [r.uid, r.index, id]) or not visible
 		_was = key
-		_name = p.name
-		_kind = "%s  %s" % [KINDS.get(id, ""), Ui.euro(p.price)]
+		var here := machine and n.rules.by_hand
+		_name = Handmade.word(id).capitalize() if here and id == "sandwich" else p.name
+		_kind = "%s  %s" % [KINDS.get(id, ""), Ui.euro(p.price + (Handmade.FRESH.get(id, 0.0) if here else 0.0))]
 		_left = left
 		_none = not r.state.qty and not machine
 		_picture = "item_" + id

@@ -45,7 +45,7 @@ func _init() -> void:
 
 func refresh(n: Night) -> void:
 	var c := n.clerk
-	var key := "%s|%d|%s|%d" % [",".join(c.hands), c.crate, UiKeys.device, Ui.text_size]
+	var key := "%s|%d|%s|%d|%d" % [",".join(c.hands), c.crate, UiKeys.device, Ui.text_size, c.made.size()]
 	if key == _was:
 		return
 	var came := _was.count(",") < key.count(",") or (not _was.get_slice("|", 0) and c.hands) or (c.crate and _was.get_slice("|", 1) == "0")
@@ -68,10 +68,15 @@ func refresh(n: Night) -> void:
 			t.key = "cycle" if t.under else ""
 		_stand(t, came)
 	elif c.hands:
+		var made := c.made.map(func(m: Dictionary) -> String: return m.id)
 		for i in range(c.hands.size() - 1, -1, -1):
 			var id: String = c.hands[i]
 			var t := Held.new(Data.PRODUCTS[id].name)
 			t.id = id
+			if made.has(id):
+				# What was made here goes by its own name.
+				made.erase(id)
+				t.text = Handmade.word(id).capitalize() if id == "sandwich" else t.text
 			t.ahead = i == c.hands.size() - 1
 			if t.ahead and c.hands.size() > 1 and UiKeys.device != "touch":
 				t.key = "cycle"

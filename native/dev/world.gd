@@ -383,6 +383,8 @@ static func everything(turned: int) -> Save:
 					goods.erase(id)
 					goods.append(id)
 					break
+			if kind == "deli":
+				st.product = "sandwich"
 			st.qty = 8
 			slots.append(st)
 		out.fixtures.append(Placed.new(uid, kind, x, z, turned, slots))

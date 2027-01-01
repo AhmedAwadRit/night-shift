@@ -191,6 +191,8 @@ var _coins: Array[Coin] = []
 var _mud_in: float
 ## The machines, whatever people pick up in passing, and the pickles.
 var _makers: Array[SlotRef] = []
+## Somebody makes sandwiches here.
+var _board := false
 var _tempting: Array[SlotRef] = []
 var _tempting_x := PackedFloat64Array()
 var _tempting_z := PackedFloat64Array()
@@ -238,6 +240,7 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 	for s in slots:
 		if Shop.is_machine(s.kind):
 			_makers.append(s)
+			_board = _board or s.kind == "deli"
 			if rules.by_hand:
 				s.state.qty = 0
 		if Data.IMPULSE.has(s.state.product):
@@ -641,7 +644,7 @@ func _plan_visit(g: Guest) -> void:
 		g.looks = 1 + int(rng.chance(0.35))
 	g.patience = LOCAL if g.bus < 0 else 0.0
 	if rules.by_hand and not g.folk:
-		g.order = Handmade.order(g, save.night == 1)
+		g.order = Handmade.order(g, save.night == 1, _board)
 	if g.folk:
 		g.looks = 0
 		g.patience = Callers.WAITS
@@ -1718,14 +1721,19 @@ func offer(g: Guest) -> void:
 		return
 	c.hands.pop_back()
 	var how := {"grade": "", "faults": []}
+	var fresh := false
 	if rules.by_hand and Handmade.makes(id):
-		var i := _right_one(g, c.made)
+		var i := _right_one(g, c.made, id)
 		var m: Dictionary = c.made.pop_at(i) if i >= 0 else _how_of(id)
 		if g.order and m.how:
 			how = Handmade.judge(id, g.order, m.how)
+		elif g.order and g.ordered and id == "sandwich":
+			# They have said how they like it, and get the one out of the fridge.
+			how = Handmade.judge(id, g.order, {"made": SandwichPrep.PACKET})
+		fresh = not m.how.is_empty() and how.grade != "wrong"
 	var late := g.state == "stranded"
 	var perfect: bool = g.tries == 0 and not late and how.grade != "wrong"
-	var price := g.pays if g.pays else Data.PRODUCTS[id].price
+	var price: float = g.pays if g.pays else Data.PRODUCTS[id].price + (Handmade.FRESH.get(id, 0.0) if fresh else 0.0)
 	var hurry := 0.0 if late else maxf(0.0, bus.left / bus.dwell)
 	if rules.walk_ins and not late and (g.bus < 0 or bus.phase == "away"):
 		# Nobody is running for anything. A decent tip for not being kept waiting.
@@ -1846,9 +1854,21 @@ func _move_clerk(dt: float, inp: NightInput) -> void:
 		var dz := c.path[0][1] - c.z
 		var d := JsMath.hypot(dx, dz)
 		c.stall = c.stall + dt if c.speed < 0.25 else 0.0
-		if d < 0.09 or c.stall > 0.4:
+		if rules.finite:
+			# Brushing a corner to and fro is not standing still, and gets nobody anywhere either.
+			if c.aim != c.path[0]:
+				c.aim = c.path[0].duplicate()
+				c.nearest = INF
+			if d < c.nearest - 0.01:
+				c.nearest = d
+				c.held = 0.0
+			else:
+				c.held += dt
+		if d < 0.09 or c.stall > 0.4 or c.held > 0.7:
 			c.path.remove_at(0)
 			c.stall = 0.0
+			c.held = 0.0
+			c.nearest = INF
 		else:
 			var slow := minf(1.0, 0.35 + d * 1.8) if c.path.size() == 1 else 1.0
 			mx = (dx / d) * slow
@@ -1995,6 +2015,16 @@ func _nearer(x: float, z: float, reach: float, bias: float) -> bool:
 	return true
 
 
+## Behind the counter and turned to whoever stands there: nobody means the computer at their back.
+func _facing_somebody() -> bool:
+	if _fx < 0.5:
+		return false
+	for g in guests:
+		if g.state == "waiting" and absf(g.z - _cz) < 0.9:
+			return true
+	return false
+
+
 ## What pressing the button would do right now.
 func _pick_target() -> Variant:
 	var c := clerk
@@ -2034,7 +2064,7 @@ func _pick_target() -> Variant:
 			for b in boxes:
 				if _on_top(b) and _nearer(b.x, b.z, 1.0, 0.0):
 					best = {"kind": "box", "box": b}
-		if staff and _nearer(0.15, dm.d - COMPUTER, 0.9, -0.1):
+		if staff and not _facing_somebody() and _nearer(0.15, dm.d - COMPUTER, 0.9, -0.1):
 			best = {"kind": "computer"}
 	if c.hands.has("bulb"):
 		for i in tubes.size():
@@ -2165,7 +2195,8 @@ func _use_slot(s: SlotRef) -> void:
 		_use_machine(s)
 		return
 	if c.hands.size() >= carry:
-		if c.hands[-1] == p:
+		# One made by hand has no business in the fridge: it goes back to its board further down.
+		if c.hands[-1] == p and not (rules.by_hand and _by_hand(p) >= c.hands.count(p)):
 			c.hands.pop_back()
 			_reshelve(p, s)
 			return
@@ -2195,17 +2226,17 @@ func whose(id: String) -> Guest:
 	for g in guests:
 		if g.state != "waiting" and g.state != "stranded" or g.ready or g.stays or g.tale or not g.order or Handmade.of(g) != id:
 			continue
-		var i := _right_one(g, cups)
+		var i := _right_one(g, cups, id)
 		if i < 0:
 			return g
 		cups.remove_at(i)
 	return null
 
 
-## The one of these that is just as they asked for, or -1.
-func _right_one(g: Guest, cups: Array) -> int:
+## The one of these that is just as they asked for, or -1. There may be other things among them.
+func _right_one(g: Guest, cups: Array, id: String) -> int:
 	for i in range(cups.size() - 1, -1, -1):
-		if Handmade.judge(Handmade.of(g), g.order, cups[i].how).grade == "right":
+		if cups[i].id == id and Handmade.judge(id, g.order, cups[i].how).grade == "right":
 			return i
 	return -1
 
@@ -2214,9 +2245,9 @@ func _right_one(g: Guest, cups: Array) -> int:
 func at_machine(s: SlotRef) -> String:
 	var id := s.state.product
 	var g := whose(id)
-	if clerk.hands and clerk.hands[-1] == id:
+	if clerk.hands and clerk.hands[-1] == id and _by_hand(id):
 		return "make" if g else "put"
-	if s.state.qty and (not g or _right_one(g, _standing.get(s, [])) >= 0):
+	if s.state.qty and (not g or _right_one(g, _standing.get(s, []), id) >= 0):
 		return "take"
 	return "make"
 
@@ -2233,7 +2264,7 @@ func _use_machine(s: SlotRef) -> void:
 			if c.hands.size() >= carry:
 				_reshelve(c.hands.pop_back())
 			var all: Array = _standing.get(s, [])
-			var i := _right_one(g, all) if g else all.size() - 1
+			var i := _right_one(g, all, id) if g else all.size() - 1
 			s.state.qty -= 1
 			c.hands.append(id)
 			c.made.append(all.pop_at(i) if all else {"id": id, "how": {}})
@@ -2253,7 +2284,7 @@ func made(s: SlotRef, id: String, how: Dictionary) -> void:
 	bench = {}
 	var c := clerk
 	if c.hands.size() >= carry:
-		if c.hands[-1] == id:
+		if c.hands[-1] == id and _by_hand(id):
 			c.hands.pop_back()
 			_how_of(id)
 			tally.waste += Data.PRODUCTS[id].cost
@@ -2274,11 +2305,18 @@ func _how_of(id: String) -> Dictionary:
 	return {"id": id, "how": {}}
 
 
-## Back to the shelf given, or to the emptiest one that keeps it.
+## How many of these in the clerk's hands were made by hand.
+func _by_hand(id: String) -> int:
+	return clerk.made.filter(func(m: Dictionary) -> bool: return m.id == id).size()
+
+
+## Back to the shelf given, or to the emptiest one that keeps it. It has left the hands by now.
 func _reshelve(id: String, at: SlotRef = null) -> void:
+	# A sandwich comes out of the fridge or off the board, and goes back where it came from.
+	var mine := rules.by_hand and _by_hand(id) > clerk.hands.count(id)
 	if not at:
 		for s in slots:
-			if s.state.product == id and (not at or s.state.qty < at.state.qty):
+			if s.state.product == id and (not at or s.state.qty < at.state.qty) and (not _board or Shop.is_machine(s.kind) == mine):
 				at = s
 	if at and at.state.qty < (8 if at.kind == "backbar" else maxi(1, Data.FIXTURES[at.kind].cap)):
 		at.state.qty += 1
@@ -2289,6 +2327,8 @@ func _reshelve(id: String, at: SlotRef = null) -> void:
 		all.append(_how_of(id))
 		while all.size() > at.state.qty:
 			all.pop_front()
+	elif mine:
+		_how_of(id)
 	_emit({"e": "putback", "id": id, "ref": at})
 
 

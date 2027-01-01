@@ -21,6 +21,8 @@ var tall: Callable
 var looking := false
 ## A sheet lies on top of the counter: everything of the night is put away until it is gone.
 var quiet := false
+## Seconds until the camera is back from a close-up. What is said finds its place again once it stands still.
+var _coming := 0.0
 ## need_icons, hints: true or false. keys: "always", "learn" (gone once used a few times) or "never".
 var settings := {"need_icons": true, "hints": true, "keys": "learn"}
 
@@ -159,6 +161,7 @@ func _process(dt: float) -> void:
 		c.visible = not quiet
 	pink.modulate.a = 0.0 if quiet else 1.0
 	if quiet:
+		_coming = 0.35
 		prompt.visible = false
 		tag.visible = false
 		way.visible = false
@@ -180,6 +183,11 @@ func _process(dt: float) -> void:
 		if _tips[i].t <= 0.0:
 			till.ring(_tips[i].what, _tips[i].sum)
 			_tips.remove_at(i)
+	if _coming > 0.0:
+		_coming -= dt
+		speech.visible = false
+		if _coming <= 0.0:
+			speech.forget()
 	var keep: Array = []
 	var who := _people(n, keep)
 	_things(n, keep)
@@ -256,7 +264,7 @@ func _things(n: Night, keep: Array) -> void:
 		var r := Rect2(_spot(Vector3(1.0, 1.0, 1.0 + i)), Vector2.ZERO)
 		for q: Vector2 in [Vector2(2, 2 + i), Vector2(2, 1 + i), Vector2(1, 2 + i)]:
 			r = r.expand(_spot(Vector3(q.x, 1.0, q.y)))
-		keep.append([r.grow(-r.size.x * 0.12), 2.0])
+		keep.append([r.grow(-minf(r.size.x, r.size.y) * 0.12), 2.0])
 	var door := Rect2(_spot(Vector3(Shop.DOOR.x - 0.8, 0, 0)), Vector2.ZERO)
 	for q: Vector2 in [Vector2(0.8, 0), Vector2(-0.8, 2.1), Vector2(0.8, 2.1)]:
 		door = door.expand(_spot(Vector3(Shop.DOOR.x + q.x, q.y, 0)))
