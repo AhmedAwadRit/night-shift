@@ -4,7 +4,7 @@ extends Control
 ##   python tools/native/gd.py play res://tests/audio/library.tscn                  to listen
 ##   NS_LIMIT=900 python tools/native/gd.py shot res://tests/audio/library.tscn     silently, and
 ##                                                                                  says what was wrong
-##   either with   -- floor till        only those families, or sounds whose name begins so
+##   either with   floor till music voices        only those: families, or sounds whose name begins so
 ##
 ## Space holds it, left and right go back and on, up plays the same one again.
 
@@ -110,6 +110,11 @@ func _run() -> void:
 
 
 func _wait(secs: float) -> void:
+	if _silent:
+		# So many seconds of sound, however long this machine takes over them.
+		while _kit.clock() < secs and _jump == 0:
+			await get_tree().process_frame
+		return
 	var left := secs
 	while (left > 0.0 or _hold) and _jump == 0:
 		await get_tree().process_frame

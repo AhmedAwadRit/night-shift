@@ -119,3 +119,50 @@ def car_pass(i):
     e = (e / e.max()) ** 1.5
     w = fit(tyres(len(x) / SR + 0.1, i % 4), len(x)) * e
     return mix((level(x, 0), 0, 0), (level(w, 0), 0, -5))
+
+
+# ------------------------------------------------------------------ the supplier's van
+
+
+def small(secs, start, r):
+    """The same engine, four cylinders and a good deal less iron."""
+    return hp(peak(engine(secs, start, r), 210, 1.2, 4), 62)
+
+
+@sound('van_in', loud=-31, takes=2, vary=(0.4, 1), limit=1, gap=4, weight=2, when='the supplier\'s van draws up outside, five seconds before the boxes are in', made='A diesel engine, smaller, slowing in the wet; brakes; the engine shaken off')
+def van_in(i):
+    s = 4.6
+    k = np.linspace(0, 1, 60)
+    r = np.interp(k, [0, 0.3, 0.36, 0.6, 0.66, 0.78, 0.9, 1], [2.35, 1.75, 2.1, 1.5, 1.7, 1.38, 1.36, 0.7])
+    e = level(small(s, 0.5 + i, r), 0)
+    e = moving(e, np.interp(np.linspace(0, 1, 40), [0, 0.5, 0.75, 1], [300, 1500, 3000, 2600]), 'lp', 0.6)
+    e *= env([(0, 0), (0.8, 0.12), (1.9, 0.5), (2.9, 1), (3.9, 0.8), (4.15, 0.6), (4.4, 0)], s)
+    w = moving(tyres(s, i), np.interp(np.linspace(0, 1, 30), [0, 0.6, 1], [500, 3600, 2400]), 'lp', 0.6)
+    w = level(w, 0) * env([(0, 0), (0.7, 0.15), (2.0, 0.7), (2.7, 0.6), (3.15, 0), (s, 0)], s)
+    q = t(0.5)
+    squeak = np.sin(TAU * np.cumsum(np.interp(q, [0, 0.5], [2280 + 90 * i, 2050])) / SR) * (0.5 + 0.5 * slow(0.5, 30, i)) * env([(0, 0), (0.15, 1), (0.4, 0.5), (0.5, 0)], 0.5)
+    ratchet = [(knock(WOOD, k_, 1.9, 6000, 500), 3.55 + 0.045 * k_, -21) for k_ in range(5)]
+    return mix((e, 0, 0), (w, 0, -3), (squeak, 2.75, -25), *ratchet)
+
+
+@sound('van_door', loud=-31, takes=2, vary=(0.5, 1), limit=1, gap=1, weight=2, when='the side of the van slides open', made='A steel door on a rail, and its stop')
+def van_door(i):
+    roll = speed(clip(378866, 0.8 + 0.2 * i, 2.1, 0.05, 0.12), 1.35)
+    roll = low_shelf(hp(roll, 90), 400, 5)
+    tin = modes(0.5, [(92, 0.2, 0), (173, 0.18, -2), (331, 0.14, -6), (742, 0.08, -11)], tap(4, i, 0.7))
+    return mix((level(modes(0.1, [(640, 0.03, 0), (1480, 0.02, -4)], tap(0.8, i)), 0), 0, -7), (level(roll, 0), 0.06, -5), (level(tin, 0), len(roll) / SR - 0.02, 0), (knock(HEAVY, i + 1, 1.3, 2500), len(roll) / SR - 0.02, -3))
+
+
+@sound('van_out', loud=-32, takes=2, vary=(0.4, 1), limit=1, gap=4, weight=1, when='and drives off', made='The same engine, started and sent away')
+def van_out(i):
+    s = 5.0
+    k = np.linspace(0, 1, 80)
+    r = np.interp(k, [0, 0.1, 0.14, 0.2, 0.46, 0.5, 0.8, 1], [0.55, 0.6, 1.5, 1.4, 2.3, 1.7, 2.2, 2.3])
+    e = level(small(s, 0.5 + 0.7 * i, r), 0)
+    q = t(s)
+    crank = np.where(q < 0.55, 0.5 + 0.5 * np.sin(TAU * 7.5 * q), 1.0)
+    e = moving(e * crank, np.interp(np.linspace(0, 1, 40), [0, 0.2, 0.5, 0.8, 1], [1800, 3200, 2200, 700, 260]), 'lp', 0.6)
+    e *= env([(0, 0), (0.05, 0.4), (0.5, 0.4), (0.7, 0.9), (1.2, 0.7), (2.0, 1), (3.0, 0.55), (s, 0)], s)
+    w = moving(tyres(s, 2 + i), np.interp(np.linspace(0, 1, 30), [0, 0.5, 1], [1800, 3800, 500]), 'lp', 0.6)
+    w = level(w, 0) * env([(0, 0), (1.3, 0), (2.4, 0.6), (3.2, 0.45), (s, 0)], s)
+    return mix((e, 0, 0), (w, 0, -5))

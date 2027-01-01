@@ -162,3 +162,26 @@ def power_on(i):
     up *= np.interp(np.linspace(0, 1, len(up)), [0, 0.03, 0.35, 0.6, 1], [0, 0.6, 1, 0.6, 0])
     lights = [(tube_on(k % 3), 0.18 + a, -13 - k) for k, a in enumerate((0.0, 0.13, 0.31, 0.42))]
     return mix((level(thunk, 0), 0, 0), (up, 0.05, -9), *lights)
+
+
+# ------------------------------------------------------------------ the shift begins
+
+
+@sound('punch_clock', loud=-22, takes=2, vary=(0.2, 1), limit=1, gap=1, weight=3, when='the card goes in and the shift begins: the card, the lever, the hammer, and one stroke of the bell', made='Card in a slot, a ratchet, heavy iron coming down, a spring, and a bell lower than the till\'s')
+def punch_clock(i):
+    g = rng(400 + i)
+    iron = modes(0.34, [(83, 0.12, 0), (149, 0.11, -1), (287, 0.08, -4), (611, 0.06, -8), (1290, 0.04, -13), (2740, 0.02, -19)], tap(2.6, i, 0.7), i)
+    teeth = [(level(modes(0.04, [(1150 * r, 0.014, 0), (2600 * r, 0.01, -3), (4700 * r, 0.006, -8)], tap(0.5, k, 0.9), k), 0), 0.018 + 0.017 * k, -17 + k) for k, r in enumerate(1 + 0.03 * np.arange(4))]
+    spring = modes(0.24, [(392 * g.uniform(0.98, 1.02), 0.12, 0), (931, 0.1, -3), (1777, 0.07, -6), (3120, 0.04, -12)], tap(1.1, i, 0.8), i + 3)
+    ding = modes(1.5, [(1318.5, 1.1, 0), (1323, 0.9, -8), (2639, 0.6, -9), (3560, 0.45, -11), (5290, 0.25, -17), (7410, 0.14, -22)], tap(0.5, 3, 0.8), 2)
+    return wet(mix((bit([(334214, 0.1, 4.9)], 0.11, i * 3 + 2, 500), 0, -11), *teeth, (level(iron, 0), 0.088, 0), (knock(HEAVY, 1 + i, 1.5, 3600), 0.088, -4), (level(spring, 0), 0.205, -11), (knock(SET, i, 1.25, 4200), 0.21, -9), (fade(level(ding, 0), 0.0005, 0.3), 0.235, -12)), SHOP, 0.35)[:n(1.9)]
+
+
+@sound('unlock', loud=-30, takes=2, vary=(0.4, 1), limit=1, gap=1, weight=2, when='the shop is open: the bolt of the front door is drawn', made='A steel bolt in two turns, and the glass it holds')
+def unlock(i):
+    def turn(k, a, d):
+        x = modes(0.2, [(f * (1 + 0.03 * k) , s, l) for f, s, l in [(188, 0.07, 0), (430, 0.06, -2), (1080, 0.045, -4), (2210, 0.03, -7), (4300, 0.018, -12)]], tap(1.0, 410 + i * 5 + k, 0.85), k)
+        return (level(x, 0), a, d)
+    slide_ = bit([(188204, 0.5, 26.0)], 0.12, i + 7, 700, r=1.5)
+    glass = level(modes(0.4, [(141, 0.16, 0), (263, 0.14, -3), (577, 0.08, -9)], tap(5, i, 0.5)), 0)
+    return mix(turn(0, 0, -7), (slide_, 0.02, -14), turn(1, 0.13, -3), turn(2, 0.34, -6), (slide_, 0.36, -15), turn(3, 0.47, 0), (glass, 0.475, -7))

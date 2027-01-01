@@ -27,6 +27,9 @@ const NAMED := [
 const SILENT := {
 	"met": "the note that follows it does", "over": "the closing up does", "keepsake": "the screen that shows it does",
 	"board": "the ending does", "stay": "the ending does",
+	"bell": "the director rings it", "punch": "a question comes first", "prepare": "what is made is heard by itself",
+	"computer": "its screen does", "stockroom": "the curtain does", "at-counter": "they only stand there",
+	"arrive": "they are still out in the rain", "story": "the screen with their words does", "farewell": "their feet do",
 }
 ## Tests may ask for sounds that do not exist, to see what happens.
 const LEAVE := ["res://tests/", "res://audio/", "res://addons/"]
@@ -162,7 +165,7 @@ func _voices() -> void:
 	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Throats.TABLE))
 	var bank := Bank.new(Throats.FILE)
 	var n := 0
-	for who: String in Throats.THROAT:
+	for who: String in Throats.THROAT.keys() + Throats.FOLK.keys():
 		var d: Variant = table.get(who)
 		if d == null:
 			_wrong(who + " has no voice")
@@ -175,10 +178,22 @@ func _voices() -> void:
 		for need: String in ["t"] + ([] if who in ["statue", "fossil"] else ["s"]) + (["end"] if who == "signal" else []):
 			if not d.syllables.any(func(r: Array) -> bool: return r[0] is String and r[0] == need):
 				_wrong("%s can not say %s" % [who, need])
-		for also: String in ["tread_"] + (["under_"] if who != "person" else []) + ["incident_"]:
+		for also: String in ["under_"] if Throats.FOLK.has(who) else ["tread_"] + (["under_"] if who != "person" else []) + ["incident_"]:
 			if _shelf.find(also + who) == null:
 				_wrong("there is no " + also + who)
-	print("%d voices, %d syllables" % [Throats.THROAT.size(), n])
+	# Everybody in the book either has a voice, or knocks and never says a word.
+	var folk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/talk.json")).FOLK
+	for who: String in folk:
+		if who == Answers.KNOCKS:
+			for id: String in folk[who].nodes:
+				if folk[who].nodes[id].has("say"):
+					_wrong("%s %s: says something, and has no voice" % [who, id])
+		elif not Throats.FOLK.has(who):
+			_wrong(who + " has no voice of their own")
+	var dash := _shelf.find("knock_long")
+	if absf(dash.secs - Throats.KNOCK_LEAD - 3.0 * Morse.BEAT) > 0.002:
+		_wrong("a dash is %.3f s long and three beats are %.3f" % [dash.secs - Throats.KNOCK_LEAD, 3.0 * Morse.BEAT])
+	print("%d voices, %d syllables" % [Throats.THROAT.size() + Throats.FOLK.size(), n])
 
 
 func _goods() -> void:
@@ -216,7 +231,7 @@ func _names() -> void:
 func _events() -> void:
 	var said := RegEx.create_from_string("\"e\":\\s*\"([a-z-]+)\"")
 	var all := {}
-	for f in _all("res://sim/"):
+	for f in _all("res://sim/") + _all("res://talk/"):
 		for m in said.search_all(FileAccess.get_file_as_string(f)):
 			all[m.get_string(1)] = true
 	var answers := FileAccess.get_file_as_string("res://audio/answers.gd")

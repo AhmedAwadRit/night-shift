@@ -15,6 +15,7 @@ const TERMINAL := Vector3(1.7, 1.1, 0.0)
 const DOOR := Vector3(4.2, 1.0, 0.0)
 const STOP := Vector3(4.4, 1.0, -3.2)
 const BUS := Vector3(5.6, 1.0, -4.5)
+const VAN := Vector3(1.6, 1.0, -4.0)
 
 ## What each thing for sale is, in the hand.
 const GOODS := {
@@ -26,11 +27,16 @@ const GOODS := {
 	"batteries": "small", "foil": "box",
 }
 
+## Says everything with a knuckle (data/talk.json).
+const KNOCKS := "headland"
+
 ## What a moment in somebody's movement sounds like (Body.mark). Feet are in feet.gd.
 const MARKS := {"beep": "scan", "key": "till_key", "drawer": "till_open", "shut": "till_shut", "pocket": "pocket"}
 
 ## The clerk's hands are seen on the till, and their movement says when a key goes down.
 var till_by_mark := false
+## The last piece has just gone out of the box in the clerk's arms.
+var _emptied := false
 
 var _players: Players
 var _shelf: Shelf
@@ -107,7 +113,27 @@ func _say(g: Variant, mood := "plain", wait := 0.0) -> void:
 	var says: Variant = field(g, "says")
 	if says == null or field(says, "tone", "") == "note":
 		return
-	_throats.say(field(g, "species", "person"), field(says, "text", ""), g if g is Object else _spot(g), mood, wait, int(field(g, "seed", 1)))
+	speak(g, field(says, "text", ""), mood, wait)
+
+
+## A guest says this. Who comes back with a story has a voice of their own; whoever knocks has none at all, and what
+## stands on the slip then is what one sees them do.
+func speak(g: Variant, text: String, mood := "plain", wait := 0.0) -> void:
+	var who: String = field(g, "folk", "")
+	if who == KNOCKS:
+		return
+	if not Throats.FOLK.has(who):
+		who = field(g, "species", "person")
+	_throats.say(who, text, g if g is Object else _spot(g), mood, wait, int(field(g, "seed", 1)))
+
+
+## They knock this: Morse.beats(), or nothing to leave off.
+func knock(g: Variant, beats: Array, wait := 0.0) -> void:
+	var dot := _shelf.find("knock")
+	var dash := _shelf.find("knock_long")
+	_shelf.fetch(dot)
+	_shelf.fetch(dash)
+	_throats.knock(beats, g if g is Object else _spot(g), wait, dot, dash)
 
 
 ## Something the hands do.
@@ -116,8 +142,8 @@ func mark(what: String, at: Variant) -> void:
 		play(MARKS[what], at)
 
 
-## One event of the rules, a dictionary or anything with the same fields. Three make no sound of
-## their own: `met`, `over`, and `keepsake`, which has its sound when the thing is shown.
+## One event of the rules, a dictionary or anything with the same fields. Some make no sound of
+## their own, and tests/audio/check.gd says of each of them why.
 func event(e: Variant) -> void:
 	var g: Variant = field(e, "g")
 	var ref: Variant = field(e, "ref")
@@ -135,8 +161,24 @@ func event(e: Variant) -> void:
 			play("bus_out", BUS)
 		"alight":
 			play("chime", null, {"gain": 0.8})
-		"ask", "talk":
+		"ask", "talk", "chat":
 			_say(g)
+		"hail":
+			# A hand goes up. Nobody here would call out.
+			if field(g, "folk", "") == KNOCKS:
+				knock(g, [PackedFloat64Array([0.0, 0.1])], 0.25)
+			else:
+				play("throat", g, {"delay": 0.2})
+		"spill":
+			play("put_cup", _spot(e, 0.1), {"pitch": 0.92})
+			play("splash", _spot(e, 0.1), {"gain": 0.5, "pitch": 1.25, "delay": 0.03})
+		"clock-in":
+			# The card is down half a second after the clerk has reached for it, see World.
+			play("punch_clock", field(e, "at"), {"delay": 0.5})
+			play("unlock", DOOR, {"delay": 2.1})
+		"van":
+			if not field(e, "on", false):
+				_unload(int(field(e, "n", 5)), field(e, "at"))
 		"take":
 			_from_shelf(ref, at)
 			handle("pick", field(e, "id", ""), at)
@@ -148,13 +190,23 @@ func event(e: Variant) -> void:
 			if field(e, "on", false):
 				play("cardboard", null, {"gain": 0.8})
 				play("crate_lift", null, {"delay": 0.09})
+				if field(e, "id", ""):
+					handle("pick", field(e, "id", ""), null, {"delay": 0.22, "gain": 0.5})
+			elif _emptied:
+				play("crate_fold", null, {"delay": 0.3})
 			else:
-				play("crate_set")
+				# A full one comes down harder than one with two packets in it.
+				var n := clampf(field(e, "n", 5) / 5.0, 0.2, 2.0)
+				play("crate_set", null, {"gain": 0.7 + 0.3 * minf(1.0, n), "pitch": 1.12 - 0.12 * minf(1.0, n)})
+				if field(e, "id", ""):
+					handle("put", field(e, "id", ""), null, {"delay": 0.03, "gain": 0.45})
+			_emptied = false
 		"restock":
 			play("restock", at)
 			handle("put", field(field(ref, "state"), "product", ""), at, {"delay": 0.16, "gain": 0.8})
 		"stocked":
 			handle("put", field(e, "id", ""), at, {"delay": 0.16, "gain": 0.7})
+			_emptied = int(field(e, "left", 1)) == 0
 		"ready":
 			play("ready", at)
 		"serve":
@@ -201,6 +253,13 @@ func event(e: Variant) -> void:
 				play("trust")
 		"dawn":
 			play("dawn")
+
+
+## The boxes off the van, one on the other, and it drives away. Its coming was heard already (air.gd).
+func _unload(pieces: int, at: Variant) -> void:
+	for i in clampi(ceili(pieces / 5.0), 1, 4):
+		play("crate_set", at, {"delay": 0.1 + i * 0.36, "gain": 0.65 - 0.1 * i, "pitch": 1.0 + 0.05 * i})
+	play("van_out", VAN, {"delay": 2.3})
 
 
 ## A glass door or a lid comes first, if there is one.

@@ -15,7 +15,8 @@ extends Node
 #                                             every frame while a night runs. Listens for footsteps, the
 #                                             mop, machines, the bus, the rain at the door and the band.
 #                                             `door` 0 shut to 1 open, `dawn` 0 to 1; leave them out
-#                                             and they are worked out as the browser version did
+#                                             and they are worked out as the browser version did. Also `hung`,
+#                                             what hangs where (Save.hung), and `curtain`, true while it is parted
 #   Sound.follow(null, {dawn = 1})            between nights, if there is a door or a sky to tell of
 #   body.mark.connect(func(m: String) -> void: Sound.mark(m, guest))
 #                                             moments in a movement: beep, key, drawer, shut, pocket,
@@ -36,7 +37,11 @@ extends Node
 # PEOPLE AND GOODS
 #   Sound.voice("moth", "Is it wool?", guest, "upset")     plain, happy or upset
 #   Sound.mouth(guest) -> 0 to 1              how far open their mouth is now
+#   Sound.speak(guest, "Is it wool?")         the same, in the voice that is theirs: the people with a story
+#                                             of their own have one each
+#   Sound.knock(guest, Morse.beats("TEA"), 0.35)   Morse on the counter, exactly in time. [] leaves off
 #   Sound.goods("pick", "socks", at)          pick, put or give, for any product
+#   Sound.making(prep, at)                    a coffee or a hot dog made by hand: follows the Prep by itself
 #   Sound.step("moth", at, "lino")            street, lino, tile, wet or ice. follow() does this
 #
 # THE DESK
@@ -57,6 +62,7 @@ const Throats := preload("res://audio/throats.gd")
 const Air := preload("res://audio/air.gd")
 const Feet := preload("res://audio/feet.gd")
 const Answers := preload("res://audio/answers.gd")
+const Hands := preload("res://audio/hands.gd")
 
 ## What makes the tape drag, how badly and for how long.
 const DRAG := {"harm": [0.8, 1.6], "streak_lost": [0.4, 0.7], "strand": [0.5, 1.2]}
@@ -91,6 +97,7 @@ var _throats: Throats
 var _air: Air
 var _feet: Feet
 var _answers: Answers
+var _hands: Hands
 var _night: Variant = null
 var _night_no := 0
 var _t := 0.0
@@ -117,7 +124,8 @@ func _init() -> void:
 	_air = Air.new(_players, _shelf, _desk)
 	_feet = Feet.new(_players, _shelf)
 	_answers = Answers.new(_players, _shelf, _throats)
-	for n: Node in [_players, radio, _throats, _air, _feet, _answers]:
+	_hands = Hands.new(_answers, _players, _shelf)
+	for n: Node in [_players, radio, _throats, _air, _feet, _answers, _hands]:
 		add_child(n)
 	_answers.played.connect(_ripple)
 	radio.slipped.connect(func() -> void: play("under_signal", null, {"bus": "Radio", "gain": 1.4}))
@@ -198,21 +206,57 @@ func mouth(of: Object) -> float:
 	return _throats.mouth(of)
 
 
+## A guest of the rules says this, in the voice that is theirs.
+func speak(g: Object, text: String, mood := "plain", delay := 0.0) -> void:
+	_answers.speak(g, text, mood, delay)
+
+
+## A guest knocks this on the counter: Morse.beats(...), the first of them in `delay` seconds. None: they leave off.
+func knock(g: Object, beats: Array, delay := 0.0) -> void:
+	_answers.knock(g, beats, delay)
+
+
+## Something is made by hand at this place: everything heard of it comes from the Prep itself.
+func making(prep: RefCounted, at: Variant = null) -> void:
+	_hands.follow(prep, at)
+
+
 # ------------------------------------------------------------------ the rules
 
 
 func event(e: Variant) -> void:
 	var what := String(Answers.field(e, "e", "")).replace("_", "-")
-	if what in ["tube", "salted"] and _night and e is Dictionary and not (e as Dictionary).has("at"):
+	if what in ["tube", "salted", "clock-in", "van", "crate"] and _night and e is Dictionary and not (e as Dictionary).has("at"):
 		e = (e as Dictionary).duplicate()
-		if what == "tube":
-			var t: PackedFloat64Array = _night.tube_at[int(e.i)]
-			e.at = Vector3(t[0], 2.5, t[1])
-		else:
-			e.at = Vector3(_night.clerk.x, 0.1, _night.clerk.z)
+		match what:
+			"tube":
+				var t: PackedFloat64Array = _night.tube_at[int(e.i)]
+				e.at = Vector3(t[0], 2.5, t[1])
+			"salted":
+				e.at = Vector3(_night.clerk.x, 0.1, _night.clerk.z)
+			"clock-in":
+				var p: PackedFloat64Array = PackedFloat64Array(_night.punch_clock())
+				e.at = Vector3(p[0], 1.2, p[1])
+			"van":
+				e.at = Vector3(1.5, 0.3, _night.dm.d - 0.4)
+			"crate":
+				_box(e)
 	_answers.event(e)
 	if what == "dawn":
 		scene("dawn", _night_no)
+
+
+## What is in the box that is taken up or set down, and how much of it. The rules say only that.
+func _box(e: Dictionary) -> void:
+	var c: Variant = _night.clerk
+	if e.on:
+		e.id = c.get("box")
+		e.n = c.crate
+	else:
+		var b: Variant = _night.boxes[-1] if _night.get("boxes") else null
+		if b and Vector2(b.x - c.x, b.z - c.z).length() < 1.4:
+			e.id = b.id
+			e.n = b.n
 
 
 ## A moment in somebody's movement. `who` is the guest or the clerk whose body it is.
@@ -239,6 +283,8 @@ func follow(night: Variant, world := {}) -> void:
 		_left = 99
 	_door = world.get("door", -1.0)
 	_dawn = world.get("dawn", -1.0)
+	_air.hung = world.get("hung", {})
+	_air.parted = world.get("curtain", false)
 
 
 func scene(which: String, night := _night_no, jukebox := false) -> void:
@@ -259,6 +305,7 @@ func scene(which: String, night := _night_no, jukebox := false) -> void:
 	_air.change()
 	_feet.change()
 	_answers.change()
+	_hands.change()
 	_throats.quiet()
 
 
@@ -304,6 +351,7 @@ func hush(on: bool) -> void:
 ## Stop everything at once, for a test or before leaving.
 func silence() -> void:
 	_answers.change()
+	_hands.change()
 	_throats.quiet()
 	_players.stop_all(0.05)
 	radio.scene("")
@@ -320,12 +368,13 @@ func _process(_dt: float) -> void:
 	_t += dt
 	_shelf.stock_up(1000)
 	_answers.tick(_t)
+	_hands.tick()
 	if now != "":
 		_listen(dt)
 		_air.tick(_t, dt, now, _night)
 	radio.talk = _throats.talk
 	radio.tick(_t, dt)
-	_throats.tick(_t, dt)
+	_throats.tick(dt)
 	_desk.tick(dt)
 	_players.tick(_t, dt)
 

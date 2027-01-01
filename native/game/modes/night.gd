@@ -270,6 +270,7 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 		"prep back":
 			_made({})
 		"stockroom take":
+			app.sound.play("box_open", Vector3(0.1, 1.0, night.dm.d - 0.85), {"gain": 0.8})
 			night.fetch_box(d.id)
 			_out_again()
 		"stockroom back":
@@ -302,9 +303,9 @@ func listen(g: Guest) -> void:
 		"head": func() -> Vector2: return app.world.on_screen(app.world.bubble_place(g)),
 	})
 	s.beat.connect(func(down: bool) -> void:
-		app.world.hear({"e": "tap", "g": g, "down": down})
-		if down:
-			app.sound.play("knock", Vector3(1.7, 1.05, g.z), {"gain": 0.5}))
+		app.world.hear({"e": "tap", "g": g, "down": down}))
+	s.knocks.connect(func(beats: Array, wait: float) -> void: app.sound.knock(g, beats, wait))
+	s.speaks.connect(func(text: String) -> void: app.sound.speak(g, text))
 	app.came.emit("talk")
 
 
@@ -314,6 +315,7 @@ func _heard_out() -> void:
 	var g := _with
 	_with = null
 	if g:
+		app.sound.knock(g, [])
 		night.callers.told(g)
 
 
@@ -364,6 +366,7 @@ func make(e: Dictionary) -> void:
 	_top = PrepBench.make(p, w.fx)
 	on_.add_child(_top)
 	on_.set_meta("bench", true)
+	app.sound.making(p, on_.global_position + Vector3.UP)
 	app.director.work_at(PrepBench.pose(on_, _top))
 	var s: PrepScreen = app.ui.open("prep", {
 		"prep": p, "place": func(id: String) -> Vector2: return w.on_screen(_top.place(id)) if is_instance_valid(_top) else Vector2.ZERO,
@@ -427,7 +430,6 @@ func order() -> void:
 	if bot:
 		return
 	app.ui.open("supplier", {"save": night.save, "night": true, "coming": not night.van.is_empty()})
-	app.sound.play("switch")
 	app.came.emit("supplier")
 
 
@@ -436,8 +438,6 @@ func van(e: Dictionary) -> void:
 	if e.on:
 		coach.tip("van", Data.TIPS.van.text, Data.TIPS.van.secs)
 		return
-	app.sound.play("car_pass", Vector3(4.0, 0.5, -4.0))
-	app.sound.play("crate_set", Vector3(1.5, 0.3, night.dm.d - 0.4), {"delay": 0.5})
 	coach.notice(Data.TIPS.van.here, 6.0)
 
 

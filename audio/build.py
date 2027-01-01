@@ -16,7 +16,7 @@ sys.path.insert(0, f'{HERE}/lib')
 sys.stdout.reconfigure(encoding='utf-8')
 import shelf  # noqa: E402
 
-FAMILIES = ['till', 'goods', 'fittings', 'floor', 'doors', 'bus', 'world', 'guests', 'cues', 'screen']
+FAMILIES = ['till', 'goods', 'making', 'fittings', 'floor', 'doors', 'bus', 'world', 'guests', 'cues', 'screen']
 
 
 def main():

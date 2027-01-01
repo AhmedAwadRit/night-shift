@@ -1,7 +1,10 @@
 """Rain, wind, the road, the terminus, and the building itself."""
+import json
+
 import numpy as np
+import soundfile as sf
 from parts import *
-from shelf import clip, orig, sound
+from shelf import DATA, OUT, clip, orig, sound
 
 # ------------------------------------------------------------------ rain, in layers
 
@@ -197,3 +200,63 @@ def town(i):
     a = bed(235541, 0.5, 16.5, 24, 16, 5.0, 1.9, 45, 0.7)
     b = bed(344573, 5.0, 22.0, 24, 17, 6.0, 2.3, 60, 0.5)
     return around(mix((level(a, 0), 0, 0), (level(b, 0), 0, -4)), lambda x: lp(x, 1900, 1))
+
+
+# ------------------------------------------------------------------ small things somebody has put up
+
+
+@sound('flip_leaf', bus='ambience', loud=-46, takes=7, vary=(0.5, 1.2), limit=2, gap=0.06, weight=0, when='the flip clock, if it hangs there: a leaf for every minute of the night, and no ticking', made='A small sheet of plastic falling on the next')
+def flip_leaf(i):
+    g = rng(500 + i)
+    leaf = lambda k, r: level(modes(0.05, [(f * r * g.uniform(0.96, 1.04), s, l) for f, s, l in [(610, 0.014, -3), (1480, 0.013, 0), (2950, 0.01, -2), (5400, 0.006, -7)]], tap(0.8, k, 0.9), k), 0)
+    air_ = level(lp(white(0.03, i), 3000) * env([(0, 0), (0.026, 1), (0.03, 0)], 0.03), 0)
+    return mix((leaf(i, 1.25), 0, -12), (air_, 0.012, -17), (leaf(i + 9, 1.0), 0.042, 0), (leaf(i + 20, 1.15), 0.064 + g.uniform(0, 0.01), -14))
+
+
+@sound('loft_bird', bus='ambience', loud=-42, takes=3, vary=(0.1, 1), limit=1, gap=5, weight=1, when='the pigeon loft clock, on the hour. They take turns', made='A little wooden door, two breaths through a wooden pipe, the door again')
+def loft_bird(i):
+    g = rng(520 + i)
+    door_ = lambda k, r: level(modes(0.08, [(f * r, s, l) for f, s, l in [(540, 0.03, 0), (1130, 0.022, -3), (2380, 0.012, -8)]], tap(1.0, k, 0.8), k), 0)
+    def pipe(f, d, k):
+        s = t(d)
+        e = env([(0, 0), (0.035, 1), (d * 0.6, 0.85), (d, 0)], d)
+        q = f * (1 + 0.014 * np.minimum(1, s / 0.05) - 0.02 * (s / d) ** 2)
+        p = TAU * np.cumsum(q) / SR
+        breath = bp(white(d, 530 + k), f * 1.5, f * 7, 1)
+        return level((np.sin(p) + 0.05 * np.sin(2 * p) + 0.13 * np.sin(3 * p)) * e, 0) + 0.10 * level(breath, 0) * e
+    f = [349.2, 392.0, 329.6][i]
+    return wet(mix((door_(i, 1.0), 0, -9), (pipe(f, 0.17, i), 0.16, -2), (pipe(f * 0.89, 0.34, i + 5), 0.37, 0), (door_(i + 3, 0.86), 0.92, -7)), room(src=(0.2, 2.3, 5.3), ear=(4.5, 1.7, 5.5), rt=0.4, seed=9)[:, 0], 0.5)[:n(1.3)]
+
+
+@sound('neon_buzz', bus='ambience', loud=-51, loop=True, vary=(0, 0), limit=1, weight=0, when='close to a neon sign in the window', made='Mains hum worked out note by note, thinner than a tube\'s, and never quite steady')
+def neon_buzz(i):
+    d = 8
+    s = t(d)
+    r = rng(540)
+    x = np.zeros(len(s))
+    for k in range(1, 40):
+        g = -1.6 * np.log2(k) - 0.22 * k + (4 if k % 3 == 0 else 0) - (8 if k == 1 else 0)
+        x += lin(g + r.uniform(-3, 3)) * np.sin(TAU * 100 * k * s + r.uniform(0, 6.28)) * (1 + 0.5 * (slow(d, 1.1, 50 + k) - 0.5))
+    dips = 1 - 0.35 * np.clip(slow(d, 2.5, 77) * 4 - 3, 0, 1)
+    return around(level(x, 0) * dips, lambda q: peak(hp(q, 240, 1), 1900, 1.0, 5))
+
+
+SAYS = f'{OUT}/voices'
+
+
+@sound('radio_hello', bus='ambience', loud=-43, takes=4, vary=(0.4, 1.5), limit=1, gap=20, weight=0, when='the small radio on the counter, seldom, and only to whoever stands at it. It gets one station', made='Two syllables of the browser version\'s ordinary voice, with the dial on either side of them, out of a loudspeaker the size of a coin')
+def radio_hello(i):
+    rows = json.load(open(f'{DATA}/voices.json', encoding='utf-8'))['person']['syllables']
+    cuts = json.load(open(f'{SAYS}/cuts.json', encoding='utf-8'))['person']
+    voice, _ = sf.read(f'{SAYS}/person.wav')
+    def syl(v, z, long):
+        k = min((j for j, r in enumerate(rows) if r[0] == v and r[2] == long and not r[3]), key=lambda j: abs(rows[j][1] - z))
+        a, m = cuts[k]
+        return level(voice[a:a + m], 0)
+    z = [-2, 1.5, -5, 3][i]
+    said = mix((syl(1, z, 0), 0, -3), (syl(3, z + [3, -2, 4, 2][i], 1), 0.15, 0))
+    d = 1.5
+    s = t(d)
+    hiss = coloured(d, 0.5, 550 + i, lo=300) * env([(0, 0), (0.12, 1), (0.42, 0.35), (1.0, 0.3), (1.25, 0.9), (d, 0)], d)
+    dial = np.sin(TAU * np.cumsum(np.interp(s, [0, 0.4, 1.0, d], [2600, 1180, 1120, 2300])) / SR) * env([(0, 0), (0.1, 1), (0.4, 0.12), (1.0, 0.1), (1.3, 0.8), (d, 0)], d)
+    return mix((level(small_speaker(mix((level(hiss, 0), 0, -9), (said, 0.47, 0), (dial, 0, -19)), 520, 3000, 1.8), 0), 0, 0))[:n(d)]

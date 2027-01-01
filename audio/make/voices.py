@@ -59,9 +59,15 @@ def pack():
     bank.update(f'{ROOT}/native/assets/audio/voices.bank', bank.take_in(fresh), list(fresh))
 
 
+def folk():
+    """Three more are made out of the ordinary person's."""
+    subprocess.run([sys.executable, f'{ROOT}/audio/make/folk.py'], check=True)
+
+
 def main():
     if sys.argv[1:] == ['--pack']:
-        return pack()
+        pack()
+        return folk()
     scratch = sys.argv[1].rstrip('/\\').replace('\\', '/')
     calm = [k / 7 for k in range(1, 60000) if frac(k / 7 + 1, 0) < 0.14]  # a signal's note comes from here; the rest do not mind
     jobs, plan = [], {}
@@ -114,6 +120,7 @@ def main():
     save_json(f'{OUT}/cuts.json', cuts)
     pack()
     save_json(f'{ROOT}/native/audio/data/voices.json', book)
+    folk()
 
 
 main()

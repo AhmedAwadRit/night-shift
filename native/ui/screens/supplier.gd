@@ -30,6 +30,11 @@ func open(d: Dictionary) -> void:
 	cart = {}
 	sheet = LOW if _on(LOW, d.save) else _sheets(d.save)[0]
 	super(d)
+	Ui.cue("computer_on")
+
+
+func _exit_tree() -> void:
+	Ui.cue("computer_off")
 
 
 static func _sheets(s: Save) -> Array[String]:
@@ -158,12 +163,13 @@ func _order() -> void:
 	if _go.disabled:
 		Ui.cue("ui_no")
 		return
+	Ui.cue("computer_send")
 	act("order", {"cart": cart.duplicate()})
 
 
 func _turn_to(k: String) -> void:
 	sheet = k
-	Ui.cue("ui_tab")
+	Ui.cue("computer_page")
 	_make()
 	(func() -> void:
 		if is_inside_tree() and first():
@@ -273,7 +279,7 @@ class Line:
 			Ui.cue("ui_no")
 			return
 		n = to
-		Ui.cue("ui_press" if k > 0 else "ui_move")
+		Ui.cue("computer_key")
 		_tell()
 		changed.emit(n)
 

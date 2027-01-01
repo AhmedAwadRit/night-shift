@@ -7,6 +7,7 @@ extends Node
 
 const Players := preload("res://audio/players.gd")
 const Bank := preload("res://audio/bank.gd")
+const Shelf := preload("res://audio/shelf.gd")
 const TABLE := "res://audio/data/voices.json"
 const FILE := "res://assets/audio/voices.bank"
 
@@ -16,6 +17,9 @@ const THROAT := {
 	"beetroot": [4.0, 0.085, 13], "pigeons": [3.0, 0.15, 7], "frost": [4.0, 0.13, 8],
 	"statue": [2.0, 0.19, 6], "fossil": [2.0, 0.21, 6], "signal": [0.0, 0.095, 11],
 }
+## The people with a story of their own, by who they are and not by what (audio/make/folk.py). Taps is not among
+## them: see knock().
+const FOLK := {"oldman": [3.0, 0.15, 9], "biscuit": [3.0, 0.118, 11], "ditto": [5.0, 0.112, 10]}
 const NOTES := [0, 3, 5, 7, 10, 12, 15]
 ## How far each vowel opens a mouth.
 const OPEN := {"a": 1.0, "e": 0.65, "i": 0.4, "o": 0.75, "u": 0.45, "y": 0.4}
@@ -25,6 +29,10 @@ const MOST := 3
 ## started a little early and still fall exactly where it should.
 const LEAD := 0.06
 const LOOK := 0.045
+## Knocks have to be on time even where the pictures are slow or the sound comes in big pieces, so they have more of it
+## (audio/make/guests.py) and are begun earlier.
+const KNOCK_LEAD := 0.12
+const KNOCK_LOOK := 0.11
 ## The bank was kept in one channel and is played by one speaker of two, see Players.
 const BACK := 3.0103
 
@@ -36,6 +44,8 @@ class Mouth:
 	## [vowel, or s, t, end; half-tones from their middle; short or long; upset]
 	var rows: Array
 	var streams := {}
+	var lead := LEAD
+	var look := LOOK
 
 
 class Line:
@@ -65,12 +75,30 @@ var _table: Dictionary
 var _lines: Array[Line] = []
 var _free: Array[AudioStreamPlayer3D] = []
 var _now := 0.0
+## The sound's own clock: a loop nobody hears, running while anybody talks. Where it stands is where the next piece of
+## sound begins, to the sample, and when the machine is behind it is behind with both.
+var _reel := AudioStreamPlayer.new()
+var _stood := 0.0
+var _mixed := 0.0
+const LAP := 2.0
+## It is read in pieces of 128, so the faster it runs the better it knows where it is: this is a millisecond and a half.
+const REEL := 88200
 
 
 func _init(players: Players) -> void:
 	name = "Throats"
 	_players = players
 	_table = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
+	var w := AudioStreamWAV.new()
+	var none := PackedByteArray()
+	none.resize(int(LAP * REEL))
+	w.mix_rate = REEL
+	w.data = none
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = none.size()
+	_reel.stream = w
+	_reel.volume_db = -80.0
+	add_child(_reel)
 
 
 static func _rand(from: float, i: float) -> float:
@@ -80,7 +108,7 @@ static func _rand(from: float, i: float) -> float:
 
 ## What a line comes to: [seconds, vowel, "s" or "t" or "", half-tones from the middle, seconds long].
 static func read(species: String, text: String, mood := "plain", from := 1) -> Array:
-	var k: Array = THROAT[species]
+	var k := throat(species)
 	var spread: float = k[0]
 	var happy := mood == "happy"
 	var upset := mood == "upset"
@@ -124,6 +152,10 @@ static func read(species: String, text: String, mood := "plain", from := 1) -> A
 	return out
 
 
+static func throat(who: String) -> Array:
+	return THROAT[who] if THROAT.has(who) else FOLK.get(who, [])
+
+
 static func _any(s: String, of: String) -> bool:
 	for c in of:
 		if c in s:
@@ -133,8 +165,60 @@ static func _any(s: String, of: String) -> bool:
 
 ## Say a line. `at` as for Players.start. Whoever is still talking is cut short by themselves.
 func say(species: String, text: String, at: Variant = null, mood := "plain", delay := 0.0, from := 1) -> void:
-	if text == "" or not THROAT.has(species):
+	if text == "" or throat(species).is_empty():
 		return
+	_make_room(at)
+	var b := _mouth(species)
+	var l := _line(b, at, delay)
+	var louder := linear_to_db(1.3) if mood == "upset" else 0.0
+	var t := 0.0
+	for w: Array in read(species, text, mood, from):
+		t = w[0]
+		if w[2] != "":
+			# A hiss comes just before its vowel, a tap with it.
+			l.words.append([t - (0.012 if w[2] == "s" else 0.0), _noise(b, w[2]), 1.0, louder, 0.0, 0.0])
+		var row := _find(b, species, w[1], w[3], w[4] / throat(species)[1], mood == "upset")
+		l.words.append([t, row, pow(2.0, (w[3] - b.rows[row][1]) / 12.0), louder, w[4], OPEN[w[1]]])
+		t += w[4]
+	if species == "signal":
+		l.words.append([t, _noise(b, "end"), 1.0, louder, 0.0, 0.0])
+	l.words.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	_begin(l, t)
+
+
+## Somebody who only ever knocks: [[from, until, ...], ...] in seconds, as Morse.beats() gives it. Goes through a throat
+## like any line, so it is ducked for, panned and frozen like one, and every knock falls on its beat to the sample and
+## not to the picture. Nothing in `beats` stops them in the middle.
+func knock(beats: Array, at: Variant, wait: float, dot: Shelf.Kind, dash: Shelf.Kind) -> void:
+	_make_room(at)
+	if beats.is_empty():
+		return
+	var m: Mouth = _mouths.get("knuckles")
+	if m == null:
+		m = Mouth.new()
+		m.name = "knuckles"
+		m.db = dot.db - BACK
+		m.lead = KNOCK_LEAD
+		m.look = KNOCK_LOOK
+		for s in dot.streams + dash.streams:
+			m.streams[m.streams.size()] = s
+		_mouths["knuckles"] = m
+	var l := _line(m, at, maxf(0.0, wait - 0.03))
+	var long := (dash.secs - KNOCK_LEAD) * 0.66
+	var last := -1
+	for b: PackedFloat64Array in beats:
+		var k := dash if b[1] - b[0] > long else dot
+		var from := dot.streams.size() if k == dash else 0
+		var row := from + randi() % k.streams.size()
+		if row == last:
+			row = from + (row - from + 1) % k.streams.size()
+		last = row
+		l.words.append([b[0], row, pow(2.0, randf_range(-k.bend, k.bend) / 12.0), k.db - dot.db + randf_range(-k.sway, k.sway), 0.0, 0.0])
+	_begin(l, beats[-1][1])
+
+
+## Whoever is still talking is cut short by themselves, and a fourth voice by nobody.
+func _make_room(at: Variant) -> void:
 	var who := (at as Object).get_instance_id() if at is Object else 0
 	var going := 0
 	for l in _lines:
@@ -149,33 +233,26 @@ func say(species: String, text: String, at: Variant = null, mood := "plain", del
 			if not l.hushed:
 				l.hushed = true
 				break
-	var b := _mouth(species)
+
+
+func _line(m: Mouth, at: Variant, delay: float) -> Line:
 	var l := Line.new()
-	l.who = who
-	l.mouth = b
+	l.who = (at as Object).get_instance_id() if at is Object else 0
+	l.mouth = m
 	l.at = weakref(at) if at is Object else null
 	l.on_node = at is Node3D
 	l.fixed = at == null
 	if at is Vector3:
 		l.spot = at
 	l.began = _now + 0.03 + delay
-	var louder := linear_to_db(1.3) if mood == "upset" else 0.0
-	var t := 0.0
-	for w: Array in read(species, text, mood, from):
-		t = w[0]
-		if w[2] != "":
-			# A hiss comes just before its vowel, a tap with it.
-			l.words.append([t - (0.012 if w[2] == "s" else 0.0), _noise(b, w[2]), 1.0, louder, 0.0, 0.0])
-		var row := _find(b, species, w[1], w[3], w[4] / THROAT[species][1], mood == "upset")
-		l.words.append([t, row, pow(2.0, (w[3] - b.rows[row][1]) / 12.0), louder, w[4], OPEN[w[1]]])
-		t += w[4]
-	if species == "signal":
-		l.words.append([t, _noise(b, "end"), 1.0, louder, 0.0, 0.0])
-	l.words.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
-	l.ends = l.began + t + 0.45
+	return l
+
+
+func _begin(l: Line, long: float) -> void:
+	l.ends = l.began + long + 0.45
 	l.p = _free.pop_back() if _free else _new()
 	_put(l)
-	l.p.volume_db = b.db + BACK
+	l.p.volume_db = l.mouth.db + BACK
 	l.p.play()
 	l.out = l.p.get_stream_playback() as AudioStreamPlaybackPolyphonic
 	_lines.append(l)
@@ -200,14 +277,33 @@ func quiet() -> void:
 
 
 func freeze(on: bool) -> void:
+	_reel.stream_paused = on
 	for l in _lines:
 		l.p.stream_paused = on
 
 
-func tick(now: float, dt: float) -> void:
-	_now = now
+## Seconds of sound made so far: where the next piece begins.
+func _wind(dt: float) -> float:
+	if not _reel.playing:
+		_mixed = maxf(_mixed + dt, _now)
+		if _lines:
+			_reel.play()
+			_stood = 0.0
+		return _mixed
+	var p := _reel.get_playback_position()
+	_mixed += p - _stood + (LAP if p < _stood - LAP * 0.5 else 0.0)
+	_stood = p
+	if _lines.is_empty():
+		_reel.stop()
+	return _mixed
+
+
+func tick(dt: float) -> void:
+	var next_mix := _wind(dt)
+	# What is heard moves on between two pieces as well, and never back.
+	_now = maxf(_now, next_mix + clampf(AudioServer.get_time_since_last_mix(), 0.0, 0.05))
+	var now := _now
 	var speaking := false
-	var next_mix := now + AudioServer.get_time_to_next_mix()
 	for i in range(_lines.size() - 1, -1, -1):
 		var l := _lines[i]
 		_put(l)
@@ -219,12 +315,12 @@ func tick(now: float, dt: float) -> void:
 		while l.next < l.words.size() and not l.hushed:
 			var w: Array = l.words[l.next]
 			var due: float = l.began + w[0]
-			if due > now + LOOK:
+			if due > next_mix + l.mouth.look:
 				break
 			l.next += 1
 			if due < now - 0.12:
 				continue  # a long stutter: leave it out rather than say everything at once
-			var from := clampf(LEAD - (due - next_mix) * w[2], 0.0, LEAD)
+			var from := clampf(l.mouth.lead - (due - next_mix) * w[2], 0.0, l.mouth.lead)
 			l.out.play_stream(_say_it(l.mouth, w[1]), from, w[3], w[2])
 		if now > l.ends or l.fade <= 0.0 or not l.p.playing:
 			l.p.stop()

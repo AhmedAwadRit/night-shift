@@ -127,10 +127,39 @@ def crate_set(i):
     return mix((knock(HEAVY, i, 1.0, 3800, 45), 0, 0), (knock(WOOD, i + 5, 0.7, 4000), 0.004, -6), (chatter(CANS + JARS, 50 + i, 12, 0.3), 0.012, -10))
 
 
-@sound('box_open', loud=-28, takes=2, vary=(0.5, 1.5), gap=0.2, when='a box of stock is opened', made='Parcel tape coming off, then the flaps')
+@sound('box_open', loud=-30, takes=3, vary=(0.6, 1.5), limit=1, gap=0.2, when='behind the curtain: a new box is opened', made='Parcel tape coming off in one pull, then the flaps')
 def box_open(i):
-    tape = hp(clip(405586, [7.12, 0.94][i], [7.8, 1.6][i], 0.01, 0.05), 300)
-    return mix((level(tape, 0), 0, -4), (bit(CARD, 0.28, i * 2, 160), 0.5, -1), (bit(CARD, 0.26, i * 2 + 3, 160), 0.74, -3))
+    a, b = [(7.12, 7.46), (0.94, 1.24), (7.34, 7.7)][i]
+    tape = hp(clip(405586, a, b, 0.01, 0.05), 300)
+    return mix((level(tape, 0), 0, -4), (bit(CARD, 0.24, i * 2, 160), 0.27, -1), (bit(CARD, 0.22, i * 2 + 3, 160), 0.45, -3))
+
+
+def hollow(i, r=1.0, d=0.16):
+    """The side of a plastic crate."""
+    g = rng(300 + i)
+    return level(modes(d, [(f * r * g.uniform(0.96, 1.04), s, l) for f, s, l in [(232, 0.05, 0), (498, 0.05, -1), (955, 0.034, -4), (1730, 0.022, -8), (3150, 0.012, -13)]], tap(1.6, i, 0.7), i), 0)
+
+
+@sound('crate_fold', loud=-29, takes=3, vary=(0.8, 1.5), limit=2, gap=0.1, when='the crate is empty and folds up', made='Four thin plastic sides going down one on the other')
+def crate_fold(i):
+    g = rng(310 + i)
+    at = np.cumsum([0.0, g.uniform(0.09, 0.12), g.uniform(0.07, 0.09), g.uniform(0.09, 0.12)])
+    return mix(*[(hollow(i * 4 + k, [1.12, 1.2, 1.0, 0.82][k]), a, [-5, -6, -4, 0][k]) for k, a in enumerate(at)], (bit(SCRAPE, 0.14, i + 2, 300), 0.03, -14))
+
+
+@sound('curtain', loud=-33, takes=5, vary=(0.8, 1.5), limit=2, gap=0.25, when='somebody goes through the curtain of the stockroom', made='Seven heavy plastic strips, parted, and each finding its neighbour again')
+def curtain(i):
+    g = rng(320 + i)
+    out = []
+    drag = shaped(0.5, [(100, -18), (400, -3), (1100, 0), (3000, -7), (8000, -20)], 330 + i) * env([(0, 0), (0.1, 1), (0.26, 0.5), (0.5, 0)], 0.5) * slow(0.5, 22, i, 0.3, 1)
+    out.append((level(drag, 0), 0, -12))
+    for k in range(7 + 5):
+        back = k >= 7
+        a = g.uniform(0.0, 0.24) if not back else 0.42 + (k - 7) * g.uniform(0.07, 0.13)
+        slap = lp(white(0.05, 40 * i + k), g.uniform(1500, 3200)) * decay(0.05, g.uniform(0.005, 0.011))
+        body = modes(0.1, [(g.uniform(120, 190), 0.035, 0), (g.uniform(300, 420), 0.025, -4)], tap(4, k, 0.7))
+        out.append((mix((level(slap, 0), 0, -2), (level(body, 0), 0, -4)), a, g.uniform(-6, 0) - (4 + 2.5 * (k - 7) if back else 0)))
+    return mix(*out)
 
 
 CARD = [(334214, 0.1, 4.9), (364734, 0.05, 2.1)]

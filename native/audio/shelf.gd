@@ -9,7 +9,7 @@ const FILES := "res://assets/audio/"
 ## Heard from outdoors, wherever the one listening stands.
 const OUTDOORS := [
 	"rain_gutter", "drip", "wind", "gust", "traffic", "announcement", "thunder", "dawn_birds",
-	"town", "car_pass", "bus_idle", "bus_wipers",
+	"town", "car_pass", "bus_idle", "bus_wipers", "van_in", "van_door", "van_out",
 ]
 
 ## Other names for the same thing: the browser version's own, and what one might guess.

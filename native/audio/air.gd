@@ -13,6 +13,13 @@ const Desk := preload("res://audio/desk.gd")
 const DOOR := Vector3(4.2, 1.0, 0.0)
 const CLOCK := Vector3(0.1, 2.3, 5.35)
 const ROAD := -5.6
+const VAN := Vector3(1.6, 1.0, -4.0)
+## Small things the player may have put up: on the counter, and in the window.
+const ON_COUNTER := Vector3(1.35, 1.1, 4.5)
+const IN_WINDOW := Vector3(6.05, 1.55, 0.02)
+## Seconds before the boxes are in that the van turns up, and that its door opens.
+const DRAWS_UP := 5.6
+const OPENS := 1.1
 ## Where a bus stands, and the door people come out of.
 const BUS := Vector3(5.6, 1.0, -4.5)
 const COLD := {"fridge": ["fridge_start", "fridge_run", "fridge_stop", 2.0], "freezer": ["fridge_start", "freezer_run", "fridge_stop", 2.0]}
@@ -50,6 +57,9 @@ class Passing:
 var door := 0.0
 var dawn := 0.0
 var open := 0.0
+## What hangs where (Save.hung), and whether the strips of the stockroom's curtain are parted. From the picture.
+var hung := {}
+var parted := false
 
 var _players: Players
 var _shelf: Shelf
@@ -75,6 +85,10 @@ var _shown := {}
 var _door_was := 0.0
 var _door_open := false
 var _ticks := 0
+var _parted := false
+var _van := 0
+var _minute := -1
+var _leaf := 0.0
 
 
 func _init(players: Players, shelf: Shelf, desk: Desk) -> void:
@@ -97,10 +111,14 @@ func change() -> void:
 	_brewing.clear()
 	_shown.clear()
 	_due.clear()
+	_due["hello"] = _now + randf_range(14.0, 40.0)
 	_bus = ""
 	_mop = false
 	_night_of = 0
 	_held = -1.0
+	_van = 0
+	_minute = -1
+	_parted = parted
 	for k: String in ["settle", "pipe", "speaker", "thunder", "car", "vent"]:
 		_due[k] = _now + randf_range(0.3, 1.0) * float({"settle": 40, "pipe": 150, "speaker": 90, "thunder": 160, "car": 30, "vent": 80}[k])
 
@@ -175,6 +193,7 @@ func tick(now: float, dt: float, scene: String, n: Variant) -> void:
 		_mopping(n, dt)
 		_below(n)
 		_people(n)
+		_goods(n)
 	elif scene == "title" or scene == "dawn":
 		_layer("cold", "fridge_run", null, 0.7 * run, 0.5)
 	if inside:
@@ -182,7 +201,8 @@ func tick(now: float, dt: float, scene: String, n: Variant) -> void:
 		if _chance("vent", 60.0, 140.0):
 			_vent = not _vent
 		_layer("vent", "vent", Vector3(4.2, 2.5, 0.3), run if _vent and not last else 0.0, 2.5)
-		_clock(power)
+		_clock(power, n)
+		_small_things(n, run)
 		_building(last)
 	_outdoors(n, scene, wet, morning, last)
 	_doors()
@@ -321,7 +341,8 @@ func _mopping(n: Variant, dt: float) -> void:
 ## stand still, one at a time, and no louder than the clock.
 func _below(n: Variant) -> void:
 	for g: Variant in n.guests:
-		if g.species == "person" or g.speed > 0.1 or not g.state in ["waiting", "stranded", "browsing"]:
+		var folk: Variant = g.get("folk")
+		if g.species == "person" and not folk or g.speed > 0.1 or not g.state in ["waiting", "stranded", "browsing"]:
 			_shown.erase(g.id)
 			continue
 		if not _shown.has(g.id):
@@ -332,7 +353,7 @@ func _below(n: Variant) -> void:
 		if plain < PLAIN:
 			_shown[g.id] = _now + 0.5
 			continue
-		_play("under_" + g.species, Vector3(g.x, 0.0, g.z), {"gain": clampf(plain * 1.3, 0.4, 1.0)})
+		_play("under_" + str(folk if folk else g.species), Vector3(g.x, 0.0, g.z), {"gain": clampf(plain * 1.3, 0.4, 1.0)})
 		_shown[g.id] = _now + randf_range(6.0, 13.0)
 		_due["below"] = _now + 3.0
 
@@ -354,7 +375,22 @@ func _people(n: Variant) -> void:
 	_play(what, g)
 
 
-func _clock(power: float) -> void:
+func _clock(power: float, n: Variant) -> void:
+	var what: String = hung.get("clock", "")
+	if n:
+		var m := floori(n.clock)
+		if _minute >= 0 and m != _minute:
+			if what == "flip" and _now > _leaf:
+				# It may have some catching up to do. Nobody wants to hear all of it.
+				_leaf = _now + 0.34
+				_play("flip_leaf", CLOCK)
+				if m / 60 != _minute / 60:
+					_play("flip_leaf", CLOCK, {"pitch": 0.84})
+			elif what == "loft" and m / 60 != _minute / 60:
+				_play("loft_bird", CLOCK)
+		_minute = m
+	if what == "flip":
+		return  # that is what it was bought for
 	var s := floori(_now)
 	if s == _second:
 		return
@@ -362,6 +398,35 @@ func _clock(power: float) -> void:
 	_tock = 1 - _tock
 	# In the dark it is the only thing still going.
 	_play("clock_tock" if _tock else "clock_tick", CLOCK, {"gain": 1.0 if power > 0.5 else 1.5})
+
+
+## What somebody has put up because they liked it. All of it is for whoever stands next to it.
+func _small_things(n: Variant, run: float) -> void:
+	var near := func(p: Vector3, all: float, none: float) -> float:
+		return clampf((none - Vector2(n.clerk.x - p.x, n.clerk.z - p.z).length()) / (none - all), 0.0, 1.0) if n else 0.5
+	if str(hung.get("window", "")).begins_with("neon"):
+		_layer("neon", "neon_buzz", IN_WINDOW, run * near.call(IN_WINDOW, 1.0, 3.2), 0.5)
+	if n and hung.get("counter", "") == "radio" and run > 0.9 and n.phase != "last" and near.call(ON_COUNTER, 1.2, 2.4) > 0.3 and _now > _due.get("hello", 0.0):
+		_due["hello"] = _now + randf_range(75.0, 190.0)
+		_play("radio_hello", ON_COUNTER)
+
+
+## The van is heard before the boxes are in, and the curtain whenever the picture parts it.
+func _goods(n: Variant) -> void:
+	var van: Variant = n.get("van")
+	var left: float = van.t if van else INF
+	if not van:
+		_van = 0
+	elif _van < 1 and left < DRAWS_UP:
+		_van = 1
+		if left > DRAWS_UP - 1.0:
+			_play("van_in", VAN)
+	elif _van < 2 and left < OPENS:
+		_van = 2
+		_play("van_door", VAN)
+	if parted != _parted:
+		_parted = parted
+		_play("curtain", Vector3(0.2, 1.2, n.dm.d - 0.85), {} if parted else {"gain": 0.6, "pitch": 0.94})
 
 
 func _building(last: bool) -> void:

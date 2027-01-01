@@ -33,6 +33,44 @@ def sip(i):
     return mix((level(coloured(0.22, 2, i) * env([(0, 0), (0.15, 1), (0.2, 0.4), (0.22, 0)], 0.22), 0), 0, -14), (knock(CUP, i, 1.0, 3000), 0.55, 0))
 
 
+# ------------------------------------------------------------------ the one who knocks
+
+# Taps talks in Morse, and a knock is over as soon as it has begun. So a dot is one knuckle on the
+# counter, and a dash is the same knuckle set down and drawn over the wood for three times as long:
+# to the ear as different as they are on paper. Both begin with the silence every syllable has in
+# front of it (throats.gd), so that they can be started early and fall exactly on the beat.
+LEAD = 0.12
+BEAT = 0.11  # Morse.BEAT, seconds of a dot
+
+
+def knuckle(i, r=1.0):
+    """One knuckle on a counter that is hollow underneath. Gone before the beat is."""
+    g = rng(200 + i)
+    d = BEAT * 0.9
+    top = modes(d, [(f * r * g.uniform(0.97, 1.03), s, l + g.uniform(-1, 1)) for f, s, l in [(128, 0.07, 0), (236, 0.06, -1), (417, 0.04, -5), (835, 0.024, -9), (1660, 0.014, -14)]], tap(1.8, i, 0.55), i)
+    return fade(mix((level(top, 0), 0, 0), (fit(knock(WOOD, i, 0.82 * r, 5200, 120), n(d)), 0, -4)), 0.0005, 0.03)
+
+
+@sound('knock', bus='voices', loud=-27, takes=6, vary=(0.3, 1), limit=4, gap=0, weight=3, when='Taps, a dot: one knuckle on the counter', made='A knock on wood, recorded, on a counter worked out from how it rings')
+def knock_dot(i):
+    return np.concatenate([silence(LEAD), knuckle(i)])
+
+
+@sound('knock_long', bus='voices', loud=-27, takes=5, vary=(0.3, 1), limit=4, gap=0, weight=3, when='Taps, a dash: the knuckle set down and drawn over the wood, three times as long', made='The same knock, and wood drawn over wood')
+def knock_dash(i):
+    d = BEAT * 3
+    g = rng(230 + i)
+    s = t(d)
+    # Skin on varnish holds and lets go some eighty times a second.
+    f = np.interp(s, [0, d], [88 + 4 * i, 70 + 3 * i]) * (1 + 0.12 * (slow(d, 30, i) - 0.5))
+    catch = 0.35 + 0.65 * (1 - (np.cumsum(f) / SR) % 1) ** 1.6
+    skin = shaped(d, [(90, -26), (240, -7), (520, -1), (1100, 0), (2300, -6), (5200, -17), (12000, -32)], 240 + i) * catch
+    wood = fit(speed(bit([(188204, 0.5, 26.0)], 0.42, i * 2 + 1, 160), 1.1), n(d))
+    rub = mix((level(skin, 0), 0, 0), (level(wood, 0), 0, -4))[:n(d)]
+    rub = even(rub, 0.05, 0.6) * env([(0, 0), (0.025, 0.6), (0.07, 1), (d - 0.05, 0.9), (d - 0.012, 0.75), (d, 0)], d)
+    return np.concatenate([silence(LEAD), mix((knuckle(i + 9, 0.92), 0, -3), (level(rub, 0), 0, -3))[:n(d)]])
+
+
 # ------------------------------------------------------------------ under the floor
 
 
@@ -90,6 +128,39 @@ def under_fossil(i):
     g = rng(80 + i)
     x = [(speed(bit([(249811, 0.7, 4.1)], 0.12, i * 3 + k, 300), 0.36), a, -3 * k) for k, a in enumerate(np.cumsum(g.uniform(0.15, 0.5, 2 + i % 2)))]
     return under(mix(*x, (knock(HEAVY, i, 0.55, 400), 0.3, -10)), 900)
+
+
+@sound('under_oldman', bus='ambience', loud=-46, takes=3, vary=(1, 2), limit=1, gap=2, weight=0, when='Cardigan waits, and the floor is clean enough to show what he was', made='A bus that will not turn over, a long way down')
+def under_oldman(i):
+    x = clip(54909, 1.0 + 2.2 * i, 4.4 + 2.2 * i)
+    turns = 3 + i % 2
+    y = speed(x, np.interp(np.linspace(0, 1, 60), [0, 1], [0.62, 0.5]))[:n(2.6)]
+    s = t(2.6)[:len(y)]
+    push = np.zeros(len(y))
+    for k in range(turns):
+        a = 0.12 + k * (0.52 + 0.05 * k)
+        push = np.maximum(push, np.interp(s, [a, a + 0.07, a + 0.24, a + 0.46], [0, 1, 0.55, 0], 0, 0) * (1 - 0.16 * k))
+    return under(y * push, 420)
+
+
+@sound('under_headland', bus='ambience', loud=-46, takes=3, vary=(1, 2), limit=1, gap=2, weight=0, when='Taps waits, and the floor is clean enough to show where they stand', made='One wave on a great many stones')
+def under_headland(i):
+    d = 3.0
+    wave = shaped(d, [(60, -16), (160, -3), (420, 0), (1000, -6), (2600, -18)], 300 + i) * env([(0, 0), (0.9 + 0.1 * i, 1), (1.3, 0.55), (2.2, 0.25), (d, 0)], d)
+    stones = grains(d, lambda k, r: modes(0.05, [(r.uniform(420, 1300), 0.02, 0)], tap(1.5, k, 0.8)) * r.uniform(0.1, 1) ** 2, [0, 10, 90, 150, 70, 10], 310 + i)
+    return under(mix((level(wave, 0), 0, 0), (level(stones, 0), 0, -12)), 1200)
+
+
+@sound('under_biscuit', bus='ambience', loud=-46, takes=3, vary=(1, 2), limit=1, gap=2, weight=0, when='Anyone waits, and the floor is clean enough to show them', made='The corner of a sheet of paper in the wind')
+def under_biscuit(i):
+    x = speed(bit([(382654, 0.4, 16.8)], 1.1, i * 2, 260), 0.8)
+    return under(x, 2400)
+
+
+@sound('under_ditto', bus='ambience', loud=-46, takes=3, vary=(1, 2), limit=1, gap=2, weight=0, when='Ditto waits, and the floor is clean enough to show them', made='A coat, handled: first backwards, then the right way round')
+def under_ditto(i):
+    x = soft(bit(CLOTH, 0.46, i * 4 + 1, 180, r=0.85), 3.0)
+    return under(mix((fade(x[::-1], 0.12, 0.01), 0, -2), (x, len(x) / SR - 0.01, 0)), 1500)
 
 
 PROGRAMME = [('allotments', 'lead', 12.0), ('coldStores', 'lead', 22.0), ('bayFour', 'comp', 9.0), ('reservoir', 'lead', 31.0)]

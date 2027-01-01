@@ -173,9 +173,7 @@ func back() -> void:
 
 
 func _on(what: String, id: String) -> void:
-	# What is heard: prep_cup, prep_pour, prep_stop, prep_drop, prep_lid, prep_take, prep_spill, prep_clear.
-	if what != "no":
-		Ui.cue("prep_" + what)
+	# What is heard of it comes from the Prep itself: Sound.making().
 	match what:
 		"no":
 			_say(_thing(id).get("why", ""))

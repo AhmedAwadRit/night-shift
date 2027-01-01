@@ -84,7 +84,6 @@ func hear(e: Dictionary, n: NightMode) -> void:
 		"story":
 			n.listen(e.g)
 		"clock-in":
-			app.sound.play("ui_clock_in", null, {"delay": 0.5})
 			n.opened()
 		"incident":
 			if app.settings.value("shake"):

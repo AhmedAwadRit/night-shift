@@ -7,7 +7,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')).replace('\
 PAGE = ROOT + '/docs/native/AUDIO_DESIGN.md'
 OPEN, SHUT = '<!-- sounds -->', '<!-- /sounds -->'
 FAMILIES = {
-    'till': 'The till, money and paper', 'goods': 'Goods in the hand', 'fittings': 'Machines and fittings',
+    'till': 'The till, money and paper', 'goods': 'Goods in the hand', 'making': 'Made by hand', 'fittings': 'Machines and fittings',
     'floor': 'The floor and feet', 'doors': 'Doors, lights and power', 'bus': 'The bus and the road',
     'world': 'Weather, street and building', 'guests': 'People standing about',
     'cues': 'What the game tells you', 'screen': 'Tickets, paper and buttons',

@@ -20,16 +20,17 @@
  },
  "box_open": {
   "bus": "effects",
-  "db": -9.0,
+  "db": -11.1,
   "files": [
    "fittings/box_open_1",
-   "fittings/box_open_2"
+   "fittings/box_open_2",
+   "fittings/box_open_3"
   ],
   "gap": 0.2,
-  "limit": 3,
-  "secs": 1.004,
+  "limit": 1,
+  "secs": 0.674,
   "vary": [
-   0.5,
+   0.6,
    1.5
   ],
   "weight": 1
@@ -535,6 +536,116 @@
   ],
   "weight": 1
  },
+ "computer_key": {
+  "bus": "interface",
+  "db": -13.8,
+  "files": [
+   "screen/computer_key_1",
+   "screen/computer_key_2",
+   "screen/computer_key_3",
+   "screen/computer_key_4",
+   "screen/computer_key_5",
+   "screen/computer_key_6",
+   "screen/computer_key_7",
+   "screen/computer_key_8"
+  ],
+  "gap": 0.02,
+  "limit": 2,
+  "near": true,
+  "secs": 0.13,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 2
+ },
+ "computer_off": {
+  "bus": "interface",
+  "db": -17.3,
+  "files": [
+   "screen/computer_off_1",
+   "screen/computer_off_2"
+  ],
+  "gap": 0.02,
+  "limit": 2,
+  "near": true,
+  "secs": 0.45,
+  "vary": [
+   0.6,
+   1
+  ],
+  "weight": 2
+ },
+ "computer_on": {
+  "bus": "interface",
+  "db": -15.6,
+  "files": [
+   "screen/computer_on_1",
+   "screen/computer_on_2"
+  ],
+  "gap": 0.02,
+  "limit": 2,
+  "near": true,
+  "secs": 0.93,
+  "vary": [
+   0.2,
+   1
+  ],
+  "weight": 2
+ },
+ "computer_page": {
+  "bus": "interface",
+  "db": -13.4,
+  "files": [
+   "screen/computer_page_1",
+   "screen/computer_page_2",
+   "screen/computer_page_3",
+   "screen/computer_page_4"
+  ],
+  "gap": 0.02,
+  "limit": 2,
+  "near": true,
+  "secs": 0.332,
+  "vary": [
+   0.6,
+   1
+  ],
+  "weight": 2
+ },
+ "computer_send": {
+  "bus": "interface",
+  "db": -14.3,
+  "files": [
+   "screen/computer_send_1",
+   "screen/computer_send_2"
+  ],
+  "gap": 0.02,
+  "limit": 1,
+  "near": true,
+  "secs": 1.37,
+  "vary": [
+   0.1,
+   1
+  ],
+  "weight": 2
+ },
+ "crate_fold": {
+  "bus": "effects",
+  "db": -8.6,
+  "files": [
+   "fittings/crate_fold_1",
+   "fittings/crate_fold_2",
+   "fittings/crate_fold_3"
+  ],
+  "gap": 0.1,
+  "limit": 2,
+  "secs": 0.465,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
  "crate_lift": {
   "bus": "effects",
   "db": -10.1,
@@ -568,6 +679,25 @@
    1.5
   ],
   "weight": 2
+ },
+ "curtain": {
+  "bus": "effects",
+  "db": -14.3,
+  "files": [
+   "fittings/curtain_1",
+   "fittings/curtain_2",
+   "fittings/curtain_3",
+   "fittings/curtain_4",
+   "fittings/curtain_5"
+  ],
+  "gap": 0.25,
+  "limit": 2,
+  "secs": 1.001,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
  },
  "dawn": {
   "bus": "effects",
@@ -692,6 +822,27 @@
    1.5
   ],
   "weight": 2
+ },
+ "flip_leaf": {
+  "bus": "ambience",
+  "db": -20.7,
+  "files": [
+   "world/flip_leaf_1",
+   "world/flip_leaf_2",
+   "world/flip_leaf_3",
+   "world/flip_leaf_4",
+   "world/flip_leaf_5",
+   "world/flip_leaf_6",
+   "world/flip_leaf_7"
+  ],
+  "gap": 0.06,
+  "limit": 2,
+  "secs": 0.124,
+  "vary": [
+   0.5,
+   1.2
+  ],
+  "weight": 0
  },
  "freezer_open": {
   "bus": "effects",
@@ -1338,6 +1489,45 @@
   "weight": 3,
   "wide": true
  },
+ "knock": {
+  "bus": "voices",
+  "db": -4.8,
+  "files": [
+   "guests/knock_1",
+   "guests/knock_2",
+   "guests/knock_3",
+   "guests/knock_4",
+   "guests/knock_5",
+   "guests/knock_6"
+  ],
+  "gap": 0,
+  "limit": 4,
+  "secs": 0.219,
+  "vary": [
+   0.3,
+   1
+  ],
+  "weight": 3
+ },
+ "knock_long": {
+  "bus": "voices",
+  "db": -11.6,
+  "files": [
+   "guests/knock_long_1",
+   "guests/knock_long_2",
+   "guests/knock_long_3",
+   "guests/knock_long_4",
+   "guests/knock_long_5"
+  ],
+  "gap": 0,
+  "limit": 4,
+  "secs": 0.45,
+  "vary": [
+   0.3,
+   1
+  ],
+  "weight": 3
+ },
  "learned": {
   "bus": "effects",
   "db": -14.1,
@@ -1369,6 +1559,23 @@
   "vary": [
    0.6,
    1.5
+  ],
+  "weight": 1
+ },
+ "loft_bird": {
+  "bus": "ambience",
+  "db": -35.4,
+  "files": [
+   "world/loft_bird_1",
+   "world/loft_bird_2",
+   "world/loft_bird_3"
+  ],
+  "gap": 5,
+  "limit": 1,
+  "secs": 1.3,
+  "vary": [
+   0.1,
+   1
   ],
   "weight": 1
  },
@@ -1455,6 +1662,22 @@
    1
   ],
   "weight": 1
+ },
+ "neon_buzz": {
+  "bus": "ambience",
+  "db": -41.1,
+  "files": [
+   "world/neon_buzz"
+  ],
+  "gap": 0.04,
+  "limit": 1,
+  "loop": true,
+  "secs": 8.0,
+  "vary": [
+   0,
+   0
+  ],
+  "weight": 0
  },
  "no": {
   "bus": "effects",
@@ -1909,6 +2132,331 @@
   ],
   "weight": 3
  },
+ "prep_bag": {
+  "bus": "effects",
+  "db": -18.3,
+  "files": [
+   "making/prep_bag_1",
+   "making/prep_bag_2",
+   "making/prep_bag_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.33,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "prep_bin": {
+  "bus": "effects",
+  "db": -17.6,
+  "files": [
+   "making/prep_bin_1",
+   "making/prep_bin_2"
+  ],
+  "gap": 0.04,
+  "limit": 1,
+  "secs": 0.7,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_bun": {
+  "bus": "effects",
+  "db": -16.1,
+  "files": [
+   "making/prep_bun_1",
+   "making/prep_bun_2",
+   "making/prep_bun_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.364,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_clear": {
+  "bus": "effects",
+  "db": -18.9,
+  "files": [
+   "making/prep_clear_1",
+   "making/prep_clear_2",
+   "making/prep_clear_3"
+  ],
+  "gap": 0.04,
+  "limit": 1,
+  "secs": 1.105,
+  "vary": [
+   0.6,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_cup": {
+  "bus": "effects",
+  "db": -11.4,
+  "files": [
+   "making/prep_cup_1",
+   "making/prep_cup_2",
+   "making/prep_cup_3",
+   "making/prep_cup_4"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.501,
+  "vary": [
+   0.6,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_drop": {
+  "bus": "effects",
+  "db": -18.3,
+  "files": [
+   "making/prep_drop_1",
+   "making/prep_drop_2",
+   "making/prep_drop_3",
+   "making/prep_drop_4",
+   "making/prep_drop_5"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.247,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "prep_drop_dry": {
+  "bus": "effects",
+  "db": -15.8,
+  "files": [
+   "making/prep_drop_dry_1",
+   "making/prep_drop_dry_2",
+   "making/prep_drop_dry_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.204,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "prep_glug": {
+  "bus": "effects",
+  "db": -21.4,
+  "files": [
+   "making/prep_glug_1",
+   "making/prep_glug_2",
+   "making/prep_glug_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.624,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_let_go": {
+  "bus": "effects",
+  "db": -24.9,
+  "files": [
+   "making/prep_let_go_1",
+   "making/prep_let_go_2",
+   "making/prep_let_go_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.2,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "prep_lid": {
+  "bus": "effects",
+  "db": -11.6,
+  "files": [
+   "making/prep_lid_1",
+   "making/prep_lid_2",
+   "making/prep_lid_3",
+   "making/prep_lid_4"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.423,
+  "vary": [
+   0.6,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_onions": {
+  "bus": "effects",
+  "db": -17.7,
+  "files": [
+   "making/prep_onions_1",
+   "making/prep_onions_2",
+   "making/prep_onions_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.46,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "prep_pinch": {
+  "bus": "effects",
+  "db": -21.9,
+  "files": [
+   "making/prep_pinch_1",
+   "making/prep_pinch_2",
+   "making/prep_pinch_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.264,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 1
+ },
+ "prep_pour": {
+  "bus": "effects",
+  "db": -21.7,
+  "files": [
+   "making/prep_pour"
+  ],
+  "gap": 0.04,
+  "limit": 2,
+  "loop": true,
+  "secs": 4.0,
+  "vary": [
+   0,
+   0
+  ],
+  "weight": 2
+ },
+ "prep_sausage": {
+  "bus": "effects",
+  "db": -15.6,
+  "files": [
+   "making/prep_sausage_1",
+   "making/prep_sausage_2",
+   "making/prep_sausage_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.58,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_spill": {
+  "bus": "effects",
+  "db": -17.8,
+  "files": [
+   "making/prep_spill_1",
+   "making/prep_spill_2",
+   "making/prep_spill_3"
+  ],
+  "gap": 0.04,
+  "limit": 1,
+  "secs": 1.27,
+  "vary": [
+   0.6,
+   1.5
+  ],
+  "weight": 2
+ },
+ "prep_squeeze": {
+  "bus": "effects",
+  "db": -24.4,
+  "files": [
+   "making/prep_squeeze"
+  ],
+  "gap": 0.04,
+  "limit": 2,
+  "loop": true,
+  "secs": 2.4,
+  "vary": [
+   0,
+   0
+  ],
+  "weight": 2
+ },
+ "prep_stop": {
+  "bus": "effects",
+  "db": -16.0,
+  "files": [
+   "making/prep_stop_1",
+   "making/prep_stop_2",
+   "making/prep_stop_3",
+   "making/prep_stop_4"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.595,
+  "vary": [
+   0.8,
+   2
+  ],
+  "weight": 1
+ },
+ "prep_take": {
+  "bus": "effects",
+  "db": -12.9,
+  "files": [
+   "making/prep_take_1",
+   "making/prep_take_2",
+   "making/prep_take_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.374,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
+ "prep_wrap": {
+  "bus": "effects",
+  "db": -13.0,
+  "files": [
+   "making/prep_wrap_1",
+   "making/prep_wrap_2",
+   "making/prep_wrap_3"
+  ],
+  "gap": 0.04,
+  "limit": 3,
+  "secs": 0.6,
+  "vary": [
+   0.8,
+   1.5
+  ],
+  "weight": 1
+ },
  "print_line": {
   "bus": "effects",
   "db": -14.3,
@@ -1928,6 +2476,22 @@
    1.5
   ],
   "weight": 1
+ },
+ "punch_clock": {
+  "bus": "effects",
+  "db": -7.3,
+  "files": [
+   "doors/punch_clock_1",
+   "doors/punch_clock_2"
+  ],
+  "gap": 1,
+  "limit": 1,
+  "secs": 1.9,
+  "vary": [
+   0.2,
+   1
+  ],
+  "weight": 3
  },
  "put_bottle": {
   "bus": "effects",
@@ -2200,6 +2764,24 @@
    2
   ],
   "weight": 1
+ },
+ "radio_hello": {
+  "bus": "ambience",
+  "db": -32.7,
+  "files": [
+   "world/radio_hello_1",
+   "world/radio_hello_2",
+   "world/radio_hello_3",
+   "world/radio_hello_4"
+  ],
+  "gap": 20,
+  "limit": 1,
+  "secs": 1.5,
+  "vary": [
+   0.4,
+   1.5
+  ],
+  "weight": 0
  },
  "rain_glass": {
   "bus": "ambience",
@@ -3557,6 +4139,40 @@
   ],
   "weight": 0
  },
+ "under_biscuit": {
+  "bus": "ambience",
+  "db": -25.0,
+  "files": [
+   "guests/under_biscuit_1",
+   "guests/under_biscuit_2",
+   "guests/under_biscuit_3"
+  ],
+  "gap": 2,
+  "limit": 1,
+  "secs": 1.38,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 0
+ },
+ "under_ditto": {
+  "bus": "ambience",
+  "db": -35.0,
+  "files": [
+   "guests/under_ditto_1",
+   "guests/under_ditto_2",
+   "guests/under_ditto_3"
+  ],
+  "gap": 2,
+  "limit": 1,
+  "secs": 1.082,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 0
+ },
  "under_fossil": {
   "bus": "ambience",
   "db": -27.5,
@@ -3593,6 +4209,23 @@
   ],
   "weight": 0
  },
+ "under_headland": {
+  "bus": "ambience",
+  "db": -33.7,
+  "files": [
+   "guests/under_headland_1",
+   "guests/under_headland_2",
+   "guests/under_headland_3"
+  ],
+  "gap": 2,
+  "limit": 1,
+  "secs": 3.0,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 0
+ },
  "under_moth": {
   "bus": "ambience",
   "db": -28.8,
@@ -3605,6 +4238,23 @@
   "gap": 2,
   "limit": 1,
   "secs": 0.429,
+  "vary": [
+   1,
+   2
+  ],
+  "weight": 0
+ },
+ "under_oldman": {
+  "bus": "ambience",
+  "db": -31.7,
+  "files": [
+   "guests/under_oldman_1",
+   "guests/under_oldman_2",
+   "guests/under_oldman_3"
+  ],
+  "gap": 2,
+  "limit": 1,
+  "secs": 2.6,
   "vary": [
    1,
    2
@@ -3683,6 +4333,70 @@
    2
   ],
   "weight": 0
+ },
+ "unlock": {
+  "bus": "effects",
+  "db": -12.2,
+  "files": [
+   "doors/unlock_1",
+   "doors/unlock_2"
+  ],
+  "gap": 1,
+  "limit": 1,
+  "secs": 0.875,
+  "vary": [
+   0.4,
+   1
+  ],
+  "weight": 2
+ },
+ "van_door": {
+  "bus": "effects",
+  "db": -17.1,
+  "files": [
+   "bus/van_door_1",
+   "bus/van_door_2"
+  ],
+  "gap": 1,
+  "limit": 1,
+  "secs": 1.443,
+  "vary": [
+   0.5,
+   1
+  ],
+  "weight": 2
+ },
+ "van_in": {
+  "bus": "effects",
+  "db": -18.2,
+  "files": [
+   "bus/van_in_1",
+   "bus/van_in_2"
+  ],
+  "gap": 4,
+  "limit": 1,
+  "secs": 4.6,
+  "vary": [
+   0.4,
+   1
+  ],
+  "weight": 2
+ },
+ "van_out": {
+  "bus": "effects",
+  "db": -18.4,
+  "files": [
+   "bus/van_out_1",
+   "bus/van_out_2"
+  ],
+  "gap": 4,
+  "limit": 1,
+  "secs": 5.0,
+  "vary": [
+   0.4,
+   1
+  ],
+  "weight": 1
  },
  "vent": {
   "bus": "ambience",

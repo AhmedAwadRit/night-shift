@@ -959,7 +959,7 @@ func _open_floor(x: float, z: float, yaw: float) -> float:
 
 ## What it is like outside and at the door, for Sound.follow(): {dawn, door}, both 0 to 1.
 func air() -> Dictionary:
-	return {"dawn": _light, "door": _door}
+	return {"dawn": _light, "door": _door, "hung": _save.hung if _save else {}, "curtain": _shell != null and _shell.curtain != Shell.Curtain.CLOSED}
 
 
 func _set_calm(v: bool) -> void:

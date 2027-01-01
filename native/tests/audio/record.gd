@@ -87,7 +87,7 @@ func _go() -> void:
 					marks.append([e.e, n.t - skip])
 					kit.sound.event(e)
 				n.events.clear()
-				kit.sound.follow(n)
+				kit.sound.follow(n, {"hung": {"clock": "flip", "window": "neon_open"}})
 				if n.t - kept > 5.0:
 					kept = n.t
 					all.append_array(kit.heard())
@@ -112,7 +112,7 @@ static func _a_night(number: int) -> Night:
 		if k:
 			Daytime.top_up(s)
 			Bot.day_shift(s)
-		var n := Night.new(s, 300 + k)
+		var n := Night.new(s, 300 + k, false, Rules.new())
 		if k == number - 1:
 			return n
 		var bot := Bot.new(n, Bot.EXPERT, Rng.new(3 + k * 7))

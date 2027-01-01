@@ -5,10 +5,12 @@ extends UiScreen
 ##
 ## In: talk (Talk), head (Callable -> where their head is on the screen, in pixels), who (what they are called, or ""),
 ## card (the clerk has the card with the code on it: letters stand under the knocks).
-## Out: over {talk}. Signals: speaks(text) when they begin to say something, beat(down) for every knock.
+## Out: over {talk}. Signals: speaks(text) when they begin to say something, beat(down) for every knock, and before the
+## first of them knocks(beats, in so many seconds), for whoever has to be in time; no beats when they leave off.
 
 signal speaks(text: String)
 signal beat(down: bool)
+signal knocks(beats: Array, wait: float)
 
 const SPEED := 62.0
 const WIDE := 300.0
@@ -60,8 +62,10 @@ func _begin() -> void:
 	_beats = Morse.beats(talk.morse())
 	_t = -0.35
 	_down = false
+	# A moment later: nobody is listening yet while this is being opened.
+	knocks.emit.call_deferred(_beats, -_t)
 	if talk.said():
-		speaks.emit(talk.said())
+		speaks.emit.call_deferred(talk.said())
 	_make()
 
 
@@ -178,7 +182,8 @@ func _step() -> void:
 
 
 func _again() -> void:
-	_t = -0.1
+	_t = -0.12
+	knocks.emit(_beats, -_t)
 
 
 func _process(dt: float) -> void:
