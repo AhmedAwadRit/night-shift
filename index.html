@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Night Shift, a game for Windows</title>
-    <meta name="description" content="Run the shop at a bus terminus, at night, for customers who are not what they look like. A game for Windows. Mop the floor and look down." />
+    <title>Night Shift, a game for Windows and Mac</title>
+    <meta name="description" content="Run the shop at a bus terminus, at night, for customers who are not what they look like. A game for Windows and Mac. Mop the floor and look down." />
     <meta name="theme-color" content="#050c12" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="canonical" href="https://ahmedawadrit.github.io/night-shift/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Night Shift, a game for Windows" />
+    <meta property="og:title" content="Night Shift, a game for Windows and Mac" />
     <meta property="og:description" content="You run the shop at the bus terminus, nights. The customers look ordinary. Mop the floor and look down." />
     <meta property="og:url" content="https://ahmedawadrit.github.io/night-shift/" />
     <meta property="og:image" content="https://ahmedawadrit.github.io/night-shift/card.jpg" />
@@ -29,13 +29,14 @@
         <div class="board">
           <h1>Night Shift</h1>
           <nav aria-label="Departures">
-            <a class="lit" href="https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Windows.zip"><span>N1</span>Download for Windows</a>
+            <a class="lit" data-for="windows" href="https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Windows.zip"><span>N1</span>Download for Windows</a>
+            <a data-for="mac" href="https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Mac.dmg"><span>N2</span>Download for Mac</a>
             <a href="#floor"><span></span>What it is</a>
             <a href="#start"><span></span>Before you start</a>
             <a href="https://github.com/AhmedAwadRit/night-shift"><span></span>Source code</a>
           </nav>
         </div>
-        <p>Demo 9, a 143 MB zip. For 64-bit Windows 10 and 11.</p>
+        <p>Demo 9. For Windows 10 and 11 (143 MB), or macOS 11 and later (176 MB).</p>
       </div>
     </header>
 
@@ -85,11 +86,17 @@
       <section id="start" class="start">
         <div class="slip">
           <h2>Before you start</h2>
+          <h3>On Windows</h3>
           <p>Unzip the file and double-click <b>NightShift.exe</b>. There is nothing to install.</p>
-          <h3>If Windows stops it</h3>
-          <p>The game isn’t signed, so Windows doesn’t know who made it and may say it protected your PC. Choose <b>More info</b>, then <b>Run anyway</b>. Only do that with a copy from this page.</p>
+          <p>The game isn’t signed, so Windows doesn’t know who made it and may say it protected your PC. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
+          <h3>On a Mac</h3>
+          <p>Open the file and drag Night Shift onto Applications.</p>
+          <p>The game isn’t signed with Apple, so the first time your Mac won’t open it with a double-click. Hold Control, click the game, choose <b>Open</b>, then <b>Open</b> again.</p>
+          <p>From macOS 15 on, double-click it once, then go to System Settings, Privacy &amp; Security and choose <b>Open Anyway</b>.</p>
+          <p>The first start on a Mac can take a minute or two. Until the window opens, only its icon in the Dock moves.</p>
+          <p>On either, only do that with a copy from this page.</p>
           <h3>What it needs</h3>
-          <p>64-bit Windows 10 or 11 and a graphics card with Vulkan. It’s an early version, and so far it has been tried on one Windows 10 PC.</p>
+          <p>64-bit Windows 10 or 11 and a graphics card with Vulkan, or macOS 11 or later on an Intel Mac or one with an Apple chip. It’s an early version. It has been played on one Windows 10 PC. The Mac version has only been played by a computer so far, on macOS 15 and 26.</p>
           <h3>Keys</h3>
           <dl>
             <div><dt>Walk</dt><dd>WASD, arrows, or click a spot</dd></div>
@@ -98,14 +105,15 @@
             <div><dt>Pause</dt><dd>Esc</dd></div>
           </dl>
           <h3>Your saved game</h3>
-          <p>It’s in <code>%APPDATA%\Night Shift</code>. To remove the game, delete that folder and NightShift.exe.</p>
-          <a class="get" href="https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Windows.zip">Download for Windows</a>
+          <p>On Windows it’s in <code>%APPDATA%\Night Shift</code>, on a Mac in <code>~/Library/Application Support/Night Shift</code>. To remove the game, delete that folder and the game itself.</p>
+          <a class="get" data-for="windows" href="https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Windows.zip">Download for Windows</a>
+          <a class="get" data-for="mac" href="https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Mac.dmg">Download for Mac</a>
         </div>
       </section>
     </main>
 
     <footer>
-      <p>Not on Windows? The first version of Night Shift ran in the browser, and <a href="./browser/">it still does</a>. Your saved game is still there. Nothing new will be added to it.</p>
+      <p>Not on either? The first version of Night Shift ran in the browser, and <a href="./browser/">it still does</a>. Your saved game is still there. Nothing new will be added to it.</p>
       <p><a href="https://github.com/AhmedAwadRit/night-shift/releases">All downloads</a> <a href="https://github.com/AhmedAwadRit/night-shift/tree/main/native">Source code</a> <a href="./licences.txt">Licences</a></p>
     </footer>
     <script src="./mop.js" defer></script>
