@@ -156,9 +156,20 @@ class SpeciesDef:
 	var keepsake: Keepsake
 	## One line in the notebook per trust level.
 	var notes: Array[String]
+	## Somebody like you and me, or near enough.
+	var human := false
+	## How they want to be treated: {kind, from (night), slip, note}. See Quirks.
+	var quirk := {}
+	## Their own words by need, if they do not use the ones everybody uses.
+	var lines := {}
+	## The browser version has never met them.
+	var extra := false
 
 	func _init(d: Dictionary) -> void:
 		id = d.id
+		human = d.get("human", id == "person")
+		quirk = d.get("quirk", {})
+		lines = d.get("lines", {})
 		name = d.name
 		nick = d.nick
 		night = d.night
@@ -302,6 +313,9 @@ static var HOOKS: Dictionary[String, Dictionary]
 static var SPECIES: Dictionary[String, SpeciesDef]
 static var SPECIES_IDS: Array[String]
 static var REGULARS: Array[String]
+## Those who came later. Not in SPECIES_IDS: see Newcomers.
+static var NEWCOMERS: Array[String]
+static var NEWCOMER_WORDS: Dictionary
 ## What everybody says, by need. The lines are shared. Only the floor tells you who is talking.
 static var LINES: Dictionary[String, Array]
 static var NEED_LABEL: Dictionary[String, String]
@@ -365,6 +379,15 @@ static var LESSONS: Dictionary
 static var TIPS: Dictionary
 static var NOTICES: Dictionary
 
+# ------------------------------------------------------------- what can go wrong
+
+## What is on Odete's card: {night, card, broke}, by id. See House.
+static var HOUSE: Dictionary
+static var HOUSE_WORDS: Dictionary
+static var INSPECTOR: String
+## What is said afterwards: {end, tip}, by whoever it was.
+static var DOOM: Dictionary
+
 
 static func _static_init() -> void:
 	var j := _read("products")
@@ -392,6 +415,14 @@ static func _static_init() -> void:
 	LINES.assign(j.LINES)
 	NEED_LABEL.assign(j.NEED_LABEL)
 	SHRUGS.assign(j.SHRUGS)
+	j = _read("newcomers")
+	for id: String in j.SPECIES:
+		SPECIES[id] = SpeciesDef.new(j.SPECIES[id])
+		SPECIES[id].extra = true
+	for id: String in j.QUIRKS:
+		SPECIES[id].quirk = j.QUIRKS[id]
+	NEWCOMERS.assign(j.IDS)
+	NEWCOMER_WORDS = j.WORDS
 
 	j = _read("routes")
 	for id: String in j.ROUTES:
@@ -445,6 +476,12 @@ static func _static_init() -> void:
 	LESSONS = j.LESSONS
 	TIPS = j.TIPS
 	NOTICES = j.NOTICES
+
+	j = _read("house")
+	HOUSE = j.HOUSE
+	HOUSE_WORDS = j.WORDS
+	INSPECTOR = j.INSPECTOR
+	DOOM = _read("doom").DOOM
 
 
 static func _read(name: String) -> Dictionary:

@@ -72,10 +72,14 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 		"title continue":
 			if app.slot:
 				_go_in(DayMode.new(app))
-		"title clerk":
+		"title things":
 			if app.slot:
-				app.dressing = true
-				_go_in(DayMode.new(app))
+				app.ui.open("things", {"save": app.save})
+		"things wear":
+			if Wardrobe.wear(app.save, d.part, d.id):
+				app.keep()
+				app.world.set_save(app.save)
+			app.ui.screen("things").refresh({"save": app.save})
 		"title new":
 			if (app.ui.screen("title").data as Dictionary).saves:
 				_rack("new")

@@ -1,0 +1,18 @@
+{
+	"HOUSE": {
+		"phone": {"night": 2, "card": "If the phone rings, pick it up on the third ring. Not the second. Not the fourth.", "broke": "That wasn’t the third ring."},
+		"still": {"night": 3, "card": "If the lights go out, stand still until they’re back.", "broke": "Something heard you move."},
+		"boxes": {"night": 4, "card": "No box out on the shop floor when a bus pulls in.", "broke": "There was a box in the way when the bus came."},
+		"glass": {"night": 5, "card": "If something taps at the window, keep well away from the glass.", "broke": "It saw you at the window."},
+		"phone_not": {"night": 6, "card": "Tonight, let the phone ring. Don’t touch it.", "broke": "You were told to let it ring."},
+		"three": {"night": 7, "card": "At three o’clock, don’t be behind the counter.", "broke": "It was three, and you were behind the counter."},
+		"paper": {"night": 8, "card": "Never sell the last newspaper.", "broke": "That was the last newspaper."},
+		"midnight": {"night": 9, "card": "Punch the clock again at midnight. You’ve got until a quarter to one.", "broke": "Nobody punched the clock at midnight."}
+	},
+	"INSPECTOR": "Inspector tonight. Every corner, not just the ones you walk past.",
+	"WORDS": {
+		"dirty": ["Mm. No.", "I wouldn’t eat off that.", "When was this last mopped?", "I’m writing this down."],
+		"passed": "Every corner. I had a pen ready and everything.",
+		"failed": "I’ll be having a word with somebody about this."
+	}
+}

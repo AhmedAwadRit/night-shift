@@ -42,8 +42,6 @@ var minutes := 0.0
 var poor := false
 ## The night as it was left to order and arrange things, before the shop opened. What was mopped stays mopped.
 var prepared: Night
-## The next time the shop is arranged it begins with the clerk.
-var dressing := false
 ## By which rules a night is played. A test may want the old ones.
 var rules := Rules.new()
 ## Between two modes: nothing pressed counts, and nobody may ask for a third.

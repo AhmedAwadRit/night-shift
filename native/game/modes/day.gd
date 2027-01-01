@@ -38,10 +38,7 @@ func enter() -> void:
 	w.set_save(app.save)
 	w.front(false)
 	w.start_day()
-	_panel = app.ui.open("day", {"save": app.save, "tab": "you" if app.dressing else "shelves"})
-	if app.dressing:
-		app.dressing = false
-		_look_at_clerk(true)
+	_panel = app.ui.open("day", {"save": app.save, "tab": "shelves"})
 	app.sound.scene("day", app.save.night)
 	_post = Post.due(app.save, app.poor)
 	app.poor = false

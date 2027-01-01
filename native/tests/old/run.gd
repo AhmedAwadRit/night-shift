@@ -35,12 +35,20 @@ func _init() -> void:
 		var from := s.night
 		for i in 2:
 			Bot.day_shift(s)
-			var n := Night.new(s, s.night * 91 + 3, false, Rules.new())
-			var b := Bot.new(n, Bot.DECENT, Rng.new(3))
-			for j in 30 * 1800:
-				if n.phase == "over":
+			var before := s.to_data()
+			var n: Night
+			# A night can be lost now, and then it begins again.
+			for go in 4:
+				n = Night.new(s, s.night * 91 + 3, false, Rules.new())
+				var b := Bot.new(n, Bot.DECENT, Rng.new(3 + go))
+				for j in 30 * 1800:
+					if n.phase == "over" or n.phase == "doom":
+						break
+					n.update(1.0 / 30.0, b.step(1.0 / 30.0))
+				if n.phase != "doom":
 					break
-				n.update(1.0 / 30.0, b.step(1.0 / 30.0))
+				print("%s: night %d lost" % [dir, s.night])
+				s = Daytime.rewind(s, before)
 			ok(n.phase == "over", "night %d comes to an end" % s.night)
 			n.finish()
 			ok(n.tally.served * 10 >= n.tally.total * 7, "most are served: %d of %d" % [n.tally.served, n.tally.total])

@@ -1,0 +1,332 @@
+{
+	"SPECIES": {
+		"sleeper": {
+			"id": "sleeper",
+			"name": "Sleepwalker",
+			"nick": "Shh",
+			"night": 2,
+			"human": true,
+			"wants": {
+				"hungry": {
+					"item": "crisps",
+					"hint": "Something that goes crunch. In the dream it goes crunch.",
+					"thanks": "Mm. Loud."
+				},
+				"thirsty": {
+					"item": "water",
+					"hint": "By the bed. There's always one by the bed.",
+					"thanks": "Mmh. Night night."
+				},
+				"freezing": {
+					"item": "socks",
+					"hint": "They've kicked the blanket off. Just the feet.",
+					"thanks": "Warm. Stay there, cat."
+				},
+				"sore": {
+					"item": "painkillers",
+					"hint": "The little white ones. For tomorrow's head.",
+					"thanks": "Two. With water. Yes, mum."
+				}
+			},
+			"harm": [
+				"hot"
+			],
+			"harmLine": "IS IT MORNING?",
+			"harmNote": "Nothing hot. They wake up, and then they scream.",
+			"tell": "Pyjamas under the coat. Eyes shut.",
+			"print": "shoe",
+			"pace": 1.3,
+			"job": "mop",
+			"jobLine": "Zzz. I'll do the stairs.",
+			"notes": [
+				"Walks here every night. Has never been here.",
+				"Knows the way by smell.",
+				"Would like the cat to move over."
+			],
+			"quirk": {
+				"kind": "asleep",
+				"from": 2,
+				"slip": "WHERE AM I?",
+				"note": "Don’t speak to them. Stand there, and they say it in their sleep."
+			}
+		},
+		"wax": {
+			"id": "wax",
+			"name": "Candle",
+			"nick": "Mr Tallow",
+			"night": 9,
+			"wants": {
+				"hungry": {
+					"item": "socks",
+					"hint": "String. Wool will do. I'm nearly out of wick.",
+					"thanks": "That'll see me through to the spring."
+				},
+				"thirsty": {
+					"item": "ice",
+					"hint": "Something to stop me running down my own collar.",
+					"thanks": "Ahh. I can feel myself setting."
+				},
+				"freezing": {
+					"item": "candles",
+					"hint": "Little ones. They're family.",
+					"thanks": "The one in the middle has my nose."
+				},
+				"sore": {
+					"item": "glue",
+					"hint": "A piece of me came off in your door.",
+					"thanks": "Good as new. Newer."
+				}
+			},
+			"harm": [
+				"wet"
+			],
+			"harmLine": "NOT water. Not near the FLAME.",
+			"harmNote": "Nothing wet. It goes out, and it does not like the dark.",
+			"tell": "Shiny forehead. Smells of church.",
+			"print": "plinth",
+			"pace": 1.5,
+			"job": "stock",
+			"jobLine": "I've still got two hours of light in me. Where do these go?",
+			"notes": [
+				"Burns about an hour a day. Saves it for the evenings.",
+				"Was once a very large birthday.",
+				"Asked how long you burn for."
+			],
+			"quirk": {
+				"kind": "melts",
+				"from": 9,
+				"slip": "There's... less of me than there was.",
+				"note": "It melts while it waits. Serve it first, whoever came first."
+			}
+		},
+		"backwards": {
+			"id": "backwards",
+			"name": "Backwards man",
+			"nick": "Goodbye",
+			"night": 10,
+			"human": true,
+			"wants": {
+				"hungry": {
+					"item": "sandwich",
+					"hint": "No bread. Whatever you do, no bread.",
+					"thanks": "Hello. Worst sandwich I never had."
+				},
+				"thirsty": {
+					"item": "water",
+					"hint": "Nothing clear. Nothing in a bottle.",
+					"thanks": "Hello. I've never been so dry."
+				},
+				"freezing": {
+					"item": "coffee",
+					"hint": "Not a cup of anything. Certainly not hot.",
+					"thanks": "Hello. That went straight to my fingers and out."
+				},
+				"sore": {
+					"item": "painkillers",
+					"hint": "No tablets. I want it to hurt.",
+					"thanks": "Hello. I feel dreadful already."
+				},
+				"bored": {
+					"item": "newspaper",
+					"hint": "Nothing with words on it.",
+					"thanks": "Hello. I'll start at the end."
+				}
+			},
+			"lines": {
+				"hungry": [
+					"I couldn't eat another thing.",
+					"I'm full to the brim.",
+					"Don't give me anything to eat."
+				],
+				"thirsty": [
+					"I'm not thirsty in the least.",
+					"I've had far too much to drink."
+				],
+				"freezing": [
+					"Boiling out there, isn't it?",
+					"I'm much too warm."
+				],
+				"sore": [
+					"I've never felt better.",
+					"Nothing hurts at all."
+				],
+				"bored": [
+					"Far too much going on tonight.",
+					"I've no time to read anything."
+				]
+			},
+			"harm": [],
+			"harmLine": "",
+			"harmNote": "",
+			"tell": "Comes in backwards. Buttoned at the back.",
+			"print": "shoe",
+			"pace": 1.7,
+			"job": "mop",
+			"jobLine": "I'll make it dirtier for you, shall I?",
+			"notes": [
+				"Says goodbye when he comes in.",
+				"Gets younger every Tuesday.",
+				"Remembers how tonight ends. Won't say."
+			],
+			"quirk": {
+				"kind": "opposite",
+				"from": 10,
+				"slip": "",
+				"note": "He means the opposite of everything he says."
+			}
+		},
+		"tailor": {
+			"id": "tailor",
+			"name": "Spider",
+			"nick": "The tailor",
+			"night": 11,
+			"wants": {
+				"hungry": {
+					"item": "hotdog",
+					"hint": "Something warm, wrapped up tight.",
+					"thanks": "I'll have it later. It isn't going anywhere."
+				},
+				"thirsty": {
+					"item": "milk",
+					"hint": "Through a straw. I take everything through a straw.",
+					"thanks": "And no kicking. Lovely."
+				},
+				"freezing": {
+					"item": "socks",
+					"hint": "For the feet. There are a few of them.",
+					"thanks": "That's the front done."
+				},
+				"bored": {
+					"item": "foil",
+					"hint": "Something shiny. I make my own pins.",
+					"thanks": "Hold still while I try one."
+				}
+			},
+			"harm": [
+				"cold"
+			],
+			"harmLine": "COLD. I curl up. I can't HELP it, I curl UP.",
+			"harmNote": "Nothing cold. It curls up, and everything curls up with it.",
+			"tell": "Very neat. The sleeves are fuller than they should be.",
+			"print": "claw",
+			"pace": 2.0,
+			"job": "stock",
+			"jobLine": "I have hands for it. Several.",
+			"notes": [
+				"Measures people with its eyes.",
+				"Has made one suit. Keeps it in the corner, with somebody in it.",
+				"Says you are a forty long."
+			],
+			"quirk": {
+				"kind": "pair",
+				"from": 11,
+				"slip": "And for the other hands?",
+				"note": "It always wants two of them, one after the other."
+			}
+		},
+		"windup": {
+			"id": "windup",
+			"name": "Tin toy",
+			"nick": "Tick",
+			"night": 12,
+			"wants": {
+				"hungry": {
+					"item": "batteries",
+					"hint": "They don't fit. I like to think about them.",
+					"thanks": "Modern. So modern."
+				},
+				"thirsty": {
+					"item": "pickles",
+					"hint": "Something sour. It gets the rust off.",
+					"thanks": "I can hear my own elbows again. Gone."
+				},
+				"sore": {
+					"item": "foil",
+					"hint": "I have a dent. Something you can hammer flat.",
+					"thanks": "You can hardly see it. Don't look."
+				},
+				"bored": {
+					"item": "biscuits",
+					"hint": "They come in a tin. I like to talk to the tin.",
+					"thanks": "We were at school together."
+				}
+			},
+			"harm": [
+				"wet"
+			],
+			"harmLine": "I'll SEIZE. I'll seize UP.",
+			"harmNote": "Nothing wet. It rusts while you watch.",
+			"tell": "Painted cheeks. A hole in the back of the coat.",
+			"print": "pads",
+			"pace": 1.9,
+			"job": "mop",
+			"jobLine": "Wind me twice and I'll do the whole floor.",
+			"notes": [
+				"Made in a town that isn't there.",
+				"Has been thrown away four times.",
+				"Wonders who winds you."
+			],
+			"quirk": {
+				"kind": "wind",
+				"from": 12,
+				"slip": "Too f-far. Too f-f-far.",
+				"note": "Go round to the front and wind it up, three turns. Not four."
+			}
+		}
+	},
+	"IDS": [
+		"sleeper",
+		"wax",
+		"backwards",
+		"tailor",
+		"windup"
+	],
+	"QUIRKS": {
+		"reservoir": {
+			"kind": "slow",
+			"from": 4,
+			"slip": "Blub. You made me lose my place.",
+			"note": "It needs a moment before it can speak. Ask once, and wait."
+		},
+		"pigeons": {
+			"kind": "rush",
+			"from": 6,
+			"slip": "DON’T RUN. We don’t like it when they RUN.",
+			"note": "Walk up to them slowly, or come from behind the counter."
+		},
+		"frost": {
+			"kind": "hot",
+			"from": 7,
+			"slip": "What have you got in your hand? It’s STEAMING.",
+			"note": "Put anything hot away before you go near it."
+		},
+		"statue": {
+			"kind": "stare",
+			"from": 8,
+			"slip": "I can’t. Not while you’re looking.",
+			"note": "Put it on the counter and look away. It only moves when nobody watches."
+		},
+		"fossil": {
+			"kind": "short",
+			"from": 8,
+			"slip": "I can’t reach that. I can’t reach anything.",
+			"note": "Its arms are too short for the counter. Go round and hand it over."
+		},
+		"signal": {
+			"kind": "twice",
+			"from": 9,
+			"slip": "",
+			"note": "The first thing it says is somebody else’s. The second is what it wants."
+		}
+	},
+	"WORDS": {
+		"slow": "Blub. Blub, blub.",
+		"stopped": "…",
+		"twice": "%s …kzzt… %s",
+		"pair": "And the other one.",
+		"short": "That’s %s short.",
+		"over": "That’s too much. I’m not like that.",
+		"unpaid": "My bus. Forget it.",
+		"woke": "WHERE AM I?"
+	}
+}

@@ -48,7 +48,7 @@ var open := false
 ## riding (still on the bus), coming (on foot, along the pavement), entering, browsing (looking
 ## round, or no place at the counter yet), waiting (at the counter), thanking, idling (served, and
 ## early for their bus), leaving, stranded (the bus went without them), helping, acting (in the
-## middle of a scene) or gone.
+## middle of a scene), paying (the money is on the counter), inspecting or gone.
 var state := "riding"
 ## Seconds in this state.
 var t := 0.0
@@ -116,6 +116,30 @@ var chore: Chore
 ## Things bought on impulse so far this visit.
 var bought := 0
 var flinched := false
+## Comes to work, not to buy: "inspector".
+var duty := ""
+## What lies on the counter and what they want back: see Bill. Empty while nothing does.
+var bill := {}
+## How often they have been given too little.
+var short := 0
+## What they are still owed for, when they buy more than one thing: {price, n}.
+var so_far := 0.0
+## They want so many more of the same: see Quirks.
+var again := 0
+## Has been treated wrongly this visit.
+var minded := false
+## Seconds of whatever bothers them, and of being looked at.
+var itch := 0.0
+var stared := 0.0
+## How much of a candle has run away, 0..1, and how far a toy is wound up, 0..1.
+var melt := 0.0
+var wound := 0.0
+## What lies on the counter for them until nobody is looking.
+var laid := ""
+## Woken up.
+var awake := false
+## Said somebody else's words before their own.
+var mixed := false
 
 
 ## Where they will be once they get there.

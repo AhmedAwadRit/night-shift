@@ -20,6 +20,10 @@ extends RefCounted
 ## spill (g, x, z) is a drink that did not make it to the door.
 ## arrive is somebody coming into sight on foot, punch the clerk at the clock with the question still open.
 ##
+## With the rules of the third brief: hand (g, id) over the counter before it is paid for, pays (g, price, given, due),
+## till (g), change (g, right, short, over), unpaid (g), mop-taken, repair (kind), card. The rest is where it happens:
+## Danger, Lodger, Inspector, House, Faults and Quirks.
+##
 ## g is a Guest, ref a SlotRef, id a product, i a bus of the plan or a tube.
 ##
 ## Two mistakes that nothing would warn about. While a night runs, what belongs on each shelf and
@@ -52,6 +56,9 @@ const VAN := {"prep": 7.0, "shift": 40.0}
 const EARLY := 21 * 60 + 40.0
 ## Where the pavement goes out of sight at either end, and how far from the shopfront people walk on it.
 const FAR := {"west": -6.0, "east": 15.0, "path": -1.6}
+## The telephone on the far end of the counter, and Odete's card between the clock and the computer, from the back wall.
+const PHONE_X := 1.45
+const CARD := 2.22
 ## Seconds before somebody with no bus to catch has had enough, once they have been spoken to. Until then it goes slower.
 const LOCAL := 95.0
 const UNASKED := 0.4
@@ -140,7 +147,7 @@ var clerk := Clerk.new()
 var gloss: float
 var tally := Tally.new()
 var bus := Bus.new()
-## prep (before opening time, see clock_in()), shift, dawn, last or over.
+## prep (before opening time, see clock_in()), shift, dawn, last, over, or doom: somebody has had enough of the clerk.
 var phase := "shift"
 var rules: Rules
 ## Who comes on foot, in order.
@@ -166,6 +173,15 @@ var rummaging := false
 var boxes: Array[GoodsBox] = []
 ## {t, cart}: seconds until the van is here, and what is in it, as {id: pieces}.
 var van := {}
+## What can go wrong besides customers. Each is null where the rules do without.
+var danger: Danger
+var lodger: Lodger
+var inspector: Inspector
+var house: House
+var faults: Faults
+var quirks: Quirks
+## Where the mop still leans, as [x, z], or empty once the clerk has it.
+var mop_at := PackedFloat64Array()
 var _piece := 0.0
 var carry: int:
 	get:
@@ -208,6 +224,10 @@ var _fz: float
 var _facing := NAN
 ## Shares of the way to somewhere, by how much time has been spent on it.
 var _eased: Dictionary[float, float] = {}
+## What people have in their purses tonight.
+var _purse := RandomNumberGenerator.new()
+## Tiles somebody coming in by the door can get to.
+var _inside := PackedByteArray()
 
 
 func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> void:
@@ -227,6 +247,10 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 		if rules.stories:
 			callers = Callers.new(self, seed_)
 			Callers.plan(save, plan, visits)
+		if rules.quirks:
+			Newcomers.plan(save.night, plan, visits, seed_)
+		if rules.inspector:
+			Inspector.plan(save.night, plan, visits)
 	if rules.ask_first:
 		# Going up to each of them takes a moment.
 		for b in plan:
@@ -290,11 +314,26 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 	_mud_in = [1.0, 0.55, 0.28][save.up.get("mat", 0)] * (0.75 if by_door else 1.0) * (0.65 if Shop.has(save, "reservoir") else 1.0)
 	for b in plan:
 		tally.total += b.pax.size()
-	tally.total += visits.size()
+	tally.total += visits.filter(func(v: Footfall.Visit) -> bool: return not v.pax.duty).size()
 	bus.wait = plan[0].gap
 	if rules.prep:
 		phase = "prep"
 		clock = EARLY
+	_purse.seed = hash([seed_, "purse"])
+	if rules.danger:
+		danger = Danger.new(self)
+	if rules.quirks and danger:
+		quirks = Quirks.new(self)
+	if rules.lodger and danger:
+		lodger = Lodger.new(self, seed_)
+	if rules.inspector and danger:
+		inspector = Inspector.new(self, seed_)
+	if rules.house and danger and save.night > 1:
+		house = House.new(self, seed_)
+	if rules.faults and danger:
+		faults = Faults.new(self, seed_)
+	if rules.fetch_mop and rules.prep and save.night == 1 and not save.taught.has("mop"):
+		mop_at = PackedFloat64Array([2.3, 0.36])
 
 	var fronts: Array[PackedFloat64Array] = []
 	for s in slots:
@@ -405,6 +444,29 @@ func _way(ax: float, az: float, bx: float, bz: float, staff := false) -> Array[P
 	return p
 
 
+## Somebody coming in by the door can walk to this tile.
+func frontage_from_door(x: int, z: int) -> bool:
+	if not _inside:
+		_inside = Shop.flood(Shop.build_grid(save), 4, 0)
+	return _inside[z * dm.w + x] == 1
+
+
+## Every lamp goes out for so long. Said once, unlike a blink.
+func dark(secs: float) -> void:
+	_dark = maxf(_dark, secs)
+	_emit({"e": "power", "on": false})
+
+
+func blink(secs: float) -> void:
+	_dark = maxf(_dark, secs)
+	_emit({"e": "blink"})
+
+
+## Where the telephone stands, as [x, z].
+func phone() -> PackedFloat64Array:
+	return [PHONE_X, dm.counter + 0.62]
+
+
 # ------------------------------------------------------------- before opening time
 
 
@@ -451,7 +513,7 @@ func everybody() -> Array[Routes.Passenger]:
 
 
 func update(dt: float, inp: NightInput) -> void:
-	if phase == "over" or frozen:
+	if phase == "over" or phase == "doom" or frozen:
 		return
 	t += dt
 	_dark = maxf(0.0, _dark - dt)
@@ -478,6 +540,10 @@ func update(dt: float, inp: NightInput) -> void:
 		_run_bus(dt, inp.skip)
 	for g in guests:
 		_guest(g, dt)
+	if danger:
+		_trouble(dt)
+		if phase == "doom":
+			return
 	_shuffle(dt)
 	_move_clerk(dt, inp)
 	clerk.target = _pick_target()
@@ -497,6 +563,13 @@ func update(dt: float, inp: NightInput) -> void:
 		if guests[i].state == "gone":
 			guests.remove_at(i)
 	_tick(dt)
+
+
+## Everything that goes wrong by itself.
+func _trouble(dt: float) -> void:
+	for o: Variant in [faults, house, lodger]:
+		if o and phase != "prep" and phase != "doom":
+			o.step(dt)
 
 
 func _tick(dt: float) -> void:
@@ -553,7 +626,7 @@ func _run_bus(dt: float, skip: bool) -> void:
 		dawn -= dt
 		if skip:
 			dawn = minf(dawn, 0.0)
-		if rules.walk_ins and guests.any(func(g: Guest) -> bool: return g.state in ["coming", "entering", "browsing", "waiting", "thanking", "acting"]):
+		if rules.walk_ins and guests.any(func(g: Guest) -> bool: return g.state in ["coming", "entering", "browsing", "waiting", "thanking", "acting", "paying", "inspecting"]):
 			# Nobody is locked up in here for the sake of closing on time.
 			dawn = maxf(dawn, 3.0)
 		if dawn <= 0.0:
@@ -587,6 +660,8 @@ func _run_bus(dt: float, skip: bool) -> void:
 				b.left = b.dwell
 				b.honked = false
 				_emit({"e": "bus-stop"})
+				if house and not teaching:
+					house.bus_in()
 				_fill_bus()
 				for g in guests:
 					if g.state == "idling" and g.bus == b.i:
@@ -610,6 +685,8 @@ func _run_bus(dt: float, skip: bool) -> void:
 					b.phase = "done"
 					phase = "dawn"
 					_emit({"e": "dawn"})
+					if faults:
+						faults.over()
 					for g in guests:
 						if g.state == "helping" or g.state == "stranded":
 							_go_home(g, Data.HOME["helped" if g.state == "helping" else "stranded"])
@@ -648,6 +725,8 @@ func _plan_visit(g: Guest) -> void:
 	if g.folk:
 		g.looks = 0
 		g.patience = Callers.WAITS
+	if g.duty:
+		g.looks = 0
 
 
 ## Whoever is due by now comes round the corner.
@@ -666,6 +745,7 @@ func _send_visits() -> void:
 		g.seed = v.pax.seed
 		g.open = v.pax.open
 		g.folk = v.pax.folk
+		g.duty = v.pax.duty
 		g.side = 1 if v.east else -1
 		g.bus = bus.i if v.bus else -1
 		g.x = FAR.east if v.east else FAR.west
@@ -706,7 +786,7 @@ func _wait_at_stop(dt: float) -> void:
 	for g in guests:
 		if g.bus != b.i:
 			continue
-		if g.state == "leaving" or g.state == "thanking":
+		if g.state == "leaving" or g.state == "thanking" or g.state == "paying":
 			running = true
 		if g.state == "leaving" or g.state == "helping" or g.state == "stranded" or (g.state == "acting" and g.act and g.act.then == "leave"):
 			continue
@@ -720,7 +800,11 @@ func _wait_at_stop(dt: float) -> void:
 		_shut()
 	elif b.left <= 0.0:
 		for g in pending:
-			if g.state != "thanking" and g.state != "acting":
+			if g.state == "paying":
+				# They can be seen counting. The driver gives them a moment.
+				if b.left < -7.0:
+					_unpaid(g)
+			elif g.state != "thanking" and g.state != "acting":
 				_strand(g)
 		# The driver waits for anyone he can see running, but not for ever.
 		if not running or b.left < -14.0:
@@ -782,7 +866,9 @@ func _guest(g: Guest, dt: float) -> void:
 		"entering":
 			_browse_buys(g)
 			if _walk(g, dt, sp.pace):
-				if g.spot < 0:
+				if g.duty:
+					inspector.begin(g)
+				elif g.spot < 0:
 					if g.looks > 0 or not _claim(g):
 						_browse(g)
 				elif JsMath.hypot(g.x - Shop.SPOT_X, g.z - Shop.spot_z(g.spot, dm)) < 0.12:
@@ -805,6 +891,10 @@ func _guest(g: Guest, dt: float) -> void:
 				elif g.t > 5.5:
 					_browse(g)
 		"waiting":
+			if quirks:
+				quirks.step(g, dt)
+				if g.state != "waiting":
+					return
 			if g.tale:
 				# In the middle of something. Nobody looks at the clock.
 				g.patience += dt
@@ -828,6 +918,17 @@ func _guest(g: Guest, dt: float) -> void:
 			g.look = _damp(g.look, maxf(-0.9, minf(0.2, JsMath.atan2(clerk.x - g.x, clerk.z - g.z) - g.heading)) if at else -0.25, 5.0, dt)
 			if not g.flinched:
 				_flinch(g, 2.5)
+		"paying":
+			g.heading = _turn(g.heading, -0.78, dt * 5.0)
+			g.look = _damp(g.look, maxf(-0.9, minf(0.2, JsMath.atan2(clerk.x - g.x, clerk.z - g.z) - g.heading)), 5.0, dt)
+			if g.says and g.says.t > 4.0:
+				g.says = null
+			if g.bus < 0:
+				g.patience -= patience * 0.6
+				if g.patience <= 0.0:
+					_unpaid(g)
+		"inspecting":
+			inspector.step(dt)
 		"thanking":
 			if g.t > 1.15:
 				_spill(g)
@@ -854,10 +955,12 @@ func _guest(g: Guest, dt: float) -> void:
 					_lose_sale(g)
 					_trust(g, -1.0)
 					_emit({"e": "walkout", "g": g})
-					if g.species == "person":
+					if Data.SPECIES[g.species].human or not _TROUBLE.has(g.species):
 						_go_home(g, Data.HOME.fed_up)
 					else:
 						_act(g, "leave", "")
+					if danger:
+						danger.slip("walkout", g)
 		"helping":
 			_help(g, dt)
 		"acting":
@@ -879,7 +982,7 @@ func _walk(g: Guest, dt: float, at_pace: float) -> bool:
 		var z_was := g.z
 		g.x += (dx / d) * m
 		g.z += (dz / d) * m
-		g.heading = _turn(g.heading, JsMath.atan2(dx, dz), dt * 11.0)
+		g.heading = _turn(g.heading, JsMath.atan2(dx, dz) + (PI if g.species == "backwards" else 0.0), dt * 11.0)
 		if z_was <= 0.5 and g.z > 0.5 and g.state == "entering":
 			g.mud *= _mud_in
 	g.dist += m
@@ -997,6 +1100,8 @@ func _call(g: Guest) -> void:
 
 ## The clerk speaks to them. They look up, and a moment later out it comes.
 func _talk(g: Guest) -> void:
+	if quirks and quirks.spoken_to(g):
+		return
 	if g.answer > 0.0:
 		if g.says and g.says.tone == "chat" and g.says.t > 0.4:
 			# Heard you. And?
@@ -1020,7 +1125,7 @@ func _answer(g: Guest, dt: float) -> void:
 func _ask(g: Guest) -> void:
 	g.ready = false
 	g.t = 0.0
-	g.says = Guest.Says.new(g.line, "ask")
+	g.says = Guest.Says.new(quirks.put(g) if quirks and not g.folk else g.line, "ask")
 	_emit({"e": "ask", "g": g})
 
 
@@ -1032,6 +1137,8 @@ func _give_up(g: Guest) -> void:
 	_emit({"e": "walkout", "g": g})
 	_walk_off(g)
 	g.says = Guest.Says.new(Data.NO_MORE[g.id % Data.NO_MORE.size()], "note")
+	if danger:
+		danger.slip("walkout", g)
 
 
 func _browse(g: Guest) -> void:
@@ -1572,11 +1679,13 @@ func _harm(g: Guest, id: String, handed: bool) -> void:
 	_trust(g, -0.5 if handed else 0.0)
 	_emit({"e": "harm", "g": g, "id": id})
 	_act(g, "back", id)
+	if danger:
+		danger.slip("harm" if handed else "wrong", g)
 
 
 func _act(g: Guest, then: String, id: String) -> void:
 	var a := Guest.Act.new()
-	a.dur = _TROUBLE[g.species]
+	a.dur = _TROUBLE.get(g.species, 2.4)
 	a.x = g.x
 	a.z = g.z
 	a.then = then
@@ -1698,7 +1807,10 @@ func offer(g: Guest) -> void:
 	if g.ready:
 		_talk(g)
 		return
-	if g.tale:
+	if g.tale or g.laid:
+		return
+	if quirks and quirks.of(g) == "wind" and g.wound <= 0.0:
+		quirks.wind(g)
 		return
 	if not c.hands:
 		_emit({"e": "talk", "g": g})
@@ -1718,6 +1830,10 @@ func offer(g: Guest) -> void:
 		var shrug: String = Data.SHRUGS.get(g.species, {}).get(id, "")
 		g.says = Guest.Says.new(shrug + " " + want.hint if shrug and g.tries == 1 else want.hint, "hint")
 		_emit({"e": "refuse", "g": g, "id": id})
+		if danger:
+			danger.slip("wrong", g)
+		return
+	if quirks and quirks.held_out(g, id):
 		return
 	c.hands.pop_back()
 	var how := {"grade": "", "faults": []}
@@ -1731,16 +1847,99 @@ func offer(g: Guest) -> void:
 			# They have said how they like it, and get the one out of the fridge.
 			how = Handmade.judge(id, g.order, {"made": SandwichPrep.PACKET})
 		fresh = not m.how.is_empty() and how.grade != "wrong"
+	if quirks and quirks.of(g) == "pair" and not g.so_far:
+		# One for these hands. There are others.
+		g.so_far = _price(g, id, fresh)
+		tally.cost += Data.PRODUCTS[id].cost
+		quirks.learn(g)
+		g.t = 0.0
+		g.says = Guest.Says.new(Data.NEWCOMER_WORDS.pair, "ask")
+		_emit({"e": "half", "g": g, "id": id})
+		return
+	_takes(g, id, how, fresh)
+
+
+func _price(g: Guest, id: String, fresh: bool) -> float:
+	return g.pays if g.pays else Data.PRODUCTS[id].price + (Handmade.FRESH.get(id, 0.0) if fresh else 0.0)
+
+
+## It is theirs. Most people then put money on the counter and wait for what they are owed.
+func _takes(g: Guest, id: String, how := {"grade": "", "faults": []}, fresh := false) -> void:
 	var late := g.state == "stranded"
-	var perfect: bool = g.tries == 0 and not late and how.grade != "wrong"
-	var price: float = g.pays if g.pays else Data.PRODUCTS[id].price + (Handmade.FRESH.get(id, 0.0) if fresh else 0.0)
+	var price := _price(g, id, fresh) + g.so_far
+	if rules.change and not late and not g.pays:
+		var b := Bill.of(price, _purse, save.night, save.night == 1 and tally.served < 2)
+		if b.due > 0.001:
+			b.sale = {"id": id, "how": how, "price": price}
+			g.bill = b
+			g.state = "paying"
+			g.t = 0.0
+			g.got = id
+			g.says = null
+			_emit({"e": "hand", "g": g, "id": id})
+			_emit({"e": "pays", "g": g, "price": price, "given": b.given, "due": b.due})
+			return
+	_sold(g, id, how, price, late)
+
+
+## So much goes back to them over the counter. Too little, and they say so. Too much, and some of them do.
+func settle(g: Guest, back: float) -> void:
+	bench = {}
+	if g.state != "paying" or not g.bill:
+		return
+	var off: float = back - g.bill.due
+	g.t = 0.0
+	if off < -0.01:
+		g.short += 1
+		tally.miscounted += 1
+		_lose_streak()
+		g.says = Guest.Says.new(Data.NEWCOMER_WORDS.short % _said(-off), "upset")
+		_emit({"e": "change", "g": g, "right": false, "short": -off, "over": 0.0})
+		danger.slip("change", g)
+		return
+	var sale: Dictionary = g.bill.sale
+	g.bill = {}
+	var honest := off > 0.01 and _purse.randf() < 0.4
+	if off > 0.01:
+		tally.miscounted += 1
+		if not honest:
+			tally.over += off
+			save.money = maxf(0.0, save.money - off)
+	_emit({"e": "change", "g": g, "right": off <= 0.01, "short": 0.0, "over": 0.0 if honest else maxf(0.0, off)})
+	_sold(g, sale.id, sale.how, sale.price, false, true, off > 0.01 or g.short > 0)
+	if honest:
+		g.says.text = "%s %s" % [Data.NEWCOMER_WORDS.over, g.says.text]
+
+
+static func _said(sum: float) -> String:
+	return "€%d" % roundi(sum) if is_equal_approx(sum, roundf(sum)) else "€%.2f" % sum
+
+
+## They had to run, with what they came for and the money still in their hand.
+func _unpaid(g: Guest) -> void:
+	tally.unpaid += g.bill.price
+	tally.cost += Data.PRODUCTS[g.bill.sale.id].cost
+	g.bill = {}
+	_lose_streak()
+	_emit({"e": "unpaid", "g": g})
+	_depart(g)
+	g.says = Guest.Says.new(Data.NEWCOMER_WORDS.unpaid, "note")
+	danger.slip("change", g)
+
+
+## Paid for. `handed`: they have had it in their hands since they put the money down.
+func _sold(g: Guest, id: String, how: Dictionary, price: float, late: bool, handed := false, slipped := false) -> void:
+	var want := g.want()
+	var perfect: bool = g.tries == 0 and not late and how.grade != "wrong" and not slipped
 	var hurry := 0.0 if late else maxf(0.0, bus.left / bus.dwell)
 	if rules.walk_ins and not late and (g.bus < 0 or bus.phase == "away"):
 		# Nobody is running for anything. A decent tip for not being kept waiting.
 		hurry = 0.6 * (minf(1.0, g.patience / LOCAL) if g.bus < 0 else 1.0)
 	if perfect:
 		streak += 1
-	elif g.tries or how.grade == "wrong":
+		if danger:
+			danger.right()
+	elif g.tries or slipped or how.grade == "wrong":
 		streak = 0
 	tally.best = maxi(tally.best, streak)
 	var lamp := 1.0 if g.species == "moth" and Shop.count(save, "lamp") else 0.0
@@ -1766,7 +1965,12 @@ func offer(g: Guest) -> void:
 		# They drink it all the same.
 		g.says = Guest.Says.new(" ".join(how.faults.slice(0, 2)), "note")
 		g.mood = "neutral"
-	_emit({"e": "serve", "g": g, "id": id, "price": price, "tip": tip, "streak": streak, "perfect": perfect, "grade": how.grade})
+	var e := {"e": "serve", "g": g, "id": id, "price": price, "tip": tip, "streak": streak, "perfect": perfect, "grade": how.grade}
+	if handed:
+		e.handed = true
+	_emit(e)
+	if house:
+		house.sold(id)
 	if g.folk:
 		callers.settle(g)
 		return
@@ -1882,7 +2086,7 @@ func _move_clerk(dt: float, inp: NightInput) -> void:
 				_face(then)
 				interact(then)
 	var mop := Data.MOP[save.up.get("mop", 0)]
-	c.mopping = inp.mop and not c.crate and c.z > 0.0
+	c.mopping = inp.mop and not c.crate and c.z > 0.0 and not mop_at
 	var zone := _slippery(c.x, c.z)
 	var slip := (2.2 if zone.kind == "ice" else 5.0) if zone and not Shop.has(save, "beetroot") else 34.0
 	var top := pace * (mop.pace if c.mopping else 1.0) * (0.86 if c.crate else 1.0) * (0.8 if zone and zone.kind == "puddle" and slip < 30.0 else 1.0)
@@ -1996,6 +2200,16 @@ func where(target: Dictionary) -> PackedFloat64Array:
 			return [target.x, BUS.side]
 		"punch":
 			return punch_clock()
+		"till":
+			return [target.guest.x, target.guest.z]
+		"phone":
+			return phone()
+		"card":
+			return [0.1, dm.d - CARD]
+		"fault":
+			return [faults.now.x, faults.now.z] if faults and faults.now else [clerk.x, clerk.z]
+		"mop":
+			return mop_at if mop_at else PackedFloat64Array([clerk.x, clerk.z])
 	return [1.4, 1.42]
 
 
@@ -2042,9 +2256,14 @@ func _pick_target() -> Variant:
 		for g in guests:
 			if g.ready:
 				continue
-			if g.state == "waiting" and staff:
+			if g.state == "paying" and staff:
+				if _nearer(1.35, g.z, 1.25, -1.0):
+					best = {"kind": "till", "guest": g}
+			elif g.state == "waiting" and staff:
 				if _nearer(1.35, g.z, 1.25, -0.9 if c.hands else 0.75):
 					best = {"kind": "guest", "guest": g}
+			elif g.state == "waiting" and quirks and quirks.of(g) in ["short", "wind"] and _nearer(g.x, g.z, 1.3, -0.6):
+				best = {"kind": "guest", "guest": g}
 			elif g.state == "stranded" and _nearer(g.x, g.z, 1.3, -0.6 if c.hands else 0.9):
 				best = {"kind": "guest", "guest": g}
 	var slot: SlotRef = null
@@ -2074,8 +2293,17 @@ func _pick_target() -> Variant:
 		for o in zones:
 			if o.kind == "ice" and _nearer(o.x, o.z, o.r + 0.4, -0.9):
 				best = {"kind": "ice", "zone": o}
-	if phase == "prep" and _nearer(0.2, dm.d - CLOCK_IN, 0.95, -0.2):
+	if (phase == "prep" or house and house.punch) and _nearer(0.2, dm.d - CLOCK_IN, 0.95, -0.2):
 		best = {"kind": "punch"}
+	if house:
+		if house.ringing and _nearer(PHONE_X, dm.counter + 0.62, 1.2, -0.7):
+			best = {"kind": "phone"}
+		if phase == "prep" and _nearer(0.15, dm.d - CARD, 0.7, 0.15):
+			best = {"kind": "card"}
+	if faults and faults.now and _nearer(faults.now.x, faults.now.z, 1.15, -0.5):
+		best = {"kind": "fault"}
+	if mop_at and _nearer(mop_at[0], mop_at[1], 1.15, -0.3):
+		best = {"kind": "mop"}
 	if phase == "last" and bus.phase == "open":
 		# Either door will do. Nobody is counting.
 		if c.z < -1.4:
@@ -2097,8 +2325,25 @@ func interact(target: Variant) -> void:
 			if c.crate and not target.guest.ready:
 				set_down()
 			offer(target.guest)
+		"punch" when phase == "shift":
+			house.punched()
 		"punch":
 			_emit({"e": "punch"})
+		"till":
+			bench = {"till": target.guest}
+			_emit({"e": "till", "g": target.guest})
+		"phone":
+			house.answer()
+		"card":
+			_emit({"e": "card"})
+		"fault":
+			if faults and faults.now:
+				bench = {"mend": faults.now.kind}
+				_emit({"e": "repair", "kind": faults.now.kind})
+		"mop":
+			mop_at = PackedFloat64Array()
+			save.taught.append("mop")
+			_emit({"e": "mop-taken"})
 		"slot":
 			_use_slot(target.ref)
 		"box":
@@ -2342,7 +2587,16 @@ func walk_to(x: float, z: float, then: Variant = null) -> bool:
 	if then:
 		match then.kind:
 			"guest":
-				p = [0.52, then.guest.z] if then.guest.state == "waiting" else _beside(then.guest.x, then.guest.z)
+				p = [0.52, then.guest.z] if then.guest.state == "waiting" and not (quirks and quirks.of(then.guest) in ["short", "wind"] and then.get("front", false)) else _beside(then.guest.x, then.guest.z)
+			"till":
+				p = [0.52, then.guest.z]
+			"phone":
+				p = [0.55, dm.counter + 0.4]
+			"card":
+				p = [0.62, dm.d - CARD]
+			"fault", "mop":
+				p = where(then)
+				p = [maxf(0.55, p[0]), maxf(0.45, p[1])]
 			"slot":
 				p = frontage(then.ref, c.x, c.z)
 			"stock":

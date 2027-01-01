@@ -24,11 +24,19 @@ var waste := 0.0
 var van := 0.0
 ## Made by hand, and not as they asked for it.
 var botched := 0
+## Given back by mistake, and what was taken out of the door without being paid for.
+var over := 0.0
+var unpaid := 0.0
+## Mistakes at the till, rules of the house broken, things mended, and how often the Lodger was mopped away.
+var miscounted := 0
+var rules := 0
+var mended := 0
+var lodgers := 0
 ## What those would have paid who left with nothing.
 var lost := 0.0
 
 
 ## Everything that came in, less everything it took.
 func profit() -> float:
-	return sales + tips + impulse + coins - cost - waste - van
+	return sales + tips + impulse + coins - cost - waste - van - over
 var mopped := 0.0

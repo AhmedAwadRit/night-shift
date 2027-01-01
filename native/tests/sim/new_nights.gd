@@ -1,0 +1,63 @@
+extends SceneTree
+## Bots through the nights as the game now plays them: how often the lamps go out, who it was, what there is to spend.
+##
+##   python tools/native/gd.py headless res://tests/sim/new_nights.gd [novice|decent|expert] [seed] [nights]
+
+const STEP := 1.0 / 30.0
+
+
+func _init() -> void:
+	var a := OS.get_cmdline_user_args()
+	var who: String = a[0] if a else "decent"
+	var skill: Bot.Skill = {"novice": Bot.NOVICE, "decent": Bot.DECENT, "expert": Bot.EXPERT}[who]
+	var seed_ := int(a[1]) if a.size() > 1 else 1
+	var nights := int(a[2]) if a.size() > 2 else 13
+	var s := Shop.new_save(seed_)
+	var tries := 0
+	while s.night <= nights and tries < nights * 4:
+		tries += 1
+		if s.night > 1:
+			Daytime.top_up(s)
+			Bot.day_shift(s)
+		var was := s.to_data().duplicate(true)
+		var n := Night.new(s, seed_ * 100 + s.night + tries * 1000, false, Rules.new())
+		var bot := Bot.new(n, skill, Rng.new(seed_ + tries * 7))
+		var left := 30 * 60 * 25
+		var seen := {}
+		while n.phase != "over" and n.phase != "doom" and left:
+			n.update(STEP, bot.step(STEP))
+			for e: Dictionary in n.events:
+				var k: String = e.e
+				if k == "lamp":
+					k = "-" + e.why if e.lamps < e.was else "+"
+				elif k == "quirk":
+					k = "quirk:%s%s" % [e.species, "(first)" if e.first else ""]
+				elif k == "lodger":
+					k = "lodger:" + e.what
+				elif k == "doom":
+					k = "DOOM:" + e.by
+				elif k == "fault":
+					k = "fault:%s:%s" % [e.kind, "on" if e.on else "off"]
+				elif k == "rule":
+					k = "rule:" + e.id
+				elif k == "change":
+					k = "change" if e.right else "change!"
+				elif not k in ["inspected", "unpaid", "walkout", "strand", "spoilt", "kept", "laid", "woke", "phone-answer"]:
+					continue
+				seen[k] = seen.get(k, 0) + 1
+			n.events.clear()
+			left -= 1
+		var t := n.tally
+		print("%s night %d try %d  %s  %.1f min  served %d/%d  wrong %d+%d  lamps %.1f  streak %d  money %.1f  clean %.2f" % [who, s.night, tries, n.phase, n.t / 60.0, t.served, t.total, t.refused, t.harmed, n.danger.lamps, t.best, s.money, n.clean_share()])
+		var words := PackedStringArray()
+		for k: String in seen:
+			words.append("%s %d" % [k, seen[k]] if seen[k] > 1 else k)
+		print("    ", ", ".join(words))
+		if n.phase == "doom":
+			s = Daytime.rewind(s, was)
+		elif n.phase == "over":
+			n.finish()
+		else:
+			print("    STUCK in ", n.phase, " bus ", n.bus.phase, " ", n.bus.i, " guests ", n.guests.map(func(g: Guest) -> String: return g.species + "." + g.state))
+			break
+	quit()

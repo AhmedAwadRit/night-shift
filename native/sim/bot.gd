@@ -53,6 +53,26 @@ func step(dt: float) -> NightInput:
 	i.mop = false
 	i.skip = false
 	var c := _n.clerk
+	if _n.bench.has("till") or _n.bench.has("mend"):
+		_busy += dt
+		if _busy > (3.0 if _n.bench.has("till") else 6.0) * (0.6 + _s.react * 0.6):
+			_busy = 0.0
+			if _n.bench.has("mend"):
+				_n.bench = {}
+				_n.faults.mended()
+			else:
+				_count(_n.bench.till)
+		return i
+	if _n.house and _n.house._dark > 0.0:
+		# Not a step.
+		c.path = []
+		_route.clear()
+		return i
+	if _n.lodger and _n.lodger.state == "under" and not c.path:
+		_route.clear()
+		if _rng.chance(_s.eye):
+			_n.walk_to(clampf(c.x + (1.3 if c.x < 1.5 or c.x > 3.5 else -1.3), 0.5, _n.dm.w - 0.5), clampf(c.z + (1.4 if c.z < 4.0 else -1.4), 0.6, _n.dm.d - 0.6))
+		return i
 	if _n.bench:
 		_busy += dt
 		if _busy > 6.0:
@@ -101,7 +121,44 @@ func step(dt: float) -> NightInput:
 
 
 func _urgent() -> bool:
-	return _n.guests.any(func(g: Guest) -> bool: return g.state == "waiting" or g.state == "stranded")
+	return _n.guests.any(func(g: Guest) -> bool: return g.state == "waiting" or g.state == "stranded" or g.state == "paying")
+
+
+## The change, now and then a coin out.
+func _count(g: Guest) -> void:
+	var due: float = g.bill.get("due", 0.0)
+	_n.settle(g, due if _rng.chance(0.94 + _s.eye * 0.06) else maxf(0.0, due + [-1.0, -0.5, 0.5, 1.0][_rng.int(4)]))
+
+
+## What is not about a customer, and cannot wait for one. True if it is being seen to.
+func _trouble(busy: bool) -> bool:
+	var n := _n
+	var c := n.clerk
+	if n.mop_at:
+		n.walk_to(0.0, 0.0, {"kind": "mop"})
+		return true
+	if n.house:
+		if n.house.ringing and n.house.tonight.has("phone"):
+			if n.house.ringing == 3:
+				n.walk_to(0.0, 0.0, {"kind": "phone"})
+			elif JsMath.hypot(c.x - 0.55, c.z - n.dm.counter - 0.4) > 0.4:
+				n.walk_to(0.55, n.dm.counter + 0.4)
+			return true
+		if n.house.punch:
+			n.walk_to(0.0, 0.0, {"kind": "punch"})
+			return true
+		if n.house.tonight.has("three") and n.clock > House.THREE - 6.0 and n.clock < House.THREE + 12.0 and n._staff_side():
+			n.walk_to(2.6, n.dm.d - 1.2)
+			return true
+	if n.faults and n.faults.now and (n.faults.now.kind == "fuse" or not busy or n.faults.now.t > 12.0):
+		n.walk_to(0.0, 0.0, {"kind": "fault"})
+		return true
+	var l := n.lodger
+	if l and l.state == "here" and (not busy or l.t < 9.0 or l.close > 0.4):
+		for p: Vector2 in [Vector2(0, 0), Vector2(0.4, 0.2), Vector2(-0.4, 0.3), Vector2(0.1, -0.4), Vector2(0, 0.5), Vector2(0, 0)]:
+			_route.append(PackedFloat64Array([clampf(l.x + p.x, 2.2, n.dm.w - 0.4), clampf(l.z + p.y, 0.5, n.dm.d - 0.4)]))
+		return true
+	return false
 
 
 func _target(g: Guest) -> String:
@@ -127,6 +184,13 @@ func _decide(i: NightInput) -> void:
 	for g in n.guests:
 		if g.state == "waiting" or g.state == "stranded":
 			live.append(g)
+	if n.danger:
+		for g in n.guests:
+			if g.state == "paying":
+				n.walk_to(0.0, 0.0, {"kind": "till", "guest": g})
+				return
+		if _trouble(not live.is_empty()):
+			return
 	if n.rules.finite and (not live or c.crate):
 		var job := _errand(0.99 if n.phase == "prep" else 0.45)
 		if job:
@@ -147,6 +211,22 @@ func _decide(i: NightInput) -> void:
 			# They have said it in so many words.
 			_picks[g.id] = g.wish.item
 			_sees[g.id] = "person"
+		var way := n.quirks.of(g) if n.quirks else ""
+		var knows := way and (n.quirks.knows(g.species) or _rng.chance(_s.wise * 0.1))
+		if g.ready and way == "asleep" and knows:
+			# Said in their sleep sooner or later.
+			if live.size() == 1:
+				return
+			continue
+		if way == "wind" and g.wound < 0.05 and not g.ready or way == "wind" and g.wound < 1.0 and g.ready:
+			n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g, "front": true})
+			return
+		if g.laid:
+			# Not while anybody is looking.
+			c.path = []
+			c.heading = PI / -2.0
+			n.walk_to(0.45, c.z + (0.6 if c.z < 3.0 else -0.6))
+			return
 		if g.ready:
 			if not g.answer:
 				n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
@@ -164,7 +244,7 @@ func _decide(i: NightInput) -> void:
 		if k < 0:
 			continue
 		c.hands.append(c.hands.pop_at(k))
-		n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
+		n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g, "front": n.quirks != null and n.quirks.of(g) == "short" and n.quirks.knows(g.species)})
 		return
 	# Whatever is in hand is for nobody here, so everybody still needs fetching for. Holding
 	# something nobody wants is as good as empty hands: it goes back by itself.

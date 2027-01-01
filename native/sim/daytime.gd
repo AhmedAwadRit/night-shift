@@ -146,6 +146,20 @@ static func back_to(s: Save, was: Dictionary) -> void:
 	s.ordered = t.ordered
 
 
+# ------------------------------------------------------------- a night that is lost
+
+## The save as it was before a night that somebody did not get through, except for what they have learned from it.
+## `was`: to_data() of that time.
+static func rewind(s: Save, was: Dictionary) -> Save:
+	var t := Save.from_data(was)
+	for k: String in ["learned", "burned", "met"]:
+		t.get(k).assign(s.get(k))
+	# What somebody gave them that night they will be given again.
+	var given: Array = Data.DECOR.values().map(func(d: Variant) -> String: return d.has)
+	t.taught.assign(s.taught.filter(func(id: String) -> bool: return t.taught.has(id) or not given.has(id)))
+	return t
+
+
 # ------------------------------------------------------------- small things
 
 

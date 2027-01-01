@@ -1,0 +1,56 @@
+{
+	"DOOM": {
+		"moth": {
+			"end": "It only wanted the light. You were standing in it.",
+			"tip": "No bulb and no candle near a moth, unless it asked for one."
+		},
+		"reservoir": {
+			"end": "The shop was full for eleven minutes. Alan had seconds.",
+			"tip": "Nothing salty and nothing fizzy, and let it finish speaking."
+		},
+		"beetroot": {
+			"end": "You came up very well, considering. Mostly leaves.",
+			"tip": "Keep anything sour away from it."
+		},
+		"pigeons": {
+			"end": "Seven of them came. Seven of them left, heavier.",
+			"tip": "Don’t run at them, and no fizzy drinks."
+		},
+		"frost": {
+			"end": "They swept most of you up before it thawed.",
+			"tip": "Nothing hot. Not even in your hand."
+		},
+		"statue": {
+			"end": "The museum has a new piece. It looks surprised.",
+			"tip": "Put it down and look away."
+		},
+		"fossil": {
+			"end": "It did say sorry. Its mouth was full.",
+			"tip": "Go round the counter for it, and nothing sticky."
+		},
+		"signal": {
+			"end": "You can still be heard between two stations, asking if anybody needs a bag.",
+			"tip": "Listen to the second thing it says."
+		},
+		"wax": {
+			"end": "You burned for an hour and ten minutes. Nobody blew you out.",
+			"tip": "It melts while it waits. Serve it first."
+		},
+		"tailor": {
+			"end": "A forty long. It fitted perfectly, and then it was tightened.",
+			"tip": "It wants two of everything."
+		},
+		"windup": {
+			"end": "Somebody finally found your key.",
+			"tip": "Three turns. Never four."
+		},
+		"person": {
+			"end": "They asked for the manager. The manager came.",
+			"tip": "People can be wrong about many things. You can’t, not three times."
+		},
+		"lodger": {
+			"end": "The floor was never so clean as where you stood.",
+			"tip": "When a lamp flickers over a far corner, go and mop there."
+		}
+	}
+}

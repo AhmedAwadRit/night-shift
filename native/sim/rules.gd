@@ -17,6 +17,22 @@ var by_hand := true
 var finite := true
 ## Some of them have a story of their own, and the regulars say more than what they want.
 var stories := true
+## Three lamps hang over the counter. Mistakes put them out, and whoever puts out the last one ends the night. See Danger.
+var danger := true
+## Something lives in the dirt nobody mops. See Lodger.
+var lodger := true
+## Now and then somebody comes to look at the corners. See Inspector.
+var inspector := true
+## People put money on the counter and want the right change. See Bill.
+var change := true
+## Odete's card by the clock. See House.
+var house := true
+## Fuses, fridges and drains. See Faults.
+var faults := true
+## Each customer has a way they want to be treated, and newer kinds turn up after the eighth night. See Quirks, Newcomers.
+var quirks := true
+## On the first night the mop still stands in its corner.
+var fetch_mop := true
 
 
 static func old() -> Rules:
@@ -28,4 +44,12 @@ static func old() -> Rules:
 	r.by_hand = false
 	r.finite = false
 	r.stories = false
+	r.danger = false
+	r.lodger = false
+	r.inspector = false
+	r.change = false
+	r.house = false
+	r.faults = false
+	r.quirks = false
+	r.fetch_mop = false
 	return r

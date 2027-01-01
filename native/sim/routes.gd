@@ -16,6 +16,8 @@ class Passenger:
 	var stays := false
 	## Which of the people in data/talk.json, or nobody in particular.
 	var folk := ""
+	## Comes to work, not to buy: "inspector".
+	var duty := ""
 
 	func _init(species_: String, need_: String, line_: String, seed_ := 0, open_ := false) -> void:
 		species = species_
