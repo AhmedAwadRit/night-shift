@@ -134,3 +134,12 @@ func _sendback() -> void:
 	await kit.tap_key(KEY_ESCAPE)
 	await kit.frames(6)
 	_say("back out of it")
+
+
+## The day as it stands after a while, with her notes put away: does the shop fit in beside the panel?
+func _settled() -> void:
+	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("day")
+	await _letters()
+	await kit.tap_key(KEY_X)
+	await _snap(3.0)
