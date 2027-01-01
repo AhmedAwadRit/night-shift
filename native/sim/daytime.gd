@@ -12,6 +12,8 @@ class Forecast:
 	## {species, n}, most first.
 	var who: Array[Dictionary] = []
 	var people := 0
+	## How many more will come on foot. No timetable says so.
+	var on_foot := 0
 
 
 ## Same number, same buses: the board outside is printed before the doors open.
@@ -22,6 +24,7 @@ static func night_seed(s: Save) -> int:
 static func forecast(s: Save) -> Forecast:
 	var f := Forecast.new()
 	f.buses = Routes.plan_night(s.night, Rng.new(night_seed(s)), func(sp: String) -> int: return Shop.trust_level(s, sp))
+	f.on_foot = Footfall.plan(s.night, f.buses, Night.foot_rng(night_seed(s)), func(sp: String) -> int: return Shop.trust_level(s, sp)).size()
 	var n: Dictionary[String, int] = {}
 	for b in f.buses:
 		for p in b.pax:

@@ -79,7 +79,10 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 	match what:
 		"open_up":
 			_drop()
-			app.shut("Night %d" % s.night, NightMode.new(app, true))
+			if app.prepared:
+				app.go(NightMode.new(app, true))
+			else:
+				app.shut("Night %d" % s.night, NightMode.new(app, true))
 		"notes":
 			app.open_notes()
 		"menu":

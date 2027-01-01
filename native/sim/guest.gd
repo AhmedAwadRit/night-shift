@@ -45,9 +45,10 @@ var line: String
 var seed: int
 ## No disguise.
 var open := false
-## riding (still on the bus), entering, browsing (no place at the counter yet), waiting (at the
-## counter, has said what they want), thanking, leaving, stranded (the bus went without them),
-## helping, acting (in the middle of a scene) or gone.
+## riding (still on the bus), coming (on foot, along the pavement), entering, browsing (looking
+## round, or no place at the counter yet), waiting (at the counter), thanking, idling (served, and
+## early for their bus), leaving, stranded (the bus went without them), helping, acting (in the
+## middle of a scene) or gone.
 var state := "riding"
 ## Seconds in this state.
 var t := 0.0
@@ -65,16 +66,31 @@ var says: Says
 var tries := 0
 var harmed := false
 var mud := 1.0
+## Rain on their shoes.
+var damp := 1.0
 var step_at := 0.0
 var foot := false
 ## What they are holding, or nothing.
 var got := ""
 ## neutral, happy, upset or worried.
 var mood := "neutral"
+## The bus they want, or -1 for none.
 var bus: int
 var delay := 0.0
-## Before a stranded guest makes trouble.
+## Before a stranded guest makes trouble, or somebody who wants no bus has had enough.
 var patience := 0.0
+## Wants to be spoken to, and has not said yet what for.
+var ready := false
+## How often they have drawn attention to themselves: a hand first, then the bell.
+var calls := 0
+## Has been spoken to, and answers in so many seconds.
+var answer := 0.0
+## Shelves they still want to look at before they go to the counter.
+var looks := 0
+## Seconds they have stood at this one.
+var looking := 0.0
+## Came on foot: -1 from the near end of the street, 1 from the far one, 0 by bus.
+var side := 0
 var look := 0.0
 var seat := false
 var act: Act

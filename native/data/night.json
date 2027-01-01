@@ -5,9 +5,11 @@
 		"fed_up": "Forget it. I'll walk.",
 		"after": "I'll walk."
 	},
+	"NO_MORE": ["Another time, then.", "Never mind. It'll keep.", "I'll try next door."],
 	"GOALS": {
 		"nobody-left": {
 			"name": "Nobody missed the bus",
+			"all": "Nobody went without",
 			"stranded": "%d did",
 			"left": "%d left"
 		},

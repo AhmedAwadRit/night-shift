@@ -1,6 +1,6 @@
 class_name NightMode
 extends GameMode
-## A night, from the first bus to the receipt. The rules take steps of one length, however fast the picture is drawn;
+## A night, from walking in before opening time to the receipt. The rules take steps of one length, however fast the picture is drawn;
 ## the world moves everybody smoothly from one to the next.
 
 const STEP := 1.0 / 60.0
@@ -35,7 +35,10 @@ func enter() -> void:
 	w.set_save(s)
 	var seed_ := app.switches.luck if app.switches.luck >= 0 else Daytime.night_seed(s)
 	app.switches.luck = -1
-	night = Night.new(s, seed_, app.settings.value("relaxed"))
+	night = Night.new(s, seed_, app.settings.value("relaxed"), app.rules)
+	if app.prepared and app.prepared.save == s:
+		night.resume(app.prepared)
+	app.prepared = null
 	w.start_night(night)
 	coach = Coach.new(night, s)
 	coach.mends = true
@@ -117,6 +120,9 @@ func _hurry(secs: float) -> float:
 
 func _wanted() -> NightInput:
 	var i := app.controls.read(deg_to_rad(app.world.stage._pose.yaw))
+	if i.skip and night.phase == "prep":
+		i.skip = false
+		rearrange.call_deferred()
 	var h := app.controls.hold
 	if h and app.controls.dragging():
 		_lead(i, h.at)
@@ -234,6 +240,32 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			app.director.taken(d.name, self)
 		"receipt lock_up":
 			app.shut("", DayMode.new(app))
+
+
+# ------------------------------------------------------------- before opening time
+
+## Back to the catalogue and the floor plan. The shop waits as it is.
+func rearrange() -> void:
+	if not running() or night.phase != "prep" or app.changing:
+		return
+	night.put_down()
+	app.prepared = night
+	app.keep(true)
+	app.go(DayMode.new(app))
+
+
+## Standing at the clock with the card in hand.
+func punched() -> void:
+	if bot:
+		night.clock_in()
+		return
+	app.ask("Clock in and begin night %d?" % app.save.night, "Begin shift", night.clock_in, false, "Keep preparing")
+
+
+## The card is stamped and the shop is open. What was put on the shelves until now is worth keeping.
+func opened() -> void:
+	if not night.clerk.hands:
+		app.keep(true)
 
 
 # ------------------------------------------------------------- how it ends

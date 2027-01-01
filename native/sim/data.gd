@@ -320,6 +320,8 @@ static var MASKS: Dictionary[String, Array]
 static var GAIT: Dictionary[String, Gait]
 ## What people say on their way home.
 static var HOME: Dictionary[String, String]
+## What somebody who wanted no bus says when nobody asks them anything.
+static var NO_MORE: Array[String]
 static var GOALS: Dictionary
 ## {act}, {mop} and {notes} stand for whatever those are bound to; {item} is a product; [b] is stress.
 static var HINTS: Dictionary
@@ -391,6 +393,7 @@ static func _static_init() -> void:
 
 	j = _read("night")
 	HOME.assign(j.HOME)
+	NO_MORE.assign(j.NO_MORE)
 	GOALS = j.GOALS
 
 	j = _read("coach")

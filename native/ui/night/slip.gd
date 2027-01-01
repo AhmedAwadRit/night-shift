@@ -1,8 +1,9 @@
 class_name UiSlip
 extends Control
 ## What somebody says, as a passenger's bus ticket: on the stub what kind of thing they are after, beside it their words.
+## Somebody who has not been asked yet only shows a stub with three dots on it.
 
-const SIGNS := {"hint": "…", "thanks": "tick", "upset": "!", "note": "…"}
+const SIGNS := {"hint": "…", "thanks": "tick", "upset": "!", "note": "…", "ready": "…"}
 const SPEED := 75.0
 
 var id := 0
@@ -40,6 +41,10 @@ func say(t: String, tone_: String, need_: String, icons_: bool) -> void:
 
 
 func lay() -> void:
+	if tone == "ready":
+		size = Vector2(_stub, 20.0)
+		queue_redraw()
+		return
 	_ink = UiInk.even(text, "read", [146.0, 176.0, 212.0][Ui.text_size])
 	var h := _ink.size.y + 15.0 + (5.0 if patience >= 0.0 else 0.0)
 	size = Vector2(_stub + ceilf(_ink.size.x) + 15.0, maxf(24.0, h))
@@ -63,7 +68,7 @@ func tremble() -> float:
 func _draw() -> void:
 	var o := Vector2(tremble(), 0)
 	var open := printed > 3.0
-	Ui.nine(self, "stub_" + tone, Rect2(o, Vector2(_stub, size.y)), Color(0.72, 0.84, 1.9) if tone == "thanks" and Ui.colours else Color.WHITE)
+	Ui.nine(self, "stub_" + ("note" if tone == "ready" else tone), Rect2(o, Vector2(_stub, size.y)), Color(0.72, 0.84, 1.9) if tone == "thanks" and Ui.colours else Color.WHITE)
 	var ink := Ui.INK
 	var what: String = SIGNS.get(tone, "")
 	if tone == "ask":
@@ -73,7 +78,7 @@ func _draw() -> void:
 		Ui.piece(self, what, o + Vector2(ceilf((_stub - s.x) / 2.0), floorf((size.y - s.y) / 2.0)), ink)
 	else:
 		Ui.text(self, "strong", o + Vector2(0, floorf((size.y - 11.0) / 2.0)), what, ink, 1, _stub + 1)
-	if not open:
+	if not open or tone == "ready":
 		return
 	var b := Rect2(o + Vector2(_stub, 0), size - Vector2(_stub, 0))
 	Ui.nine(self, "slip", b)

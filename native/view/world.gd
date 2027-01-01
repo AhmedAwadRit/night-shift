@@ -60,6 +60,7 @@ const Marks := preload("res://view/room/marks.gd")
 const Models := preload("res://view/room/models.gd")
 const Street := preload("res://view/street/street.gd")
 const Ice := preload("res://view/room/ice.gd")
+const PunchClock := preload("res://view/room/punch_clock.gd")
 
 const MONEY := ["#ffe14a", "#fff6c8", "#ffb21e"]
 const BULB := ["#ffffff", "#ffe9b8", "#ffd34d"]
@@ -72,6 +73,7 @@ const BREATH := 0.035
 
 var _save: Save
 var _shell: Shell
+var _punch: PunchClock
 var _shell_key := ""
 var _floor_key := ""
 var _fittings: Fittings
@@ -157,6 +159,9 @@ func _build(dm: Shop.Dims) -> void:
 		stage.ceiling(Models.get_one("shop", top))
 	_shell = Shell.new(dm.w, dm.d, _save)
 	stage.world.add_child(_shell)
+	_punch = PunchClock.new()
+	_punch.position = Vector3(0.02, PunchClock.HIGH, dm.d - Night.CLOCK_IN)
+	_shell.add_child(_punch)
 	_shell.front.visible = _front
 	_shell.clock(_clock)
 	_shell.open(_door)
@@ -226,6 +231,7 @@ func start_night(n: Night) -> void:
 	_dress()
 	_clock = n.clock
 	_shell.clock(_clock)
+	_punch.wait_for_it(n.phase == "prep")
 	_get_models_in()
 
 
@@ -257,13 +263,12 @@ func end_night() -> void:
 	_marks.unplan()
 
 
-## Read the models of everybody who is on tonight's buses, in the background, so that nothing
-## stands still when they get off.
+## Read the models of everybody who comes tonight, in the background, so that nothing stands
+## still when they do.
 func _get_models_in() -> void:
 	var want := {}
-	for b in night.plan:
-		for p in b.pax:
-			want[p.species] = true
+	for p in night.everybody():
+		want[p.species] = true
 	for sp: String in want:
 		for path: String in GuestView.files(sp):
 			if not Body.from_disk and ResourceLoader.exists(path):
@@ -560,9 +565,21 @@ func hear(e: Dictionary) -> void:
 				v.act("alight")
 		"ask", "talk":
 			if v:
-				v.act("ask")
+				# Spoken to for the first time, they only look up: what they want comes with "ask".
+				if not e.get("first", false):
+					v.act("ask")
 				if e.e == "talk" and clerk:
 					clerk.body.say(0.7)
+		"hail":
+			if v:
+				v.act("wave")
+		"bell":
+			if v:
+				v.act("tap", Vector3(1.75, 1.05, e.g.z))
+		"clock-in":
+			if clerk:
+				clerk.body.act("clock_in", Vector3(0.14, PunchClock.HIGH, _punch.position.z))
+			later(0.5, _punch.stamp, [_punch])
 		"refuse":
 			if v:
 				v.act("reject")
@@ -815,6 +832,8 @@ func prompt_place(target: Dictionary) -> Vector3:
 			return Vector3(target.x, 1.2, Night.BUS.side)
 		"stay":
 			return Vector3(1.4, 1.2, 1.42)
+		"punch":
+			return Vector3(0.2, PunchClock.HIGH, _punch.position.z)
 	return hands_place()
 
 

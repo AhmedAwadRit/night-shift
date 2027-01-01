@@ -238,10 +238,11 @@ func _things(n: Night, keep: Array) -> void:
 
 ## What the bell would do: hurry the next bus along, or shut up shop at dawn. Nothing if it would do nothing.
 static func skippable(n: Night) -> String:
+	if n.phase == "prep":
+		return "Order and arrange"
 	if n.phase == "dawn":
 		return "Close up now"
-	var idle := n.phase == "shift" and n.bus.phase == "away" and n.bus.wait > 3.0 and not n.guests.any(func(g: Guest) -> bool: return g.state != "helping" and g.state != "leaving")
-	return "Next bus, please" if idle and n.save.taught.has("basics") else ""
+	return ("Next, please" if n.visits else "Next bus, please") if n.quiet() and n.save.taught.has("basics") else ""
 
 
 func _wants(action: String) -> bool:
@@ -321,6 +322,8 @@ func hear(e: Dictionary) -> void:
 	match e.e:
 		"talk":
 			speech.again(e.g)
+		"hail", "bell":
+			speech.nudge(e.g)
 		"broke":
 			tell(Data.NOTICES.broke, [], true, 2.5)
 		"strand":

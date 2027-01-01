@@ -12,6 +12,8 @@ class Passenger:
 	var seed: int
 	## Trusts the shop enough not to bother with the coat.
 	var open: bool
+	## Lives here: gets off and needs no other bus.
+	var stays := false
 
 	func _init(species_: String, need_: String, line_: String, seed_ := 0, open_ := false) -> void:
 		species = species_

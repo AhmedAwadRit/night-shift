@@ -18,8 +18,10 @@ func _init() -> void:
 
 ## Whether somebody's words are still up.
 static func speaks(g: Guest) -> bool:
-	if not g.says or g.state == "riding" or g.state == "gone":
+	if g.state == "riding" or g.state == "gone":
 		return false
+	if not g.says:
+		return g.ready
 	if g.says.tone == "note":
 		return g.says.t < 4.5
 	if g.state == "acting":
@@ -52,9 +54,14 @@ func refresh(speakers: Array[Dictionary], dt: float) -> void:
 		b.who = s
 		up.append(b)
 		var wait := clampf(g.patience / 48.0, 0.0, 1.0) if g.state == "stranded" else -1.0
-		if b.text != g.says.text or b.tone != g.says.tone or b.icons != icons:
+		var text := g.says.text if g.says else ""
+		var tone := g.says.tone if g.says else "ready"
+		if tone == "ready":
+			# Only that there is something, not what: a stub without a ticket.
+			wait = -1.0
+		if b.text != text or b.tone != tone or b.icons != icons:
 			b.patience = wait
-			b.say(g.says.text, g.says.tone, g.need, icons)
+			b.say(text, tone, g.need, icons)
 			b.look_again = 0.0
 		elif (b.patience < 0.0) != (wait < 0.0):
 			b.patience = wait
@@ -94,8 +101,14 @@ func _draw() -> void:
 
 ## Say it again.
 func again(g: Guest) -> void:
-	if _all.has(g.id):
+	if _all.has(g.id) and g.says:
 		_all[g.id].text = ""
+
+
+## They would like to be noticed.
+func nudge(g: Guest) -> void:
+	if _all.has(g.id) and Ui.motion:
+		_all[g.id].shake = 0.5
 
 
 func forget() -> void:

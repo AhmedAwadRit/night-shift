@@ -46,7 +46,10 @@ static func read(n: Night) -> Dictionary:
 	var b := n.bus
 	var plan := n.planned_bus
 	var o := {"left": "", "right": "", "place": "", "clock": "", "fill": 0.0, "tint": AMBER, "who": [], "late": false}
-	if n.phase == "dawn":
+	if n.phase == "prep":
+		o.left = "CLOSED"
+		o.place = "OPENS WHEN YOU DO"
+	elif n.phase == "dawn":
 		o.left = "LAST BUS GONE"
 		o.place = "CLOSING"
 		o.fill = maxf(0.0, n.dawn / Night.DAWN)

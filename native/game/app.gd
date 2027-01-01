@@ -40,6 +40,10 @@ var slot := 0
 var minutes := 0.0
 ## There was so little in the till this morning that Odete had to help. Until she has said so.
 var poor := false
+## The night as it was left to order and arrange things, before the shop opened. What was mopped stays mopped.
+var prepared: Night
+## By which rules a night is played. A test may want the old ones.
+var rules := Rules.new()
 ## Between two modes: nothing pressed counts, and nobody may ask for a third.
 var changing := false
 ## Off in a test that presses everything there is: Quit is only counted then.
@@ -147,6 +151,7 @@ func begin(where: int) -> void:
 	slot = where
 	minutes = 0.0
 	poor = false
+	prepared = null
 
 
 ## The game kept in this place, or false if it cannot be read.
@@ -158,6 +163,7 @@ func take_up(where: int) -> bool:
 	slot = where
 	minutes = maxf(0.0, SaveIo.card(where).minutes)
 	poor = false
+	prepared = null
 	return true
 
 

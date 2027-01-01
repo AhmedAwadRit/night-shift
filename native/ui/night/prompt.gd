@@ -31,10 +31,10 @@ static func describe(n: Night) -> Dictionary:
 	var o := {"text": "", "price": "", "ok": true, "at": Vector3.ZERO, "kind": t.kind}
 	match t.kind:
 		"guest":
-			if not top:
-				return {}
 			var g: Guest = t.guest
-			o.text = "Give %s" % Data.PRODUCTS[top].name.to_lower()
+			if not top and not g.ready:
+				return {}
+			o.text = "Talk" if g.ready else "Give %s" % Data.PRODUCTS[top].name.to_lower()
 			o.at = Vector3(1.5 if g.state == "waiting" else g.x, 0.95, g.z)
 			if g.state != "waiting":
 				o.kind = "person"
@@ -80,6 +80,9 @@ static func describe(n: Night) -> Dictionary:
 		"board":
 			o.text = "Get on"
 			o.at = Vector3(t.x, 1.2, Night.BUS.side)
+		"punch":
+			o.text = "Clock in"
+			o.at = Vector3(0.2, 1.2, n.punch_clock()[1])
 		"stay":
 			o.text = "Stay"
 			o.at = Vector3(1.4, 1.2, 1.42)

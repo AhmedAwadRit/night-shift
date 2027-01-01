@@ -1,0 +1,22 @@
+class_name Rules
+extends RefCounted
+## What the game does differently from the browser version. The game itself has all of it. Night.new() without any is
+## that version exactly, which is what recorded nights are compared with.
+
+## A night begins before opening time and waits for clock_in().
+var prep := true
+## People come along the pavement too, and not everybody is after a bus.
+var walk_ins := true
+## Nobody says what they want until somebody asks.
+var ask_first := true
+## Dirt comes from somewhere, and there is less of it.
+var dirt := true
+
+
+static func old() -> Rules:
+	var r := Rules.new()
+	r.prep = false
+	r.walk_ins = false
+	r.ask_first = false
+	r.dirt = false
+	return r

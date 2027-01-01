@@ -113,9 +113,14 @@ func _lesson_over() -> void:
 
 func _waiting(species := "") -> Guest:
 	for g in _n.guests:
-		if g.state == "waiting" and (not species or g.species == species):
+		if g.state == "waiting" and not g.ready and (not species or g.species == species):
 			return g
 	return null
+
+
+## Somebody stands at the counter and nobody has asked them anything yet.
+func _unasked() -> bool:
+	return _n.guests.any(func(g: Guest) -> bool: return g.ready)
 
 
 func update(dt: float) -> void:
@@ -132,13 +137,19 @@ func update(dt: float) -> void:
 			if n.tally.mopped > 1.4:
 				stage = "wait"
 				_tell(_hint("mopped"), 6.0)
-			elif _waiting():
+			elif _waiting() or _unasked():
 				stage = "wait"
 			else:
 				_tell(_hint("mop"))
 		"wait":
 			if _waiting():
 				stage = "take"
+			elif _unasked():
+				_tell(_hint("talk"))
+			elif n.phase == "prep" and _hold <= 0.0:
+				_tell(_hint("clock"))
+			elif text and _hold <= 0.0:
+				_tell("")
 		"take":
 			if c.hands:
 				stage = "give"

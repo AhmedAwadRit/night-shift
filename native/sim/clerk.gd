@@ -15,6 +15,8 @@ var hands: Array[String] = []
 ## Shelves a carried crate can still fill, 0 when not carrying one.
 var crate := 0
 var shoes := 0.1
+## Water on them, from walking where it has just been mopped.
+var damp := 0.0
 var step_at := 0.0
 var foot := false
 var path: Array[PackedFloat64Array] = []

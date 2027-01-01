@@ -14,6 +14,12 @@ var h: int
 ## Water dries a few tiles at a time, so a tile here can be a fifth of a second behind.
 ## wet_at() always knows the truth, and settle() brings the lot up to date.
 var data := PackedByteArray()
+## With the rule of the same name (Rules.dirt): what walks over the floor leaves prints on it, faint ones and never
+## darker than so much, instead of adding mud for as long as people come.
+var light := false
+## Of what one print was in the browser version, and as dark as prints on top of prints can get.
+const _FAINT := {"shoe": 0.5, "dust": 0.6, "soil": 0.75, "birds": 0.6, "plinth": 0.6, "claw": 0.6, "pads": 0.6}
+const _DARKEST := {"shoe": 96, "dust": 100, "soil": 190, "birds": 110, "plinth": 110, "claw": 110, "pads": 110}
 ## Set whenever the picture needs uploading again.
 var changed := true
 var _drain := 0.0
@@ -38,8 +44,8 @@ func _init(tw_: int, td_: int) -> void:
 	_wettest.resize(tw * td)
 
 
-## One footprint. Muddy feet add dirt; wet feet rinse it off and leave a shine.
-func stamp(kind: String, x: float, z: float, heading: float, left: bool, mud: float) -> void:
+## One footprint. Muddy feet add dirt; wet feet rinse it off and leave a shine. `damp` is water on ordinary shoes, 0..1.
+func stamp(kind: String, x: float, z: float, heading: float, left: bool, mud: float, damp := 0.0) -> void:
 	if x < -0.5 or z < -0.5 or x > tw + 0.5 or z > td + 0.5:
 		return
 	if not _prints.has(kind):
@@ -63,6 +69,13 @@ func stamp(kind: String, x: float, z: float, heading: float, left: bool, mud: fl
 	if wet:
 		_soak(x0, z0, x1, z1, 235)
 	var add := mud * (90.0 if kind == "dust" else 190.0 if kind == "soil" else 150.0)
+	var most := 238.0
+	if light and not wet:
+		add *= _FAINT[kind]
+		most = _DARKEST[kind]
+	var water := int(damp * 235.0)
+	if water:
+		_soak(x0, z0, x1, z1, water)
 	for gz in range(z0, z1 + 1):
 		var dz := gz + 0.5 - pz
 		var zs := dz * s
@@ -79,7 +92,11 @@ func stamp(kind: String, x: float, z: float, heading: float, left: bool, mud: fl
 				data[k] = int(data[k] * 0.4 + mud * 26.0)
 				data[k + 1] = maxi(data[k + 1], 235)
 			else:
-				data[k] = int(minf(238.0, data[k] + add))
+				# In the browser version something splashed darker than a print can get is a print darker.
+				if not light or data[k] < most:
+					data[k] = int(minf(most, data[k] + add))
+				if data[k + 1] < water:
+					data[k + 1] = water
 	changed = true
 
 

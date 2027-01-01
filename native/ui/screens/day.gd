@@ -225,7 +225,7 @@ func _rail(s: Save, wide_: float) -> void:
 		_go = _ticket(r, words, "act", "place", _land)
 		_go.disabled = m.get("why", "") != ""
 	else:
-		_go = _ticket(r, "Open up", "open", "open", _open_up)
+		_go = _ticket(r, "To the shop", "open", "open", _open_up)
 		_go.focus_entered.connect(func() -> void: _slip.info = {})
 	_go.look = "go"
 	_go.role = "strong"
@@ -629,7 +629,7 @@ func _delivery() -> Dictionary:
 	var miss := Shop.missing_stock(s)
 	if sure and miss:
 		var what := Data.PRODUCTS[miss[0]].name.to_lower() if miss.size() == 1 else "%d things" % miss.size()
-		return {"text": "People will ask for %s you haven’t put out. Press again to open anyway." % what, "warn": true}
+		return {"text": "People will ask for %s you haven’t put out. Press again to go anyway." % what, "warn": true}
 	if cost > s.money + 0.001:
 		return {"text": "A full delivery is %s. You’ll get what %s buys." % [Ui.euro(cost), Ui.euro(s.money)], "warn": true}
 	return {"text": "Tonight’s delivery comes to %s" % Ui.euro(cost) if cost else "Shelves are full"}
@@ -771,10 +771,10 @@ class Due:
 		_who = f.who
 		for q in _who:
 			_known[q.species] = s.met.has(q.species) or s.burned.has(q.species)
-		var wrong := Night.allowed_slips(f.people)
-		_a = UiInk.lay("[b]%d buses, %d people.[/b]" % [f.buses.size(), f.people], "read", w - 18.0)
-		_b = UiInk.lay("Bonus of %s each if nobody misses the bus, you hand over at most %d wrong %s, and the floor is %d%% clean at dawn." % [
-			Ui.euro(Night.goal_pay(s.night)), wrong, "thing" if wrong == 1 else "things", roundi(Night.CLEAN_GOAL * 100.0)], "small", w - 18.0)
+		var wrong := Night.allowed_slips(f.people + f.on_foot)
+		_a = UiInk.lay("[b]%d buses, %d people.[/b] More on foot." % [f.buses.size(), f.people], "read", w - 18.0)
+		_b = UiInk.lay("Bonus of %s each if nobody goes without, you hand over at most %d wrong %s, and the floor is %d%% clean at dawn." % [
+			Ui.euro(Night.goal_pay(s.night)), wrong, "thing" if wrong == 1 else "things", roundi(Night.CLEAN_NOW * 100.0)], "small", w - 18.0)
 		custom_minimum_size = Vector2(w, 12.0 + _a.size.y + 8.0 + 30.0 + Ui.face("tiny").line + 6.0 + _b.size.y + 17.0)
 		Ui.say(self, "%d buses, %d people" % [f.buses.size(), f.people])
 

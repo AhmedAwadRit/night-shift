@@ -3,6 +3,8 @@
 		"keys": {
 			"mop": "The day shift left the floor like this. Hold {mop} and walk to mop it.",
 			"mopped": "Clean floor shines. The part in front of the counter matters most.",
+			"clock": "We open when you say so. The punch clock is by the stockroom: press {act} there when you’re ready.",
+			"talk": "They won’t say anything by themselves. Go up to them and press {act}.",
 			"take": "They want feeding. Walk up to a shelf and press {act} to take something.",
 			"give": "Go round behind the counter and press {act} to hand it over.",
 			"easy": "That was an easy one.",
@@ -13,6 +15,8 @@
 		"touch": {
 			"mop": "The day shift left the floor like this. Tap [b]Mop[/b], then drag to clean it.",
 			"mopped": "Clean floor shines. The part in front of the counter matters most.",
+			"clock": "We open when you say so. The punch clock is by the stockroom: tap it when you’re ready.",
+			"talk": "They won’t say anything by themselves. Tap them.",
 			"take": "They want feeding. Tap a shelf to fetch something from it.",
 			"give": "Now tap the customer to hand over the {item}.",
 			"easy": "That was an easy one.",

@@ -69,6 +69,13 @@ func hear(e: Dictionary, n: NightMode) -> void:
 		"serve":
 			if e.perfect and e.streak % 5 == 0 and app.world.clerk:
 				app.world.clerk.cheer()
+		"bell":
+			app.sound.play("till_bell", Vector3(1.7, 1.1, e.g.z), {"gain": 0.8})
+		"punch":
+			n.punched()
+		"clock-in":
+			app.sound.play("ui_clock_in", null, {"delay": 0.5})
+			n.opened()
 		"incident":
 			if app.settings.value("shake"):
 				app.world.stage.shake(SHAKES.get(e.species, 0.0))

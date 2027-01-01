@@ -100,6 +100,18 @@ func _decide(i: NightInput) -> void:
 	for g in n.guests:
 		if g.state == "waiting" or g.state == "stranded":
 			live.append(g)
+	if n.phase == "prep" and not n.clerk.crate and _zone_dirt() <= 0.09 and not (n.save.money > 14.0 and _low(0.7)):
+		# Everything is as it should be. Over to the clock.
+		if JsMath.hypot(c.x - 0.62, c.z - n.punch_clock()[1]) > 0.5:
+			n.walk_to(0.62, n.punch_clock()[1])
+		else:
+			n.clock_in()
+		return
+	for g in live:
+		if g.ready:
+			if not g.answer:
+				n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
+			return
 	for g in live:
 		# A refusal comes with a hint, and the hint is as good as an answer.
 		if g.says and g.says.tone == "hint":
@@ -167,7 +179,7 @@ func _decide(i: NightInput) -> void:
 		_route = _lanes(n.phase == "dawn")
 		if _route:
 			return
-	if n.save.money > 4.0 and _low(0.45):
+	if n.save.money > (14.0 if n.phase == "prep" else 4.0) and _low(0.7 if n.phase == "prep" else 0.45):
 		n.walk_to(0.0, 0.0, {"kind": "stock"})
 		return
 	if JsMath.hypot(c.x - 0.5, c.z - 3.3) > 0.6:
