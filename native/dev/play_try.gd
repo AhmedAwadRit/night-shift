@@ -116,7 +116,6 @@ func _coffee() -> void:
 	await _snap(1.2)
 	await t.sweep()
 	kit = was
-<<<<<<< HEAD
 
 
 ## Between nights: every page of it, and the clerk in front of the mirror.
@@ -124,28 +123,28 @@ func _arrange() -> void:
 	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
 	await kit.in_mode("day")
 	var s := kit.app.save
-	s.money = 400.0
+	s.money = 900.0
 	for i in 4:
 		if kit.app.ui.is_open("note"):
 			kit.app.ui.screen("note").act("done")
 			await kit.frames(3)
 	var p: UiDay = kit.app.ui.screen("day")
-	await _snap(0.8)
-	p._go_tab("fittings")
-	await _snap(0.3)
-	kit.app.mode.heard("day", "buy", {"kind": "rug"})
-	await _snap(0.3)
-	kit.app.mode.heard("day", "place", {})
 	p._go_tab("look")
-	await _snap(0.3)
+	for h: Array in [["poster_0", "reservoir"], ["poster_1", "pigeons"], ["poster_2", "n2"], ["clock", "flip"], ["counter", "radio"], ["window", "neon_open"]]:
+		kit.app.mode.heard("day", "hang", {"hook": h[0], "id": h[1]})
+	await _snap(0.5)
 	p._open_drawer("hook.poster_0")
 	await _snap(0.3)
-	kit.app.mode.heard("day", "hang", {"hook": "light", "id": "light_warm"})
-	for h: Array in [["poster_0", "ferns"], ["poster_1", "moths"], ["clock", "station"], ["counter", "radio"], ["window", "neon_open"]]:
-		kit.app.mode.heard("day", "hang", {"hook": h[0], "id": h[1]})
-	kit.app.mode.heard("day", "store", {"uid": 4})
 	p._go_tab("fittings")
+	kit.app.mode.heard("day", "store", {"uid": 4})
+	kit.app.mode.heard("day", "buy", {"kind": "rug"})
+	kit.app.mode.heard("day", "place", {})
 	await _snap(0.3)
+	# And the same shop at night, from nearer.
+	for h: Array in [["clock", "station"], ["counter", "lamp_small"], ["window", "neon_moon"]]:
+		kit.app.mode.heard("day", "hang", {"hook": h[0], "id": h[1]})
+	kit.app.go(NightMode.new(kit.app, false))
+	await _snap(2.5)
 
 
 func _you() -> void:
@@ -183,5 +182,3 @@ func _paper() -> void:
 	await _snap(0.6)
 	kit.app.go(TitleMode.new(kit.app))
 	await _snap(3.0)
-=======
->>>>>>> native

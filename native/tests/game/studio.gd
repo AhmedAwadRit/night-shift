@@ -264,8 +264,14 @@ static func _small_thing(id: String) -> Node3D:
 		var n := Node3D.new()
 		n.add_child(k.done())
 		n.rotation.x = -0.9
+		n.position = Vector3(3, 1.2, 3)
 		return n
-	return Models.get_one("decor", id)
+	var at := Node3D.new()
+	var thing := Models.get_one("decor", id)
+	at.add_child(thing)
+	# Inside the building and off its floor, where the paint is as it should be.
+	thing.position = Vector3(3, 1.2, 3)
+	return at
 
 
 ## What hangs there when you come.
@@ -277,7 +283,7 @@ static func _old_thing(hook: String) -> Node3D:
 	was.get_parent().remove_child(was)
 	was.owner = null
 	n.add_child(was)
-	was.transform = Transform3D(t.basis, Vector3.ZERO)
+	was.transform = Transform3D(t.basis, Vector3(3, 1.2, 3))
 	all.free()
 	return n
 

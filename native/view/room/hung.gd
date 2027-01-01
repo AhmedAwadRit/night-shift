@@ -9,6 +9,7 @@ extends Node3D
 
 const Models := preload("res://view/room/models.gd")
 const Shell := preload("res://view/room/shell.gd")
+const Fittings := preload("res://view/room/fittings.gd")
 ## Where there is nothing to replace. The counter's is seen from its middle.
 const ON_COUNTER := Vector3(-0.27, 1.0, 1.52)
 const IN_WINDOW := Vector3(6.05, 1.55, 0.02)

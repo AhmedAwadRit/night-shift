@@ -88,12 +88,8 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 		_supply(what, d)
 	if screen != "day":
 		return
-<<<<<<< HEAD
-	var s := app.save
 	if what in ["put_out", "assign", "turn", "sell", "upgrade", "style", "sign", "store", "hang", "wear", "dye"]:
 		_step()
-=======
->>>>>>> native
 	match what:
 		"tab":
 			_look_at_clerk(d.tab == "you")
@@ -183,7 +179,6 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			_panel.refresh({"moving": null})
 
 
-<<<<<<< HEAD
 # ------------------------------------------------------------- taking it back
 
 ## Something is about to change. A step that came to nothing is not one: see _count().
@@ -238,7 +233,8 @@ func _store(f: Placed) -> void:
 	Daytime.store_fixture(app.save, f.uid)
 	_done("putback")
 	_puff(f.x + fp.w / 2.0, 0.4, f.z + fp.d / 2.0)
-=======
+
+
 func _supply(what: String, d: Dictionary) -> void:
 	if what != "back":
 		_step()
@@ -253,7 +249,6 @@ func _supply(what: String, d: Dictionary) -> void:
 			app.ui.screen("supplier").refresh({"save": app.save})
 		"back":
 			app.ui.close("supplier")
->>>>>>> native
 
 
 func _fixture(uid: int) -> Placed:

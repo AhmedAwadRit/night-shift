@@ -234,7 +234,7 @@ func _rail(s: Save, wide_: float) -> void:
 		_ticket(r, "Back", "back", "back", _go_tab.bind(tab))
 		_undo(r)
 	else:
-		var o := _ticket(r, "Order goods", "turn", "order", func() -> void: act("order"))
+		var o := _ticket(r, "Order", "turn", "order", func() -> void: act("order"))
 		if _short(s) and not s.ordered:
 			o.look = "need"
 		_ticket(r, "Notes", "notes", "notes", func() -> void: act("notes"))
