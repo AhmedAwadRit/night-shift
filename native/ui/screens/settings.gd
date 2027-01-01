@@ -21,8 +21,8 @@ const USUAL := {
 	"quality": "auto",
 }
 const TABS: Array[Array] = [["sound", "Sound"], ["picture", "Picture"], ["easier", "Easier"], ["keys", "Keys"]]
-const NIGHT_KEYS: Array[String] = ["up", "left", "down", "right", "act", "mop", "cycle", "skip", "notes", "pause"]
-const DAY_KEYS: Array[String] = ["carry", "turn", "next", "prev", "open"]
+const NIGHT_KEYS: Array[String] = ["up", "left", "down", "right", "act", "mop", "cycle", "sorry", "skip", "notes", "pause"]
+const DAY_KEYS: Array[String] = ["carry", "turn", "next", "prev", "open", "aside"]
 
 var tab := "sound"
 var _sure := false

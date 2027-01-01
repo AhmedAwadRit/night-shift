@@ -12,6 +12,10 @@ var text := ""
 var need := ""
 ## What somebody who is paying has put on the counter, each coin and note, biggest first: 5, 1, 0.5.
 var pieces: Array = []
+## What they want to take along besides, and have said so: what is still missing of it. And whether what they came in for is
+## still missing too. That is never shown, only that there is something.
+var also: Array[String] = []
+var main := false
 ## 0 to 1 while somebody who missed their bus is still willing to wait, or -1.
 var patience := -1.0
 var icons := true
@@ -55,9 +59,17 @@ func lay() -> void:
 		queue_redraw()
 		return
 	_ink = UiInk.even(text, "read", [146.0, 176.0, 212.0][Ui.text_size])
-	var h := _ink.size.y + 15.0 + (5.0 if patience >= 0.0 else 0.0)
-	size = Vector2(_stub + ceilf(_ink.size.x) + 15.0, maxf(24.0, h))
+	var h := _ink.size.y + 15.0 + (5.0 if patience >= 0.0 else 0.0) + (ROW if also else 0.0)
+	size = Vector2(_stub + maxf(ceilf(_ink.size.x), _along()) + 15.0, maxf(24.0, h))
 	queue_redraw()
+
+
+## How high and how wide the pictures of what they take along are.
+const ROW := 24.0
+
+
+func _along() -> float:
+	return also.size() * 24.0 + (21.0 if main else 0.0) if also else 0.0
 
 
 ## The small picture of a coin or a note.
@@ -104,8 +116,27 @@ func _draw() -> void:
 			Ui.piece(self, coin(pieces[i]), Vector2(x, b.position.y + floorf((size.y - s.y) / 2.0)))
 			x += s.x + 3.0
 		return
-	var words := size.y - (5.0 if patience >= 0.0 else 0.0)
+	var words := size.y - (5.0 if patience >= 0.0 else 0.0) - (ROW if also else 0.0)
 	_ink.draw(self, b.position + Vector2(7, floorf((words - _ink.size.y) / 2.0)), Ui.TEXT if tone != "note" else Ui.SOFT, int(printed - 3.0))
+	if also and printed - 3.0 > text.length() * 0.6:
+		var x := b.position.x + 7.0
+		var y := b.position.y + words - 3.0
+		Ui.dashes(self, Vector2(x, y - 1.0), b.size.x - 14.0)
+		if main:
+			# One more, and which is for whoever serves them to work out.
+			var q := Rect2(x, y + 4.0, 17, 17)
+			for i in 9:
+				for c: Color in [Ui.SOFT]:
+					if i % 2 == 0:
+						draw_rect(Rect2(q.position.x + i * 2.0 - 0.0, q.position.y, 2, 1), c)
+						draw_rect(Rect2(q.position.x + i * 2.0 - 0.0, q.end.y - 1.0, 2, 1), c)
+						draw_rect(Rect2(q.position.x, q.position.y + i * 2.0, 1, 2), c)
+						draw_rect(Rect2(q.end.x, q.position.y + i * 2.0, 1, 2), c)
+			Ui.text(self, "strong", q.position + Vector2(1, floorf((17.0 - Ui.face("strong").cap) / 2.0)), "?", Ui.SOFT, 1, 17.0)
+			x += 21.0
+		for id_ in also:
+			Ui.piece(self, "item_" + id_, Vector2(x, y + 1.0))
+			x += 24.0
 	if patience >= 0.0:
 		var w := b.size.x - 12.0
 		draw_rect(Rect2(b.position.x + 6, b.end.y - 8, w, 4), Ui.INK)

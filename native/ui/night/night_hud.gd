@@ -503,6 +503,13 @@ func hear(e: Dictionary) -> void:
 			tell(two[0 if e.on else 1], [], e.on, 4.6 if e.on else 2.6, "small_spanner" if e.on else "tick")
 		"spoilt":
 			pays.note(Vector3(e.ref.x, 1.2, e.ref.z), _word("spoilt"), -1)
+		"sorry":
+			if e.right:
+				pays.note(Vector3(1.7, 1.25, Shop.spot_z(e.g.spot, night.dm)) if e.g.spot >= 0 else Vector3(e.g.x, 1.25, e.g.z), "Not in stock")
+			else:
+				tell("There is some in the shop", [], true, 3.4)
+		"basket-full":
+			tell("It only holds three", [], true, 2.6, "small_basket")
 		"half":
 			pays.note(Vector3(1.7, 1.25, Shop.spot_z(e.g.spot, night.dm)) if e.g.spot >= 0 else Vector3(e.g.x, 1.25, e.g.z), _word("half"))
 		"wind":

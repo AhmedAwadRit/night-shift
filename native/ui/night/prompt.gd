@@ -132,7 +132,7 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 			o.kind = "person"
 			o.at = Vector3(t.guest.x, 1.1, t.guest.z)
 		"phone":
-			o.text = "Answer"
+			o.text = "Pick up the phone"
 			o.picture = "small_phone"
 			o.at = Vector3(n.where(t)[0], 1.3, n.where(t)[1])
 		"card":
@@ -140,7 +140,7 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 			o.picture = "small_card"
 			o.at = Vector3(0.15, 1.5, n.where(t)[1])
 		"fault":
-			o.text = "Mend it"
+			o.text = {"fuse": "Mend the fuse", "drain": "Clear the drain", "fridge": "Mend the fridge"}.get(n.faults.now.get("kind", ""), "Mend it")
 			o.picture = "small_spanner"
 			o.at = Vector3(n.where(t)[0], {"fuse": 1.4, "fridge": 0.9}.get(n.faults.now.get("kind", ""), 0.1), n.where(t)[1])
 		"mop":

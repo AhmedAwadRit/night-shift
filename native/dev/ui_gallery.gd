@@ -408,6 +408,39 @@ func page_hud_lamps() -> void:
 	h.hear({"e": "inspect", "x": 8.5, "z": 2.5, "ok": true, "n": 2, "of": 4})
 
 
+## People who want more than one thing, and the hand basket on the counter with something in it that has gone cold.
+func page_hud_orders() -> void:
+	var n := night_on("busy", 9, {}, Rules.new())
+	n.bus.i = 1
+	n.save.up["basket"] = 1
+	var a := guest(n, "moth")
+	a.also.assign(["newspaper", "candles"])
+	a.says = Guest.Says.new(n.orders.words(a, a.says.text if a.says else "I could eat."), "ask")
+	var b := guest(n, "pigeons")
+	b.also.assign(["salt"])
+	b.main = {"id": "birdseed", "how": {}, "fresh": false}
+	b.says = Guest.Says.new(n.orders.words(b, ""), "ask")
+	n.orders.stands = true
+	n.orders.inside.assign(["newspaper", "candles", "coffee"])
+	n.orders.made.assign([{"id": "coffee", "age": 99.0}])
+	n.clerk.hands.clear()
+	n.clerk.x = 0.6
+	n.clerk.z = 2.6
+	n.clerk.target = {"kind": "guest", "guest": a}
+	var h := hud_on(n, "busy")
+	h.hear({"e": "sorry", "g": b, "right": false, "ids": []})
+
+
+func page_hud_sorry() -> void:
+	var n := night_on("busy", 9, {}, Rules.new())
+	n.save.up["basket"] = 2
+	n.clerk.hands.clear()
+	n.clerk.target = {"kind": "guest", "guest": guest(n, "moth")}
+	var h := hud_on(n, "busy")
+	h.hear({"e": "sorry", "g": guest(n, "pigeons"), "right": true, "ids": ["birdseed"]})
+	h.hear({"e": "basket-full"})
+
+
 ## It is right below.
 func page_hud_under() -> void:
 	var n := night_on("busy", 9, {}, Rules.new())

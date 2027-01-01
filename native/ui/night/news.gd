@@ -36,7 +36,7 @@ class Strip:
 			y += 33.0
 		if mark:
 			var s := Ui.size_of(mark)
-			Ui.piece(self, mark, Vector2(5.0 + floorf((11.0 - s.x) / 2.0), y - 1.0 + floorf((11.0 - s.y) / 2.0)), Color("#1b5549") if mark == "tick" else Color.WHITE)
+			Ui.piece(self, mark, Vector2(5.0 + floorf((11.0 - s.x) / 2.0), y - 1.0 + floorf((11.0 - s.y) / 2.0)), Color("#1b5549") if mark == "tick" else Color.WHITE if mark.begins_with("small_lamp") else Ui.RED if warn else Ui.TEXT)
 		elif warn:
 			# A till's own way of saying something is wrong.
 			draw_rect(Rect2(5, y - 1, 11, 11), Ui.RED)

@@ -69,6 +69,15 @@ func refresh(speakers: Array[Dictionary], dt: float) -> void:
 		if tone == "ready":
 			# Only that there is something, not what: a stub without a ticket.
 			wait = -1.0
+		var also: Array[String] = []
+		if tone != "pay" and tone != "ready" and tone != "thanks" and g.state != "acting":
+			also = g.also
+		if b.also != also or b.main != g.main.is_empty():
+			b.also = also.duplicate()
+			b.main = g.main.is_empty()
+			if b.text == text and b.tone == tone:
+				b.lay()
+				b.look_again = 0.0
 		if b.text != text or b.tone != tone or b.icons != icons or b.pieces != coins:
 			b.patience = wait
 			b.pieces = coins

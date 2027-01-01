@@ -12,6 +12,8 @@ class Held:
 	extends UiTicket
 	var id := ""
 	var ahead := false
+	## It was hot, and is not any more.
+	var gone := false
 
 	func _get_minimum_size() -> Vector2:
 		if not ahead:
@@ -23,7 +25,12 @@ class Held:
 		var y := -2.0 if is_hovered() else 0.0
 		Ui.nine(self, "ticket" if ahead else "ticket_behind", Rect2(0, y, size.x, size.y - y))
 		var room := size.y - foot
-		Ui.piece(self, "item_" + id, Vector2(4, y + floorf((room - 24.0) / 2.0)), Color.WHITE if ahead else Color(0.86, 0.86, 0.82))
+		Ui.piece(self, "item_" + id, Vector2(4, y + floorf((room - 24.0) / 2.0)), (Color.WHITE if ahead else Color(0.86, 0.86, 0.82)) * (Color(0.66, 0.78, 0.98) if gone else Color.WHITE))
+		if gone:
+			# No steam left, and a flake on it.
+			var at := Vector2(20, y + floorf((room - 24.0) / 2.0) - 1.0)
+			draw_rect(Rect2(at - Vector2.ONE, Vector2(11, 11)), Color("#e9f3fb"))
+			Ui.piece(self, "small_cold", at, Color("#2c6ea8"))
 		if not ahead:
 			return
 		var high := Ui.face("label").cap + (16.0 if under else 0.0)
@@ -35,6 +42,23 @@ class Held:
 			if key:
 				x += UiKeys.draw(self, UiKeys.cap(key), Vector2(x, top)) + 3.0
 			Ui.text(self, "tiny", Vector2(x, top + 8.0 - floorf(Ui.face("tiny").cap / 2.0) - 1.0), under, Ui.SOFT)
+
+
+## What they are in: the hand basket, and how full it is.
+class In:
+	extends Control
+	var n := 0
+
+	func _init(n_: int) -> void:
+		n = n_
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _get_minimum_size() -> Vector2:
+		return Vector2(maxf(15.0, Ui.face("tiny").wide("%d/%d" % [n, Orders.HOLDS]) + 2.0), 30)
+
+	func _draw() -> void:
+		Ui.piece(self, "small_basket", Vector2(floorf((size.x - 9.0) / 2.0), size.y - 21.0 - Ui.face("tiny").cap), Ui.MINT)
+		Ui.text(self, "tiny", Vector2(0, size.y - 9.0 - Ui.face("tiny").cap), "%d/%d" % [n, Orders.HOLDS], Ui.MINT, 1, size.x)
 
 
 func _init() -> void:
@@ -50,7 +74,9 @@ func refresh(n: Night) -> void:
 	var held: Array[String] = n.orders.inside if near else c.hands
 	var ways: Array[Dictionary] = n.orders.made if near else c.made
 	var cold := ways.filter(Orders.cold).size()
-	var key := "%s|%d|%s|%d|%d|%s|%s|%d" % [",".join(held), c.crate, UiKeys.device, Ui.text_size, ways.size(), c.empty, near, cold]
+	# In the basket, on the arm or on the counter.
+	var basket := n.orders != null and Orders.owns(n.save) and held.size() > 0 and (near or not n.orders.stands)
+	var key := "%s|%d|%s|%d|%d|%s|%s|%d|%s" % [",".join(held), c.crate, UiKeys.device, Ui.text_size, ways.size(), c.empty, near, cold, basket]
 	if key == _was:
 		return
 	var came := _was.count(",") < key.count(",") or (not _was.get_slice("|", 0) and held) or (c.crate and _was.get_slice("|", 1) == "0")
@@ -81,6 +107,8 @@ func refresh(n: Night) -> void:
 	elif held:
 		var made := ways.map(func(m: Dictionary) -> String: return m.id)
 		var gone := ways.filter(Orders.cold).map(func(m: Dictionary) -> String: return m.id)
+		if basket:
+			add(In.new(held.size()))
 		for i in range(held.size() - 1, -1, -1):
 			var id: String = held[i]
 			var t := Held.new(Data.PRODUCTS[id].name)
@@ -90,10 +118,13 @@ func refresh(n: Night) -> void:
 				made.erase(id)
 				t.text = Handmade.word(id).capitalize() if id == "sandwich" else t.text
 			t.ahead = i == held.size() - 1
+			if gone.has(id):
+				gone.erase(id)
+				t.gone = true
 			if t.ahead and held.size() > 1 and UiKeys.device != "touch":
 				t.key = "cycle"
 				t.under = "next item"
-			if t.ahead and gone.has(id):
+			if t.ahead and t.gone:
 				t.key = ""
 				t.under = "gone cold"
 			t.pressed.connect(func() -> void: picked.emit(i))

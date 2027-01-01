@@ -119,3 +119,25 @@ func test_a_sheet_on_top_puts_the_night_away() -> void:
 	h.quiet = false
 	await frames(3)
 	check(h.board.visible and h.till.visible and h.speech.visible and h.pink.visible, "and comes back")
+
+
+func test_what_they_take_along_is_shown_and_what_they_came_for_never() -> void:
+	var q := _hud("busy")
+	var h: UiNightHud = q[0]
+	var n: Night = q[1]
+	var g: Guest = n.guests.filter(func(x: Guest) -> bool: return x.state == "waiting" and x.says != null and x.says.tone == "ask")[0]
+	g.also.assign(["newspaper", "candles"])
+	await frames(3)
+	var b: UiSlip = h.speech._all[g.id]
+	same([b.also, b.main], [["newspaper", "candles"] as Array[String], true], "two pictures, and that there is something else")
+	check(not b.also.has(g.want().item), "not what that is")
+	var high := b.size.y
+	g.also.erase("newspaper")
+	await frames(3)
+	same(b.also, ["candles"] as Array[String], "one has been handed over")
+	g.main = {"id": g.want().item, "how": {}, "fresh": false}
+	await frames(3)
+	check(not b.main, "so has what they came for")
+	g.also.clear()
+	await frames(3)
+	check(b.also.is_empty() and b.size.y < high, "and nothing is left to show")
