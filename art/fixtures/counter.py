@@ -347,7 +347,7 @@ def furnish():
         pl = dict(till=(1.41, 2.4, -48), pole=(1.73, 2.6, 28), printer=(1.2, 3.02, -62), scanner=(1.47, 2.88, 22), reader=(1.8, 2.82, 76), mat=(1.73, 3.07, 86), spike=(1.15, g1 + .55, 20))
     else:
         pl = dict(till=(1.41, 1.43, -48), pole=(1.8, 1.15, 28), printer=(1.2, 2.42, -58), scanner=(1.37, 2.12, 24), reader=(1.78, 2.2, 74), mat=(1.72, 2.52, 86), spike=(1.17, 2.76, 20))
-    pl.update(mug=(1.17, g1 + .2, 70), pens=(1.2, g1 + .38, 10), gum=(1.73, g1 + .38, 58), bell=(1.7, e + .06, 40), dogs=(1.76, e - .16 if LONG == 5 else e - .1, 48), cloth=(1.26, e + .02, 24))
+    pl.update(mug=(1.17, g1 + .2, 70), pens=(1.2, g1 + .38, 10), gum=(1.73, g1 + .38, 58), bell=(1.72, e - .36, 40), dogs=(1.74, e + .04, 48), cloth=(1.26, e + .02, 24))
     for k, (x, z, f) in pl.items():
         stand(p[k], x, z, f)
     b = 4
