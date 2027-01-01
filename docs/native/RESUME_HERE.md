@@ -2,7 +2,7 @@
 
 The one progress file. Last brought up to date on 1 January 2027, 11:55. What it said before is in the git history of this file.
 
-**The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. Nothing is pushed, published or released before the owner says yes: branch `native` is local only. When the owner asks for rest, stop everything this session started.
+**The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. The owner said yes to putting `native` on GitHub on 1 January 2027, and it went up at dd8695d. No demo program and no tag is there. Later pushes and any release wait for the owner's word. When the owner asks for rest, stop everything this session started.
 
 **To play:** `builds/demo-9/NightShift.exe` (tag `demo-9`). Older ones are beside it and stay.
 
@@ -29,7 +29,7 @@ The second brief is done. What is new, what was checked and what was not: `CHANG
 
 ## Then
 
-What the owner says after playing demo 9. Pushing or releasing waits for a yes.
+What the owner says after playing demo 9. A release waits for a yes.
 
 ## Known, not yet put right
 
