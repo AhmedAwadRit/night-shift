@@ -53,6 +53,7 @@ func push(s: UiScreen, d := {}) -> UiScreen:
 		_hand[below] = get_viewport().gui_get_focus_owner()
 		below.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
 		below.mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
+		below.covered = true
 	_list.append(s)
 	add_child(s)
 	s.action_pressed.connect(func(n: String, x: Dictionary) -> void: action_pressed.emit(s, n, x))
@@ -74,6 +75,7 @@ func pop(s: UiScreen = top()) -> void:
 	if t and was_top:
 		t.focus_behavior_recursive = FOCUS_BEHAVIOR_INHERITED
 		t.mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED
+		t.covered = false
 		var h: Control = _hand.get(t) if is_instance_valid(_hand.get(t)) else null
 		if h and h.is_inside_tree():
 			h.grab_focus()

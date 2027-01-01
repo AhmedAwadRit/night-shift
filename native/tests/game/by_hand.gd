@@ -52,6 +52,7 @@ func _ready() -> void:
 				fast = float(a[i + 1])
 	get_window().size = Vector2i(64, 64)
 	k.tree = get_tree()
+	k.place = "user://tests/by_hand"
 	k.now = "part %d" % _part
 	_go.call_deferred()
 
@@ -70,7 +71,7 @@ func _go() -> void:
 
 
 func _program() -> void:
-	await k.start(["--title", "--saves", k.PLACE])
+	await k.start(["--title", "--saves", k.place])
 	k._screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	k._screen.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	k.app.switches.fast = fast
@@ -207,6 +208,7 @@ func play(ok: Callable, what: String, secs := 400.0) -> bool:
 		var now := Time.get_ticks_msec()
 		if now > end:
 			me.let_go()
+			print("stuck: ", me.doing())
 			return k.check(false, "still waiting for %s after %.0f s" % [what, secs])
 		var top: String = k.top()
 		if top == "note":
@@ -224,6 +226,15 @@ func play(ok: Callable, what: String, secs := 400.0) -> bool:
 		elif top == "prep":
 			me.let_go()
 			me.make(k.app.ui.screen("prep"))
+		elif top == "stockroom":
+			me.let_go()
+			await k.frames(20)
+			if me.how == "pad":
+				await reach(me.fetch)
+				await me.press("act")
+			else:
+				await click(me.fetch)
+			await k.frames(4)
 		elif top == "talk":
 			me.let_go()
 			await k.frames(20)
@@ -325,6 +336,38 @@ func _first() -> void:
 	get_tree().quit(1)
 
 
+## At the supplier's computer: whatever usually goes, and it is paid for and on its way.
+func _ordering() -> void:
+	var s: Save = k.app.save
+	var had := s.money
+	var on_order := s.ordered.size()
+	await me.press("turn")
+	await k.on_screen("supplier", 5.0)
+	await k.frames(20)
+	await snap("the supplier, with %.2f" % had)
+	if me.how == "pad":
+		await reach("usual")
+		await me.press("act")
+		await k.frames(6)
+		await reach("order")
+		await me.press("act")
+	else:
+		await click("usual")
+		await k.frames(6)
+		await click("order")
+	await k.frames(20)
+	var cost := 0.0
+	for id: String in s.ordered:
+		cost += Data.PRODUCTS[id].cost * s.ordered[id]
+	k.check(s.ordered.size() > 0, "something is on its way")
+	if not on_order:
+		k.same(snappedf(had - s.money, 0.01), snappedf(cost, 0.01), "and it cost what it says")
+	await snap("ordered, %.2f left" % s.money)
+	if k.app.ui.is_open("supplier"):
+		await me.press("back")
+	await k.frames(20)
+
+
 ## Goods for tonight, a fitting bought, put down and filled, and another one moved.
 func _shopping() -> void:
 	var app: App = k.app
@@ -338,6 +381,7 @@ func _shopping() -> void:
 		k.check(not Shop.missing_stock(s).has(need[0]), "%s is out now, for %.2f" % [need[0], had - s.money])
 	await k.frames(20)
 	await snap("goods for tonight put out")
+	await _ordering()
 	var had := s.fixtures.size()
 	await click("t.fittings")
 	await k.frames(10)
@@ -540,6 +584,16 @@ func _pages() -> void:
 
 func _second() -> void:
 	me.how = "pad"
+	SaveIo.dir = k.place
+	var played := SaveIo.read(1) != null
+	if not played:
+		# Part 1 has not been played here. A game like the one it leaves.
+		var s := Shop.new_save(7)
+		Stockroom.open_up(s)
+		s.night = 3
+		s.money = 160.0
+		s.taught.append_array(["basics", "note-1", "note-2", "day"])
+		k.check(SaveIo.write(1, s), "a game to go on with")
 	await _program()
 	await k.on_screen("title")
 	await k.frames(60)
@@ -549,7 +603,9 @@ func _second() -> void:
 	await snap("started again: the title, with a pad")
 	await me.press("act")
 	await k.in_mode("day")
-	k.same(k.app.ui.is_open("note"), false, "no letter twice")
+	if played:
+		k.same(k.app.ui.is_open("note"), false, "no letter twice")
+	await letters()
 	await k.frames(30)
 	k.same(UiKeys.device, "xbox", "the pad's own buttons are shown")
 	await snap("on with the day, by pad")
@@ -562,6 +618,7 @@ func _second() -> void:
 		await me.press("act")
 		await k.frames(4)
 		k.check(not Shop.missing_stock(s).has(need[0]) or k.app.mode.carried.size() > 0 or s.money < 5.0, "%s put out with the pad" % need[0])
+	await _ordering()
 	await _open_up()
 	await letters()
 	await play(func() -> bool: return k.app.mode.night.tally.served >= 2, "two served with the pad", 300.0)

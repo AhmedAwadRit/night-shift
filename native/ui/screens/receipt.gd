@@ -140,7 +140,7 @@ static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Ar
 		out.append({"kind": "goal", "a": g.name, "b": "+" + Ui.euro2(g.pay) if g.done else g.missed, "done": g.done, "pay": g.pay})
 	rule.call()
 	if save.finite:
-		line.call("Left over from tonight", Ui.euro2(t.profit() + r.bonus), "sum")
+		line.call("Made tonight", Ui.euro2(t.profit() + r.bonus), "sum")
 	else:
 		line.call("Made tonight", Ui.euro2(r.takings - t.stock + r.bonus), "sum")
 	line.call("In the till", Ui.euro2(0.0 if poor else save.money), "sum")

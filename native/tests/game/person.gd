@@ -24,6 +24,8 @@ var _mopping := false
 var _route: Array[Vector2] = []
 var _mouse_held := false
 var _tap := -1
+## Which box to take once behind the curtain.
+var fetch := ""
 
 
 func _init(kit: Object) -> void:
@@ -100,7 +102,7 @@ func tick(real: float) -> bool:
 	_since += real
 	_next -= real
 	var c := n().clerk
-	if n().frozen:
+	if n().frozen or c.filling:
 		_steer(Vector2.ZERO)
 		return true
 	if not _wish or _done():
@@ -123,6 +125,13 @@ func tick(real: float) -> bool:
 	return true
 
 
+## For whoever wonders why nothing happens.
+func doing() -> String:
+	var c := n().clerk
+	return "%s, %s, by %s, at %.1f %.1f, %s, holding %s, a box of %d %s, %d given up: %s, waiting: %s" % [n().phase, _says(_wish), how, c.x, c.z, t.top(), c.hands, c.crate, c.box, gave_up.size(), gave_up.slice(-3),
+		n().guests.filter(func(g: Guest) -> bool: return g.state == "waiting").map(func(g: Guest) -> String: return g.species + "/" + g.want().item)]
+
+
 static func _says(w: Dictionary) -> String:
 	if w.is_empty():
 		return "nothing"
@@ -135,7 +144,8 @@ static func _says(w: Dictionary) -> String:
 func _decide() -> Dictionary:
 	var c := n().clerk
 	if n().phase == "prep":
-		return {"do": "use", "target": {"kind": "punch"}, "had": c.hands.size(), "crate": c.crate}
+		var job := _errand(0.99)
+		return job if job else {"do": "use", "target": {"kind": "punch"}, "had": c.hands.size(), "crate": c.crate}
 	var live := n().guests.filter(func(g: Guest) -> bool: return (g.state == "waiting" or g.state == "stranded") and not g.tale)
 	for g: Guest in live:
 		if g.ready:
@@ -158,9 +168,23 @@ func _decide() -> Dictionary:
 		if full:
 			return {"do": "use", "target": {"kind": "slot", "ref": full}, "had": c.hands.size(), "crate": c.crate}
 		if empty and not Shop.is_machine(empty.kind):
+			if n().rules.finite:
+				if c.crate and c.box != id:
+					return _errand(0.99)
+				if not c.crate:
+					var left := n().boxes.filter(func(b: Variant) -> bool: return b.id == id and n()._on_top(b))
+					if left:
+						return {"do": "use", "target": {"kind": "box", "box": left[0]}, "had": c.hands.size(), "crate": c.crate}
+					if not Stockroom.has(n().save, id):
+						# There is none of it in the building.
+						continue
+					fetch = id
 			if c.crate:
 				return {"do": "use", "target": {"kind": "slot", "ref": empty}, "had": c.hands.size(), "crate": c.crate}
 			return {"do": "use", "target": {"kind": "stock"}, "had": c.hands.size(), "crate": c.crate}
+	var job := _errand(0.45)
+	if job:
+		return job
 	if c.crate:
 		return {"do": "use", "target": {"kind": "stock"}, "had": c.hands.size(), "crate": c.crate}
 	_route.clear()
@@ -177,6 +201,30 @@ func _decide() -> Dictionary:
 	if Vector2(c.x - 0.5, c.z - 3.3).length() > 0.7:
 		return {"do": "walk", "to": Vector2(0.5, 3.3)}
 	return {"do": "wait"}
+
+
+## Something to carry from behind the curtain to a shelf, or nothing.
+func _errand(under: float) -> Dictionary:
+	var c := n().clerk
+	var with := {"do": "use", "had": c.hands.size(), "crate": c.crate}
+	if not n().rules.finite:
+		return {}
+	if c.crate:
+		for r in n().slots:
+			if r.state.product == c.box and r.state.qty < Shop.cap_of(n().save, r.kind) and n().frontage(r, c.x, c.z):
+				return with.merged({"target": {"kind": "slot", "ref": r}})
+		return with.merged({"target": {"kind": "stock"}})
+	for b in n().boxes:
+		if n()._on_top(b):
+			return with.merged({"target": {"kind": "box", "box": b}})
+	var best: SlotRef = null
+	for r in n().slots:
+		if r.state.product and not Shop.is_machine(r.kind) and Stockroom.has(n().save, r.state.product) and float(r.state.qty) / Shop.cap_of(n().save, r.kind) < under and (not best or r.state.qty < best.state.qty):
+			best = r
+	if not best:
+		return {}
+	fetch = best.state.product
+	return with.merged({"target": {"kind": "stock"}})
 
 
 func _done() -> bool:
@@ -206,6 +254,8 @@ func _matches(a: Variant) -> bool:
 	match a.kind:
 		"guest":
 			return a.guest == _wish.target.guest
+		"box":
+			return a.box == _wish.target.box
 		"slot":
 			return a.ref == _wish.target.ref or a.ref.state.product == _wish.target.ref.state.product and a.ref.state.qty > 0
 	return true
@@ -221,6 +271,8 @@ func _feet_for(a: Dictionary) -> Vector2:
 		p = [0.52, a.guest.z] if a.guest.state == "waiting" else n()._beside(a.guest.x, a.guest.z)
 	elif a.kind == "slot":
 		p = n().frontage(a.ref, c.x, c.z)
+	elif a.kind == "box":
+		p = n()._beside(a.box.x, a.box.z)
 	if not p:
 		return Vector2(c.x, c.z)
 	p = n()._room_for(p[0], p[1])
@@ -322,6 +374,8 @@ func _by_mouse() -> void:
 				at = w.on_screen(Vector3(a.guest.x, 1.0, a.guest.z))
 			elif a.kind == "stock":
 				at = w.on_screen(Vector3(0.1, 1.1, n().dm.d - 0.85))
+			elif a.kind == "box":
+				at = w.on_screen(Vector3(a.box.x, 0.25, a.box.z))
 			elif a.kind == "punch":
 				at = w.on_screen(Vector3(0.15, 1.2, n().punch_clock()[1]))
 			else:

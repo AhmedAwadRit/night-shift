@@ -254,6 +254,9 @@ func _rail(s: Save, wide_: float) -> void:
 		_go.focus_entered.connect(func() -> void: _slip.info = {})
 	_go.look = "go"
 	_go.role = "strong"
+	if sel and r.get_combined_minimum_size().x > wide_ + 2.0:
+		# Too many for one row. Back is the way on from here.
+		_go.visible = false
 	r.size = Vector2(wide_ + 2.0, r.get_combined_minimum_size().y)
 	r.position = Vector2(0, size.y - r.size.y)
 
@@ -867,6 +870,8 @@ func press(a: String) -> bool:
 		"notes":
 			act("notes")
 		"open":
+			if not _go.visible:
+				_go_tab(tab)
 			_open_up()
 		"next", "prev":
 			var i := 0

@@ -2,7 +2,8 @@ extends "res://tests/sim/kit.gd"
 ## What the game's tests start from: the program itself in a screen of its own, and hands to play it with.
 
 ## Where the games and settings of a test are kept. Emptied before each.
-const PLACE := "user://tests/game"
+## Where these games are kept. Two runs at once must not share one.
+static var place := "user://tests/game"
 
 var tree: SceneTree
 ## A complaint of the engine's that belongs to this test.
@@ -43,10 +44,10 @@ func sweep() -> void:
 
 ## An empty place for games.
 static func clean() -> String:
-	for f in DirAccess.get_files_at(PLACE) if DirAccess.dir_exists_absolute(PLACE) else PackedStringArray():
-		DirAccess.remove_absolute(PLACE.path_join(f))
-	DirAccess.make_dir_recursive_absolute(PLACE)
-	return PLACE
+	for f in DirAccess.get_files_at(place) if DirAccess.dir_exists_absolute(place) else PackedStringArray():
+		DirAccess.remove_absolute(place.path_join(f))
+	DirAccess.make_dir_recursive_absolute(place)
+	return place
 
 
 func frames(n := 3) -> void:

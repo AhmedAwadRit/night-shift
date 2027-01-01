@@ -219,7 +219,9 @@ func _dressed(pleased := true) -> void:
 	if c:
 		c.change(app.save.look, app.save.style.apron)
 		if pleased:
-			c.cheer()
+			c.look_over()
+	if app.save.look:
+		_moved("looked")
 
 
 func _store(f: Placed) -> void:
@@ -517,10 +519,10 @@ func _outline() -> void:
 	app.world.outline({"x": f.x, "z": f.z, "w": fp.w, "d": fp.d})
 
 
-## Somebody notices when things are not where they were.
-func _moved() -> void:
+## Somebody notices when things are not where they were, or when the clerk isn't who they were.
+func _moved(what := "moved") -> void:
 	var s := app.save
-	var t := "moved-%d" % s.night
+	var t := "%s-%d" % [what, s.night]
 	if not s.taught.has(t):
-		s.taught.assign(s.taught.filter(func(x: String) -> bool: return not x.begins_with("moved-")))
+		s.taught.assign(s.taught.filter(func(x: String) -> bool: return not x.begins_with(what + "-")))
 		s.taught.append(t)

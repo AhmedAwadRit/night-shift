@@ -8,6 +8,12 @@ signal action_pressed(name: String, data: Dictionary)
 var data := {}
 ## How dark the shop gets behind it, 0 to 1.
 var veil := 0.62
+## Another screen is in front of this one: the tickets along the bottom are put away until it has gone, or there would
+## be two rows of them in one place.
+var covered := false:
+	set(v):
+		covered = v
+		_cover()
 ## Whether Back, or a click beside it, closes it.
 var dismiss := true
 var _built := false
@@ -48,6 +54,8 @@ func _make() -> void:
 		c.queue_free()
 	build()
 	_built = true
+	if covered:
+		_cover()
 	if was:
 		hand_on.call_deferred(was)
 	queue_redraw()
@@ -66,6 +74,12 @@ func foot() -> UiRail:
 	r.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	r.grow_vertical = GROW_DIRECTION_BEGIN
 	return r
+
+
+func _cover() -> void:
+	for c in get_children():
+		if c is UiRail and (c.anchor_top > 0.5 or c.position.y > size.y * 0.5):
+			c.visible = not covered
 
 
 ## Where the rail begins: everything else stays above it.

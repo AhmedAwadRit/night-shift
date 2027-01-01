@@ -9,7 +9,7 @@ var _usual := 0
 
 func _title(args: Array[String] = []) -> void:
 	_walked = false
-	args.append_array(["--title", "--saves", PLACE])
+	args.append_array(["--title", "--saves", place])
 	await start(args)
 	await on_screen("title")
 	_usual = app.ui.process_mode
