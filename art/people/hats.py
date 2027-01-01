@@ -198,7 +198,7 @@ def beanie(sk, rise=BAND['beanie'][0], turn=.050, slouch=.030, off=.020, bobble=
     out = [clear_of(sk, crown), turned('turnup', q, end=False)]
     if bobble:
         t = rows[-1].mean(0) + up * bobble * .7
-        V = [t + np.stack([np.cos(a[::3]) * bobble * k, np.sin(a[::3]) * bobble * k, np.full(8, bobble * h)], 1) for h, k in ((-.8, .55), (-.1, 1), (.65, .72))]
+        V = [t + np.stack([np.cos(a[::3]) * bobble * k, np.sin(a[::3]) * bobble * k, np.full(8, bobble * h)], 1) for h, k in ((-.9, .40), (-.5, .88), (.05, 1), (.55, .84), (.88, .44))]
         out.append(turned('bobble', V))
     return out
 

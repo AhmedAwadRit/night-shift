@@ -201,8 +201,8 @@ MARK = ['......####......', '....########....', '..############..', '..#########
 FACE = dict(iris=('#241712', '#5f4029'), thick=2, lip='#b06a52', mild=1)
 
 
-def paint_apron(w, ap, bits, own):
-    """The apron in greys, to be tinted, and what is on it in its own colours."""
+def paint_apron(w, ap, bits, own, pattern=None, name=''):
+    """The apron in greys, to be tinted, and what is on it in its own colours. pattern(s): what is woven into it."""
     import numpy as np
     import dress as D
     # ---- the apron, in greys
@@ -210,6 +210,9 @@ def paint_apron(w, ap, bits, own):
     of = s.of
     print('apron texture', s.w, s.h, round(s.used, 2))
     s.cloth(GREY, 5.9, of('apron'), form=1.4, folds=1.7, mottle=.3, contact=2.0, dither=0)
+    if pattern:
+        pattern(s)
+    s.cloth(GREY, 5.0, of('waistband'), form=1.2, folds=0, mottle=.2, edge=1.0, dither=0)
     s.cloth(GREY, 4.1, of('ap_pocket'), form=1.0, folds=.8, mottle=.2, edge=1.0, dither=0)
     s.cloth(GREY, 4.2, of('strap', 'tie', 'bow'), form=1.4, folds=0, mottle=.2, edge=1.0, dither=0)
     front = of('apron') & (s.ny < 0)
@@ -224,18 +227,21 @@ def paint_apron(w, ap, bits, own):
     top = m & (s.z > s.z[m].max() - .012)
     s.nudge(GREY, 2, top, 0).nudge(GREY, -1, m & ~top & (np.abs(d - .010) < .004) & (np.floor(a * 128) % 3 < 2), 0)
     s.nudge(GREY, -2, m & ~top & (np.abs(s.x - .020) < .004), 0)
-    s.done('tint_apron')
+    s.done('tint_apron' + name)
     # ---- what is in its pockets and on it
     s = D.Cloth(w, bits, reach=.05, near=ap)
     of = s.of
     s.paint(['#16324a', '#2a5a86', '#3f7fb4', '#7fb2d8'], 1.8, of('pen'), form=.7, dither=0)
     s.cloth(['#7d8f98', '#aebcc0', '#d9e0dc', '#f2f4ec'], 2.2, of('rag'), folds=.8, dither=0)
     s.nudge(['#2f5f8a', '#5f8fb4'], 0, of('rag') & (np.floor((s.x * .98 + s.z * .15) / .0085) % 4 == 0), 0)
-    # the badge has nothing written on it
-    s.flat('#fffbe8', of('badge')).flat('#d8cfb8', of('badge') & (s.lo < .95))
-    m = of('badge')
-    s.flat('#c9c0a8', m & (s.z < s.z[m].min() + .010))
+    m = of('badge')                                                 # it has nothing written on it
+    if m.any():
+        s.flat('#fffbe8', m).flat('#d8cfb8', m & (s.lo < .95))
+        s.flat('#c9c0a8', m & (s.z < s.z[m].min() + .010))
     m = of('mark')
+    if not m.any():
+        s.done('things_cut' + name)
+        return
     cx, cz = (s.x[m].min() + s.x[m].max()) / 2, (s.z[m].min() + s.z[m].max()) / 2
     mh, mw = len(MARK), len(MARK[0])
     col, row = np.floor((s.x - cx) * 128 + mw / 2).astype(int), np.floor((cz - s.z) * 128 + mh / 2).astype(int)
@@ -243,18 +249,11 @@ def paint_apron(w, ap, bits, own):
     ink = art[np.clip(row, 0, mh - 1), np.clip(col, 0, mw - 1)] & (row >= 0) & (row < mh) & (col >= 0) & (col < mw)
     s.flat('#f3ebd5', m)
     s.clear = m & ~ink
-    s.done('things_cut')
+    s.done('things_cut' + name)
 
 
-def paint():
+def paint_shirt(s, w):
     import numpy as np
-    import dress as D
-    w = D.Wardrobe(MADE)
-    ap, bits = w.of(*APRON), w.of(*THINGS)
-    own = [o for o in w.objs if o not in ap and o not in bits and not o.name.endswith('_cut')]
-    # ---- the person
-    s = D.Cloth(w, own, density=128, near=ap)
-    print('texture', s.w, s.h, round(s.used, 2))
     of = s.of
     s.cloth(SHIRT, 2.75, of('shirt'), form=.95, folds=1.2, mottle=.15, dither=.1)
     s.cloth(SHIRT, 3.1, of('collar', 'roll', 'placket'), form=.8, folds=.6, mottle=.1, dither=.1)
@@ -266,6 +265,11 @@ def paint():
         d, a = s.run(w.line(n, 'edge'), within=of(n))
         s.flat('#d6ddd3', of(n) & (np.abs(d - .009) < .004) & (np.floor(a * 128) % 3 < 2))
     s.paint(['#8b8a80', '#b9b7aa', '#dedbcb'], 1.4, of('button'), form=.6, dither=0)
+
+
+def paint_trousers(s, w):
+    import numpy as np
+    of = s.of
     s.cloth(SLATE, 2.15, of('trousers'), form=.95, folds=1.25, mottle=.25, dither=.1)
     s.cloth(SLATE, 1.0, of('hem_in'), folds=0)
     s.cloth(SLATE, 2.5, of('back_pocket', 'loop'), folds=.5, dither=.1)
@@ -277,7 +281,12 @@ def paint():
     s.nudge(SLATE, 1, of('back_pocket') & (np.abs(d - .009) < .004) & (np.floor(a * 128) % 3 < 2), 0)
     s.nudge(SLATE, .8, of('trousers') & (s.ny < -.3) & (np.abs(s.z - .435) < .05) & (np.abs(np.abs(s.x) - .10) < .045) & (s.blotch(.035, 9) > .5), .2)
     s.paint(LEATHER, 2.0, of('belt'), form=.8, dither=0)
-    # trainers: pale, looked after, but they have done a lot of nights
+
+
+def paint_trainers(s, w):
+    """Pale, looked after, but they have done a lot of nights."""
+    import numpy as np
+    of = s.of
     s.cloth(CANVAS, 2.8, of('upper'), form=.8, folds=0, mottle=.2, scale=.05, contact=.9, dither=.1)
     toe = of('upper') & (s.y < -.150) & (s.z < .075)
     s.nudge(CANVAS, -.8, toe & (s.blotch(.022, 3) > .56), 0)
@@ -287,18 +296,40 @@ def paint():
     s.line(RUBBER, 0, of('sole') & (s.nz < -.8) & ((np.floor(s.y / .016) % 2) == 0))
     s.grime(CANVAS, .6, .30, of('upper'))
     tie = of('upper') & (s.nz > .2) & (s.y < -.040) & (s.y > -.112)
-    k = np.floor((s.y + .112) / (3 / 128))                           # laces: a bar of two pixels, a dark one between
-    row_ = ((s.y + .112) * 128) % 3
+    row_ = ((s.y + .112) * 128) % 3                                  # laces: a bar of two pixels, a dark one between
     mid = np.abs(np.abs(s.x) - .1105 - .02 * (s.y + .08)) < .021
     s.flat('#77736a', tie & mid & (row_ < 1)).flat('#fbf9f0', tie & mid & (row_ >= 1))
-    # the visor
+
+
+def paint_visor(s, w):
+    import numpy as np
+    of = s.of
     s.cloth(ORANGE, 3.0, of('visor'), form=.8, folds=0, mottle=.1, dither=0)
     s.cloth(ORANGE, 3.1, of('brim'), form=.9, folds=0, mottle=.1, dither=.1)
     s.cloth(ORANGE, 1.6, of('brim') & (s.nz < 0), form=.5, folds=0, mottle=0, dither=.1)
     d, a = s.run(w.line('brim', 'edge'), within=of('brim'))
     s.nudge(ORANGE, 1, of('brim') & (d < .006), 0).nudge(ORANGE, -.8, of('brim') & (np.abs(d - .014) < .004) & (s.nz > 0), 0)
+
+
+def paint_hair(s, names=('hair',)):
+    import numpy as np
+    s.paint(HAIR, 1.9 + 1.7 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), s.of(*names), form=1.0, contact=1.0, edge=.7, dither=.1)
+
+
+def paint():
+    import dress as D
+    w = D.Wardrobe(MADE)
+    ap, bits = w.of(*APRON), w.of(*THINGS)
+    own = [o for o in w.objs if o not in ap and o not in bits and not o.name.endswith('_cut')]
+    # ---- the person
+    s = D.Cloth(w, own, density=128, near=ap)
+    print('texture', s.w, s.h, round(s.used, 2))
+    paint_shirt(s, w)
+    paint_trousers(s, w)
+    paint_trainers(s, w)
+    paint_visor(s, w)
     D.skin(s, SKIN, HAIR, value=2.6, bags=.9, parts=('head', 'hand', 'chest'))
-    s.paint(HAIR, 1.9 + 1.7 * np.clip((s.z - 1.50) / .10, 0, 1) * (s.nz > .1) + .9 * (s.blotch(.02, 8) - .5), of('hair'), form=1.0, contact=1.0, edge=.7, dither=.1)
+    paint_hair(s)
     s.done('clerk')
     D.face(w, SKIN, HAIR[3], **FACE)
     paint_apron(w, ap, bits, own)

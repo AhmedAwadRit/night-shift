@@ -4,6 +4,7 @@ extends Node3D
 
 const Keepsakes := preload("res://view/guests/keepsakes.gd")
 const Models := preload("res://view/room/models.gd")
+const Wardrobe := preload("res://view/guests/wardrobe.gd")
 
 ## When the hand has reached the shelf, and when it lets go of what it gives or puts down: the
 ## actions' own marks (docs/native/ANIMATION_LIBRARY.md), for when no mark comes.
@@ -34,6 +35,8 @@ var place := Vector3()
 
 var _whole := false
 var _have: Array[String] = []
+## What the one in the floor has of it, once they have parted company.
+var _theirs: Array[String] = []
 var _loop := ""
 ## What is in the hands, in the rules' order, and the things themselves.
 var _names: Array[String] = []
@@ -57,7 +60,7 @@ func dress(w: World, apron: String, found: Array) -> void:
 	body = Body.make("clerk")
 	add_child(body)
 	body.set_process(false)
-	_colour(body, apron)
+	wear(body, _look(), apron)
 	truth = body
 	for sp: String in found:
 		_wear(body, sp)
@@ -66,14 +69,21 @@ func dress(w: World, apron: String, found: Array) -> void:
 	body.mark.connect(_marked)
 
 
-static func _colour(b: Body, apron: String) -> void:
-	for m: MeshInstance3D in b.model.find_children("*", "MeshInstance3D", true, false):
-		for i in m.mesh.get_surface_count():
-			var was_ := m.get_active_material(i) as ShaderMaterial
-			if was_ and was_.resource_name.begins_with("tint_apron"):
-				var own: ShaderMaterial = was_.duplicate()
-				own.set_shader_parameter("albedo", Color(apron))
-				m.set_surface_override_material(i, own)
+## Everything somebody has chosen to have on, put on any body made from "clerk". look: save.look, {} for
+## the clerk as they come. apron: its colour. As often as you like on the same body.
+static func wear(b: Body, look: Dictionary, apron: String) -> void:
+	Wardrobe.put_on(b, look, apron)
+
+
+## The same for the clerk in the shop, without making them anew.
+func change(look: Dictionary, apron: String) -> void:
+	wear(body, look, apron)
+	_see()
+
+
+func _look() -> Dictionary:
+	var l: Variant = world._save.get("look") if world and world._save else null
+	return l if l is Dictionary else {}
 
 
 ## The floor admits to the apron, to what the clerk carries and to what has been handed back.
@@ -82,18 +92,22 @@ func _see() -> void:
 	var alone := truth == body
 	Stage.show_only(body, Stage.BOTH, true)
 	for m: MeshInstance3D in body.model.find_children("*", "MeshInstance3D", true, false):
-		if not alone or not _whole and not m.name.begins_with("apron"):
+		if not alone or not _whole and not Wardrobe.in_floor(m):
 			Stage.show_only(m, Stage.ABOVE, true)
 	for k in Keepsakes.worn(body):
 		Stage.show_only(k, Stage.BELOW if alone else Stage.ABOVE, true)
 	if not alone:
 		Stage.show_only(truth, Stage.BELOW, true)
+	if not alone or _whole:
+		truth.set_meta(Wardrobe.WHOLE, true)
+		Wardrobe.make_room(truth, _have if alone else _theirs, Stage.BELOW)
+	if not alone:
+		Wardrobe.make_room(body, _have, Stage.ABOVE)
 	world.stage.hero(body)
 
 
 func _wear(b: Body, species: String) -> void:
-	if b == body:
-		_have.append(species)
+	(_have if b == body else _theirs).append(species)
 	Keepsakes.hang(b, species)
 
 
@@ -160,7 +174,7 @@ func split(apron: String, found: Array) -> void:
 	truth.set_process(false)
 	truth.position = place
 	truth.turn_to(body.rotation.y, true)
-	_colour(truth, apron)
+	wear(truth, _look(), apron)
 	for sp: String in found:
 		_wear(truth, sp)
 	_see()

@@ -1,0 +1,465 @@
+{
+	"PARTS": {
+		"hair": {
+			"name": "Hair",
+			"of": {
+				"short": {
+					"name": "Short",
+					"price": 0,
+					"night": 1,
+					"blurb": "As it comes."
+				},
+				"crop": {
+					"name": "Cropped",
+					"price": 0,
+					"night": 1,
+					"blurb": "Nothing to hold on to."
+				},
+				"curls": {
+					"name": "Curls",
+					"price": 0,
+					"night": 1,
+					"blurb": "After two they do as they like."
+				},
+				"tail": {
+					"name": "Tied back",
+					"price": 0,
+					"night": 1,
+					"blurb": "Out of the coffee.",
+					"not": ["extra.scarf"]
+				},
+				"bald": {
+					"name": "None",
+					"price": 0,
+					"night": 1,
+					"blurb": "One thing less before work."
+				},
+				"parted": {
+					"name": "Parted",
+					"price": 15,
+					"night": 2,
+					"blurb": "For when the manager comes. Nobody has met the manager."
+				},
+				"bun": {
+					"name": "Bun",
+					"price": 15,
+					"night": 2,
+					"blurb": "Holds a pencil, if you have one."
+				},
+				"bob": {
+					"name": "Bob",
+					"price": 25,
+					"night": 4,
+					"blurb": "Cut with the good scissors."
+				}
+			}
+		},
+		"face": {
+			"name": "Face",
+			"of": {
+				"plain": {
+					"name": "Your own",
+					"price": 0,
+					"night": 1,
+					"blurb": "Slept until four."
+				},
+				"freckles": {
+					"name": "Freckles",
+					"price": 0,
+					"night": 1,
+					"blurb": "From some other summer."
+				},
+				"lashes": {
+					"name": "Lashes",
+					"price": 0,
+					"night": 1,
+					"blurb": "The strip lights do the rest."
+				},
+				"stubble": {
+					"name": "Unshaven",
+					"price": 15,
+					"night": 2,
+					"blurb": "You were going to do it before work."
+				},
+				"moustache": {
+					"name": "Moustache",
+					"price": 20,
+					"night": 3,
+					"blurb": "It gets a look from people in hats."
+				},
+				"beard": {
+					"name": "Beard",
+					"price": 30,
+					"night": 4,
+					"blurb": "One evening it was simply there."
+				}
+			}
+		},
+		"hat": {
+			"name": "On the head",
+			"of": {
+				"visor": {
+					"name": "Visor",
+					"price": 0,
+					"night": 1,
+					"blurb": "Comes with the job.",
+					"colour": "#e4572e"
+				},
+				"none": {
+					"name": "Nothing",
+					"price": 0,
+					"night": 1,
+					"blurb": "Mind the door frame."
+				},
+				"beanie": {
+					"name": "Knitted cap",
+					"price": 25,
+					"night": 2,
+					"blurb": "The heating goes off at one.",
+					"colour": "#2f5f86"
+				},
+				"paper": {
+					"name": "Paper hat",
+					"price": 20,
+					"night": 3,
+					"blurb": "Forty to a box. This is the last box.",
+					"colour": "#e4572e"
+				},
+				"bobble": {
+					"name": "Bobble hat",
+					"price": 35,
+					"night": 5,
+					"blurb": "Somebody knitted this for somebody.",
+					"colour": "#8a3f52"
+				},
+				"driver": {
+					"name": "Driver's cap",
+					"price": 110,
+					"night": 9,
+					"blurb": "From before the company changed its name.",
+					"colour": "#e0a638"
+				}
+			}
+		},
+		"glasses": {
+			"name": "Glasses",
+			"of": {
+				"none": {
+					"name": "None",
+					"price": 0,
+					"night": 1,
+					"blurb": "You can read the small print. You just don't."
+				},
+				"round": {
+					"name": "Round",
+					"price": 0,
+					"night": 1,
+					"blurb": "They fog up at the fryer."
+				},
+				"square": {
+					"name": "Square",
+					"price": 20,
+					"night": 2,
+					"blurb": "Good for stocktaking."
+				},
+				"half": {
+					"name": "Reading",
+					"price": 25,
+					"night": 4,
+					"blurb": "To look over, at people."
+				},
+				"shades": {
+					"name": "Dark",
+					"price": 45,
+					"night": 6,
+					"blurb": "For when the fridge is open."
+				}
+			}
+		},
+		"shirt": {
+			"name": "Shirt",
+			"of": {
+				"plain": {
+					"name": "Work shirt",
+					"price": 0,
+					"night": 1,
+					"blurb": "Sleeves up. There is a floor to do.",
+					"colour": "#e6ebe0",
+					"arms": "rolled"
+				},
+				"tee": {
+					"name": "T-shirt",
+					"price": 0,
+					"night": 1,
+					"blurb": "It was a free one. Nobody remembers for what.",
+					"colour": "#7d9a72",
+					"arms": "bare"
+				},
+				"flannel": {
+					"name": "Checked shirt",
+					"price": 30,
+					"night": 2,
+					"blurb": "Warm, and it hides gravy.",
+					"colour": "#b9543f",
+					"arms": "covered"
+				},
+				"rollneck": {
+					"name": "Roll-neck",
+					"price": 40,
+					"night": 4,
+					"blurb": "For the walk home.",
+					"colour": "#46597a",
+					"arms": "covered"
+				},
+				"uniform": {
+					"name": "Old uniform",
+					"price": 95,
+					"night": 8,
+					"blurb": "The bus company never asked for it back.",
+					"colour": "#a9c4d2",
+					"arms": "rolled"
+				}
+			}
+		},
+		"trousers": {
+			"name": "Trousers",
+			"of": {
+				"plain": {
+					"name": "Slacks",
+					"price": 0,
+					"night": 1,
+					"blurb": "They have pockets. That is the best of them.",
+					"colour": "#2d3b44"
+				},
+				"checks": {
+					"name": "Kitchen checks",
+					"price": 25,
+					"night": 2,
+					"blurb": "Out of a kitchen that closed.",
+					"colour": "#8f8a80"
+				},
+				"cords": {
+					"name": "Corduroys",
+					"price": 35,
+					"night": 5,
+					"blurb": "You can hear them in the aisle.",
+					"colour": "#6a5138"
+				}
+			}
+		},
+		"shoes": {
+			"name": "Shoes",
+			"of": {
+				"trainers": {
+					"name": "Trainers",
+					"price": 0,
+					"night": 1,
+					"blurb": "They used to be for running.",
+					"colour": "#e9e6da"
+				},
+				"slipons": {
+					"name": "Slip-ons",
+					"price": 20,
+					"night": 2,
+					"blurb": "No laces to get wet.",
+					"colour": "#2b2c2e"
+				},
+				"boots": {
+					"name": "Work boots",
+					"price": 45,
+					"night": 4,
+					"blurb": "Steel in the toes. Tins fall.",
+					"colour": "#7a4a2e"
+				},
+				"slippers": {
+					"name": "Slippers",
+					"price": 35,
+					"night": 7,
+					"blurb": "Nobody looks at your feet. Nobody looks up, either.",
+					"colour": "#a8432f"
+				}
+			}
+		},
+		"apron": {
+			"name": "Apron",
+			"of": {
+				"plain": {
+					"name": "Shop apron",
+					"price": 0,
+					"night": 1,
+					"blurb": "With the moon on it."
+				},
+				"waist": {
+					"name": "Half apron",
+					"price": 20,
+					"night": 2,
+					"blurb": "For quick hands and slow customers.",
+					"low": true
+				},
+				"striped": {
+					"name": "Butcher's stripe",
+					"price": 30,
+					"night": 3,
+					"blurb": "There is no butcher."
+				},
+				"seat": {
+					"name": "Seat cloth",
+					"price": 120,
+					"night": 10,
+					"blurb": "Enough for two bus seats, or one of these. Nothing shows on it."
+				}
+			}
+		},
+		"badge": {
+			"name": "Badge",
+			"of": {
+				"blank": {
+					"name": "Name badge",
+					"price": 0,
+					"night": 1,
+					"blurb": "The name has come off."
+				},
+				"smile": {
+					"name": "Smile",
+					"price": 15,
+					"night": 2,
+					"blurb": "It does it for you."
+				},
+				"month": {
+					"name": "Of the month",
+					"price": 50,
+					"night": 6,
+					"blurb": "There is one of you on nights. You won again."
+				},
+				"inspector": {
+					"name": "Inspector's",
+					"price": 120,
+					"night": 12,
+					"blurb": "Enamel. People start looking for their ticket."
+				}
+			}
+		},
+		"extra": {
+			"name": "And",
+			"of": {
+				"none": {
+					"name": "Nothing",
+					"price": 0,
+					"night": 1,
+					"blurb": "That will do."
+				},
+				"pencil": {
+					"name": "Pencil",
+					"price": 15,
+					"night": 2,
+					"blurb": "Behind the ear, where you will look last.",
+					"not": ["hat.beanie", "hat.bobble"]
+				},
+				"plaster": {
+					"name": "Plaster",
+					"price": 15,
+					"night": 3,
+					"blurb": "Kitchen blue. The shelf won."
+				},
+				"gloves": {
+					"name": "Fingerless gloves",
+					"price": 30,
+					"night": 3,
+					"blurb": "For the freezer, and for counting change."
+				},
+				"watch": {
+					"name": "Wristwatch",
+					"price": 45,
+					"night": 5,
+					"blurb": "It agrees with the clock. One of them is right.",
+					"not": ["shirt.flannel", "shirt.rollneck"]
+				},
+				"scarf": {
+					"name": "Scarf",
+					"price": 45,
+					"night": 6,
+					"blurb": "Long enough to be found by.",
+					"not": ["hair.tail"]
+				},
+				"pin": {
+					"name": "Enamel pin",
+					"price": 60,
+					"night": 8,
+					"blurb": "A very small bus. It is on time."
+				}
+			}
+		}
+	},
+	"COLOURS": {
+		"skin": ["#d9a47a", "#efc6a2", "#bb8258", "#8d5a3c", "#5f3b2a"],
+		"hair": ["#4b392f", "#25211f", "#7d4c2e", "#b5562a", "#d2aa63", "#98968f", "#e3ded3", "#3f8088", "#b25b7b"],
+		"hat": ["#e4572e", "#2f7a66", "#2f5f86", "#e0a638", "#8a3f52", "#3a4048", "#ddd6c4"],
+		"shirt": ["#e6ebe0", "#a9c4d2", "#d9b25a", "#b9543f", "#7d9a72", "#46597a", "#3d4247", "#c990a2"],
+		"trousers": ["#2d3b44", "#6a5138", "#7f7a5e", "#3f5a86", "#5f3a48", "#8f8a80", "#1f2124"],
+		"shoes": ["#e9e6da", "#2b2c2e", "#a8432f", "#3f7a68", "#3f6fa0", "#c29a52", "#7a4a2e"]
+	},
+	"PAINT": {
+		"hair": {
+			"#4b392f": ["#0f0b0a", "#1e1613", "#33261f", "#4b392f", "#69523f"],
+			"#25211f": ["#020101", "#080403", "#150f0d", "#27201d", "#3a3430"],
+			"#7d4c2e": ["#471b18", "#54261b", "#663622", "#7d4c2e", "#8f6644"],
+			"#b5562a": ["#752229", "#852d27", "#9b3e27", "#b5562a", "#c77640"],
+			"#d2aa63": ["#a16d46", "#ad7b49", "#bd8f53", "#d2aa63", "#e1c884"],
+			"#98968f": ["#61625c", "#6e6e67", "#807f78", "#98968e", "#b1afa7"],
+			"#e3ded3": ["#a6a69d", "#b4b3a9", "#c9c6bb", "#e3ded3", "#fcf9ee"],
+			"#3f8088": ["#1e485b", "#225666", "#2d6875", "#3f8088", "#5e9899"],
+			"#b25b7b": ["#69325f", "#7b3a65", "#94486e", "#b25b7b", "#ca7788"]
+		},
+		"hat": {
+			"#e4572e": ["#6a1e12", "#98301a", "#c4431f", "#e4572e", "#f47c4a", "#ffa678"],
+			"#2f7a66": ["#004749", "#00544f", "#116459", "#2f7a66", "#568f75", "#75a183"],
+			"#2f5f86": ["#1d2d51", "#22385f", "#274970", "#2f5f86", "#437796", "#578ca2"],
+			"#e0a638": ["#b36930", "#be772c", "#cd8c2d", "#e0a638", "#ebc562", "#f6de87"],
+			"#8a3f52": ["#4b193b", "#5a203f", "#6f2d47", "#8a3f52", "#9f585f", "#b0706b"],
+			"#3a4048": ["#13161d", "#1c1f27", "#292d35", "#3a4048", "#4d555b", "#60676d"],
+			"#ddd6c4": ["#a1a394", "#afaf9e", "#c3c0ae", "#ddd6c4", "#f4efde", "#fefaeb"]
+		},
+		"shirt": {
+			"#e6ebe0": ["#6f7f84", "#98a6a5", "#c2ccc4", "#e6ebe0", "#f9f9ef", "#d6ddd3"],
+			"#a9c4d2": ["#7c899a", "#8597a8", "#94abba", "#a9c4d2", "#c3dee8", "#9cb4c3"],
+			"#d9b25a": ["#85863a", "#9b903d", "#b79e48", "#d9b25a", "#e7d180", "#c3a650"],
+			"#b9543f": ["#752338", "#872d37", "#9d3d3a", "#b9543f", "#cc7450", "#a8463c"],
+			"#7d9a72": ["#3e6652", "#4d7258", "#628462", "#7d9a72", "#9eb088", "#6c8c69"],
+			"#46597a": ["#1e2943", "#273450", "#354362", "#46597a", "#59728e", "#3b4c6b"],
+			"#3d4247": ["#13161a", "#1d1f25", "#2a2e34", "#3d4248", "#52585c", "#32363c"],
+			"#c990a2": ["#84607c", "#956a84", "#ac7a91", "#c990a2", "#e2abb4", "#b78398"]
+		},
+		"trousers": {
+			"#2d3b44": ["#0f161b", "#1b262d", "#2d3b44", "#43535c", "#5d6d74", "#7a888c"],
+			"#6a5138": ["#4c3223", "#593f2b", "#6a5138", "#79664c", "#85785f", "#8f8870"],
+			"#7f7a5e": ["#585c44", "#69694f", "#7f7a5e", "#948d74", "#a49e88", "#b3ae99"],
+			"#3f5a86": ["#293a61", "#344771", "#3f5a86", "#4d6f95", "#5b82a0", "#6a92a8"],
+			"#5f3a48": ["#3a2032", "#4a2b3b", "#5f3a48", "#714d55", "#815f61", "#8d6e6d"],
+			"#8f8a80": ["#6f6861", "#7d776e", "#8f8a80", "#a19f95", "#b3b0a8", "#c2c0b8"],
+			"#1f2124": ["#06080d", "#101218", "#1d2127", "#2d3236", "#3b4144", "#484e51"]
+		},
+		"shoes": {
+			"#e9e6da": ["#77736a", "#a39f92", "#cac6b7", "#e9e6da", "#faf8ef"],
+			"#2b2c2e": ["#030406", "#090b10", "#16191e", "#292c32", "#3e4248"],
+			"#a8432f": ["#620d28", "#741928", "#8b2b2a", "#a8432f", "#bd6441"],
+			"#3f7a68": ["#014243", "#10504b", "#256257", "#3f7a68", "#63927b"],
+			"#3f6fa0": ["#243661", "#2d4271", "#355586", "#3f6fa0", "#548bb3"],
+			"#c29a52": ["#8e5b34", "#9b6a37", "#ac7e41", "#c29a52", "#d3b975"],
+			"#7a4a2e": ["#411714", "#4f2218", "#623320", "#7a4a2e", "#8e6645"]
+		},
+		"skin": {
+			"#d9a47a": ["#6e4936", "#8a5238", "#b06a52", "#b26450", "#b57c58", "#d38d6c", "#d49772", "#d69572", "#d99576", "#d9a47a", "#dea480", "#e2a783", "#ecbf95"],
+			"#efc6a2": ["#7a5947", "#ab7a63", "#cb8c75", "#ba705f", "#d09f7f", "#e2a086", "#e6ac8e", "#e8b193", "#e6a78e", "#efc6a2", "#ecb69b", "#f0c0a4", "#fbdcbc"],
+			"#bb8258": ["#653c29", "#804028", "#ad654a", "#a75743", "#a25f3c", "#bf7254", "#be7755", "#bd7956", "#c2795c", "#bb8258", "#c28162", "#c38666", "#c39671"],
+			"#8d5a3c": ["#512d1f", "#582114", "#924d39", "#954738", "#763c25", "#a05740", "#9a583f", "#97583e", "#a25d47", "#8d5a3c", "#9e6149", "#9c644b", "#956c50"],
+			"#5f3b2a": ["#3d2119", "#300c07", "#783b2f", "#843c31", "#4a2217", "#804234", "#764031", "#723f30", "#834739", "#5f3b2a", "#7a4739", "#77493a", "#674a3a"]
+		},
+		"scalp": {
+			"#d9a47a": ["#d9a47a", "#d9a47a", "#ecbf95", "#ecbf95", "#f6d5b0"],
+			"#efc6a2": ["#efc6a2", "#efc6a2", "#fbdcbc", "#fbdcbc", "#ffeed5"],
+			"#bb8258": ["#bb8258", "#bb8258", "#c39671", "#c39671", "#c7a88b"],
+			"#8d5a3c": ["#8d5a3c", "#8d5a3c", "#956c50", "#956c50", "#987b66"],
+			"#5f3b2a": ["#5f3b2a", "#5f3b2a", "#674a3a", "#674a3a", "#6c5749"]
+		}
+	}
+}

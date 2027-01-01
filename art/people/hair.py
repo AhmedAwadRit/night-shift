@@ -15,6 +15,7 @@ from sew import Part
 
 class Skull:
     MID = np.array([0, .005, 1.465])
+    far = .22                                                      # how far out it looks for skin; past an ear .165 is surer
 
     def __init__(self, P, F, W=None):
         for _ in range(2):
@@ -57,7 +58,7 @@ class Skull:
         """Place and outward direction at `a` degrees round and `e` degrees up."""
         a, e = np.radians(np.atleast_1d(np.asarray(a, float))), np.radians(np.atleast_1d(np.asarray(e, float)))
         d = np.stack([np.sin(a) * np.cos(e), -np.cos(a) * np.cos(e), np.sin(e)], 1)
-        t = np.linspace(.02, .22, 80)
+        t = np.linspace(.02, self.far, 80)
         p = self.MID + d[:, None] * t[None, :, None]
         v = self.f(p.reshape(-1, 3)).reshape(len(d), -1)
         inside = v < 0

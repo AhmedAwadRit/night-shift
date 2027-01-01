@@ -56,6 +56,7 @@ All of it is plain Python with numpy and scipy, about 25 seconds a person, strai
 | The four who come back to talk, and the lorry driver | `python art/people/folk.py` |
 | Strangers, by number | `python art/people/strangers.py 1-16`. Any number more works, and the game takes as many as there are |
 | What the regulars hand back | `python art/people/keepsakes.py`, after the clerk |
+| Everything the player can choose to wear, and `native/data/looks.json` with its names and prices | `python art/people/wardrobe.py`, after the clerk (`… wardrobe.py data`: only the list) |
 
 A new person is a page of code like those in `cast.py`: say what they wear from the inside out
 (`tailor.py`), then give the colours (`colour.py`).
@@ -116,4 +117,5 @@ their left and from behind. Shoulders, hem and hat first.
 | `heads.py`, `faces.py`, `hair.py`, `hats.py`, `shoes.py` | What the names say |
 | `dress.py` | Lays out, measures and paints one picture for a person; writes the .glb |
 | `cast.py`, `folk.py`, `clerk.py`, `moth.py`, `strangers.py`, `keepsakes.py` | Who there is |
+| `wardrobe_cut.py`, `wardrobe.py` | The clerk's wardrobe: cutting it, and painting, pricing and writing it. The game puts it on in `native/view/guests/wardrobe.gd` |
 | `peek.py`, `moves.py`, `ride.py` | Looking, posing in the animator's actions, counting what comes through |
