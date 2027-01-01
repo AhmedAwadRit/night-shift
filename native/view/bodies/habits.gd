@@ -19,8 +19,16 @@ const BELOW := {
 	"label": "accept", "turn_over": "accept", "price": "glance", "till": "till", "watch": "shift", "adjust": "shift",
 	"sigh": "shift", "tap": "glance", "yawn": "glance", "look_down": "shift", "look_round": "glance", "worry": "shift",
 	"look_bus": "bus", "look_bus_r": "bus", "hail": "talk", "bell": "accept", "knock": "accept", "inspect": "glance",
-	"happy": "happy", "bye": "talk",
+	"happy": "happy", "bye": "talk", "shrug": "upset", "huff": "upset", "deflate": "upset", "look_over": "own",
 }
+## What is copied from the clerk by who copies them, and how much later.
+const ECHO := ["yawn", "apron", "look_down", "happy", "startle", "salt", "tube", "coin", "give", "put", "take", "till"]
+const LATER := Vector2(0.55, 0.9)
+## How far across the shop the counter comes, less a hand.
+const EDGE := 1.83
+## One knuckle on the counter, above it and in the floor: the seconds of the action at which it is up, down and gone.
+const KNUCKLE := ["knuckle", 0.27, 0.41, 0.62]
+const BELOW_KNUCKLE := ["knock", 0.06, 0.13, 0.22]
 
 var _v: GuestView
 var _rng := RandomNumberGenerator.new()
@@ -30,6 +38,10 @@ var _where := ""
 var _todo: Array = []
 var _last := ""
 var _new_here := false
+var _downs := 0
+var _seen: BodyActions.Clip
+## Until a finger that is up and not used goes down again.
+var _finger := 0.0
 
 
 func _init(v: GuestView) -> void:
@@ -56,6 +68,8 @@ func tick(dt: float) -> void:
 	if _new_here and _v.coat._band == 0:
 		_new_here = false
 		_keep_apart()
+	if _v.coat.manner.echo:
+		_copy()
 	if _v.coat.busy() or _v.truth.busy():
 		return
 	_left -= dt
@@ -167,7 +181,7 @@ func ring() -> void:
 	if d.x > 0.2 and Vector2(d.x, d.z).length() < 1.12:
 		_both("bell", bell.global_position + Vector3(0, 0.07, 0))
 	else:
-		_both("knock", _v.place + Vector3(sin(g.heading) * 0.52, 1.08, cos(g.heading) * 0.52))
+		_both("knock", _counter())
 
 
 func _both(what: String, at: Vector3) -> void:
@@ -177,14 +191,84 @@ func _both(what: String, at: Vector3) -> void:
 		b.act(BELOW[what] if b != _v.coat else what, at / (_v.look.size if b == _v.coat else 1.0))
 
 
-## No. How they say it depends on how often they have had to.
+## No. The first time it is only said; after that it depends on who it is.
 func refuse(times: int) -> void:
 	if times < 2:
 		for b in _v._bodies():
 			b.act("reject")
 	else:
-		do("sigh" if times % 2 == 0 else "reject")
-		_left = 1.5
+		let_down()
+
+
+## It is not to be had, or it has taken too long. Everybody has their own way of showing it, and another for the next time.
+func let_down() -> void:
+	var list: Array = _v.coat.manner.let_down
+	var what: String = list[_downs % list.size()]
+	_downs += 1
+	_left = maxf(_left, 1.5)
+	for b in _v._bodies():
+		if b == _v.coat and _v.bare and _v.truth != _v.coat:
+			continue
+		if b == _v.coat and what == "look_bus" and _bus_is() < 0.0:
+			b.act("look_bus_r")
+		else:
+			b.act(what if b == _v.coat else "upset")
+
+
+## Whatever the clerk has just begun, once the clerk is in the middle of it.
+func _copy() -> void:
+	var c := _v.world.clerk
+	var now: BodyActions.Clip = c.body._act if c else null
+	if now == _seen:
+		return
+	_seen = now
+	if now == null or not now.name in ECHO or _rng.randf() < 0.25:
+		return
+	var v := _v
+	var what := now.name
+	v.world.later(_rng.randf_range(LATER.x, LATER.y), func() -> void:
+		if not v.coat.busy() and v.guest.state in ["waiting", "stranded", "idling"] and not v.guest.seat:
+			v.coat.act(what)
+			if v.truth != v.coat:
+				v.truth.act(what if v.truth.actions.has(what) else "talk" if what == "yawn" else "own" if what == "apron" else "accept"), [v])
+
+
+## The hand goes up and waits for the first sign.
+func ready() -> void:
+	_finger = 1.4
+	_hand(1, false)
+
+
+## A sign begins or ends: the knuckle is on the counter for just as long as it lasts.
+func tap(down: bool) -> void:
+	_finger = 1.1
+	_hand(2 if down else 1, down)
+
+
+func _hand(at: int, now: bool) -> void:
+	for b in _v._bodies():
+		if b == _v.coat and _v.bare and _v.truth != _v.coat:
+			continue
+		var k: Array = KNUCKLE if b == _v.coat else BELOW_KNUCKLE
+		if b == _v.coat or b.actions.has(k[0]):
+			b.stay(k[0], k[at], _counter() / (_v.look.size if b == _v.coat else 1.0), now)
+
+
+## The place to knock on: a hand's breadth in from the edge of the counter, or what there is of a reach.
+func _counter() -> Vector3:
+	var h := _v.guest.heading
+	var far := clampf((_v.place.x - EDGE) / maxf(0.2, -sin(h)), 0.52, 0.78) if _v.place.x < 3.2 else 0.52
+	return _v.place + Vector3(sin(h) * far, 1.07, cos(h) * far)
+
+
+## Nothing more to say: the hand goes back where it was.
+func rest(dt := 99.0) -> void:
+	if _finger <= 0.0:
+		return
+	_finger -= dt
+	if _finger <= 0.0:
+		for b in _v._bodies():
+			b.go_on((KNUCKLE if b == _v.coat else BELOW_KNUCKLE)[3])
 
 
 ## Something has happened right beside them. Not at the same moment for everybody.

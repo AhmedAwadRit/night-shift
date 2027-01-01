@@ -517,6 +517,8 @@ class Act:
                 w = 1 - .5 * s * s * (3 - 2 * s)
                 if self.notes.get('layer'):
                     w[:] = .5 if np.linalg.norm(R - base, axis=-1).max() < .4 else 0.
+                if self.notes.get('both'):                          # a handle for each hand, from first to last
+                    w[:] = .5
                 off = base - (R * w[:, None] + L * (1 - w[:, None]))
                 out['thing'] = [[round(float(v), 3) for v in (*o, x)] for o, x in zip(off, w)]
             if turned is not None:                                   # tipped to its side, in degrees, right side down
@@ -525,7 +527,9 @@ class Act:
                 side = rot(fl, X) * (1, 0, 1)
                 out['tilt'] = [round(float(v), 1) for v in np.degrees(np.arctan2(-(up * unit(side)).sum(-1), up[:, 1]))]
             when = self.marks.get('touch', self.marks.get('release', self.marks.get('beep')))
-            if when is not None:
+            if self.notes.get('both'):
+                out['at'] = self.notes['hand']
+            elif when is not None:
                 out['at'] = [round(float(v), 3) for v in base[round(when * FPS)]]
         elif 'hand' in self.notes:
             out['at'] = self.notes['hand']

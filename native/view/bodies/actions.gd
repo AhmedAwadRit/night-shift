@@ -21,6 +21,9 @@ const INSTEAD := {
 	label = "take", turn_over = "take", price = "look_down", sigh = "look_down", hail = "ask", bell = "give", knock = "give",
 	look_bus_r = "look_bus", stand_light = "idle", stand_full = "idle", stand_small = "idle", stand_perch = "idle",
 	stand_wide = "idle", stand_still = "idle", stand_kept = "idle", stand_beat = "idle",
+	stock = "put", look_over = "look_down", knuckle = "knock", carved_low = "carved", shrug = "upset", huff = "upset", deflate = "upset",
+	back = "own", pockets = "own", warm = "own", rock = "own", nails = "own", hitch = "own", neck = "own", coins = "own",
+	cough = "own", sweep = "own", smooth = "own",
 	hair = "own", belly = "own", bask = "own", ruffle = "own", side = "own", profile = "own", card = "own", tune = "own",
 }
 

@@ -19,6 +19,7 @@ extends Node3D
 #   clerk.act("take", place) -> seconds        once, then back. Over the walk if they are walking.
 #                                              `place`, if there is one, is where the thing stands: they
 #                                              reach for that very spot, and bend for a low shelf
+#   clerk.stay("knuckle", 0.3)               the same, but it waits at that second, until go_on()
 #   clerk.layer("crate")                       the upper body does this over whatever the legs do:
 #                                              hold, hold_two, crate, basket. "" for nothing
 #   clerk.mark.connect(func(name): ...)        step_l, step_r, touch, release, held, beep, drawer...
@@ -177,6 +178,9 @@ var _jerk_left := 0.0
 var _shiver := 0
 var _slip := 0.0
 var _slipping := false
+var _stay := -1.0                       # the second a one-off waits at
+var _at_once := false
+var _out := 0.0                         # how far an arm of stone is held out
 var _arms := PackedInt32Array()         # collarbones, arms and hands of the actions
 var _left := PackedInt32Array()         # the left ones
 
@@ -389,6 +393,7 @@ func act(name_: String, place = null, thing: Node3D = null) -> float:
 	_change()
 	_act = actions.clip(n)
 	_act_t = 0.0
+	_stay = -1.0
 	_act_place = place
 	_busy_with = null
 	if thing:
@@ -398,8 +403,11 @@ func act(name_: String, place = null, thing: Node3D = null) -> float:
 				_held.append(h)
 				_arrange()
 				break
-	if _held and _act.info.has("thing") and not _act.info.marks.has("touch"):
-		_busy_with = _held[-1].node
+	if _act.info.has("thing") and not _act.info.marks.has("touch"):
+		# A box moves only with what is made for its two handles. Anything else is done with the free hand.
+		for h in _held:
+			if h.want == ("crate" if _act.info.get("both", false) else ""):
+				_busy_with = h.node
 	return _act.seconds / manner.tempo          # one round of it, if a loop has to stand in
 
 
@@ -410,6 +418,26 @@ func stop() -> void:
 		_act = null
 		_act_place = null
 		_busy_with = null
+
+
+## Once, but no further than this second of it until told otherwise: a hand held ready, a knuckle on
+## the counter. `now`: there at once, in a pose of its own, because it is being heard.
+func stay(name_: String, second: float, place = null, now := false) -> void:
+	if _act == null or _act.name != actions.nearest(name_):
+		act(name_, place)
+	if _act == null:
+		return
+	_stay = second
+	if now or _act_t > second:
+		_act_t = second
+	_at_once = _at_once or now
+
+
+## And on with it, from this second.
+func go_on(second := 0.0) -> void:
+	if _stay >= 0.0:
+		_stay = -1.0
+		_act_t = maxf(_act_t, second)
 
 
 func slip(on: bool) -> void:
@@ -716,11 +744,12 @@ func advance(dt: float) -> void:
 	_was = position
 	_was_turn = rotation.y
 	var k := floori(_time * steps + _beat) if steps > 0.0 else _step + 1
-	if k == _step:
+	if k == _step and not _at_once:
 		# The pose is held. Only a foot on the floor has to be seen to, because the body goes on.
 		if moved:
 			_feet(false)
 		return
+	_at_once = false
 	_going = _speed > SLOW
 	_run(_since)
 	_step = k
@@ -764,7 +793,10 @@ func _run(dt: float) -> void:
 	if _over:
 		_over_t = _pass(_over, _over_t, dt * manner.tempo)
 	if _act:
-		_act_t = _pass(_act, _act_t, dt * manner.tempo)
+		if _stay < 0.0:
+			_act_t = _pass(_act, _act_t, dt * manner.tempo)
+		elif _act_t < _stay:
+			_act_t = minf(_pass(_act, _act_t, dt * manner.tempo), _stay)
 		if _act_t >= _act.seconds:
 			_change()
 			_act = null
@@ -831,9 +863,15 @@ func _pose(dt: float) -> void:
 			_q[b] = _from[b].slerp(_q[b], w)
 		_hip = _from_hip.lerp(_hip, w)
 	if manner.carved and actions.has("carved"):
-		hands = actions.clip("carved")
+		# Held out while there is something to give or to take, and otherwise straight down. Stone takes its time.
+		_out = move_toward(_out, 1.0 if _held or _act and _has_arms() else 0.0, 0.2)
+		hands = actions.clip("carved" if _out > 0.5 else actions.nearest("carved_low"))
 		z = 0.0
-		_mix(hands, z, _arms)
+		_mix(actions.clip(actions.nearest("carved_low")), z, _arms)
+		if _out > 0.0:
+			var up := actions.clip("carved").turns
+			for b in _arms:
+				_q[b] = _q[b].slerp(up[b], smoothstep(0.0, 1.0, _out))
 	_grasp(hands, int(z))
 	_others(legs, x)
 	_whims(dt)

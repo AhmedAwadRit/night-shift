@@ -56,9 +56,7 @@ static func served(v: GuestView) -> void:
 	v.world.later(2.2, func() -> void: show(b, {"lamp_right": true}), [v, b])
 
 
-## One knock, or the end of it. The light goes with it.
+## One knock, or the end of it. The light goes with it; the hand is in bodies/habits.gd.
 static func tap(v: GuestView, down: bool) -> void:
 	if v.truth != v.coat:
 		show(v.truth, {"beam": down})
-	if down and not v.coat.busy():
-		v.act("tap")

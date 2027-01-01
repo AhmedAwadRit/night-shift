@@ -29,12 +29,12 @@ What every action is called, what is in it, and how anybody is shown and moved.
 
 | Loops | One-shots |
 | --- | --- |
-| `idle` `idle_tired` `walk` `run` `mop` `mop_walk` | `take` `take_low` `take_high` `put` `give` `inspect` `scan` `till` `coin` `receipt` `fridge` `lift` `set_down` `tube` `salt` `look_down` `apron` `watch` `yawn` `look_round` `startle` `wave` `clock_in` `clock_out` |
+| `idle` `idle_tired` `walk` `run` `mop` `mop_walk` | `take` `take_low` `take_high` `put` `give` `inspect` `scan` `till` `coin` `receipt` `fridge` `lift` `set_down` `tube` `salt` `look_down` `apron` `watch` `yawn` `look_round` `startle` `wave` `clock_in` `clock_out` `stock` `look_over` |
 
 Upper-body poses laid over walking and standing: `hold` (one thing, on both palms), `hold_two`
 (one on each), `crate` (a box against the belly), `basket` (from the left hand). `Body` picks one
-by itself from what is in the hands. `carved` is the statue's arms, which never do anything
-else: the left dead straight, the right held out, palm up.
+by itself from what is in the hands. `carved` is the statue's arms while there is something to give or to take:
+the left dead straight, the right held out, palm up. `carved_low` is how they are otherwise: both straight down.
 
 ## Customers in their coats
 
@@ -135,6 +135,24 @@ and carrying for nothing. Without them it still plays its actions.
 | `profile` | 4.2 |  |  |  |
 | `card` | 3.6 |  |  |  |
 | `tune` | 3.6 |  |  |  |
+| `stock` | 1.02 |  | `touch` 0.14 `held` 0.9 | -0.06, 0.9, 0.62 |
+| `look_over` | 3 |  |  |  |
+| `knuckle` | 1.1 |  | `touch` 0.4 `held` 0.62 | -0.07, 1.08, 0.52 |
+| `carved_low` | 0.4 | upper body |  |  |
+| `shrug` | 1.9 |  |  |  |
+| `huff` | 2.7 |  |  |  |
+| `deflate` | 2.6 |  |  |  |
+| `back` | 2.9 |  |  |  |
+| `pockets` | 2.7 |  |  |  |
+| `warm` | 2.9 |  |  |  |
+| `rock` | 3 |  |  |  |
+| `nails` | 3.1 |  |  |  |
+| `hitch` | 2.3 |  |  |  |
+| `neck` | 3.2 |  |  |  |
+| `coins` | 3.2 |  |  |  |
+| `cough` | 3.3 |  |  |  |
+| `sweep` | 4.4 |  |  |  |
+| `smooth` | 3 |  |  |  |
 <!-- /actions -->
 
 Every name in the tables is made. Who asks for them: the World on events, `guest_view.gd` on what the
@@ -147,9 +165,17 @@ nobody asked for `native/view/bodies/habits.gd`:
   `look_bus` `sigh`; sooner for whoever nobody has spoken to yet. `hail` is the raised hand. Then they ring:
   `bell` if the bell is within 1.12 of them, to their left, and else `knock`. Where it stands now (0.88 to the
   side and 0.85 ahead of the last place) nobody reaches it, so everybody knocks.
-- Refused once: `reject`. Twice: `sigh`. When it gets too much for somebody, everybody near jumps,
+- Refused once: `reject`. After that, and whenever it is not to be had or has taken too long, their own
+  `let_down` from `manner.gd`, out of `upset` `sigh` `shrug` `huff` `deflate`. The floor does its `upset`. When it gets too much for somebody, everybody near jumps,
   each in their own time.
 - Each guest has a start, a pace and an order of their own, from their own number.
+- Each stranger has a habit of their own too (`own`): `back` `pockets` `warm` `rock` `nails` `hitch` `neck` `coins`,
+  by the number of their face. So have those who come back to talk: Cardigan `cough`, Taps `sweep`, Anyone `smooth`.
+  Ditto has the clerk's (`echo`): what the clerk does, Ditto does half a second to a second later.
+- Listened to, they `talk` for as long as what they say takes to read, nod at what does them good, and are let down by
+  what does not (`guest_view.gd`, `_converse`).
+- Taps: `knuckle`, one knock a sign. `Body.stay` holds it up at 0.27 and down at 0.41 for as long as the sign is, with
+  `world.hear({e: "tap", down})`, which is also when it is heard; the lighthouse does the same with its `knock`.
 - Each of the eight regulars has a loop to stand in (`stand_…`) and one gesture that is only theirs. The
   reflection stands its own way and does its `own` at the same moment.
 
@@ -186,6 +212,9 @@ between them. They stand on the middle of their base, wherever their origin is, 
 whoever has them. The last one is the one that goes next: it is shown full size and the others at
 0.84, as in the browser version. `act("give", place, node)` or `release(world, node)` for a
 particular one. The scale a thing came with is given back to it when it is let go.
+
+A box (`hold(box, "crate")`) has a handle for each hand, and only `lift` and `set_down` take it along (`both` in their
+notes). Anything else done meanwhile is done with the right hand, the box on the left arm: `stock` fills a shelf out of it.
 
 **From hand to hand over the counter.** Looked at in the game's picture with the clerk and Moth, as
 far as `held`; `pay` after it only on the plain body:

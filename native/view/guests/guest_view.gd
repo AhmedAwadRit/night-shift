@@ -61,6 +61,9 @@ var _pleased := false
 var _waved := false
 ## Until the light is back after the last knock.
 var _lit := 0.0
+## In a conversation: where it is, and how long what is being said takes.
+var _told := ""
+var _saying := 0.0
 
 
 static func files(species: String) -> PackedStringArray:
@@ -154,6 +157,7 @@ func hands_at() -> Vector3:
 func tap(down: bool) -> void:
 	Guise.tap(self, down)
 	_lit = 0.35
+	_habits.tap(down)
 
 
 func carries(id: String) -> bool:
@@ -194,8 +198,8 @@ func tick(dt: float, between: float) -> void:
 	if acting and not _was_acting:
 		_everybody_looks()
 	_was_acting = acting
-	_doing(g, sits, acting)
-	if not acting and not sits:
+	_doing(g, sits, acting, dt)
+	if not acting and not sits and not g.tale:
 		_habits.tick(dt)
 	_carry(g, dt)
 	_eyes(g, dt)
@@ -268,10 +272,13 @@ func _in_step() -> void:
 
 # ------------------------------------------------------------------ what they are doing
 
-func _doing(g: Guest, sits: bool, acting: bool) -> void:
+func _doing(g: Guest, sits: bool, acting: bool, dt: float) -> void:
 	var l := "idle"
+	_converse(g, dt)
 	if sits:
 		l = "sit"
+	elif _saying > 0.0:
+		l = "talk"
 	elif acting:
 		l = "wait"
 	elif g.state in ["waiting", "stranded", "idling"]:
@@ -295,6 +302,40 @@ func _doing(g: Guest, sits: bool, acting: bool) -> void:
 			for b in _bodies():
 				b.say(1.3)
 	_going_home(g)
+
+
+## Listened to: what they say they say with their hands, for as long as it takes to read; who knocks has a finger ready;
+## and it shows when something did them good, or did not.
+func _converse(g: Guest, dt: float) -> void:
+	_saying -= dt
+	_habits.rest(dt)
+	var t := g.tale
+	if t == null:
+		if _told:
+			_told = ""
+			_saying = 0.0
+			_habits.rest()
+		return
+	if t.at == _told:
+		return
+	var first := _told == ""
+	_told = t.at
+	_saying = clampf(t.said().length() / 26.0, 0.9, 5.0) if t.said() else 0.0
+	for b in _bodies():
+		if _saying > 0.0:
+			b.say(_saying)
+	if t.morse():
+		_habits.ready()
+		return
+	_habits.rest()
+	if first:
+		return
+	var does: Array = t.node().get("do", [])
+	if "mood:upset" in does:
+		_habits.let_down()
+	elif does.any(func(d: String) -> bool: return d.begins_with("trust")):
+		for b in _bodies():
+			b.whim("nod")
 
 
 ## Served and on the way out. Some look at what they have got, some are simply pleased, most turn
@@ -324,6 +365,9 @@ func act(what: String, at := NOBODY) -> void:
 			return
 		"bell", "tap":
 			_habits.ring()
+			return
+		"upset":
+			_habits.let_down()
 			return
 		"wave":
 			what = "hail"

@@ -117,14 +117,16 @@ def talk():
 
 
 def sit():
+    """As an apron sits that is hung over somebody's knees: forward a little, over the edge, and straight down.
+    The sides hang where they always do."""
     a = Act(RIG, 9, loop=True)
     b = a.wave(2)
-    cloth(a, 0 + .6 * b, 3 + a.wave(2, .08), 4 + 1.2 * a.wave(2, .16), 2, 1.0 * a.wave(1), 18 + 2 * a.wave(1, .3), 14 + 6 * a.wave(1, .2), 3 * a.wave(1, .5), (0, -.02, -.395 + .004 * b), (80, 80), (-66 + 2 * a.wave(2, .3), -66 + 2 * a.wave(2, .6)), 2)
-    for s, k in (('l', 1), ('r', -1)):                                               # its sides go over the edge with the rest
-        a.turn(f'skirt_{s}_1', mul(lean(-4 * k), nod(-72)))
-        a.turn(f'skirt_{s}_2', nod(56))
+    cloth(a, 0 + .6 * b, 3 + a.wave(2, .08), 4 + 1.2 * a.wave(2, .16), 2, 1.0 * a.wave(1), 18 + 2 * a.wave(1, .3), 14 + 6 * a.wave(1, .2), 3 * a.wave(1, .5), (0, -.02, -.285 + .004 * b), (56, 56), (-60 + 2 * a.wave(2, .3), -60 + 2 * a.wave(2, .6)), 2)
+    for s, k in (('l', 1), ('r', -1)):                                               # short of the floor: drawn up a little to the side
+        a.turn(f'skirt_{s}_1', mul(lean(-15 * k), nod(-24)))
+        a.turn(f'skirt_{s}_2', mul(lean(12 * k), nod(26 + a.wave(2, .4))))
     for i in BITS:
-        a.move(f'bit_{i}', V(0, -.24, .20) + np.stack([.02 * a.wave(1 + i % 3, .13 * i), 0 * a.t, .03 * a.wave(1 + i % 2, .2 * i)], -1))
+        a.move(f'bit_{i}', V(0, -.12, .12) + np.stack([.02 * a.wave(1 + i % 3, .13 * i), 0 * a.t, .03 * a.wave(1 + i % 2, .2 * i)], -1))
     return strings(a).tidy()
 
 

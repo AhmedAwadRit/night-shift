@@ -211,13 +211,14 @@ def cords():
 
 # ---------------------------------------------------------------- shoes
 
-def _pair(**kw):
+def _pair(tuck=(0, .028), **kw):
+    """tuck: from how far over the hem a shoe moves with the trouser leg, and over what height it starts to."""
     k = dict(laces=0, tongue=False, loop=False)
     k.update(kw)
     ps = shoes.pair(shoes.shoe(**k))
     t = own('trousers')[0]
     hem = np.vstack([p.P[p.P[:, 2] < .075] for p in own('hem_in')])
-    C.tuck_in(ps, t.P, t.W, hem)
+    C.tuck_in(ps, t.P, t.W, hem + [0, 0, tuck[0]], over=tuck[1])
     return ps
 
 
@@ -233,7 +234,9 @@ def socks(low=.045, high=.135, thick=.003):
 
 
 def boots():
-    return _pair(sole=.032, lip=.007, wide=1.05, front=.104, side=.084, back=.096, box=.070, collar=(.048, .036), puff=.007)
+    """No higher at the side and behind than it takes to be a boot: what is up in the trouser leg comes
+    through it as soon as the foot turns under the knee."""
+    return _pair(sole=.032, lip=.006, wide=1.02, front=.096, side=.066, back=.072, box=.070, collar=(.046, .034), puff=.005, tuck=(-.012, .014))
 
 
 def slippers():

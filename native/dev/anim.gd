@@ -13,12 +13,16 @@ extends Node
 #                  crowd     everybody waiting about, each in their own manner
 #                  turns     round on the spot, and corners
 #                  loads     walking with one thing, two, three, a crate, a basket, a mop
+#                  box       lifted off the floor, carried, a shelf filled out of it, carried on, set down
+#                  morse     one knuckle on the counter: T E A
 #                  slip      no grip in a puddle
 #                  parade    everybody walks past, one behind another
 #                  regulars  the eight side by side (or --who): how each stands, and from 2 s on their
 #                            own gesture, with what the floor makes of it
 #                  wait, talk, happy … any action's name: that, standing at the counter
 #   --who ID       who it is about (base). Say it again for more in crowd and parade
+#   --does NAME    in `regulars`: all of them this, in place of each their own
+#   --look A=B,C=D what the clerk has on: shoes=boots,trousers=cords (data/looks.json)
 #   --plain        everybody has the plain body, with each one's own manner and size
 #   --clerk        in `counter`, follow the clerk and not the customer
 #   --speed S      units a second in `walk`, `turns` and `loads`, in place of their usual
@@ -45,7 +49,7 @@ const DT := 1.0 / 60.0
 var stage: Stage
 var world: Node3D
 var screen := SubViewport.new()
-var opt := {scene = [], who = [], holding = "", rate = 15.0, from = 0.0, secs = 0.0, n = 0, zoom = 3, wide = false, floor = false, trail = false, out = "", cost = false, columns = 0, dump = false, plain = false, clerk = false, speed = 0.0, half = "50,78", at = ""}
+var opt := {scene = [], who = [], holding = "", rate = 15.0, from = 0.0, secs = 0.0, n = 0, zoom = 3, wide = false, floor = false, trail = false, out = "", cost = false, columns = 0, dump = false, plain = false, clerk = false, speed = 0.0, does = "", look = "", half = "50,78", at = ""}
 var scene_ := ""
 var wide := false
 var secs := 0.0
@@ -165,9 +169,17 @@ func body(id: String, at: Vector3, heading := 0.0) -> Body:
 	b.set_process(false)
 	b.position = at
 	b.turn_to(heading, true)
+	if opt.look != "" and id == "clerk":
+		var wears := {}
+		for x: String in opt.look.split(","):
+			wears[x.get_slice("=", 0)] = x.get_slice("=", 1)
+		ClerkView.wear(b, wears, "#c8452c")
 	folk[b] = null
-	if not opt.dump and FileAccess.file_exists("res://assets/models/creatures/%s.glb" % id):
-		var t := Body.make(id, true)
+	var floor_ := id
+	for who: Dictionary in Folk.book().FOLK.values():
+		floor_ = who.truth if who.get("coat", "") == id else floor_        # those with a story are called otherwise in the floor
+	if not opt.dump and FileAccess.file_exists("res://assets/models/creatures/%s.glb" % floor_):
+		var t := Body.make(floor_, true)
 		world.add_child(t)
 		t.set_process(false)
 		t.position = at
@@ -335,9 +347,16 @@ func set_up() -> void:
 				var b := body(ids[i], Vector3(2.6 + (i % 4) * 1.35, 0, 3.4 + (i / 4) * 2.1), 0.35)
 				b.whims = false
 				subject = b
+				if opt.does != "":
+					both(b, func(x): x.loop(opt.does))
 			script_ = func():
 				for b: Body in folk:
 					go(b, 0.0, 0.35)
+				if opt.does != "":
+					at_.call(0.4, "does", func():
+						for b: Body in folk:
+							both(b, func(x): if not x.actions.clip(x.actions.nearest(opt.does)).loop: x.act(opt.does)))
+					return
 				at_.call(2.0, "own", func():
 					for b: Body in folk:
 						b.whim(b.manner.own)
@@ -372,6 +391,49 @@ func set_up() -> void:
 				for b: Body in folk:
 					go(b, (opt.speed if opt.speed > 0.0 else 3.4) if now < 1.1 else 0.0, PI / 2)
 			length = 2.0
+		"box":
+			subject = body(who, Vector3(4.3, 0, 4.9), PI * 0.75)
+			var box := product("../fixtures/crate")
+			world.add_child(box)
+			box.position = Vector3(4.3 + 0.42 * sin(PI * 0.75), 0, 4.9 + 0.42 * cos(PI * 0.75))
+			box.rotation.y = PI * 0.75
+			subject.mark.connect(func(m):
+				if m == "touch" and subject._act.name == "lift":
+					subject.hold(box, "crate")
+				elif m == "release":
+					subject.release(world, box))
+			script_ = func():
+				at_.call(0.2, "a", func(): subject.act("lift", box.position + Vector3(0, 0.235, 0)))
+				var to := Vector3(6, 0, 3.65) - subject.position
+				var walks := now > 2.0 and to.length() > 0.08 and not things.has("there")
+				if now > 2.0 and not walks:
+					things.there = true
+				go(subject, 3.0 if walks else 0.0, PI if things.has("there") else atan2(to.x, to.z) if now > 2.0 else PI * 0.75)
+				if things.has("there") and not things.has("when"):
+					things.when = now + 0.3
+				for i in 2:
+					at_.call(things.get("when", 99.0) + i * 1.05, "s%d" % i, func(): subject.act("stock", Vector3(5.95, 0.85, 2.9)))
+				at_.call(things.get("when", 99.0) + 2.6, "d", func(): subject.act("set_down", subject.position + Vector3(0, 0.235, -0.42), box))
+			length = 8.0
+		"morse":
+			subject = body(who, Vector3(2.55, 0, 1.8), -PI / 2)
+			var beats := Morse.beats("TEA")
+			var hand := func(sec: float, below_: float, fast: bool):
+				subject.stay("knuckle", sec, Vector3(2.03, 1.08, 1.8), fast)
+				if folk[subject]:
+					folk[subject].stay("knock", below_, null, fast)
+			script_ = func():
+				go(subject, 0.0, -PI / 2)
+				at_.call(0.3, "up", func(): hand.call(0.27, 0.06, false))
+				var on := Morse.down(beats, now - 0.65)
+				if on != things.get("on", false):
+					things.on = on
+					hand.call(0.41 if on else 0.27, 0.13 if on else 0.06, on)
+				at_.call(3.0, "rest", func():
+					subject.go_on(0.62)
+					if folk[subject]:
+						folk[subject].go_on(0.22))
+			length = 3.6
 		"slip":
 			subject = body(who, Vector3(3.0, 0, 5.0), PI / 2)
 			script_ = func():

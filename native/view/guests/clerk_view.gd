@@ -45,6 +45,9 @@ var _things: Array[Node3D] = []
 var _reaching: Array = []
 var _mop: Node3D
 var _crate: Node3D
+var _boxes: Dictionary[GoodsBox, Vector3] = {}
+## A box on its way to the floor: it, from where, to where, and how far.
+var _lowered: Array = []
 var _smile := 0.0
 var _glance := 0.0
 var _wave := 0.0
@@ -117,6 +120,14 @@ func cheer() -> void:
 	body.mood("happy")
 	if not body.busy() and _things.is_empty() and not _mop and not _crate:
 		body.act("happy")
+
+
+## Something new to wear: down one side, down the other, and it will do.
+func look_over() -> void:
+	_smile = 3.0
+	body.face("", "small_smile")
+	if _free():
+		body.act("look_over")
 
 
 ## It got too much for somebody close by. Not with full hands, and never in the way of the work.
@@ -198,8 +209,11 @@ func tick(c: Clerk, dt: float, between: float) -> void:
 		_loop = l
 		body.loop(l)
 		_take_mop(c.mopping)
+	_lower(dt)
+	_fill_up(c)
 	if (c.crate > 0) != (_crate != null):
 		_take_crate(c.crate > 0)
+	_lying()
 	if world.night and world.night.phase != _phase:        # by day there is none
 		_phase = world.night.phase
 		_time_to_go()
@@ -279,7 +293,7 @@ func _take_crate(on: bool) -> void:
 		if body._going:
 			body.hold(_crate, "crate")
 		else:
-			var at := _on_the_floor()
+			var at := _from_where()
 			add_child(_crate)
 			_crate.position = at
 			_crate.rotation.y = body.rotation.y
@@ -289,13 +303,73 @@ func _take_crate(on: bool) -> void:
 	else:
 		var n := _crate
 		_crate = null
+		var to := _where_now()
 		if n.get_parent() != body or body._going or body.busy():
-			_let_go(n)
+			if to == Vector3.INF or n.get_parent() != body:
+				_let_go(n)
+				return
+			# In passing: from the arms to the floor in one go.
+			body.release(self, n)
+			_lowered = [n, n.transform, Transform3D(Basis(Vector3.UP, n.rotation.y), to), 0.0]
 			return
-		body.act("set_down", _on_the_floor() + Vector3(0, 0.235, 0), n)
-		body._busy_with = n
+		body.act("set_down", (_on_the_floor() if to == Vector3.INF else to) + Vector3(0, 0.235, 0), n)
 		world.later(SETS, body.release.bind(self, n), [self, n])
-		world.later(SETS + 0.7, n.queue_free, [self, n])
+		# An empty one is folded up. One with something in it goes on standing there by itself (room/boxes.gd).
+		world.later(SETS + (0.7 if to == Vector3.INF else 0.0), n.queue_free, [self, n])
+
+
+## Piece after piece out of the box on the left arm, for as long as the rules are at it.
+func _fill_up(c: Clerk) -> void:
+	var at_it := body._act != null and body._act.name == "stock"
+	if c.filling and _crate and not body._going:
+		if not body.busy():
+			body.act("stock", world.slot_place(c.filling) + Vector3(0, 0.12, 0))
+	elif at_it:
+		body.stop()
+
+
+## A box put down in passing. Where it ends it goes on standing by itself (room/boxes.gd).
+func _lower(dt: float) -> void:
+	if _lowered.is_empty():
+		return
+	_lowered[3] += dt / 0.36
+	var k: float = _lowered[3]
+	var n: Node3D = _lowered[0]
+	if k >= 1.0:
+		n.queue_free()
+		_lowered = []
+		return
+	n.transform = (_lowered[1] as Transform3D).interpolate_with(_lowered[2], k * k * (3.0 - 2.0 * k))
+
+
+## The boxes that stand about, as they stood a moment ago.
+func _lying() -> void:
+	_boxes.clear()
+	if world.night:
+		for b: GoodsBox in world.night.boxes:
+			_boxes[b] = Vector3(b.x, b.level * 0.236, b.z)
+
+
+## Which of them has just been taken up: that is where it comes from.
+func _from_where() -> Vector3:
+	for b in _boxes:
+		if not b in world.night.boxes and _near(_boxes[b]):
+			return _boxes[b]
+	return _on_the_floor()
+
+
+## And which has just been put there. INF: none.
+func _where_now() -> Vector3:
+	if world.night:
+		for b: GoodsBox in world.night.boxes:
+			var at := Vector3(b.x, b.level * 0.236, b.z)
+			if not _boxes.has(b) and _near(at):
+				return at
+	return Vector3.INF
+
+
+func _near(at: Vector3) -> bool:
+	return Vector2(at.x - place.x, at.z - place.z).length() < 1.1
 
 
 func _have_it(n: Node3D) -> void:

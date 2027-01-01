@@ -988,3 +988,4 @@ def upset():
 
 import more  # noqa: E402,F401  the rest of them, in a file of their own
 import own  # noqa: E402,F401
+import habit  # noqa: E402,F401

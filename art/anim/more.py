@@ -661,8 +661,8 @@ def lift():
     a.mark('touch', .42)
     a.mark('held', 1.1)
     a.notes['hand'] = [0., .235, .42]
-    b, n = slab(np.where((a.t < .42)[:, None], np.array((0, .235, .42)), at) - UP * .21, (.46, .27, .32), 3000)
-    a.prop(b, (190, 150, 70), n)
+    a.notes['both'] = True
+    carried(a, np.where((a.t < .42)[:, None], np.array((0, .235, .42)), at) - UP * .21, (.46, .27, .32), (190, 150, 70))
     return a
 
 
@@ -693,8 +693,8 @@ def set_down():
         arm.hold = np.maximum(a.full(arm.hold), ache * (a.t > .75))
     a.mark('release', .46)
     a.notes['hand'] = [0., .235, .42]
-    b, n = slab(np.where((a.t > .46)[:, None], np.array((0, .235, .42)), at) - UP * .21, (.46, .27, .32), 3000)
-    a.prop(b, (190, 150, 70), n)
+    a.notes['both'] = True
+    carried(a, np.where((a.t > .46)[:, None], np.array((0, .235, .42)), at) - UP * .21, (.46, .27, .32), (190, 150, 70))
     return a
 
 
