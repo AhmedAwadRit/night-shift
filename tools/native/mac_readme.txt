@@ -17,8 +17,8 @@ Only do that with a copy from
 https://github.com/AhmedAwadRit/night-shift/releases
 
 The first start can take a minute or two, because the game gets everything it
-draws ready for your Mac. An older Intel Mac closes the game and opens it again
-by itself while doing so. After that it starts quickly.
+draws ready for your Mac. Until the window opens, only its icon in the Dock
+moves. After that it starts quickly.
 
 WHAT IT NEEDS
 macOS 11 or later, on an Intel Mac or one with an Apple chip. It was made with

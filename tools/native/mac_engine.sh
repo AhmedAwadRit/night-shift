@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the Intel half of Godot 4.6.3 for macOS again, with two corrections. Runs on a Mac, takes most of an hour:
+# Makes the Intel half of Godot 4.6.3 for macOS again, with three corrections. Runs on a Mac, takes most of an hour:
 #
 #   bash tools/native/mac_engine.sh OUT
 #
@@ -7,7 +7,8 @@
 # helpers needed to finish them, so on a Mac with few processor cores the game stood still for ever. Godot took those
 # locks out itself, for the good way in 4.6 and for the plain one in 4.8, which Intel Macs cannot use. Which Macs get
 # the plain way: native/game/mac_start.gd. The second one: when it was closed while helpers were still busy, it could wait
-# for ever for one that had gone back to sleep uncounted. Everything else is as Godot's own builds have it, except that there is no
+# for ever for one that had gone back to sleep uncounted. The third one: it asks the graphics card
+# whether it can do the good way before preparing it, which takes a minute without a window. Everything else is as Godot's own builds have it, except that there is no
 # AccessKit and no ANGLE, neither of which the game uses.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)

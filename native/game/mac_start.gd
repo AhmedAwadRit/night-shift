@@ -7,7 +7,8 @@ extends RefCounted
 ## cannot do that and fall over at the first picture, so they get the plain one (Mobile), which looks nearly the same.
 ## And should an Intel Mac fall over before its first pictures, it gets the plain one from the next start on.
 ##
-## The choice is kept in a file that Godot reads before anything else (application/config/project_settings_override,
+## On the Macs that cannot, tools/native/mac_engine.patch picks the plain one before anything is prepared. What is here is
+## for those where that was not enough. The choice is kept in a file that Godot reads before anything else (application/config/project_settings_override,
 ## put in by tools/native/mac.sh), so the program starts twice only once. It holds for one version of the game.
 
 const MARK := "user://drawing.txt"

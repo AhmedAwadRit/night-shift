@@ -9,7 +9,7 @@
 # 4.6.3 runs from macOS 10.15 on Intel and macOS 11 on Apple's chips. Nothing in the game may
 # therefore need a newer Godot than that.
 #
-# INTEL is the file mac_engine.sh makes: Godot's half for Intel Macs, with two corrections. The half
+# INTEL is the file mac_engine.sh makes: Godot's half for Intel Macs, with three corrections. The half
 # for Apple's chips is the one Godot hands out.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
