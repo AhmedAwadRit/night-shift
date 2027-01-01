@@ -4,9 +4,10 @@ extends UiScreen
 ## answers each need, and at the bottom the nail where the thing they brought back hangs. Beside them, whoever is under
 ## your hand in full.
 ##
-## Behind it two more pages, once there is something to put on them: the people who come back, and how things are made.
+## Behind it three more pages, once there is something to put on them: those who have only begun to come since you have been
+## here, the people who come back, and how things are made.
 ##
-## In: save, start (a species to open at), page ("who", "back" or "made"). Out: back.
+## In: save, start (a species to open at), page ("who", "new", "back" or "made"). Out: back.
 
 const NEEDS: Array[String] = ["hungry", "thirsty", "freezing", "sore", "bored"]
 const STRIP := 36.0
@@ -29,9 +30,9 @@ static func knows(s: Save, sp: String) -> bool:
 
 
 ## Everybody known, and everybody the buses have started to bring.
-static func listed(s: Save) -> Array[String]:
+static func listed(s: Save, newer := false) -> Array[String]:
 	var out: Array[String] = []
-	for sp in Data.SPECIES_IDS:
+	for sp in Data.NEWCOMERS if newer else Data.SPECIES_IDS:
 		if knows(s, sp) or Data.SPECIES[sp].night <= s.night:
 			out.append(sp)
 	return out
@@ -39,17 +40,22 @@ static func listed(s: Save) -> Array[String]:
 
 func open(d: Dictionary) -> void:
 	who = d.get("start", "") if d.get("start") else ""
-	page = d.get("page", "who")
+	page = d.get("page", "new" if Data.NEWCOMERS.has(who) else "who")
 	super(d)
 
 
 ## {page: what is written on its tab}, as far as there is anything to read there.
 static func pages(s: Save) -> Dictionary:
 	var out := {"who": "Who wants what"}
+	if listed(s, true):
+		out["new"] = "Who’s new"
 	if Folk.known(s):
 		out.back = "Who comes back"
 	if UiRecipe.known(s):
 		out.made = "How it’s made"
+	if out.size() > 3 and Ui.text_size:
+		# All four of them in larger letters.
+		out.merge({"who": "Regulars", "new": "New", "back": "Who’s back", "made": "Recipes"}, true)
 	return out
 
 
@@ -168,9 +174,9 @@ func _made(s: Save) -> void:
 
 
 func _wants(s: Save, tabbed: bool) -> void:
-	var all := listed(s)
+	var all := listed(s, page == "new")
 	if not all.has(who):
-		who = "person"
+		who = all[0]
 		for sp in all:
 			if knows(s, sp):
 				who = sp
@@ -207,7 +213,8 @@ func _wants(s: Save, tabbed: bool) -> void:
 		t.pressed.connect(func() -> void: _show(t.species))
 		add_child(t)
 		t.position = Vector2(x + _names + i * (STRIP + 1.0), top)
-		t.size = Vector2(STRIP, minf(41.0 + NEEDS.size() * CELL + 42.0, floor_y() - top - 4.0))
+		# Newcomers have brought nothing back, so there is no nail.
+		t.size = Vector2(STRIP, minf(41.0 + NEEDS.size() * CELL + (10.0 if page == "new" else 42.0), floor_y() - top - 4.0))
 	add_child(rail)
 	rail.position = Vector2(x + _names - 6.0, top - 4.0)
 	_beside()
@@ -272,11 +279,20 @@ class Strip:
 		var mine := has_focus()
 		var y := 5.0 if mine else 0.0
 		var known := UiWho.knows(save, species)
+		var nailed := species != "person" and not Data.NEWCOMERS.has(species)
 		Ui.paper(self, Rect2(0, y, size.x, size.y - y), false, true)
 		if mine:
 			for q: Rect2 in [Rect2(-1, y, 2, size.y - y - 3.0), Rect2(size.x - 1.0, y, 2, size.y - y - 3.0), Rect2(-1, size.y - 4.0, size.x + 2.0, 2)]:
 				draw_rect(q, Ui.ORANGE)
-		Ui.stand(self, UiPhotos.or_piece("face_" + species, "nobody_face") if known else UiPhotos.shape(species, true), Rect2(3, y + 7.0, 30, 30))
+		if known and UiFigure.NOTHING.has(species):
+			# A mopped tile, and nobody in it.
+			var tile := Rect2(5, y + 9.0, 26, 26)
+			draw_rect(tile, Color("#12363a"))
+			draw_rect(Rect2(tile.position, Vector2(26, 1)), Ui.MINT)
+			for i in 3:
+				draw_rect(Rect2(tile.position + Vector2(4.0 + i * 3.0, 16.0 - i * 4.0), Vector2(6, 1)), Color(Ui.MINT, 0.45))
+		else:
+			Ui.stand(self, UiPhotos.or_piece("face_" + species, "nobody_face") if known else UiPhotos.shape(species, true), Rect2(3, y + 7.0, 30, 30))
 		var can := Routes.needs_of(species, save.night)
 		for i in UiWho.NEEDS.size():
 			var n := UiWho.NEEDS[i]
@@ -291,7 +307,7 @@ class Strip:
 				Ui.text(self, "strong", b.position + Vector2(0, 9), "?", Ui.FAINT, 1, b.size.x)
 		# A nail, with whatever they brought back on it.
 		var foot := 41.0 + y + UiWho.NEEDS.size() * UiWho.CELL
-		if size.y - foot > 30.0 and species != "person":
+		if size.y - foot > 30.0 and nailed:
 			draw_rect(Rect2(4, foot, size.x - 8.0, 1), Color("#d8cdb0"))
 			Ui.piece(self, "nail", Vector2(floorf(size.x / 2.0) - 3.0, foot + 5.0))
 			if Shop.has(save, species):
@@ -347,6 +363,10 @@ class Page:
 					y = _say(d.harm_note, "small", y, 26, w - 14.0, Ui.RED) + 8.0
 				else:
 					y = _say("Something sets them off. You haven’t found out what.", "small", y, 12, w, Ui.SOFT) + 8.0
+			# How to go about them, which took some finding out.
+			if save.taught.has("quirk-" + species) and Data.SPECIES[species].quirk:
+				_bits.append({"piece": "tick", "at": Vector2(12, y), "c": Ui.green()})
+				y = _say("[b]%s[/b]" % Data.SPECIES[species].quirk.note, "small", y, 26, w - 14.0) + 8.0
 			for i in (1 if species == "person" else lv):
 				y = _say(d.notes[i], "small", y, 12, w) + 7.0
 			if d.keepsake and Shop.has(save, species):

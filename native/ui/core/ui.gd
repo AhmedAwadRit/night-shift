@@ -110,6 +110,7 @@ static func _cast() -> Dictionary[String, Array]:
 		# Written by Odete.
 		"hand": [Face.new(_KALAM, 12, 9, 16), Face.new(_KALAM, 14, 10, 19), Face.new(_KALAM, 17, 12, 22)],
 		"hand_bold": [Face.new(_KALAM, 12, 9, 16), Face.new(_KALAM, 14, 10, 19), Face.new(_KALAM, 17, 12, 22)],
+		"hand_big": [Face.new(_KALAM, 17, 12, 21), Face.new(_KALAM, 19, 13, 24), Face.new(_KALAM, 23, 16, 29)],
 		"signed": [Face.new(_SCRIPT, 9, 10, 20), Face.new(_SCRIPT, 10, 11, 22), Face.new(_SCRIPT, 12, 13, 26)],
 	}
 
@@ -129,6 +130,7 @@ static func _print() -> Dictionary[String, Array]:
 		"story": [Face.new(plain, 14, 10, 19), Face.new(plain, 16, 11, 21), Face.new(plain, 19, 13, 25)],
 		"hand": [Face.new(plain, 11, 8, 14), Face.new(plain, 13, 9, 17), Face.new(plain, 16, 11, 20)],
 		"hand_bold": [Face.new(bold, 11, 8, 14), Face.new(bold, 13, 9, 17), Face.new(bold, 16, 11, 20)],
+		"hand_big": [Face.new(bold, 15, 11, 19), Face.new(bold, 17, 12, 22), Face.new(bold, 20, 14, 26)],
 	}
 
 

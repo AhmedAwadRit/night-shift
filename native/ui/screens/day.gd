@@ -214,6 +214,16 @@ func build() -> void:
 				_you(col, s)
 	if _tour and _tour.step != "over":
 		add_child(_tour)
+	elif Specials.of(s.night) and not held and not sel:
+		# Right over the way in: it changes what one is going in to.
+		var on: Dictionary = Data.SPECIALS[Specials.of(s.night)]
+		var tip := UiHint.new()
+		add_child(tip)
+		tip.size.x = [176.0, 196.0, 236.0][Ui.text_size]
+		tip.text = "Tonight: [b]%s[/b]. %s" % [on.name, on.short]
+		tip.lay()
+		tip.visible = true
+		tip.position = Vector2(x - tip.size.x - 10.0, size.y - 30.0 - tip.size.y)
 	elif s.night <= 3 and not held:
 		var tip := UiHint.new()
 		add_child(tip)
@@ -539,7 +549,7 @@ func _one(col: VBoxContainer, s: Save) -> bool:
 		sel = {}
 		return false
 	var head := Head.new(wide() - INNER)
-	head.picture = UiPhotos.take("fixture_" + f.kind if f else "upgrade_backbar_1")
+	head.picture = UiPhotos.fixture(f.kind) if f else UiPhotos.take("upgrade_backbar_1")
 	head.title = Data.FIXTURES[f.kind].name if f else "Shelf behind the till"
 	head.words = Data.FIXTURES[f.kind].blurb if f else "An arm’s length from the counter. The best place for whatever sells most."
 	# In the largest letters what stands on it and its buttons come first.
@@ -700,7 +710,7 @@ func _fittings(col: VBoxContainer, s: Save) -> void:
 		var b := UiShelf.new(3)
 		col.add_child(b)
 		for k: String in s.stored:
-			var g := _good(b, "k." + k, Data.FIXTURES[k].name, UiPhotos.take("fixture_" + k), "Put out", "mint", {"name": Data.FIXTURES[k].name, "text": Data.FIXTURES[k].blurb},
+			var g := _good(b, "k." + k, Data.FIXTURES[k].name, UiPhotos.fixture(k), "Put out", "mint", {"name": Data.FIXTURES[k].name, "text": Data.FIXTURES[k].blurb},
 				func() -> void: act("fetch", {"kind": k}))
 			g.room = Vector2(56, 38)
 			if s.stored[k] > 1:
@@ -719,7 +729,7 @@ func _fittings(col: VBoxContainer, s: Save) -> void:
 			var f := Data.FIXTURES[k]
 			var have := s.fixtures.filter(func(q: Placed) -> bool: return q.kind == k).size()
 			var yet := f.night <= s.night
-			var g := _good(a, "f." + k, f.name, UiPhotos.take("fixture_" + k), Ui.euro(f.price) if yet else "Night %d" % f.night, "ticket",
+			var g := _good(a, "f." + k, f.name, UiPhotos.fixture(k), Ui.euro(f.price) if yet else "Night %d" % f.night, "ticket",
 				{"name": f.name, "text": f.blurb + (" You have %s." % ("one" if have == 1 else str(have)) if have else "")},
 				func() -> void: act("buy", {"kind": k}), f.price if yet else -1.0)
 			g.room = Vector2(56, 38)
@@ -960,7 +970,7 @@ func _moving(col: VBoxContainer, _s: Save) -> void:
 	var f := Data.FIXTURES[m.kind]
 	var why: String = m.get("why", "")
 	var head := Head.new(wide() - INNER)
-	head.picture = UiPhotos.take("fixture_" + m.kind)
+	head.picture = UiPhotos.fixture(m.kind)
 	head.title = f.name
 	head.words = "%s." % WHY[why] if why else "Drag it where you want it." if UiKeys.device == "touch" else "Move it with the mouse or the arrow keys."
 	head.warn = why != ""

@@ -769,6 +769,62 @@ func page_house() -> void:
 	sheet(UiHouse.new(), {"night": 5, "rules": UiShopStandIn.card(["boxes", "still", "phone"]), "inspector": ""}, "start")
 
 
+func page_house_special() -> void:
+	sheet(UiHouse.new(), {"night": 6, "rules": UiShopStandIn.card(["boxes", "still", "phone", "glass"]), "inspector": "", "special": Data.SPECIALS.convention}, "start")
+
+
+## The one night with everything at once.
+func page_house_both() -> void:
+	sheet(UiHouse.new(), {"night": 13, "rules": UiShopStandIn.card(["boxes", "still", "phone", "glass", "midnight"]), "inspector": Data.INSPECTOR, "special": Data.SPECIALS.moon}, "start")
+
+
+func _newer() -> Save:
+	var s := UiShopStandIn.lived_in(13)
+	for sp: String in Data.NEWCOMERS:
+		if sp != "windup":
+			s.met.append(sp)
+			s.learned.append(Shop.learned_key(sp, "hungry"))
+			s.taught.append("quirk-" + sp)
+	s.taught.append("quirk-moth")
+	return s
+
+
+func page_who_newer() -> void:
+	sheet(UiWho.new(), {"save": _newer(), "start": "vampire"}, "busy")
+
+
+func page_who_newer_not_met() -> void:
+	sheet(UiWho.new(), {"save": _newer(), "start": "windup"}, "busy")
+
+
+## The machines for hand work, all of them for sale, and one of each in the shop.
+func page_day_machines() -> void:
+	var s := UiShopStandIn.lived_in(12)
+	s.money = 900.0
+	var d := _day(12, {"save": s, "tab": "fittings"})
+	for i in 8:
+		await get_tree().process_frame
+	d.hand_on("f.waffle")
+
+
+## One of them, opened.
+func page_day_microwave() -> void:
+	var s := UiShopStandIn.lived_in(12)
+	s.money = 900.0
+	var p := Daytime.buy_fixture(s, "microwave")
+	print("the microwave holds: ", p.slots[0].product, " ", p.slots[0].qty)
+	var d := _day(12, {"save": s})
+	d.pick(p.uid)
+
+
+func page_day_special() -> void:
+	var s := UiShopStandIn.lived_in(6)
+	for id in Errands.missing(s):
+		s.money = 900.0
+		Errands.run(s, [id])
+	_day(6, {"save": s})
+
+
 func page_house_inspector() -> void:
 	sheet(UiHouse.new(), {"night": 9, "rules": UiShopStandIn.card(["phone_not", "glass", "midnight"]), "inspector": Data.INSPECTOR}, "start")
 

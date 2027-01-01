@@ -54,6 +54,17 @@ func broke() -> Save:
 	return s
 
 
+## Late enough for everybody, with something known about each.
+func newer() -> Save:
+	var s := UiShopStandIn.lived_in(13)
+	for sp: String in Data.NEWCOMERS:
+		s.met.append(sp)
+		s.taught.append("quirk-" + sp)
+	s.folk.merge({"oldman": {"visits": 2, "last": 7, "flags": ["saw"], "next": 10, "visit": "hook", "seen": true}}, true)
+	s.taught.append("made-coffee")
+	return s
+
+
 ## Every screen there is, by a name of its own: [class, data].
 func screens() -> Dictionary[String, Array]:
 	var sizes := [["1280x720", "1280 × 720"], ["1600x900", "1600 × 900"]]
@@ -86,6 +97,7 @@ func screens() -> Dictionary[String, Array]:
 		"day, improvements": [UiDay, {"save": bought, "tab": "kit"}],
 		"day, look": [UiDay, {"save": bought, "tab": "look"}],
 		"who wants what": [UiWho, {"save": UiShopStandIn.lived_in(9)}],
+		"who is new": [UiWho, {"save": newer(), "start": "vampire"}],
 		"who wants what, early": [UiWho, {"save": UiShopStandIn.lived_in(1, [])}],
 		"who comes back": [UiWho, {"save": known, "page": "back", "start": "headland"}],
 		"how it is made": [UiWho, {"save": known, "page": "made"}],

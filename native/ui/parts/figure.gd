@@ -6,6 +6,9 @@ extends Control
 const W := 44.0
 const H := 60.0
 
+## The floor shows nothing at all where these stand.
+const NOTHING: Array[String] = ["vampire"]
+
 var species := ""
 var known := false
 
@@ -34,7 +37,7 @@ static func paint(on: CanvasItem, at: Vector2, sp: String, knows: bool, seen := 
 		on.draw_rect(below, Color("#12363a", 0.72))
 	var coat: Variant = UiPhotos.or_piece("coat_" + sp, "nobody") if knows else UiPhotos.shape(sp)
 	Ui.stand(on, coat, Rect2(at, Vector2(W, H)))
-	if seen:
+	if seen and sp not in NOTHING:
 		var t: Variant = UiPhotos.or_piece("truth_" + sp, "nobody")
 		if t is Texture2D:
 			var s := (t as Texture2D).get_size()

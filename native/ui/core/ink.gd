@@ -39,7 +39,7 @@ var _row: Array[Run] = []
 static func lay(s: String, role := "read", room := 1e6, strong := "", align := 0) -> UiInk:
 	var out := UiInk.new()
 	out.wide = room
-	out.pen = role == "hand" and not strong and not Ui.plain_hand
+	out.pen = role.begins_with("hand") and not strong and not Ui.plain_hand
 	var face := Ui.face(role)
 	var heavy := Ui.face(strong if strong else "bold" if role == "read" else "small_bold" if role == "small" else "hand_bold" if role == "hand" else role)
 	var bold := false
@@ -172,5 +172,6 @@ func draw(on: CanvasItem, at: Vector2, c := Ui.TEXT, upto := -1) -> void:
 			var from := roundf(r.face.wide(s) - r.face.wide(s.strip_edges(true, false)))
 			var long := roundf(r.face.wide(s.strip_edges())) + 1.0
 			var half := floorf(long * 0.55)
-			on.draw_rect(Rect2(foot + Vector2(from, 3), Vector2(half, 1)), c)
-			on.draw_rect(Rect2(foot + Vector2(from + half, 2), Vector2(long - half, 1)), c)
+			var thick := 1.0 if r.face.cap < 12 else 2.0
+			on.draw_rect(Rect2(foot + Vector2(from, 3), Vector2(half, thick)), c)
+			on.draw_rect(Rect2(foot + Vector2(from + half, 2), Vector2(long - half, thick)), c)

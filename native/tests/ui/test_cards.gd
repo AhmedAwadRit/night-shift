@@ -74,3 +74,83 @@ func test_the_card_by_the_clock_is_written_out_and_then_put_back() -> void:
 	s.key("act")
 	same(out, [["done", {}]], "the second goes on")
 	Ui.motion = false
+
+
+func test_what_is_on_tonight_is_larger_than_the_card_and_comes_first() -> void:
+	var with := {"night": 6, "rules": UiShopStandIn.card(["boxes", "still"]), "special": Data.SPECIALS.convention}
+	# Room for both: side by side, and one press.
+	var s := put_up([UiHouse, with])
+	var out := _told(s)
+	await frames()
+	var sheet: Array = s.top().get_children().filter(func(c: Node) -> bool: return c is UiHouse.Special)
+	same(sheet.size(), 1, "a sheet about tonight")
+	check((s.top() as UiHouse)._card.visible, "and the card beside it")
+	check(sheet[0].position.x < (s.top() as UiHouse)._card.position.x, "the sheet on the left")
+	check(Ui.face("hand_big").cap > Ui.face("hand").cap, "in larger letters than the rules")
+	s.key("act")
+	same(out, [["done", {}]], "one press goes on")
+	# No room: one after the other.
+	for how: Array in [[2, Vector2(640, 360)], [0, Vector2(360, 780)]]:
+		sweep()
+		Ui.text_size = how[0]
+		var t := put_up([UiHouse, with], how[1])
+		var heard := _told(t)
+		await frames()
+		var h := t.top() as UiHouse
+		check(not h._card.visible, "the sheet by itself")
+		t.key("act")
+		await frames()
+		same(heard, [], "the card comes next")
+		check(h._card.visible and not h.get_children().any(func(c: Node) -> bool: return c is UiHouse.Special and not c.is_queued_for_deletion()), "the card by itself")
+		t.key("act")
+		same(heard, [["done", {}]], "and then it goes on")
+	Ui.text_size = 0
+
+
+func test_the_day_says_what_is_on_tonight() -> void:
+	for night: Array in [[5, ""], [6, "Convention night"], [13, "Full moon"]]:
+		var save := UiShopStandIn.lived_in(night[0])
+		var s := put_up([UiDay, {"save": save, "tab": "fittings"}])
+		await frames()
+		var tips := s.top().find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is UiHint and c.visible and not c.is_queued_for_deletion() and c.text.contains("Tonight:"))
+		same(tips.size(), 1 if night[1] else 0, "night %d" % night[0])
+		if tips:
+			check(tips[0].text.contains(night[1]), "%s: by its name" % night[1])
+
+
+func test_those_who_have_only_begun_to_come_have_a_page_of_their_own() -> void:
+	var early := UiShopStandIn.lived_in(1)
+	check(not UiWho.pages(early).has("new"), "nobody new on the first night")
+	var save := UiShopStandIn.lived_in(13)
+	for sp: String in Data.NEWCOMERS:
+		save.met.erase(sp)
+	save.met.append("vampire")
+	same(UiWho.listed(save, true).size(), Data.NEWCOMERS.size(), "all of them by night 13")
+	for sp in UiWho.listed(save):
+		check(not Data.NEWCOMERS.has(sp), "%s is not among the regulars" % sp)
+	var s := put_up([UiWho, {"save": save, "start": "vampire"}])
+	await frames()
+	var w := s.top() as UiWho
+	same(w.page, "new", "opened at the right page")
+	check(not _words(w).contains(Data.SPECIES.vampire.quirk.note), "what nobody has found out is not in it")
+	save.taught.append("quirk-vampire")
+	save.taught.append("quirk-wax")
+	w.refresh({})
+	await frames()
+	check(_words(w).contains(Data.SPECIES.vampire.quirk.note), "what was found out is")
+	# Somebody who was never served keeps their name.
+	w = put_up([UiWho, {"save": save, "start": "wax"}]).top() as UiWho
+	await frames()
+	check(not _words(w).contains(Data.SPECIES.wax.name), "no name before they have been served")
+
+
+## All there is to read on the page about one customer.
+func _words(w: UiWho) -> String:
+	var out := ""
+	for p in w.find_children("*", "", true, false):
+		if p is UiWho.Page and not p.is_queued_for_deletion():
+			for b: Dictionary in p._bits:
+				if b.has("ink"):
+					for r in (b.ink as UiInk).runs:
+						out += " " + r.words.strip_edges()
+	return out

@@ -49,12 +49,17 @@ func build() -> void:
 	_buttons()
 
 
+## Everybody there is to get to know.
+static func all() -> int:
+	return Data.SPECIES_IDS.size() - 1 + Data.NEWCOMERS.size()
+
+
 static func _said(c: Variant) -> String:
 	if c.state == "empty":
 		return "Nobody yet"
 	if c.state == "damaged" or c.state == "newer":
 		return c.problem
-	return "Night %d, %s, %d of 8 known" % [c.night, Ui.euro2(c.money), c.met]
+	return "Night %d, %s, %d of %d known" % [c.night, Ui.euro2(c.money), c.met, all()]
 
 
 func _of(slot: int) -> Variant:
@@ -187,7 +192,7 @@ class Card:
 			draw_rect(Rect2(8, y + 9.0, w, 1), soft)
 		y += 17.0
 		# A box for each regular: a dot once you have served them, full once they have given something back.
-		Ui.text(self, "tiny", Vector2(8, y), "%d of 8 known" % of.met, soft)
+		Ui.text(self, "tiny", Vector2(8, y), "%d of %d known" % [of.met, UiCards.all()], soft)
 		y += Ui.face("tiny").cap + 5.0
 		for i in 8:
 			var at := Vector2(8.0 + i * 12.0, y)

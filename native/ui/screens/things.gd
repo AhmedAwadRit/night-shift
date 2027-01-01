@@ -49,7 +49,7 @@ static func all(s: Save) -> Array[Dictionary]:
 		var put_by: int = s.stored.get(kind, 0)
 		var n: int = stands + put_by - had.get(kind, 0)
 		if n > 0:
-			out.append({"id": "fixture." + kind, "sort": "fixture", "name": f.name, "picture": UiPhotos.take("fixture_" + kind), "text": f.blurb, "count": "×%d" % n if n > 1 else "",
+			out.append({"id": "fixture." + kind, "sort": "fixture", "name": f.name, "picture": UiPhotos.fixture(kind), "text": f.blurb, "count": "×%d" % n if n > 1 else "",
 				"note": "" if stands else "Put away", "sum": {"fittings": "A fitting for the shop.", "decor": "For the shop.", "floor": "For the floor of the shop."}.get(f.group, "For the shop.")})
 	for id in Data.UPGRADE_IDS:
 		var u := Data.UPGRADES[id]

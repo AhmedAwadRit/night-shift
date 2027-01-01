@@ -39,6 +39,12 @@ static func or_piece(name: String, piece: String) -> Variant:
 	return _all[name] if _all.has(name) else piece
 
 
+## Something to stand in the shop. Until there is a picture of it: what comes out of it.
+static func fixture(kind: String) -> Variant:
+	var made: Array = Data.FIXTURES[kind].keep if Data.FIXTURES.has(kind) else []
+	return or_piece("fixture_" + kind, "item_" + str(made[0]) if made and UiAtlas.AT.has("item_" + str(made[0])) else "item_crate")
+
+
 ## Somebody nobody has looked at yet: the outline of the coat they come in, or of anybody while there is no picture of it.
 static func shape(species: String, face := false) -> Variant:
 	var name := ("coatface_" if face else "coat_") + species

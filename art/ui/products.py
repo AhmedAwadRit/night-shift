@@ -213,6 +213,47 @@ def hotdog(a):
 
 
 @product
+def noodles(a):
+    # A paper cup, sticks in it, and what hangs over the edge.
+    a.poly([(5, 9), (19, 9), (17, 22), (7, 22)], '#f4ead2').on(15, 9, 4, 13, '#cdbd98').on(6, 9, 2, 13, '#ffffff')
+    a.on(5, 13, 14, 6, '#d43a34').on(6, 13, 2, 6, '#f0766a').on(15, 13, 4, 6, '#96261f')
+    a.dots('#fff3d8', (9, 15), (10, 16), (11, 15), (12, 16), (13, 15), (14, 16))
+    a.rect(4, 6, 16, 3, '#ffd872').rect(4, 8, 16, 1, '#d9982e').dots('#fff3c0', (5, 6), (8, 6), (9, 7), (13, 6), (16, 7)).dots('#d9982e', (7, 7), (11, 7), (14, 7))
+    a.rect(7, 9, 1, 3, '#ffd872').rect(10, 9, 1, 2, '#ffd872').rect(4, 8, 1, 3, '#ffd872')
+    for i in range(6):
+        a.px(14 + i, 6 - i, '#b5763a').px(17 + i // 2, 6 - i, '#8a5a33')
+
+
+@product
+def slush(a):
+    # A clear cup of blue ice with a round lid and a straw.
+    a.poly([(6, 9), (18, 9), (16, 22), (8, 22)], '#4db4e6').on(7, 9, 2, 13, '#bfeaff').on(14, 9, 4, 13, '#1f7fd6')
+    a.dots('#dff6ff', (10, 11), (12, 13), (11, 16), (13, 18), (10, 19), (13, 11)).dots('#1f7fd6', (11, 12), (10, 14), (12, 17))
+    a.poly([(6, 8), (7, 5), (9, 4), (15, 4), (17, 5), (18, 8)], '#8fdcff').on(8, 4, 3, 4, '#e4faff').on(15, 5, 3, 3, '#4db4e6')
+    a.rect(5, 8, 14, 1, '#f4f8fb').rect(15, 8, 4, 1, '#b9c6cf')
+    a.rect(13, 1, 2, 6, '#e8401f').px(13, 2, '#ff8a6a').px(13, 4, '#ff8a6a').rect(13, 1, 5, 1, '#e8401f').rect(13, 0, 5, 1, '#ff8a6a')
+
+
+@product
+def waffle(a):
+    a.disc(12, 11, 9.4, '#b5692a').disc(12, 11, 8.4, '#e9a94e')
+    for i in range(4, 21, 4):
+        a.on(i, 3, 1, 17, '#a85f22').on(3, i - 1, 18, 1, '#a85f22').on(i + 1, 3, 1, 17, '#f6cf86')
+    a.rect(9, 7, 6, 5, '#fff0b8').rect(9, 7, 6, 1, '#ffffff').rect(9, 11, 6, 1, '#e2c26a')
+    a.dots('#8a3f12', (8, 12), (8, 13), (9, 13), (9, 14), (15, 12), (16, 13), (16, 14), (16, 15), (12, 13), (12, 14))
+    a.poly([(2, 15), (22, 15), (19, 22), (5, 22)], '#f3f0e3').on(17, 15, 5, 7, '#c9c5b4').dots('#e86a32', *[(x, 18) for x in range(5, 20, 3)])
+
+
+@product
+def meal(a):
+    # A tray with a film over it, and on the sleeve what it is supposed to look like.
+    a.rect(2, 8, 20, 12, '#2f6b4f').rect(2, 8, 20, 1, '#86c9a0').rect(2, 19, 20, 1, '#1b4231').rect(20, 9, 2, 10, '#1f4d39').poly([(4, 5), (20, 5), (22, 8), (2, 8)], '#4a9e78')
+    a.disc(11, 14, 5.4, '#ffffff', 4.2).disc(11, 14, 4.2, '#b9c6cf', 3.0)
+    a.rect(8, 12, 4, 4, '#a5552a').rect(8, 12, 4, 1, '#d98a55').rect(12, 12, 3, 2, '#86c25b').rect(12, 14, 3, 2, '#ffd23b')
+    a.rect(4, 10, 3, 1, '#ffb84a').rect(16, 17, 4, 1, '#ffb84a').rect(16, 10, 3, 3, '#e8401f').px(17, 11, '#ffffff')
+
+
+@product
 def batteries(a):
     a.rect(3, 2, 18, 20, '#243449').rect(3, 2, 18, 4, '#29c4d6').rect(3, 2, 18, 1, '#96f0fa').rect(10, 3, 4, 1, '#f4f8fb').rect(19, 6, 2, 16, '#172333')
     for x in (4, 8, 12, 16):
