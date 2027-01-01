@@ -2,11 +2,17 @@
 
 You work nights in the shop at Bay 4 of a bus terminus. The people who get off the night buses look ordinary. Mop the floor and look down.
 
-**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/latest)** (demo 9, a 143 MB zip), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. Unzip it and double-click `NightShift.exe`. There is nothing to install.
+**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Windows.zip)** (143 MB) or **[for Mac](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Mac.dmg)** (176 MB), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. This is demo 9, an early version.
 
 ![The shop with a clean floor. Ordinary people in coats stand at the counter. The floor below them shows a beetroot, a moth, a dinosaur skeleton and a creature made of water.](site/pictures/floor-clean.webp)
 
-The game isn't signed, so Windows doesn't know who made it and may say it protected your PC. Choose **More info**, then **Run anyway**. It needs 64-bit Windows 10 or 11 and a graphics card with Vulkan. This is an early version, and so far it has been tried on one Windows 10 PC.
+**On Windows**, unzip the file and double-click `NightShift.exe`. There is nothing to install. The game isn't signed, so Windows doesn't know who made it and may say it protected your PC. Choose **More info**, then **Run anyway**. It needs 64-bit Windows 10 or 11 and a graphics card with Vulkan.
+
+**On a Mac**, open the file and drag Night Shift onto Applications. The game isn't signed with Apple, so the first time your Mac won't open it with a double-click. Hold Control, click the game, choose **Open**, then **Open** again. From macOS 15 on, double-click it once, then go to System Settings, Privacy & Security and choose **Open Anyway**. It needs macOS 11 or later, on an Intel Mac or one with an Apple chip.
+
+The first start on a Mac can take a minute or two. Until the window opens, only its icon in the Dock moves. Older Intel Macs draw the game in a simpler way that looks nearly the same.
+
+The Windows version has been played on one Windows 10 PC. The Mac version has only been played by a computer so far, on GitHub's Macs with macOS 15 and 26.
 
 ## How it plays
 
@@ -39,19 +45,21 @@ Spend what you made. Choose what goes on every shelf, drag the fittings around, 
 | Who wants what | Tab | The button |
 | Pause | Esc | The button |
 
-Controllers should work, but nobody has played with one in their hands yet. Saved games are kept in `%APPDATA%\Night Shift`.
+Controllers should work, but nobody has played with one in their hands yet. Saved games are kept in `%APPDATA%\Night Shift` on Windows and in `~/Library/Application Support/Night Shift` on a Mac.
 
 ## What is in here
 
 | | |
 | --- | --- |
-| `native` | The Windows game, made with [Godot 4.8](https://godotengine.org). `native/sim` is the whole game with no graphics in it, which is what the bots and tests play. `view` draws it, `ui` is the interface, `audio` the music and sound |
+| `native` | The game for Windows and Mac, made with [Godot](https://godotengine.org). `native/sim` is the whole game with no graphics in it, which is what the bots and tests play. `view` draws it, `ui` is the interface, `audio` the music and sound |
 | `art`, `audio` | What the models and the sounds are made from: Blender files and the scripts that build them |
 | `site` | [The page](https://ahmedawadrit.github.io/night-shift/) the game is downloaded from. `npm run deploy` puts it up |
-| `docs/native` | Notes on how the Windows game came about, and [what changed in each demo](docs/native/CHANGELOG.md) |
+| `docs/native` | Notes on how the game came about, and [what changed in each demo](docs/native/CHANGELOG.md) |
 | `src`, `public`, `tests` | The first version, which ran in the browser |
 
-To run the Windows game from here, open `native/project.godot` in Godot 4.8 and press F5. The first time takes a while, because Godot brings in every model and sound.
+To run the game from here, open `native/project.godot` in Godot 4.8 and press F5. The first time takes a while, because Godot brings in every model and sound.
+
+The Mac version is made with Godot 4.6.3, because newer ones crash on Macs with an Intel processor. `tools/native/mac.sh` makes it on a Mac, with three small corrections to Godot for Intel Macs (`mac_engine.patch`), and [a GitHub workflow](.github/workflows/mac.yml) does that and then plays it on four of them.
 
 ## The browser version
 
@@ -81,6 +89,6 @@ TypeScript, [three.js](https://threejs.org) and Vite. Every model, texture, tune
 
 ## Credits
 
-The Windows game is made with Godot, under the MIT licence. Its lettering is [Galmuri](https://github.com/quiple/galmuri) by Lee Minseo, [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), [Kalam](https://fonts.google.com/specimen/Kalam) and [Playwrite PT](https://github.com/TypeTogether/Playwrite), all under the SIL Open Font License. Many of its sounds began as recordings that people of freesound.org gave away under CC0. Everything from outside, with its makers and terms, is in [`docs/native/ASSET_LICENSES.md`](docs/native/ASSET_LICENSES.md), and the game shows the licences under Credits.
+The game is made with Godot, under the MIT licence. Its lettering is [Galmuri](https://github.com/quiple/galmuri) by Lee Minseo, [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), [Kalam](https://fonts.google.com/specimen/Kalam) and [Playwrite PT](https://github.com/TypeTogether/Playwrite), all under the SIL Open Font License. Many of its sounds began as recordings that people of freesound.org gave away under CC0. Everything from outside, with its makers and terms, is in [`docs/native/ASSET_LICENSES.md`](docs/native/ASSET_LICENSES.md), and the game shows the licences under Credits.
 
 The browser version uses [Jersey 10 and Jersey 20](https://github.com/scfried/soft-type-jersey) by Sarah Cadigan-Fried and [Departure Mono](https://departuremono.com) by Helena Zhang, both under the SIL Open Font License. three.js is under the MIT licence. The full texts are in [`public/licences.txt`](public/licences.txt).

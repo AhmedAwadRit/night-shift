@@ -1,5 +1,13 @@
 # What is new
 
+## Demo 9 for Mac, 1 January 2027
+
+The same demo, for macOS 11 and later, on Intel Macs and on those with an Apple chip. Control, Command and F fills the screen, the trackpad scrolls the receipt and the credits. Older Intel Macs draw the picture in a simpler way that looks nearly the same; the game notices by itself.
+
+**Checked:** GitHub's Macs played it unseen (title, first night, a day, a later night with customers served, up to the receipt) and opened it in a window, where it closed when asked: an Intel Mac whose graphics card behaves like one from before 2016, and an Apple chip with the Intel half and with its own, all on macOS 15. The build before this one, with the same Apple half, also passed on macOS 26. The very first start was photographed on two fresh Intel Macs: the window opens after about half a minute, the title is there after about a minute and a half. All tests passed in Godot 4.6.3 on Windows.
+
+**Not checked:** macOS 11 to 14 (so not 12.7.6 either), a real Mac with somebody at it, sound by ear, the trackpad and a controller by hand, and the Mac's warning when it is opened for the first time after a download from a browser.
+
 ## Demo 9, 1 January 2027
 
 - **Sandwiches by hand.** From night 4 the shop sells a sandwich counter (€68). Hungry customers then say how they like theirs: white or brown, cheese, pickle, salad or crisps, with or without crusts. You stack it, cut it, wrap it, and it sells for a euro more than one out of the fridge. One out of the fridge will still do, with a remark. You can start again or walk away at any point, and the shop goes on slowly meanwhile.

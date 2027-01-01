@@ -1,3 +1,8 @@
+// The line for the computer somebody is sitting at is the one that is lit.
+if (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints < 2) {
+  for (const a of document.querySelectorAll('.board [data-for]')) a.classList.toggle('lit', a.dataset.for === 'mac');
+}
+
 // The muddy floor lies over the clean one, and whoever wipes takes it off. Without this the floor is simply clean.
 const box = document.querySelector('.mop');
 const mud = box.querySelector('canvas');
