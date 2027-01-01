@@ -52,39 +52,54 @@ RUNS = {
     'serving': ['--night', '5', '--bot', 'expert', '--fast', '2', '--until', 'serve', '--after', '25'],
     'receipt': ['--night', '3', '--bot', 'decent', '--fast', '6', '--until', 'receipt', '--after', '5'],
 }
+home = pathlib.Path.home() / 'Library' / 'Application Support' / 'Night Shift'
+kept = home / 'logs' / 'godot.log'
+plain = lambda t: [re.sub(r'\x1b\[[0-9;]*m', '', l).rstrip() for l in t.splitlines() if l.strip()]
+alive = lambda: bool(ask('pgrep', '-f', str(exe)))
 for name, args in RUNS.items():
-    began = time.time()
-    p = subprocess.Popen([*start, '--audio-driver', 'Dummy', '--', '--quiet-window', *args, '--shot', str(out / f'{name}.png'), '--saves', f'/tmp/saves_{name}'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+    began, shot = time.time(), out / f'{name}.png'
+    p = subprocess.Popen([*start, '--audio-driver', 'Dummy', '--', '--quiet-window', *args, '--shot', str(shot), '--saves', f'/tmp/saves_{name}'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
     try:
-        text = p.communicate(timeout=420)[0]
+        said = plain(p.communicate(timeout=420)[0])
     except subprocess.TimeoutExpired:
         p.kill()
-        text = p.communicate()[0] + '\nnever finished'
-    said = [re.sub(r'\x1b\[[0-9;]*m', '', l).rstrip() for l in text.splitlines() if l.strip()]
+        said = plain(p.communicate()[0]) + ['never finished']
+    again = any('drawing the plain way' in l for l in said)
+    if again:
+        # It starts again by itself, as another program: wait for that one.
+        time.sleep(4)
+        while alive() and time.time() - began < 420:
+            time.sleep(1)
+        said += ['---- started again'] + plain(kept.read_text(errors='replace') if kept.exists() else 'no log')
     (out / f'{name}.txt').write_text('\n'.join(said))
-    wrong = [s for s in said if re.search(r'ERROR|mvk-error|so a box|never finished', s) and 'leaked at exit' not in s and 'never freed' not in s]
-    fine = p.returncode == 0 and (out / f'{name}.png').exists()
+    wrong = [l for l in said if re.search(r'ERROR|mvk-error|so a box|never finished', l) and not re.search('at exit|never freed|get_singleton..." is null', l)]
+    fine = p.returncode == 0 and shot.exists() and 'never finished' not in said
     bad += not fine
-    say(f'{name}: exit {p.returncode}, {time.time() - began:.0f}s, picture {(out / f"{name}.png").exists()}, {len(wrong)} complaints')
-    if name == 'title':
-        say('  ', *[s for s in said if re.search(r'Vulkan|Metal|OpenGL|MoltenVK', s)][:4], sep='\n   ')
+    say(f'{name}: exit {p.returncode}, {time.time() - began:.0f}s, picture {shot.exists()}, {len(wrong)} complaints' + (', started again the plain way' if again else ''))
+    for l in [l for l in said if re.search(r'^(Vulkan|Metal|OpenGL)|pictures in', l)][:3]:
+        say('     ', l[-150:])
     for w in list(dict.fromkeys(wrong))[:8]:
         say('     ', w[:300])
 
 # As a person starts it: a window of its own, settings and saves where they belong.
-home = pathlib.Path.home() / 'Library' / 'Application Support' / 'Night Shift'
-shutil.rmtree(home, ignore_errors=True)
-subprocess.run(['open', *(['--arch', 'x86_64'] if half else []), '-a', str(app)], check=False)
-time.sleep(40)
-say('in a window:', 'running' if ask('pgrep', '-f', str(exe)) else 'NOT RUNNING')
-subprocess.run(['screencapture', '-x', str(out / 'window.png')])
-say('asked to quit:', ask('osascript', '-e', 'with timeout of 15 seconds', '-e', 'tell application "Night Shift" to quit', '-e', 'end timeout') or 'yes')
-time.sleep(5)
-say('afterwards:', 'STILL RUNNING' if ask('pgrep', '-f', str(exe)) else 'gone', sorted(os.listdir(home)) if home.exists() else 'nothing kept')
-log = home / 'logs' / 'godot.log'
-if log.exists():
-    shutil.copy(log, out / 'window_log.txt')
-subprocess.run(['pkill', '-f', str(exe)])
+# The second time as if it had fallen over the time before: then it has to come up the plain way.
+for name in 'window', 'after_a_fall':
+    shutil.rmtree(home, ignore_errors=True)
+    if name != 'window':
+        home.mkdir()
+        (home / 'drawing.txt').write_text('trying')
+    subprocess.run(['open', *(['--arch', 'x86_64'] if half else []), '-a', str(app)], check=False)
+    time.sleep(100)
+    say(f'{name}:', 'running' if alive() else 'NOT RUNNING')
+    subprocess.run(['screencapture', '-x', str(out / f'{name}.png')])
+    say('   asked to quit:', ask('osascript', '-e', 'with timeout of 15 seconds', '-e', 'tell application "Night Shift" to quit', '-e', 'end timeout') or 'yes')
+    time.sleep(8)
+    say('   afterwards:', 'STILL RUNNING' if alive() else 'gone', sorted(os.listdir(home)) if home.exists() else 'nothing kept')
+    if kept.exists():
+        shutil.copy(kept, out / f'{name}_log.txt')
+        say('     ', *[l for l in plain(kept.read_text(errors='replace')) if l.startswith(('Vulkan', 'Metal', 'OpenGL'))][:1])
+    subprocess.run(['pkill', '-f', str(exe)])
+    time.sleep(2)
 crashes = sorted((pathlib.Path.home() / 'Library/Logs/DiagnosticReports').glob('Night*'))
 say('crash reports:', len(crashes))
 for c in crashes[:3]:

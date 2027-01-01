@@ -18,6 +18,9 @@ func _ready() -> void:
 			OS.alert("Night Shift needs a graphics card with %s, and this computer doesn't seem to have one that works." % wants, "Night Shift")
 		get_tree().quit(3)
 		return
+	if MacStart.again(s):
+		get_tree().quit()
+		return
 	if s.quiet:
 		OS.add_logger(Ears.new())
 	if not s.quiet and s.size == Vector2i.ZERO:
@@ -33,6 +36,16 @@ func _ready() -> void:
 	v.handle_input_locally = true
 	add_child(v)
 	v.add_child(App.new(s))
+
+
+func _process(_dt: float) -> void:
+	if Engine.get_process_frames() > MacStart.PICTURES:
+		MacStart.fine()
+		set_process(false)
+
+
+func _exit_tree() -> void:
+	MacStart.fine()
 
 
 ## In a test, what goes wrong once goes wrong at every picture from then on. A dozen times is enough to read.
