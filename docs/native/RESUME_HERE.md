@@ -1,6 +1,6 @@
 # Where the native Night Shift stands
 
-The one progress file. Last brought up to date on 1 January 2027, 11:24. What it said before is in the git history of this file.
+The one progress file. Last brought up to date on 1 January 2027, 11:55. What it said before is in the git history of this file.
 
 **The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. Nothing is pushed, published or released before the owner says yes: branch `native` is local only. When the owner asks for rest, stop everything this session started.
 

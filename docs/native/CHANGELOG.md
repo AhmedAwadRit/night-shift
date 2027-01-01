@@ -7,7 +7,7 @@
 
 **Put right since demo 8:** pressing the button at a customer by the far end of the counter opened the supplier's computer behind you; somebody walking to a spot right beside a shelf could brush its corner for ever; after a close-up, what people say is back over their heads at once.
 
-**Checked:** the rules, making by hand, fittings, pictures, interface and conversations, all right. The whole program once; what it found was put right and those parts checked again. Saves from demo 2 and demo 6 still open and play on. The sandwich was made with real key presses and looked at in the shop and up close. Nobody has listened to its sounds.
+**Checked:** the rules, making by hand, fittings, pictures, interface and conversations, all right. The whole program once; what it found was put right and those parts checked again. Saves from demo 2 and demo 6 still open and play on. In the Windows program itself a bot played three nights of a new game and three in a saved shop with the counter: everybody served, no complaints. The sandwich was made with real key presses and looked at in the shop and up close. Nobody has listened to its sounds.
 
 ## Demo 8, 1 January 2027
 
