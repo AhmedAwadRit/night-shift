@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Night Shift, a game for Windows</title>
+    <meta name="description" content="Run the shop at a bus terminus, at night, for customers who are not what they look like. A game for Windows. Mop the floor and look down." />
+    <meta name="theme-color" content="#050c12" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="canonical" href="https://ahmedawadrit.github.io/night-shift/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Night Shift, a game for Windows" />
+    <meta property="og:description" content="You run the shop at the bus terminus, nights. The customers look ordinary. Mop the floor and look down." />
+    <meta property="og:url" content="https://ahmedawadrit.github.io/night-shift/" />
+    <meta property="og:image" content="https://ahmedawadrit.github.io/night-shift/card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A lit corner shop across a wet street at night. The sign on the roof says NIGHT. Its reflection in the road says SHIFT." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="./fonts/pixel.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./page.css" />
+  </head>
+  <body>
+    <header class="street">
+      <img class="street-view" src="./pictures/street.webp" width="1920" height="1080" fetchpriority="high" alt="A lit corner shop across a wet street at night. The sign on the roof says NIGHT. Its reflection in the road says SHIFT." />
+      <div class="street-board">
+        <div class="board">
+          <h1>Night Shift</h1>
+          <nav aria-label="Departures">
+            <a class="lit" href="https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Windows.zip"><span>N1</span>Download for Windows</a>
+            <a href="#floor"><span></span>What it is</a>
+            <a href="#start"><span></span>Before you start</a>
+            <a href="https://github.com/AhmedAwadRit/night-shift"><span></span>Source code</a>
+          </nav>
+        </div>
+        <p>Demo 9, a 143 MB zip. For 64-bit Windows 10 and 11.</p>
+      </div>
+    </header>
+
+    <main>
+      <section id="floor" class="floor">
+        <div class="words">
+          <h2>Mop the floor and look down</h2>
+          <p>You work nights in the shop at Bay 4 of a bus terminus. The people who get off the night buses look ordinary, until the floor is clean enough to see them in.</p>
+        </div>
+        <figure>
+          <div class="mop">
+            <img src="./pictures/floor-clean.webp" width="1600" height="900" alt="The shop with a clean floor. Ordinary people in coats stand at the counter. The floor below them shows a beetroot, a moth, a dinosaur skeleton and a creature made of water." />
+            <canvas width="1600" height="900" aria-hidden="true" hidden></canvas>
+            <span class="ticket hint" hidden>Wipe the floor</span>
+          </div>
+          <button class="ticket" type="button" hidden>Mop all of it</button>
+        </figure>
+        <p class="words">They all say the same few things and mean different ones. “I could eat” from a person is a cheese sandwich. From a moth it is wool socks. So you look down, work out who you are serving, and fetch the right thing before their bus leaves.</p>
+      </section>
+
+      <section class="scene">
+        <div class="words">
+          <h2>The bus won’t wait</h2>
+          <p>Every bus brings somebody new and leaves on time. Read the board, fetch, serve, and mop in between.</p>
+          <p>The wrong thing gets you a hint. The wrong thing for that particular customer gets you an incident. Anybody who misses their bus stays until dawn, and lends a hand if you look after them.</p>
+        </div>
+        <img src="./pictures/night.webp" width="1600" height="900" loading="lazy" alt="A busy night. Two beetroots and a person wait at the counter, asking for something to eat and something warm. The board says the N7 leaves in 58 seconds." />
+      </section>
+
+      <section class="scene">
+        <div class="words">
+          <h2>Some of it you make yourself</h2>
+          <p>Coffee, hot dogs and sandwiches are made by hand, the way they were asked for. Brown bread, cheese and pickle. Milk, two sugars. Get it wrong and you can start again, if the bus gives you the time.</p>
+        </div>
+        <img src="./pictures/sandwich.webp" width="1600" height="900" loading="lazy" alt="The sandwich counter from close by: bread, cheese, salad and pickle, and half a sandwich on the board. The order says brown bread, cheese, pickle." />
+      </section>
+
+      <section class="scene">
+        <div class="words">
+          <h2>By day it’s your shop</h2>
+          <p>Spend what you made on shelves, fridges, posters, a grill or a better mop. Where things stand decides how far you walk and how much of the floor you can see.</p>
+          <p>There is a story under all this, and it has two endings.</p>
+        </div>
+        <img src="./pictures/shop.webp" width="1600" height="900" loading="lazy" alt="The shop between two nights, from above, with a panel for choosing posters, a clock, a radio and a neon sign." />
+      </section>
+
+      <section id="start" class="start">
+        <div class="slip">
+          <h2>Before you start</h2>
+          <p>Unzip the file and double-click <b>NightShift.exe</b>. There is nothing to install.</p>
+          <h3>If Windows stops it</h3>
+          <p>The game isn’t signed, so Windows doesn’t know who made it and may say it protected your PC. Choose <b>More info</b>, then <b>Run anyway</b>. Only do that with a copy from this page.</p>
+          <h3>What it needs</h3>
+          <p>64-bit Windows 10 or 11 and a graphics card with Vulkan. It’s an early version, and so far it has been tried on one Windows 10 PC.</p>
+          <h3>Keys</h3>
+          <dl>
+            <div><dt>Walk</dt><dd>WASD, arrows, or click a spot</dd></div>
+            <div><dt>Pick up, serve, use</dt><dd>E or Enter</dd></div>
+            <div><dt>Mop</dt><dd>Hold Space</dd></div>
+            <div><dt>Pause</dt><dd>Esc</dd></div>
+          </dl>
+          <h3>Your saved game</h3>
+          <p>It’s in <code>%APPDATA%\Night Shift</code>. To remove the game, delete that folder and NightShift.exe.</p>
+          <a class="get" href="https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Windows.zip">Download for Windows</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Not on Windows? The first version of Night Shift ran in the browser, and <a href="./browser/">it still does</a>. Your saved game is still there. Nothing new will be added to it.</p>
+      <p><a href="https://github.com/AhmedAwadRit/night-shift/releases">All downloads</a> <a href="https://github.com/AhmedAwadRit/night-shift/tree/main/native">Source code</a> <a href="./licences.txt">Licences</a></p>
+    </footer>
+    <script src="./mop.js" defer></script>
+  </body>
+</html>

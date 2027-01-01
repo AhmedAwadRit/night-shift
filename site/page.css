@@ -1,0 +1,108 @@
+/* The colours and the lettering are the game's own (native/ui/core/ui.gd). */
+@font-face { font-family: Pixel; src: url(./fonts/pixel.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Pixel; font-weight: 700; src: url(./fonts/pixel-bold.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Text; font-weight: 200 800; src: url(./fonts/text.woff2) format('woff2'); font-display: swap; }
+
+:root {
+  --night: #050c12;
+  --ink: #0b1f1b;
+  --paper: #f3ebd5;
+  --soft: #5a5343;
+  --mint: #a5d6b8;
+  --amber: #ffb84a;
+  --orange: #e86a32;
+  /* One dot of the departure board. The lettering is drawn twelve dots to the em, so they meet. */
+  --dot: 3px;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--night); color-scheme: dark; scroll-behavior: smooth; }
+body { margin: 0; color: var(--paper); font: 1.125rem/1.6 Text, system-ui, sans-serif; }
+img, canvas { display: block; max-width: 100%; height: auto; }
+a { color: var(--mint); text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+p { margin: 0 0 1em; text-wrap: pretty; }
+
+h2 { margin: 0 0 0.6em; font: 700 36px/1.25 Pixel, monospace; color: var(--paper); text-wrap: balance; }
+
+/* ------------------------------------------------------------ the street */
+
+.street { position: relative; height: min(100svh, 56.25vw); min-height: 560px; overflow: hidden; }
+.street-view { width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; }
+.street::after { content: ''; position: absolute; inset: auto 0 0; height: 120px; background: linear-gradient(transparent, var(--night)); pointer-events: none; }
+.street-board { position: absolute; z-index: 1; left: 4vw; bottom: clamp(24px, 5vh, 64px); }
+.street-board p { margin: 14px 0 0 4px; font-size: 1rem; }
+
+.board { position: relative; width: calc(var(--dot) * 200); padding: calc(var(--dot) * 4); background: #0d0b06; border: 4px solid #39434a; outline: 2px solid #11181c; text-transform: uppercase; }
+.board::after { content: ''; position: absolute; inset: calc(var(--dot) * 4); pointer-events: none; background: radial-gradient(circle, transparent 54%, #0d0b06cc 74%) 0 0 / var(--dot) var(--dot); }
+.board h1, .board a { display: block; margin: 0; height: calc(var(--dot) * 18); font: 400 calc(var(--dot) * 12) / calc(var(--dot) * 18) Pixel, monospace; color: var(--amber); white-space: nowrap; text-decoration: none; }
+.board h1 { padding-left: calc(var(--dot) * 28); }
+.board a span { display: inline-block; width: calc(var(--dot) * 28); padding-left: calc(var(--dot) * 4); }
+.board a.lit, .board a:hover { background: var(--amber); color: #0d0b06; }
+.board nav:hover a.lit:not(:hover) { background: none; color: var(--amber); }
+.board a:focus-visible { outline-offset: -3px; }
+
+/* ------------------------------------------------------------ the sections */
+
+main { padding: clamp(56px, 9vw, 128px) 4vw 0; }
+section { scroll-margin-top: 32px; max-width: 1440px; margin: 0 auto clamp(72px, 10vw, 152px); }
+.words { max-width: 34rem; }
+
+.floor figure { margin: 2rem 0; }
+.floor .words:first-child { max-width: 40rem; }
+.mop { position: relative; overflow: hidden; touch-action: pan-y; }
+.mop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mop canvas:not([hidden]) { cursor: grab; }
+
+.ticket { display: inline-block; padding: 9px 14px; border: 0; background: var(--paper); color: var(--ink); font: 24px/1 Pixel, monospace; box-shadow: 0 4px 0 #0009; }
+.hint { position: absolute; white-space: nowrap; left: 20%; top: 80%; pointer-events: none; transition: opacity 0.25s ease-out; }
+.hint.gone { opacity: 0; }
+button.ticket { margin-top: 16px; cursor: pointer; }
+button.ticket:hover { background: #fff8e4; }
+button.ticket:active { transform: translateY(2px); box-shadow: 0 2px 0 #0009; }
+[hidden] { display: none !important; }
+
+.scene { display: grid; grid-template-columns: minmax(16rem, 1fr) 2.2fr; gap: clamp(24px, 4vw, 64px); align-items: center; }
+
+/* ------------------------------------------------------------ the slip from the till */
+
+.start { display: flex; justify-content: center; }
+.slip { --tooth: 12px; width: min(100%, 38rem); padding: 44px clamp(22px, 5vw, 48px) 52px; background: var(--paper); color: #15211e;
+  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x; }
+.slip h2 { color: var(--ink); }
+.slip h3 { margin: 1.6em 0 0.25em; font: 700 24px/1.25 Pixel, monospace; }
+.slip p { margin: 0; }
+.slip code { font: inherit; font-weight: 650; overflow-wrap: anywhere; }
+.slip dl { margin: 0; }
+.slip dl div { display: flex; justify-content: space-between; gap: 1.5rem; padding: 4px 0; border-bottom: 2px dotted #b9ad8c; }
+.slip dt { color: var(--soft); }
+.slip dd { margin: 0; text-align: right; }
+.get { display: block; margin-top: 36px; padding: 15px 18px; background: var(--orange); color: var(--ink); font: 700 24px/1.2 Pixel, monospace; text-align: center; text-decoration: none; box-shadow: 0 5px 0 #a8431a; }
+.get:hover { background: #f27b45; }
+.get:active { transform: translateY(3px); box-shadow: 0 2px 0 #a8431a; }
+.slip :focus-visible { outline-color: var(--ink); }
+
+footer { max-width: 1440px; margin: 0 auto; padding: 0 4vw 64px; font-size: 1rem; }
+footer p { max-width: 40rem; }
+footer p:last-child { display: flex; flex-wrap: wrap; gap: 0.4rem 1.75rem; margin: 0; }
+
+@media (max-width: 900px) {
+  :root { --dot: 2px; }
+  .street { height: auto; min-height: 0; overflow: visible; }
+  .street-view { height: auto; aspect-ratio: 4 / 5; max-height: 62svh; object-position: 88% 50%; }
+  .street::after { display: none; }
+  .street-board { position: relative; left: 0; bottom: 0; margin: 12px 4vw 0; }
+  .board { width: min(100%, calc(var(--dot) * 200)); margin: 0 auto; }
+  .street-board p { text-align: center; }
+  .scene { grid-template-columns: 1fr; }
+  .words { max-width: 40rem; }
+  h2 { font-size: 24px; }
+  .hint { left: 8%; top: 78%; padding: 6px 10px; }
+}
+@media (max-width: 480px) {
+  .board { padding: calc(var(--dot) * 3); }
+  .board::after { inset: calc(var(--dot) * 3); }
+  .board h1 { padding-left: calc(var(--dot) * 3); }
+  .board a span { width: calc(var(--dot) * 3); overflow: hidden; padding: 0; text-indent: 99px; vertical-align: bottom; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hint { transition: none; } }

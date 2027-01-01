@@ -2,9 +2,11 @@
 
 You work nights in the shop at Bay 4 of a bus terminus. The people who get off the night buses look ordinary. Mop the floor and look down.
 
-**[Play it in your browser](https://ahmedawadrit.github.io/night-shift/)**, on a computer or a phone. There is nothing to install.
+**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/latest)** (demo 9, a 143 MB zip), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. Unzip it and double-click `NightShift.exe`. There is nothing to install.
 
-![The shop during a shift. Customers in raincoats wait at the counter. In the polished floor at their feet are a moth, a dinosaur skeleton, a block of ice and a marble statue.](docs/night.jpg)
+![The shop with a clean floor. Ordinary people in coats stand at the counter. The floor below them shows a beetroot, a moth, a dinosaur skeleton and a creature made of water.](site/pictures/floor-clean.webp)
+
+The game isn't signed, so Windows doesn't know who made it and may say it protected your PC. Choose **More info**, then **Run anyway**. It needs 64-bit Windows 10 or 11 and a graphics card with Vulkan. This is an early version, and so far it has been tried on one Windows 10 PC.
 
 ## How it plays
 
@@ -12,33 +14,48 @@ A clean floor is a mirror, and the mirror shows what your customers really are. 
 
 So you mop, look down, work out who you are serving, and fetch the right thing before their bus leaves. Mud hides the reflection. A wrong item gets you a hint. The wrong item for that particular customer gets you an incident.
 
+Coffee, hot dogs and sandwiches you make yourself, the way they were asked for.
+
+![The sandwich counter from close by, with half a sandwich on the board. The order says brown bread, cheese, pickle.](site/pictures/sandwich.webp)
+
 If somebody misses their bus they stay in the shop. Serve them anyway and they lend a hand until dawn. Ignore them and they get into trouble.
 
-Every night a different set of buses comes in, and by night 8 there are eight kinds of regular. Win one over and they stop bothering with the disguise and give you something they found on a bus. There is a story in that, and it has two endings.
+Every night a different set of buses comes in. Win a regular over and they stop bothering with the disguise and give you something they found on a bus. There is a story in that, and it has two endings.
 
 ## By day
 
-![The same shop before opening, seen from above, with a panel for choosing what goes on each shelf.](docs/day.jpg)
+![The shop between two nights, from above, with a panel for choosing posters, a clock, a radio and a neon sign.](site/pictures/shop.webp)
 
-Spend what you made. Choose what goes on every shelf, drag the fittings around, lay a better floor, and change the tiles, the counter, your apron and the name over the door. Where things stand changes how far you walk and how much of the floor you can see.
+Spend what you made. Choose what goes on every shelf, drag the fittings around, lay a better floor, and change the tiles, the posters, your clothes and the name over the door. Where things stand changes how far you walk and how much of the floor you can see.
 
-## Controls
+## Keys
 
-| | Keyboard | Mouse or touch | Gamepad |
-| --- | --- | --- | --- |
-| Walk | WASD or arrows | Click a spot, or hold and lead | Stick or d-pad |
-| Pick up, serve, use | E or Enter | Click it | A |
-| Mop | Hold Space or Shift | Hold the right button, or the Mop button | Hold X |
-| Switch what you are holding | Q | Click it | Y |
-| Call the next bus early | R | The button by the board | LB |
-| Who wants what | Tab | The button | Select |
-| Pause | Esc | The button | Start |
+| | Keyboard | Mouse |
+| --- | --- | --- |
+| Walk | WASD or arrows | Click a spot |
+| Pick up, serve, use | E or Enter | Click it |
+| Mop | Hold Space or Shift | Hold the right button |
+| Switch what you are holding | Q | Click it |
+| Who wants what | Tab | The button |
+| Pause | Esc | The button |
 
-By day: drag a fitting to move it, R to turn it, Q for the next tab.
+Controllers should work, but nobody has played with one in their hands yet. Saved games are kept in `%APPDATA%\Night Shift`.
 
-The game saves by itself, in the browser you play it in. Settings has separate volumes, bigger lettering, drivers who wait half as long again, and switches for camera shake, flickering lamps and the picture next to each request.
+## What is in here
 
-## Running it yourself
+| | |
+| --- | --- |
+| `native` | The Windows game, made with [Godot 4.8](https://godotengine.org). `native/sim` is the whole game with no graphics in it, which is what the bots and tests play. `view` draws it, `ui` is the interface, `audio` the music and sound |
+| `art`, `audio` | What the models and the sounds are made from: Blender files and the scripts that build them |
+| `site` | [The page](https://ahmedawadrit.github.io/night-shift/) the game is downloaded from. `npm run deploy` puts it up |
+| `docs/native` | Notes on how the Windows game came about, and [what changed in each demo](docs/native/CHANGELOG.md) |
+| `src`, `public`, `tests` | The first version, which ran in the browser |
+
+To run the Windows game from here, open `native/project.godot` in Godot 4.8 and press F5. The first time takes a while, because Godot brings in every model and sound.
+
+## The browser version
+
+Night Shift began as a browser game. It is finished, nothing new will be added to it, and you can [still play it](https://ahmedawadrit.github.io/night-shift/browser/), on a phone too.
 
 You need [Node](https://nodejs.org) 24, or 22.12 and up.
 
@@ -52,11 +69,8 @@ npm run dev
 | `npm run build` | Checks the types and builds the site into `dist` |
 | `npm test` | Tests the shop, the nights, the writing and the music, and has bots play two weeks of shifts |
 | `npx tsx tests/balance.ts 16 all` | Bots of three abilities play 480 nights and report how the money goes |
-| `npm run deploy` | Builds the game and puts it on the `gh-pages` branch, which is what the link above serves |
 
 While the dev server is running, `?night=8` starts on that night, `?day=8` on the day before it, and `?night=8&bot=expert` lets a bot work the shift.
-
-## How it is put together
 
 TypeScript, [three.js](https://threejs.org) and Vite. Every model, texture, tune and sound is made by code when the page loads, so there are no asset files.
 
@@ -67,4 +81,6 @@ TypeScript, [three.js](https://threejs.org) and Vite. Every model, texture, tune
 
 ## Credits
 
-Lettering in [Jersey 10 and Jersey 20](https://github.com/scfried/soft-type-jersey) by Sarah Cadigan-Fried and [Departure Mono](https://departuremono.com) by Helena Zhang, both under the SIL Open Font License. three.js is under the MIT licence. The full texts are in [`public/licences.txt`](public/licences.txt).
+The Windows game is made with Godot, under the MIT licence. Its lettering is [Galmuri](https://github.com/quiple/galmuri) by Lee Minseo, [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next), [Kalam](https://fonts.google.com/specimen/Kalam) and [Playwrite PT](https://github.com/TypeTogether/Playwrite), all under the SIL Open Font License. Many of its sounds began as recordings that people of freesound.org gave away under CC0. Everything from outside, with its makers and terms, is in [`docs/native/ASSET_LICENSES.md`](docs/native/ASSET_LICENSES.md), and the game shows the licences under Credits.
+
+The browser version uses [Jersey 10 and Jersey 20](https://github.com/scfried/soft-type-jersey) by Sarah Cadigan-Fried and [Departure Mono](https://departuremono.com) by Helena Zhang, both under the SIL Open Font License. three.js is under the MIT licence. The full texts are in [`public/licences.txt`](public/licences.txt).
