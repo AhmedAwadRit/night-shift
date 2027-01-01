@@ -221,7 +221,7 @@
       "b3": {"say": "Since the rain. I've run a bit at the edges.", "then": "b4"},
       "b4": {"say": "Warm things. Cushions. Shops. He'd go in anywhere that had a cushion.", "do": ["trust:1", "flag:cushion", "back:3:third", "order:fishflakes"]},
       "b5": {"say": "Evening. I won't ask. You'd say.", "if": ["!@cat"], "then": "b6", "else": "c1"},
-      "b6": {"say": "I've only one strip left. I thought you should have it. You're the only one who still looks.", "do": ["trust:2", "flag:strip", "back:3:third", "order:fishflakes"]},
+      "b6": {"say": "I've only one strip left. I thought you should have it. You're the only one who still looks.", "do": ["trust:2", "flag:strip", "back:6:third", "order:fishflakes"]},
       "c1": {"say": "Has anybody found", "then": "c2"},
       "c2": {"note": "The cat on the cushion opens one eye. Ginger. White front. It closes the eye again.", "then": "c3"},
       "c3": {"say": "Oh.", "choices": [

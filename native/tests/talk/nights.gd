@@ -29,7 +29,9 @@ func _init() -> void:
 		while s.night <= last:
 			Bot.day_shift(s)
 			for l in Post.due(s):
-				Post.read(s, l)
+				# Her last letter brings the last bus, and a question no bot can answer.
+				if l.id != "last":
+					Post.read(s, l)
 			var due := Folk.tonight(s)
 			var n := Night.new(s, s.night * 91 + 5 + luck * 13, false, Rules.new())
 			ok(n.visits.filter(func(v: Footfall.Visit) -> bool: return v.pax.folk != "").size() == due.size(), "night %d: %s are in the plan" % [s.night, due])

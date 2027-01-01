@@ -62,6 +62,9 @@ func first_words(g: Guest) -> bool:
 		g.tale = Folk.talk(night.save, g.folk, f)
 		_begin(g)
 		return true
+	# Not everybody, and nobody while others are waiting to be asked.
+	if luck.randf() > 0.42 or night.guests.any(func(o: Guest) -> bool: return o != g and o.state == "waiting" and o.ready):
+		return false
 	var what := Folk.small_talk(night.save, g.species, f, luck)
 	if not what:
 		return false
