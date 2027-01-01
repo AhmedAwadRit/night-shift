@@ -2,8 +2,20 @@ extends "res://tests/game/kit.gd"
 ## From the title through nights and days to both endings, with games kept on the disk.
 
 
+## Somebody may come for whoever plays; then the same night begins again, as it does for everybody.
 func _receipt() -> void:
-	await on_screen("receipt", 240.0)
+	for i in 3:
+		await wait_for(func() -> bool: return (app.ui.is_open("receipt") or app.ui.is_open("doomed")) and not app.changing, "the end of the night", 100.0)
+		if not app.ui.is_open("doomed"):
+			break
+		print("         lost night %d: %s" % [app.save.night, app.ui.screen("doomed").data.slip])
+		var night := app.save.night
+		app.ui.screen("doomed").act("again")
+		await in_mode("night")
+		await read_all()
+		same(app.save.night, night, "the same night again")
+		let_play()
+	await on_screen("receipt", 5.0)
 	await _press_until(func() -> bool: return app.mode.name != "night" or app.changing, "locked up")
 
 
@@ -20,9 +32,7 @@ func _press_until(ok: Callable, what: String, secs := 40.0) -> bool:
 
 
 func _read_letters() -> int:
-	var n := 0
-	await read_all()
-	return n
+	return await read_all()
 
 
 func test_first_two_nights_kept_and_taken_up_again() -> void:
@@ -64,6 +74,7 @@ func test_first_two_nights_kept_and_taken_up_again() -> void:
 	await in_mode("night")
 	same(app.save.night, 2, "the second night")
 	check(app.mode.night.boxes.any(func(b: GoodsBox) -> bool: return b.id == "crisps"), "and stands by the curtain")
+	await read_all()
 	var was := SaveIo.read(1).to_data()
 	let_play()
 	await wait_for(func() -> bool: return app.save.to_data() != was, "something happens in it", 60.0)
@@ -83,6 +94,7 @@ func test_first_two_nights_kept_and_taken_up_again() -> void:
 	same(await _read_letters(), 0, "no letter twice")
 	app.ui.screen("day").act("open_up")
 	await in_mode("night")
+	await read_all()
 	let_play()
 	await _receipt()
 	await in_mode("day")

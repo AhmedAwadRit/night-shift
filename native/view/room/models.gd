@@ -34,7 +34,7 @@ static func path(group: String, id: String) -> String:
 
 
 static func has(group: String, id: String) -> bool:
-	return path(group, id) != ""
+	return path(group, id) != "" or load("res://view/room/machines.gd").has(group, id)
 
 
 static func real(group: String, id: String) -> bool:
@@ -121,6 +121,9 @@ static func _read(group: String, id: String) -> PackedScene:
 		if not Body.from_disk and ResourceLoader.exists(p):
 			return load(p)
 		return _pack(Body.scene(p))
+	var made: GDScript = load("res://view/room/machines.gd")
+	if made.has(group, id):
+		return _pack(made.build(group, id))
 	missing[key] = true
 	push_warning("world: no model for %s, so a box" % key)
 	var size: Vector3 = BOXES.get(group, Vector3.ONE * 0.4)

@@ -25,7 +25,11 @@ const GOODS := {
 	"pickles": "jar", "birdseed": "seeds", "biscuits": "packet", "ice": "ice", "peas": "peas",
 	"lolly": "wrap", "chocolate": "foil", "glue": "small", "milk": "bottle", "hotdog": "paper",
 	"batteries": "small", "foil": "box",
+	"meal": "box", "noodles": "cup", "slush": "cup", "waffle": "paper",
 }
+const PHONE := Vector3(1.55, 1.1, 2.4)
+const PANE := Vector3(6.35, 1.4, -0.1)
+const LAMPS := Vector3(0.5, 2.2, 2.4)
 
 ## Says everything with a knuckle (data/talk.json).
 const KNOCKS := "headland"
@@ -44,6 +48,8 @@ var _throats: Throats
 var _queue: Array = []
 var _now := 0.0
 var _sales := 0
+## Somebody taps at the window for as long as this is not 0.
+var _tapping := 0
 
 ## Something was asked for by this name and started.
 signal played(name_: String)
@@ -75,6 +81,21 @@ func play(name_: String, at: Variant = null, o := {}) -> int:
 
 func change() -> void:
 	_queue.clear()
+	_taps(false)
+
+
+func _taps(on: bool) -> void:
+	if _tapping:
+		_players.stop(_tapping, 0.1)
+	_tapping = 0
+	if on:
+		_tapping = play("glass_tap", PANE)
+
+
+## The clock on the wall strikes.
+func _strike(times: int, apart: float) -> void:
+	for i in times:
+		play("hour", null, {"delay": i * apart})
 
 
 func tick(now: float) -> void:
@@ -184,8 +205,75 @@ func event(e: Variant) -> void:
 			handle("pick", field(e, "id", ""), at)
 		"putback":
 			handle("put", field(e, "id", ""), at if at != null else COUNTER)
-		"empty", "full", "broke":
+		"empty", "full", "broke", "no-mop":
 			play("no")
+		"lamp":
+			var now: float = field(e, "lamps", 0.0)
+			var was: float = field(e, "was", now)
+			play("lamp_up" if now > was else "lamp_out" if ceilf(now) < ceilf(was) else "lamp_low", LAMPS)
+		"lodger":
+			play("lodger_under" if field(e, "what", "") in ["under", "takes"] else "lodger_there", _spot(e, 0.4) if field(e, "x") != null else null)
+		"phone":
+			play("phone_ring", PHONE)
+		"phone-answer":
+			play("phone_up", PHONE)
+			if field(e, "right", false):
+				play("phone_down", PHONE, {"delay": 1.6})
+			else:
+				play("phone_line", PHONE, {"delay": 0.25})
+				play("phone_down", PHONE, {"delay": 2.9})
+		"glass":
+			_taps(field(e, "on", false))
+		"fault":
+			match [field(e, "kind", ""), field(e, "on", false)]:
+				["fuse", true]:
+					play("fault_fuse", _spot(e, 1.2))
+				["fuse", false]:
+					play("power_on")
+				["fridge", true]:
+					play("fridge_stop", _spot(e, 0.6))
+				["drain", true]:
+					play("fault_drain", _spot(e, 0.1))
+				["drain", false]:
+					play("drain_away", _spot(e, 0.1))
+		"spoilt":
+			play("slip", at)
+		"rule":
+			play("rule")
+		"midnight":
+			_strike(12, 0.62)
+		"three":
+			_strike(3, 1.1)
+		"inspector":
+			play("case_latch", DOOR, {"delay": 0.9})
+		"inspected":
+			play("ui_stamp", null, {"delay": 0.2})
+		"doorstep":
+			play("knock", DOOR)
+			play("knock", DOOR, {"delay": 0.34})
+		"invited":
+			play("chime")
+		"woke":
+			play("throat", g)
+		"wind":
+			for i in 3:
+				play("bench_fuse_in", _spot(g), {"pitch": 0.62 + 0.05 * i, "delay": i * 0.3})
+		"stopped":
+			play("clock_tock", _spot(g), {"gain": 1.0})
+		"half", "hand":
+			handle("give", field(e, "id", ""), Vector3(COUNTER.x, 1.1, field(g, "z", 3.0)))
+		"laid":
+			handle("put", field(e, "id", ""), Vector3(COUNTER.x, 1.1, field(g, "z", 3.0)))
+		"pays":
+			play("pick_paper", Vector3(COUNTER.x, 1.1, field(g, "z", 3.0)), {"gain": 0.7})
+			play("coin_counter", Vector3(COUNTER.x, 1.1, field(g, "z", 3.0)), {"delay": 0.16})
+		"change":
+			play("coins_in" if field(e, "right", false) else "no", Vector3(TILL.x, 1.1, field(g, "z", 3.0)))
+		"unpaid":
+			play("streak_lost")
+		"sorry":
+			if not field(e, "right", false):
+				play("no")
 		"emptied":
 			# It stays in their arms, and is set down like any other.
 			_emptied = false
@@ -288,7 +376,10 @@ func _serve(e: Variant, g: Variant) -> void:
 	var till := Vector3(TILL.x, 1.1, z)
 	var streak := int(field(e, "streak", 0))
 	_sales += 1
-	handle("give", field(e, "id", ""), here)
+	# Goods and money have been heard already where there was change to count.
+	var settled: bool = field(e, "given") != null
+	if not settled:
+		handle("give", field(e, "id", ""), here)
 	if not till_by_mark:
 		play("till", till)
 		play("till_shut", till, {"delay": 0.95})
@@ -299,7 +390,9 @@ func _serve(e: Variant, g: Variant) -> void:
 			play("streak")
 	_say(g, "happy", 0.18)
 	# How they pay is their own business. Some of it goes on after they have turned to leave.
-	if _sales % 3 == 1:
+	if settled:
+		pass
+	elif _sales % 3 == 1:
 		play("card_tap", Vector3(TERMINAL.x, 1.1, z), {"delay": 0.3})
 		play("card_ok", Vector3(TERMINAL.x, 1.1, z), {"delay": 0.55, "gain": 0.7})
 	else:

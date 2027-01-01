@@ -36,8 +36,15 @@ func test_nothing_begins_before_the_clock() -> void:
 	same([n.phase, n.clock, n.guests.size(), n.bus.phase], ["prep", Night.EARLY, 0, "away"], "and nothing has happened")
 	# Some work.
 	var dirty := _dirt()
-	n.walk_to(3.0, 2.0)
 	app.controls.mop_on = true
+	n.walk_to(3.0, 2.0)
+	await wait_for(func() -> bool: return not n.clerk.path, "there", 20.0)
+	same(n.clerk.mopping, false, "nobody mops without a mop")
+	app.controls.mop_on = false
+	await _walk_to({"kind": "mop"})
+	await wait_for(func() -> bool: return not n.mop_at, "out of its corner", 5.0)
+	app.controls.mop_on = true
+	n.walk_to(4.2, 2.4)
 	await wait_for(func() -> bool: return n.tally.mopped > 1.0, "some mopping", 20.0)
 	app.controls.mop_on = false
 	await wait_for(func() -> bool: return not n.clerk.path, "done", 20.0)

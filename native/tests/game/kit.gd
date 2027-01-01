@@ -70,13 +70,16 @@ func top() -> String:
 	return str(app.ui._names.get(app.ui.stack.top(), "")) if app and app.ui.stack.top() else ""
 
 
-## Put away whatever lies on top before anything can be done: letters, what is new, Odete's card.
-func read_all() -> void:
+## Put away whatever lies on top before anything can be done: letters, what is new, Odete's card. Says how many letters.
+func read_all() -> int:
+	var letters := 0
 	for i in 40:
 		if not top() in ["note", "unlocked", "house"]:
 			break
+		letters += int(top() == "note")
 		app.ui.stack.key("act")
 		await frames(6)
+	return letters
 
 
 func on_screen(name: String, secs := 30.0) -> bool:

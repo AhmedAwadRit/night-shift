@@ -47,6 +47,7 @@ func test_held_against_what_was_asked() -> void:
 func _at_the_machine() -> Night:
 	await start(["--night", "3", "--seed", "4", "--skill", "expert"])
 	await in_mode("night")
+	await read_all()
 	app.mode.ropes(false)
 	var n: Night = app.mode.night
 	n.plan[0].pax.clear()
@@ -64,6 +65,12 @@ func _at_the_machine() -> Night:
 	_machine(n)
 	await on_screen("prep", 10.0)
 	return n
+
+
+## Whoever counts out money for it gets their change, to the cent.
+func _paid(n: Night, g: Guest) -> void:
+	if g.state == "paying":
+		n.settle(g, g.bill.due)
 
 
 func _machine(n: Night) -> void:
@@ -100,7 +107,8 @@ func test_one_with_the_keys() -> void:
 	check(app.world.clerk.visible, "and the clerk is there again")
 	app.switches.fast = 12.0
 	n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
-	await wait_for(func() -> bool: return n.tally.served == 1, "handed over", 20.0)
+	await wait_for(func() -> bool: return n.tally.served == 1 or g.state == "paying", "handed over", 20.0)
+	_paid(n, g)
 	same([n.tally.perfect, n.clerk.hands.size(), n.clerk.made.size()], [1, 0, 0], "and right")
 
 
@@ -123,7 +131,8 @@ func test_left_alone_it_leaves_nothing() -> void:
 	app.switches.fast = 12.0
 	var g := n.guests[0]
 	n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
-	await wait_for(func() -> bool: return n.tally.served == 1, "they take it all the same", 20.0)
+	await wait_for(func() -> bool: return n.tally.served == 1 or g.state == "paying", "they take it all the same", 20.0)
+	_paid(n, g)
 	same([n.tally.tips, n.tally.perfect, g.says.tone], [0.0, 0, "note"], "but pay nothing for it and say so: %s" % g.says.text)
 
 
@@ -166,6 +175,7 @@ func test_a_sandwich_made_here() -> void:
 	same([n.bench.id, n.bench.order, g.ordered], ["sandwich", g.order, true], "and they have said how")
 	n.made(board, "sandwich", Handmade.rightly("sandwich", g.order))
 	n.offer(g)
+	_paid(n, g)
 	same([g.state, n.clerk.hands.size(), n.clerk.made.size()], ["thanking", 0, 0], "handed over")
 	same(n.tally.sales, Data.PRODUCTS.sandwich.price + 1.0, "for a euro more")
 
@@ -189,6 +199,7 @@ func test_one_out_of_the_fridge_and_one_off_the_board() -> void:
 	n._use_machine(board)
 	same([c.hands.size(), c.made.size()], [2, 1], "one of each")
 	n.offer(g)
+	_paid(n, g)
 	same([c.hands.size(), c.made.size(), n.tally.perfect], [1, 0, 1], "they get the one that was made for them")
 	n._reshelve(c.hands.pop_back())
 	same([fridge.state.qty, board.state.qty], [there, 0], "and the other is a fridge's business")
@@ -198,6 +209,7 @@ func test_one_out_of_the_fridge_and_one_off_the_board() -> void:
 	g.ordered = true
 	n._use_slot(_slot(n, "fridge"))
 	n.offer(g)
+	_paid(n, g)
 	same([g.state, n.tally.sales, n.tally.botched], ["thanking", Data.PRODUCTS.sandwich.price, 0], "one out of the fridge will do: %s" % g.says.text)
 
 

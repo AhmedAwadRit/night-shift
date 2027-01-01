@@ -29,6 +29,9 @@ const SILENT := {
 	"board": "the ending does", "stay": "the ending does",
 	"bell": "the director rings it", "punch": "a question comes first", "prepare": "what is made is heard by itself",
 	"computer": "its screen does", "stockroom": "the curtain does", "at-counter": "they only stand there",
+	"doom": "a scene of its own begins, and says it", "kept": "nothing has happened, which is the point", "still": "the lights and the rule about them do",
+	"phone-stop": "the ringing is over by itself", "punched-again": "a question comes first", "inspect": "the card that comes up does", "blink": "the lamps do",
+	"card": "the card does", "repair": "what is mended is heard by itself", "mop-taken": "it is wrung out first", "quirk": "the lamp that goes down for it does",
 	"arrive": "they are still out in the rain", "story": "the screen with their words does", "farewell": "their feet do",
 }
 ## Tests may ask for sounds that do not exist, to see what happens.

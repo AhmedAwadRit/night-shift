@@ -13,6 +13,7 @@ func _night() -> void:
 	await in_mode("night")
 	# As in a window of its own: a quiet one has nobody to look away.
 	app.switches.quiet = false
+	await read_all()
 
 
 func test_looking_away_pauses_the_night() -> void:

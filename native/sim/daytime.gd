@@ -311,19 +311,8 @@ const LENDS := 60.0
 ## put it on where there is no room.
 static func need(s: Save) -> float:
 	var sum := 0.0
-	var short := {}
-	for id in Shop.missing_stock(s):
-		if not Data.PRODUCTS[id]:
-			continue
-		if not free_place(s, id):
-			short[holder_for(id)] = short.get(holder_for(id), 0) + 1
-		if not Shop.is_machine(holder_for(id)) and not Stockroom.has(s, id) and not s.ordered.get(id, 0):
-			sum += Stockroom.box_price(id)
-	for id in Stockroom.gone(s):
-		if Shop.wanted_by(s.night, true).has(id):
-			sum += Stockroom.box_price(id)
-	for kind: String in short:
-		sum += Data.FIXTURES[kind].price * ceilf(float(short[kind]) / Data.FIXTURES[kind].slots)
+	for e in Errands.of(s):
+		sum += e.cost
 	return sum
 
 

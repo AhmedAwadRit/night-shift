@@ -6,6 +6,7 @@ extends Node3D
 const Kit := preload("res://view/room/kit.gd")
 const Models := preload("res://view/room/models.gd")
 const HandBasket := preload("res://view/room/hand_basket.gd")
+const Works := preload("res://view/room/works.gd")
 const LAMP := Vector3(0.24, 2.44, 1.35)
 const TOP := 1.03
 const GLASS_AT := Vector3(6.35, 0, -0.34)
@@ -88,7 +89,7 @@ func begin(world: World, n: Night) -> void:
 		_make_phone(Vector3(Night.PHONE_X + 0.1, TOP, dm.counter + 0.66))
 		_make_card(Vector3(0.03, 1.38, dm.d - Night.CARD))
 	if n.faults:
-		_make_box(Vector3(0.02, 0.84, Faults.box_z(dm)))
+		_make_box(Works.FOOT + Vector3(0, 0, Faults.box_z(dm)))
 		var at: PackedFloat64Array = n.faults.drain
 		if at:
 			_make_drain(Vector3(at[0], 0.0, at[1]))
@@ -211,12 +212,12 @@ func _make_box(at: Vector3) -> void:
 	var k := Kit.new()
 	k.box(Vector3(0.34, 0.42, 0.07), "#6f7d77", Vector3(0, 0, 0.035))
 	k.box(Vector3(0.28, 0.36, 0.01), "#1a2422", Vector3(0, 0.03, 0.071))
-	for i in 3:
-		k.round_([[0.0, 0.03], [0.03, 0.026]], "#efe6d0", Vector3(-0.085 + i * 0.085, 0.27, 0.074), Vector3(PI / 2.0, 0, 0), 10)
-		k.round_([[0.0, 0.03], [0.03, 0.026]], "#efe6d0" if i != 1 else "#4a2a1a", Vector3(-0.085 + i * 0.085, 0.16, 0.074), Vector3(PI / 2.0, 0, 0), 10)
-	k.box(Vector3(0.2, 0.03, 0.008), "#d9b36a", Vector3(0, 0.065, 0.076))
-	k.round_([[0.0, 0.018], [0.9, 0.018]], "#48544f", Vector3(0.0, 0.42, 0.03), Vector3.ZERO, 6)
+	k.round_([[0.0, 0.018], [0.74, 0.018]], "#48544f", Vector3(0.0, 0.42, 0.03), Vector3.ZERO, 6)
 	_box.add_child(k.done())
+	# The bench in prep/fuse_bench.gd puts its own in their place, and hides these as long as it is there.
+	var works := Works.fuses(Mend.of("fuse", _night.save.seed + _night.save.night) as FuseMend)
+	works.add_to_group("fuse_works")
+	_box.add_child(works)
 	_door = Node3D.new()
 	_door.position = Vector3(-0.17, 0, 0.11)
 	var d := Kit.new()
@@ -239,6 +240,7 @@ func _make_drain(at: Vector3) -> void:
 	for i in 6:
 		k.box(Vector3(0.25, 0.006, 0.014), "#82918a", Vector3(0, 0.008, -0.105 + i * 0.042))
 	_drain.add_child(k.done())
+	_drain.add_to_group("drain_works")
 	add_child(_drain)
 
 

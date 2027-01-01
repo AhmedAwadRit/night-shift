@@ -156,13 +156,26 @@ func _take_hold() -> void:
 	if _out or not at:
 		return
 	_down = true
+	var was := _spot(at)
 	prep.press(at)
 	_look()
 	if data.get("first", false) and not prep.held and prep.next():
 		at = prep.next()
-	elif not at and _things:
-		at = _things[floori(_things.size() / 2.0)].id
+	elif not at:
+		at = _near(was)
 	_tell()
+
+
+## The hand stays where it is and lies on whatever can be done there now. On starting again it never lies by itself.
+func _near(from: Vector2) -> String:
+	var best := ""
+	var near := INF
+	for t in _things:
+		var d := _spot(t.id).distance_to(from)
+		if d < near and not t.why and t.id != "clear" and t.id != "again":
+			near = d
+			best = t.id
+	return best
 
 
 func _let_go() -> void:

@@ -263,7 +263,7 @@ static func is_machine(kind: String) -> bool:
 
 ## What comes out of it, or "".
 static func makes(kind: String) -> String:
-	return {"coffee": "coffee", "grill": "hotdog", "deli": "sandwich", "noodles": "noodles", "slush": "slush", "waffle": "waffle"}.get(kind, "")
+	return {"coffee": "coffee", "grill": "hotdog", "deli": "sandwich", "noodles": "noodles", "slush": "slush", "waffle": "waffle", "microwave": "meal"}.get(kind, "")
 
 
 ## What a full delivery would cost right now.

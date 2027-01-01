@@ -54,6 +54,22 @@ extends Node
 #
 # Names with a dash, and the browser version's own names, work as well: "bus-in", "putback".
 
+## What is heard of the last thing that happens to the clerk, moment by moment (view/kills/).
+const KILLS := {
+	"lamps": [["tube_flicker"]], "split": [["kill_split"]], "apron": [["cloth", {"delay": 0.1}]], "lamp": [["tube_off"]], "dark": [["power_off"]], "blink": [["tube_off", {"gain": 0.6}]],
+	"wings": [["kill_wings"]], "land": [["kill_fall"]], "fold": [["kill_wings", {"pitch": 0.7, "gain": 0.7}]], "bite": [["kill_bite"]], "drink": [["kill_drink"]], "full": [["kill_gulp"]], "bone": [["kill_crunch"]],
+	"moth_open": [["kill_split", {"pitch": 1.2}]], "open": [["kill_split", {"pitch": 0.8}]],
+	"flood": [["kill_flood"]], "under": [["kill_under"]], "alan": [["kill_under", {"pitch": 0.7}]], "reservoir_drain": [["drain_away", {"pitch": 0.7, "gain": 1.6}]], "shoes": [["kill_drip"], ["kill_drip", {"delay": 0.4, "pitch": 0.9}]],
+	"dig": [["kill_roots", {"pitch": 1.2}]], "pull": [["kill_grab"], ["kill_crunch", {"delay": 0.08, "gain": 0.7}]], "wring": [["kill_squeeze"]], "squeeze": [["kill_squeeze", {"pitch": 0.9}]], "gulp": [["kill_gulp"]], "sprout": [["kill_roots", {"gain": 0.7, "pitch": 1.4}]], "roots": [["kill_roots"]],
+	"rise": [["kill_wings"]], "cloud": [["kill_wings", {"pitch": 1.3}]], "peck": [["kill_peck"]], "bare": [["kill_rattle"]], "pigeons_off": [["kill_wings", {"gain": 0.8}]], "clatter": [["kill_rattle"], ["kill_fall", {"gain": 0.5}]],
+	"step": [["step_ice", {"gain": 1.6, "pitch": 0.7}]], "breath": [["kill_frost", {"gain": 0.8}]], "frozen": [["kill_frost"]], "tap": [["knock", {"pitch": 1.3}]], "shatter": [["kill_shatter"]], "piece": [["step_ice"]],
+	"scrape": [["kill_scrape"]], "statue_scrape": [["kill_stone"]], "neck": [["kill_crunch"]], "crack": [["kill_stone", {"pitch": 1.3}]], "plinth": [["kill_stone", {"pitch": 0.8}], ["kill_fall", {"delay": 0.1}]],
+	"arms": [["kill_grab"]], "roar": [["kill_roar"]], "crunch": [["kill_bite"], ["kill_crunch", {"delay": 0.05}]], "rattle": [["kill_rattle"]], "topple": [["kill_fall"], ["kill_rattle", {"delay": 0.05}]], "legs": [["kill_fall", {"gain": 0.7}]],
+	"static": [["kill_static"]], "cut": [["kill_cut"]], "slip": [["kill_cut", {"pitch": 0.8}], ["kill_split", {"gain": 0.4, "pitch": 1.4}]], "hold": [["kill_static", {"gain": 0.5}]], "apart": [["kill_fall"], ["kill_split"]], "slab": [["kill_bite", {"gain": 0.8, "pitch": 0.8}]], "signal_off": [["computer_off"]],
+	"stain": [["kill_drip"]], "hands": [["kill_split", {"pitch": 0.7}]], "grab": [["kill_grab"]], "fall": [["kill_fall"]], "gurgle": [["fault_drain"]], "clean": [["mop_wet"]], "mop": [["mop_down"]],
+	"curtain": [["curtain"]], "creak": [["kill_creak"]], "off": [["tube_off"]],
+}
+
 const Desk := preload("res://audio/desk.gd")
 const Shelf := preload("res://audio/shelf.gd")
 const Players := preload("res://audio/players.gd")
@@ -224,9 +240,10 @@ func making(prep: RefCounted, at: Variant = null) -> void:
 ## A moment of the last thing that happens to the clerk tonight: view/kills/. Each has a sound of its own, or one that
 ## fits all of them.
 func kill(by: String, what: String, at: Variant = null) -> void:
-	for n: String in ["kill_%s_%s" % [by, what], "kill_" + what]:
-		if _shelf.find(n):
-			play(n, at)
+	for n: String in ["%s_%s" % [by, what], what]:
+		if KILLS.has(n):
+			for s: Array in KILLS[n]:
+				_answers.play(s[0], at, (s[1] as Dictionary).duplicate() if s.size() > 1 else {})
 			return
 
 
@@ -316,6 +333,8 @@ func scene(which: String, night := _night_no, jukebox := false) -> void:
 	_answers.change()
 	_hands.change()
 	_throats.quiet()
+	if which == "doom":
+		play("doom")
 
 
 ## The first time a sound is heard it may do something to everything else.

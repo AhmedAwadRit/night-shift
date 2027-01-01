@@ -11,6 +11,377 @@
   "takes": 4,
   "when": "every few minutes, from the far end of the terminus"
  },
+ "bench_air": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "The same bell, sucking",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.34,
+  "takes": 3,
+  "when": "the plunger only finds air"
+ },
+ "bench_basket": {
+  "clips": [
+   "50755",
+   "78967",
+   "79390",
+   "389693",
+   "433887"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -33,
+  "made": "Water let go of by wire, two shakes, and something soft",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.864,
+  "takes": 2,
+  "when": "the basket comes up out of the pot, is shaken and emptied"
+ },
+ "bench_batter": {
+  "clips": [
+   "417995"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -38,
+  "made": "Something thick, falling on something hot",
+  "peak": -1.5,
+  "seam": 0.1,
+  "secs": 3.0,
+  "takes": 1,
+  "when": "while batter runs into the iron"
+ },
+ "bench_beep": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -35,
+  "made": "A cheap buzzer in a plastic case",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.085,
+  "takes": 1,
+  "when": "a button of the oven is pressed"
+ },
+ "bench_burst": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -27,
+  "made": "A wet pop in a tin box",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.64,
+  "takes": 2,
+  "when": "something has gone off in the oven"
+ },
+ "bench_chunk": {
+  "clips": [
+   "406248",
+   "406250"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -31,
+  "made": "Ice breaking, and its pieces on the floor",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.502,
+  "takes": 3,
+  "when": "a lump of ice comes away"
+ },
+ "bench_ding": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "The same buzzer, three times",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.94,
+  "takes": 1,
+  "when": "the oven is done"
+ },
+ "bench_door": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -32,
+  "made": "A latch on two springs, and a hollow door stopping",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.32,
+  "takes": 3,
+  "when": "the oven door opens"
+ },
+ "bench_find": {
+  "clips": [
+   "50755",
+   "388014"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -28,
+  "made": "The pipe letting go of it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.704,
+  "takes": 2,
+  "when": "something comes up out of the drain"
+ },
+ "bench_fork": {
+  "clips": [
+   "388572",
+   "391128"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -34,
+  "made": "Four small holes in tight plastic",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.694,
+  "takes": 1,
+  "when": "a fork goes through the film, four times"
+ },
+ "bench_fuse_in": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -33,
+  "made": "The same thread the other way, and the end of it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.45,
+  "takes": 2,
+  "when": "a fuse is screwed in"
+ },
+ "bench_fuse_out": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -34,
+  "made": "Porcelain turning in a brass thread",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.35,
+  "takes": 2,
+  "when": "a fuse is unscrewed"
+ },
+ "bench_grate": {
+  "clips": [
+   "188204"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -29,
+  "made": "Cast iron out of its frame, over tiles, and down",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.94,
+  "takes": 2,
+  "when": "the grate of the drain is lifted off, or put back"
+ },
+ "bench_hum": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -38,
+  "made": "A transformer, its fan, and a glass plate going round on three little wheels",
+  "peak": -1.5,
+  "seam": 0.29,
+  "secs": 4.0,
+  "takes": 1,
+  "when": "while the oven is on"
+ },
+ "bench_iron": {
+  "clips": [
+   "215472",
+   "215473",
+   "417995"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -29,
+  "made": "Cast iron coming down on cast iron, and the batter answering",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.23,
+  "takes": 3,
+  "when": "the waffle iron shuts"
+ },
+ "bench_nest": {
+  "clips": [
+   "79390"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -33,
+  "made": "Dry sticks in a hand, and then under water",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.65,
+  "takes": 3,
+  "when": "dry noodles go into the pot"
+ },
+ "bench_open": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "A lid let go by what stuck to it, and steam",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.75,
+  "takes": 2,
+  "when": "the waffle iron is opened"
+ },
+ "bench_plug": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -32,
+  "made": "Two pins in a socket",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.13,
+  "takes": 2,
+  "when": "a plug goes in, or comes out"
+ },
+ "bench_plunge": {
+  "clips": [
+   "50755",
+   "79390",
+   "388014"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -27,
+  "made": "A rubber bell on water: pressed, and let go",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.51,
+  "takes": 4,
+  "when": "the plunger goes down"
+ },
+ "bench_pop": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -24,
+  "made": "A short circuit in a tin box",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.52,
+  "takes": 2,
+  "when": "the wrong fuse goes"
+ },
+ "bench_scrape": {
+  "clips": [
+   "406248",
+   "406250"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -34,
+  "made": "A steel edge over ice and fins, to and fro",
+  "peak": -1.5,
+  "seam": 0.04,
+  "secs": 1.48,
+  "takes": 1,
+  "when": "while ice is scraped off the coil"
+ },
+ "bench_shut": {
+  "clips": [
+   "215472",
+   "215473"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -30,
+  "made": "A hollow door meeting its case, and two hooks",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.282,
+  "takes": 3,
+  "when": "the oven door shuts"
+ },
+ "bench_slush": {
+  "clips": [
+   "406248",
+   "406250"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -36,
+  "made": "Crushed ice coming out of a pipe in lumps",
+  "peak": -1.5,
+  "seam": 0.01,
+  "secs": 3.0,
+  "takes": 1,
+  "when": "while a tap of the slush machine is open"
+ },
+ "bench_switch": {
+  "clips": [
+   "215472",
+   "215473"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -27,
+  "made": "A spring, a copper blade, and the box it is in",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.43,
+  "takes": 2,
+  "when": "the big switch is thrown"
+ },
+ "bench_thump": {
+  "clips": [
+   "215472",
+   "215473",
+   "416285",
+   "416288",
+   "419471"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -25,
+  "made": "A rubber mallet on a tin wall, and every bottle behind it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.533,
+  "takes": 3,
+  "when": "the fridge is thumped"
+ },
+ "bench_tin": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -33,
+  "made": "A small tin door with a dry hinge",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.78,
+  "takes": 2,
+  "when": "the door of the fuse box is opened"
+ },
+ "bench_turn": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "An axle that wants oil, and its stop",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.7,
+  "takes": 2,
+  "when": "the waffle iron is turned over"
+ },
  "box_open": {
   "clips": [
    "334214",
@@ -273,6 +644,18 @@
   "secs": 0.344,
   "takes": 4,
   "when": "cardboard is handled"
+ },
+ "case_latch": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "Two brass latches, one after the other",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.27,
+  "takes": 1,
+  "when": "the inspector has come in, and has a case"
  },
  "cat_purr": {
   "clips": [
@@ -653,6 +1036,18 @@
   "takes": 1,
   "when": "when it starts to get light"
  },
+ "doom": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -22,
+  "made": "The shop's own hum going down an octave, and the blood in one's ears",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 5.5,
+  "takes": 1,
+  "when": "the last lamp is out"
+ },
  "door_open": {
   "clips": [
    "257908",
@@ -687,6 +1082,18 @@
   "secs": 1.377,
   "takes": 2,
   "when": "the doors slide together"
+ },
+ "drain_away": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "Water going down a pipe, and the air after it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.7,
+  "takes": 1,
+  "when": "the drain takes its water again"
  },
  "drip": {
   "clips": [
@@ -744,6 +1151,35 @@
   "secs": 0.63,
   "takes": 4,
   "when": "something is knocked off a shelf"
+ },
+ "fault_drain": {
+  "clips": [
+   "79390",
+   "388014"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -27,
+  "made": "A pipe bringing up air and then what was under it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.49,
+  "takes": 2,
+  "when": "the drain gives something back"
+ },
+ "fault_fuse": {
+  "clips": [
+   "215472"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -23,
+  "made": "A crack in the wall, and everything that hums running down",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.53,
+  "takes": 1,
+  "when": "a fuse goes, and the lights with it"
  },
  "flip_leaf": {
   "clips": [],
@@ -1176,6 +1612,18 @@
   "takes": 3,
   "when": "something in wrap packaging changes hands"
  },
+ "glass_tap": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "One fingernail on a big pane, twice, and a rest",
+  "peak": -1.5,
+  "seam": 0.0,
+  "secs": 1.7,
+  "takes": 1,
+  "when": "while somebody taps at the window"
+ },
  "grill_sizzle": {
   "clips": [
    "417995"
@@ -1255,6 +1703,18 @@
   "secs": 1.308,
   "takes": 1,
   "when": "somebody who missed the bus starts lending a hand"
+ },
+ "hour": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -31,
+  "made": "A steel rod struck inside a small case",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.4,
+  "takes": 1,
+  "when": "one stroke of the clock on the wall"
  },
  "incident_beetroot": {
   "clips": [],
@@ -1414,6 +1874,337 @@
   "takes": 1,
   "when": "somebody leaves you something to remember them by"
  },
+ "kill_bite": {
+  "clips": [
+   "406248",
+   "406250"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -22,
+  "made": "Cracks and something wet, both at once",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.34,
+  "takes": 3,
+  "when": "teeth, or what it has instead"
+ },
+ "kill_creak": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -29,
+  "made": "Wood and rope under a load",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.1,
+  "takes": 2,
+  "when": "something hangs, or bends, and is heavy"
+ },
+ "kill_crunch": {
+  "clips": [
+   "406248",
+   "406250"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -23,
+  "made": "Dry wood broken, slowed, with a body under it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.489,
+  "takes": 3,
+  "when": "bone goes"
+ },
+ "kill_cut": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -25,
+  "made": "A switch thrown inside a tube",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.3,
+  "takes": 3,
+  "when": "a piece of the picture is moved aside"
+ },
+ "kill_drink": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -27,
+  "made": "A swallow, from close by",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.48,
+  "takes": 3,
+  "when": "it drinks"
+ },
+ "kill_drip": {
+  "clips": [
+   "389693",
+   "433887"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -31,
+  "made": "A drop in a quiet room",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.13,
+  "takes": 3,
+  "when": "one drop, and where it lands"
+ },
+ "kill_fall": {
+  "clips": [
+   "208689",
+   "215472",
+   "215473",
+   "416285",
+   "416288",
+   "419471"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -22,
+  "made": "A great soft weight arriving, and the shelves answering",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.696,
+  "takes": 2,
+  "when": "somebody heavy is on the floor"
+ },
+ "kill_flood": {
+  "clips": [
+   "50755",
+   "79390",
+   "388014"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -22,
+  "made": "A great deal of water arriving at once",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 3.2,
+  "takes": 1,
+  "when": "the shop fills up"
+ },
+ "kill_frost": {
+  "clips": [
+   "406248",
+   "406250"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -27,
+  "made": "Hundreds of small cracks running outwards",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.5,
+  "takes": 1,
+  "when": "ice goes over everything, and then over you"
+ },
+ "kill_grab": {
+  "clips": [
+   "208689"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -23,
+  "made": "A hand closing on a coat with somebody in it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.3,
+  "takes": 2,
+  "when": "it has hold of you"
+ },
+ "kill_gulp": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -25,
+  "made": "One big swallow",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.48,
+  "takes": 1,
+  "when": "it swallows"
+ },
+ "kill_peck": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -27,
+  "made": "Small hard taps on something that gives",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.416,
+  "takes": 5,
+  "when": "beaks"
+ },
+ "kill_rattle": {
+  "clips": [
+   "406271",
+   "406272",
+   "406273",
+   "406275",
+   "406276",
+   "406277",
+   "406278"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -27,
+  "made": "Dry wood in a box, a lot of it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.904,
+  "takes": 2,
+  "when": "loose bones"
+ },
+ "kill_roar": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -21,
+  "made": "A bus that will not turn over, slowed, and a throat as big as the door",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.5,
+  "takes": 1,
+  "when": "it roars, and is sorry afterwards"
+ },
+ "kill_roots": {
+  "clips": [
+   "235561"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -26,
+  "made": "Earth pushed aside, and green wood bending",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.4,
+  "takes": 1,
+  "when": "something has taken root"
+ },
+ "kill_scrape": {
+  "clips": [
+   "188204"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -26,
+  "made": "A heavy thing dragged, slowed",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.286,
+  "takes": 3,
+  "when": "fingers, claws or stone over the floor"
+ },
+ "kill_shatter": {
+  "clips": [
+   "32912",
+   "215473",
+   "272022",
+   "353105",
+   "406248",
+   "406250"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -21,
+  "made": "Ice and glass, all of it at once, and then the last of it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.066,
+  "takes": 1,
+  "when": "what was frozen falls to pieces"
+ },
+ "kill_split": {
+  "clips": [
+   "208689"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -25,
+  "made": "A coat torn down its length, and something wet under it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.71,
+  "takes": 1,
+  "when": "what they wore opens"
+ },
+ "kill_squeeze": {
+  "clips": [
+   "50755",
+   "79390"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -25,
+  "made": "Cloth and water twisted together until there is nothing left in it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.9,
+  "takes": 2,
+  "when": "something is wrung out"
+ },
+ "kill_static": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -27,
+  "made": "A set between two stations",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.3,
+  "takes": 1,
+  "when": "the picture goes, with you in it"
+ },
+ "kill_stone": {
+  "clips": [
+   "188204",
+   "406248",
+   "406250"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -23,
+  "made": "Marble dragged over marble, slowed, with a crack in it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.8,
+  "takes": 2,
+  "when": "stone moves, or breaks"
+ },
+ "kill_under": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -28,
+  "made": "Everything through a wall of water, and bubbles",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.4,
+  "takes": 1,
+  "when": "under water, the last air goes up"
+ },
+ "kill_wings": {
+  "clips": [
+   "208689"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -26,
+  "made": "Dry cloth beaten, slow and then fast",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.105,
+  "takes": 2,
+  "when": "a great many wings, or two big ones"
+ },
  "knock": {
   "clips": [
    "406271",
@@ -1452,6 +2243,46 @@
   "takes": 5,
   "when": "Taps, a dash: the knuckle set down and drawn over the wood, three times as long"
  },
+ "lamp_low": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -30,
+  "made": "A filament singing, and the lamp swinging on its flex",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.1,
+  "takes": 1,
+  "when": "a lamp over the counter goes down to half"
+ },
+ "lamp_out": {
+  "clips": [
+   "32912",
+   "272022",
+   "353105"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -21,
+  "made": "A bulb bursting, its glass on the counter, and a low note that stays a while",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.2,
+  "takes": 1,
+  "when": "a lamp over the counter goes out"
+ },
+ "lamp_up": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -30,
+  "made": "A switch, and a warm glass note coming up",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.33,
+  "takes": 1,
+  "when": "a lamp over the counter comes back"
+ },
  "learned": {
   "clips": [
    "428338"
@@ -1483,6 +2314,36 @@
   "secs": 0.474,
   "takes": 3,
   "when": "a fitting is picked up"
+ },
+ "lodger_there": {
+  "clips": [
+   "188204"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -33,
+  "made": "Something heavy and wet put down slowly, a long way off",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.6,
+  "takes": 3,
+  "when": "somebody who did not come in through the door is standing in the far corner"
+ },
+ "lodger_under": {
+  "clips": [
+   "416285",
+   "416288",
+   "419471"
+  ],
+  "family": "third",
+  "from": "recorded",
+  "loud": -27,
+  "made": "Knuckles on the underside of a floor",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.88,
+  "takes": 2,
+  "when": "the one from the corner is under the floor, where the clerk stands"
  },
  "loft_bird": {
   "clips": [],
@@ -1640,6 +2501,54 @@
   "secs": 1.406,
   "takes": 13,
   "when": "a perfect sale; one rung higher for each in a row"
+ },
+ "phone_down": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -30,
+  "made": "Hard plastic on two springs, and a bell that felt it",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.75,
+  "takes": 2,
+  "when": "the receiver is put down"
+ },
+ "phone_line": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -35,
+  "made": "A bad line, breath, and a voice that is only the shape of one",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 2.6,
+  "takes": 3,
+  "when": "somebody is on the line who should not be"
+ },
+ "phone_ring": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -27,
+  "made": "Two brass bells and a hammer between them, in a plastic case",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.9,
+  "takes": 2,
+  "when": "the telephone rings, once for each ring"
+ },
+ "phone_up": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -32,
+  "made": "Hard plastic off two springs",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 0.18,
+  "takes": 2,
+  "when": "the receiver is taken up"
  },
  "photo_flash": {
   "clips": [
@@ -2846,6 +3755,18 @@
   "secs": 3.589,
   "takes": 1,
   "when": "you see what somebody really is for the first time"
+ },
+ "rule": {
+  "clips": [],
+  "family": "third",
+  "from": "synthesised",
+  "loud": -29,
+  "made": "A pin coming out of cork, and the piano in the flat upstairs",
+  "peak": -1.5,
+  "seam": null,
+  "secs": 1.55,
+  "takes": 1,
+  "when": "one of Odete's rules has been broken"
  },
  "salt": {
   "clips": [

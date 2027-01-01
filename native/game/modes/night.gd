@@ -90,7 +90,8 @@ func tick(real: float) -> void:
 	var held := app.ui.stack.depth() > 0 and not beside
 	var dt := app.director.shop_time(real) * app.switches.fast * (MEANWHILE if beside else 1.0)
 	if not running():
-		app.world.update(dt, real)
+		# However fast the night is played: what is done to the clerk takes its time.
+		app.world.update(real if kill else dt, real)
 		return
 	if held or app.changing:
 		app.world.update(0.0, real, _left / STEP)
@@ -109,7 +110,7 @@ func tick(real: float) -> void:
 		app.ui.hud.teach(coach.mark(), coach.can_skip())
 		app.world.mark(null if app.ui.beside() else night)
 		app.world.till(app.save.money)
-	app.world.update(dt + gone, real, clampf(_left / STEP, 0.0, 1.0))
+	app.world.update(real if kill else dt + gone, real, clampf(_left / STEP, 0.0, 1.0))
 
 
 func _step() -> void:
@@ -488,7 +489,7 @@ func _counted(back: float) -> void:
 func rules_of_the_house() -> void:
 	if bot or not night.house or not app.ui.SCREENS.has("house"):
 		return
-	app.ui.open("house", {"rules": night.house.card(), "night": night.save.night, "inspector": Data.INSPECTOR if night.inspector and Inspector.due(night.save.night) else ""})
+	app.ui.open("house", {"rules": night.house.card(), "night": night.save.night, "inspector": Data.INSPECTOR if night.inspector and Inspector.due(night.save.night) else "", "special": Data.SPECIALS[night.special] if night.special else {}})
 	app.came.emit("house")
 
 

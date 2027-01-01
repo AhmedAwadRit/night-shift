@@ -181,7 +181,7 @@ func _play(real: float) -> void:
 		Bot.day_shift(app.save)
 		app.mode._done("")
 		top.act("open_up")
-	elif top is UiNote or top is UiReceipt or top is UiLines or top is UiKeepsake or top is UiTitle or top is UiCards:
+	elif top is UiNote or top is UiReceipt or top is UiLines or top is UiKeepsake or top is UiTitle or top is UiCards or top is UiUnlocked or top is UiHouse or top == ui.screen("doomed"):
 		ui.stack.key("act")
 	else:
 		ui.stack.key("back")
