@@ -1,0 +1,457 @@
+{
+"FOLK": {
+  "oldman": {
+    "name": "Cardigan", "what": "The N2, withdrawn", "from": 3, "truth": "oldbus", "pace": 1.0,
+    "visits": {"first": "a1", "begs": "b1", "runs": "c1", "sits": "d1", "sits2": "d9", "hook": "e1", "runs2": "f1"},
+    "nodes": {
+      "a1": {"say": "Good evening. A large coffee, please. Black.", "then": "a2"},
+      "a2": {"say": "With petrol in it.", "choices": [
+        {"text": "In the coffee?", "to": "a3"},
+        {"text": "Leaded or unleaded?", "to": "a4"},
+        {"text": "I can do you a normal one.", "to": "a6"},
+        {"text": "No. Sorry.", "to": "a7"}]},
+      "a3": {"say": "In the coffee. I'm not an animal. The drivers keep a red can by the bins.", "choices": [
+        {"text": "What is it for?", "to": "a5"},
+        {"text": "All right. Large, black, splash of petrol.", "to": "a8"},
+        {"text": "I can do you a normal one.", "to": "a6"},
+        {"text": "I can't serve you that.", "to": "a7"}]},
+      "a4": {"say": "Ha. Leaded. They don't make it any more. They don't make most of me any more.", "choices": [
+        {"text": "What is it for?", "to": "a5"},
+        {"text": "All right. I'll find the can.", "to": "a8"},
+        {"text": "I can do you a normal one.", "to": "a6"},
+        {"text": "I still can't.", "to": "a7"}]},
+      "a5": {"say": "My chest. It won't turn over in the mornings. It coughs, and then it thinks about it.", "choices": [
+        {"text": "Look at the floor under him.", "if": ["@clean"], "to": "a9", "quiet": true},
+        {"text": "All right. I'll find the can.", "to": "a8"},
+        {"text": "I can do you a normal one.", "to": "a6"},
+        {"text": "You should see a doctor.", "to": "a7"}]},
+      "a6": {"say": "A normal one. I see. No, that's kind. I'll hold it, anyway.", "do": ["flag:plain", "back:2:begs", "order:coffee:large"]},
+      "a7": {"say": "No. Well. You have to ask, don't you. At my age you have to ask.", "do": ["flag:refused", "mood:upset", "back:2:begs", "leave"]},
+      "a8": {"say": "You would? Just like that? People usually want to see some sort of paper.", "do": ["flag:helped", "trust:2", "back:2:runs", "order:coffee:large:can"]},
+      "a9": {"note": "Two round headlamps look up out of the tiles. One of them is out. Across the forehead, in white on black: SORRY.", "do": ["flag:saw"], "then": "a10"},
+      "a10": {"say": "Please don't stare. I know about the lamp.", "choices": [
+        {"text": "I'll find the can.", "to": "a8"},
+        {"text": "You're a bus.", "to": "a11"},
+        {"text": "I still can't put petrol in a coffee.", "to": "a7"}]},
+      "a11": {"say": "I was the N2. Haven't you noticed there isn't one?", "choices": [
+        {"text": "I thought somebody couldn't count.", "to": "a12"},
+        {"text": "One coffee with petrol, then.", "to": "a8"},
+        {"text": "I'm sorry. I can't.", "to": "a7"}]},
+      "a12": {"say": "Forty-one years, and they gave the number to nobody. I took that as a compliment.", "choices": [
+        {"text": "One coffee with petrol, then.", "to": "a8"},
+        {"text": "I'm sorry. I can't.", "to": "a7"}]},
+
+      "b1": {"say": "It's me again. You said no. I remember that, it's one of the things I still do.", "if": ["refused"], "then": "b2", "else": "b1b"},
+      "b1b": {"say": "It's me again. The coffee was very good. It didn't do anything.", "then": "b2"},
+      "b2": {"say": "I wouldn't ask twice. Only I was pushed here tonight.", "choices": [
+        {"text": "Pushed?", "to": "b3"},
+        {"text": "What happens if you don't get it?", "to": "b4"},
+        {"text": "All right. With petrol.", "to": "b8"},
+        {"text": "No. I'm sorry.", "to": "b9"}]},
+      "b3": {"say": "Two lads and a dog. Up the hill from the depot. The dog was mostly there for morale.", "choices": [
+        {"text": "What happens if you don't get it?", "to": "b4"},
+        {"text": "All right. With petrol.", "to": "b8"},
+        {"text": "Sit down. I'll make you an ordinary one.", "to": "b7"},
+        {"text": "No. I'm sorry.", "to": "b9"}]},
+      "b4": {"say": "They come with a lorry. It's quite a nice lorry. It has a hook.", "choices": [
+        {"text": "Then it's large, black, with petrol.", "to": "b8"},
+        {"text": "Have you thought about stopping?", "to": "b6"},
+        {"text": "I can't. I really can't.", "to": "b9"}]},
+      "b6": {"say": "Stopping. I've only ever done it for a minute at a time. To let people on.", "choices": [
+        {"text": "There's a bench out there. Try it.", "to": "b7"},
+        {"text": "Forget I said it. With petrol.", "to": "b8"}]},
+      "b7": {"say": "Sit. At the stop. I've never seen it from that side.", "do": ["flag:retired", "trust:1", "back:3:sits", "order:coffee:large"]},
+      "b8": {"say": "Thank you. I'll pay you properly. I have the exact fare, I've had it for years.", "do": ["flag:helped", "trust:3", "back:2:runs", "order:coffee:large:can"]},
+      "b9": {"say": "No. No, you're careful. That's a good thing in a shop.", "do": ["flag:towed", "mood:upset", "back:3:hook", "leave"]},
+
+      "c1": {"say": "Listen.", "then": "c2"},
+      "c2": {"note": "Something under the cardigan turns over, catches, and settles into a hum. The teaspoons on the counter join in.", "then": "c3"},
+      "c3": {"say": "That's me. That's me, that is. First time since the clocks changed.", "choices": [
+        {"text": "You sound well.", "to": "c4"},
+        {"text": "You're rattling my spoons.", "to": "c5"},
+        {"text": "Where will you go?", "to": "c6"}]},
+      "c4": {"say": "I sound terrible. I always did. People set their watches by it.", "then": "c6"},
+      "c5": {"say": "They'll get used to it. There was a whole street that couldn't sleep without me.", "then": "c6"},
+      "c6": {"say": "I thought I'd do the route once more. Is there anybody waiting who isn't on the board?", "choices": [
+        {"text": "There's me.", "to": "c7"},
+        {"text": "Not that I know of.", "to": "c8"},
+        {"text": "Somebody always is.", "to": "c9"}]},
+      "c7": {"say": "You. Yes. I'd have said so, but it isn't polite. I'll keep you a seat warm.", "do": ["flag:seat", "trust:2"], "then": "c10"},
+      "c8": {"say": "Then I'll go round empty. That's allowed. You still stop at all the stops.", "then": "c10"},
+      "c9": {"say": "That's what I used to tell the office.", "do": ["trust:1"], "then": "c10"},
+      "c10": {"say": "The usual, please. And this is the fare. 1974. It hasn't gone up.", "do": ["pay:19.74", "back:4:runs2", "order:coffee:large:can"]},
+
+      "d1": {"say": "I've sat on that bench for three nights. Nobody told me there was a bench.", "choices": [
+        {"text": "You must have seen it before.", "to": "d2"},
+        {"text": "And? How is it?", "to": "d3"}]},
+      "d2": {"say": "From the front. Full of people who wanted something. It's different from the front.", "then": "d3"},
+      "d3": {"say": "The others dip their lights when they go past. I didn't ask them to.", "choices": [
+        {"text": "They know who you are.", "to": "d4"},
+        {"text": "Coffee? Ordinary?", "to": "d5"}]},
+      "d4": {"say": "I expect it's the cardigan.", "then": "d5"},
+      "d5": {"say": "An ordinary one, please. Large. I've nowhere to be.", "do": ["trust:2", "back:5:sits2", "order:coffee:large"]},
+      "d9": {"say": "I told a girl tonight which bus she wanted. She said thank you, driver.", "then": "d10"},
+      "d10": {"say": "Large and black, please. No petrol. I've been sleeping.", "do": ["trust:1", "order:coffee:large", "done"]},
+
+      "e1": {"as": "lorry", "say": "You the one on nights? I've got something for you. From an old boy in a cardigan.", "choices": [
+        {"text": "Where is he?", "to": "e2"},
+        {"text": "Was he angry?", "to": "e3"}]},
+      "e2": {"say": "The yard past the allotments. He gets the sun in the mornings. They've left him his seats.", "then": "e3"},
+      "e3": {"say": "He said give this to the one who said no, and no hard feelings. He said it twice.", "then": "e4"},
+      "e4": {"note": "It is a bell push, the red sort, on a piece of pole. STOPPING, it says, and it still lights up.", "do": ["flag:bell", "keep:bell_push"], "then": "e5"},
+      "e5": {"say": "Anyway. I'll have a sandwich, if there is one.", "do": ["order:sandwich", "done"]},
+
+      "f1": {"say": "I've been all the way round. Reservoir, allotments, the lot. I was eleven minutes late everywhere.", "choices": [
+        {"text": "Did anyone get on?", "to": "f2"},
+        {"text": "Only eleven?", "to": "f3"}]},
+      "f2": {"say": "A man at the lamp works. He didn't look up from his paper. It was perfect.", "then": "f4"},
+      "f3": {"say": "I made some of it up on the hill.", "then": "f4"},
+      "f4": {"say": "You know where I am, if you want me. I shan't be on the board.", "do": ["trust:1", "order:coffee:large:can", "done"]}
+    }
+  },
+
+  "headland": {
+    "name": "Taps", "what": "A lighthouse, a long way in", "from": 4, "truth": "lighthouse", "pace": 1.4,
+    "visits": {"first": "a1", "please": "b1", "tea": "c1", "ships": "d1", "usual": "e1"},
+    "nodes": {
+      "a1": {"morse": "TEA", "note": "They say nothing. One finger knocks on the counter.", "choices": [
+        {"text": "Sorry?", "to": "a2"},
+        {"text": "Knock it back.", "to": "a3"},
+        {"text": "Coffee?", "to": "a4"},
+        {"text": "Point along the shelves.", "to": "a5"}]},
+      "a2": {"morse": "TEA", "note": "The same again, slower, the way you would for a child.", "choices": [
+        {"text": "Knock it back.", "to": "a3"},
+        {"text": "Coffee?", "to": "a4"},
+        {"text": "Point along the shelves.", "to": "a5"},
+        {"text": "I'm sorry. I don't know what you mean.", "to": "a8"}]},
+      "a3": {"morse": "YES", "note": "They stand up straighter. They wait. They look at the machine.", "do": ["trust:1"], "choices": [
+        {"text": "Coffee?", "to": "a4"},
+        {"text": "Look at the machine too.", "to": "a6"}]},
+      "a4": {"morse": "NO", "note": "Very gently, as if it had been said many times.", "choices": [
+        {"text": "Look at the machine with them.", "to": "a6"},
+        {"text": "I'm sorry. I don't know what you mean.", "to": "a8"}]},
+      "a5": {"morse": "NO", "note": "Socks. Bulbs. Newspapers. A knock for each of them, and then they look past you at the machine.", "choices": [
+        {"text": "Look at the machine too.", "to": "a6"},
+        {"text": "I'm sorry. I don't know what you mean.", "to": "a8"}]},
+      "a6": {"note": "There is a piece of paper taped to the front of it. You have stopped seeing it. NO TEA.", "do": ["flag:sign"], "then": "a7"},
+      "a7": {"morse": "SAD", "note": "They read it from top to bottom. It isn't a long sign.", "do": ["trust:1", "back:2:please", "leave"]},
+      "a8": {"morse": "OK", "note": "They button their coat. They have clearly had this evening before.", "do": ["back:2:please", "leave"]},
+
+      "b1": {"morse": "TEA PLEASE", "note": "The finger again. They have brought their own cup.", "choices": [
+        {"text": "It's tea. You want tea.", "if": ["@card"], "to": "b2"},
+        {"text": "You want to put something in the cup?", "to": "b3"},
+        {"text": "There isn't any. There's a sign.", "if": ["sign"], "to": "b4"},
+        {"text": "I still don't know what you mean.", "to": "b9"}]},
+      "b2": {"morse": "YES YES YES", "note": "The lamps go up a little. It may be the wiring.", "do": ["trust:2"], "then": "b4"},
+      "b3": {"morse": "YES", "note": "They turn it over to show you the bottom. There is a tea leaf on it, very old.", "do": ["trust:1"], "then": "b4"},
+      "b4": {"morse": "WHO WROTE THE SIGN", "note": "They are looking at the paper on the machine.", "choices": [
+        {"text": "Odete, I think. She does days.", "to": "b5"},
+        {"text": "It was here before me.", "to": "b6"},
+        {"text": "I'll ask about it.", "to": "b7"}]},
+      "b5": {"morse": "ASK HER", "note": "They put the cup down on your side of the counter. It is staying.", "then": "b8"},
+      "b6": {"morse": "ME TOO", "note": "They were here before the sign, they mean. You think they mean.", "then": "b7"},
+      "b7": {"morse": "THANK YOU", "note": "They put the cup down on your side of the counter. It is staying.", "then": "b8"},
+      "b8": {"note": "You write it on the back of a receipt for the morning: why is there no tea?", "do": ["flag:asked", "mail:tea", "back:2:tea", "leave"]},
+      "b9": {"morse": "TEA", "note": "Once more, and they wait. They are good at waiting.", "choices": [
+        {"text": "Point at the cup, then at the machine.", "to": "b3"},
+        {"text": "Shake your head.", "to": "b10"}]},
+      "b10": {"morse": "OK", "note": "They leave the cup on the counter, in case.", "do": ["back:3:please", "leave"]},
+
+      "c1": {"note": "They come in and look at the machine. The paper has gone. They look at it for some time.", "then": "c2"},
+      "c2": {"morse": "TEA", "note": "You would have known it without the card.", "choices": [
+        {"text": "Milk?", "to": "c3"},
+        {"text": "Coming up.", "to": "c4"}]},
+      "c3": {"morse": "YES LAST", "note": "Milk last. They look at you to make sure.", "do": ["trust:1", "flag:milk"], "then": "c5"},
+      "c4": {"morse": "MILK LAST", "note": "They felt it should be said.", "then": "c5"},
+      "c5": {"morse": "ELEVEN YEARS", "note": "Only that. They hold up the cup.", "do": ["trust:2", "back:3:ships", "order:tea:small:milk"]},
+
+      "d1": {"morse": "THREE SHIPS OUT", "note": "They stand side on to the window so that they can see the road.", "choices": [
+        {"text": "What ships?", "to": "d2"},
+        {"text": "The buses?", "to": "d3"},
+        {"text": "Will they be all right?", "to": "d4"}]},
+      "d2": {"morse": "ALL OF THEM", "note": "A bus goes by with its inside lights on and one person asleep against the glass.", "then": "d4"},
+      "d3": {"morse": "SAME THING", "note": "You look at the road again. It is very dark and it does go up and down.", "then": "d4"},
+      "d4": {"morse": "HOME BY SIX", "note": "They turn, once, all the way round, and every wet tile in the shop is lit for a moment.", "choices": [
+        {"text": "You keep a good light.", "to": "d5"},
+        {"text": "Tea?", "to": "d6"}]},
+      "d5": {"morse": "SO DO YOU", "note": "You had thought of it as a strip light.", "do": ["trust:2", "flag:light"], "then": "d6"},
+      "d6": {"morse": "TEA PLEASE", "note": "They have started to do the please faster than the tea.", "do": ["order:tea:small:milk", "back:3:usual"]},
+
+      "e1": {"morse": "EVENING", "note": "A knock on the door frame first, now. Manners.", "choices": [
+        {"text": "Knock: EVENING.", "to": "e2"},
+        {"text": "Tea, milk last.", "to": "e3"},
+        {"text": "Everybody home?", "to": "e4"}]},
+      "e2": {"morse": "GOOD HAND", "note": "High praise. You feel it for the rest of the shift.", "do": ["trust:1"], "then": "e3"},
+      "e3": {"morse": "PLEASE", "note": "The cup is already on the counter.", "do": ["order:tea:small:milk", "back:3:usual"]},
+      "e4": {"morse": "ALL BUT ONE", "note": "They look at you a moment longer than they need to.", "do": ["flag:one"], "then": "e3"}
+    }
+  },
+
+  "biscuit": {
+    "name": "Anyone", "what": "A notice, missing its cat", "from": 5, "truth": "poster", "pace": 1.7,
+    "visits": {"first": "a1", "again": "b1", "third": "b5", "found": "c1"},
+    "nodes": {
+      "a1": {"say": "Hello. Has anybody found me?", "choices": [
+        {"text": "You're right here.", "to": "a2"},
+        {"text": "Not yet.", "to": "a3"},
+        {"text": "What do you look like?", "to": "a4"}]},
+      "a2": {"say": "That's kind. It isn't what it says, though.", "then": "a4"},
+      "a3": {"say": "All right. I'll ask again tomorrow. I ask most places.", "then": "a4"},
+      "a4": {"say": "Ginger. White front. Answers to Biscuit. Doesn't, really.", "choices": [
+        {"text": "Look at the cushion by the wall.", "if": ["@cat"], "to": "c2", "quiet": true},
+        {"text": "You have quite dark hair.", "to": "a5"},
+        {"text": "I'll keep an eye out.", "to": "a6"}]},
+      "a5": {"say": "It's an old photo.", "then": "a6"},
+      "a6": {"say": "There's a number on me somewhere. Take one of the strips. Everybody takes a strip.", "do": ["trust:1", "back:3:again", "order:water"]},
+      "b1": {"say": "Has anybody found me?", "if": ["!@cat"], "then": "b2", "else": "c1"},
+      "b2": {"say": "No. I can see from your face. It's all right, you've got a kind way of not having.", "choices": [
+        {"text": "How long have you been missing?", "to": "b3"},
+        {"text": "What did he like?", "to": "b4"}]},
+      "b3": {"say": "Since the rain. I've run a bit at the edges.", "then": "b4"},
+      "b4": {"say": "Warm things. Cushions. Shops. He'd go in anywhere that had a cushion.", "do": ["trust:1", "flag:cushion", "back:3:third", "order:fishflakes"]},
+      "b5": {"say": "Evening. I won't ask. You'd say.", "if": ["!@cat"], "then": "b6", "else": "c1"},
+      "b6": {"say": "I've only one strip left. I thought you should have it. You're the only one who still looks.", "do": ["trust:2", "flag:strip", "back:3:third", "order:fishflakes"]},
+      "c1": {"say": "Has anybody found", "then": "c2"},
+      "c2": {"note": "The cat on the cushion opens one eye. Ginger. White front. It closes the eye again.", "then": "c3"},
+      "c3": {"say": "Oh.", "choices": [
+        {"text": "He came with the cushion.", "to": "c4"},
+        {"text": "Biscuit?", "to": "c5"}]},
+      "c4": {"say": "He would. Does he eat?", "then": "c6"},
+      "c5": {"note": "The cat does not answer to it.", "then": "c6"},
+      "c6": {"say": "He's fat. Look at him. He's completely all right.", "choices": [
+        {"text": "You can take him home.", "to": "c7"},
+        {"text": "He can stay, if that's better.", "to": "c8"}]},
+      "c7": {"say": "I'm a notice. I haven't got a home. I've got a lamp post.", "then": "c8"},
+      "c8": {"say": "No, leave him there. I only needed somebody to know. You can take me down now.", "do": ["trust:3", "flag:found", "keep:notice", "pay:10", "leave", "done"]}
+    }
+  },
+
+  "ditto": {
+    "name": "Ditto", "what": "Not decided yet", "from": 6, "truth": "ditto", "pace": 1.8,
+    "visits": {"first": "a1", "again": "b1"},
+    "nodes": {
+      "a1": {"note": "Somebody in an apron like yours. They wait for you to start.", "choices": [
+        {"text": "Good evening.", "to": "a2", "keep": "hello"},
+        {"text": "What can I get you?", "to": "a2", "keep": "hello"},
+        {"text": "Say nothing.", "to": "a3"}]},
+      "a2": {"say": "{hello}", "choices": [
+        {"text": "No, I asked you.", "to": "a4"},
+        {"text": "I work here.", "to": "a5"},
+        {"text": "Something to drink, please.", "to": "a6"}]},
+      "a3": {"note": "They say nothing back. They are better at it than you are.", "choices": [
+        {"text": "Good evening.", "to": "a2", "keep": "hello"},
+        {"text": "Something to drink, please.", "to": "a6"}]},
+      "a4": {"say": "No, I asked you.", "choices": [
+        {"text": "I work here.", "to": "a5"},
+        {"text": "Something to drink, please.", "to": "a6"}]},
+      "a5": {"say": "I work here.", "then": "a5b"},
+      "a5b": {"note": "For a moment you both believe it. They look at the mop with real affection.", "choices": [
+        {"text": "Something to drink, please.", "to": "a6"}]},
+      "a6": {"say": "Something to drink, please.", "do": ["flag:trick", "trust:1", "back:3:again", "order:water"]},
+      "b1": {"say": "{hello}", "then": "b2"},
+      "b2": {"note": "They have been practising. The apron is the right way round this time.", "choices": [
+        {"text": "Have a good night.", "to": "b3"},
+        {"text": "You don't have to be me.", "to": "b4"},
+        {"text": "Something to eat, please.", "to": "b5"}]},
+      "b3": {"say": "Have a good night. Mind the step. The N12 is in four minutes.", "then": "b5"},
+      "b4": {"say": "You don't have to be me.", "then": "b6"},
+      "b6": {"note": "It sounds quite different, coming back.", "do": ["trust:2", "flag:heard"], "then": "b5"},
+      "b5": {"say": "Something to eat, please.", "do": ["order:sandwich", "done"]}
+    }
+  }
+},
+
+"REGULARS": {
+  "moth": {
+    "hello": ["It's you. You're still lit.", "Evening. Is that a new tube? No. I'd know.", "I came straight in. I didn't look at the stop lamp. I looked a bit."],
+    "chat": [
+      {"say": "The one on the left hums in B flat. I thought you'd want to know."},
+      {"say": "I went past the lamp works. They had the door open. I had to sit down."},
+      {"say": "I had a cousin who got into a headlight. Happiest day of his life."},
+      {"say": "You've got a standing lamp. You've got a STANDING LAMP.", "if": ["@lamp"]},
+      {"say": "The moon's out and nobody's using it.", "if": ["!@rain"]},
+      {"say": "Rain on glass with a light behind it. They should charge for that.", "if": ["@rain"]}],
+    "talks": [
+      {"id": "sale", "from": 3, "start": "a", "nodes": {
+        "a": {"say": "How much is that one? The long one. On the ceiling.", "choices": [
+          {"text": "It's holding up the light.", "to": "b"},
+          {"text": "Forty. You'd have to carry it.", "to": "c"},
+          {"text": "You can look at it for nothing.", "to": "d"}]},
+        "b": {"say": "It IS the light. You've got it the wrong way round."},
+        "c": {"say": "Forty. Forty. I'd have to live somewhere with a ceiling.", "do": ["flag:saving", "trust:1"]},
+        "d": {"say": "Nobody's ever said that to me. They usually put a glass over me.", "do": ["trust:2"]}}},
+      {"id": "saved", "from": 6, "if": ["saving"], "start": "a", "nodes": {
+        "a": {"say": "I've got thirty-one of the forty. Is it still up there?", "choices": [
+          {"text": "Still up there. I dust it.", "to": "b"},
+          {"text": "I'll let it go for thirty-one.", "to": "c"}]},
+        "b": {"say": "You dust it. With your hands. What's that like?", "do": ["trust:1"]},
+        "c": {"say": "No. Then it would be at mine, and I'd never leave. Keep it. But thank you.", "do": ["trust:2"]}}}]
+  },
+  "reservoir": {
+    "hello": ["Evening. Sorry about the floor. In advance.", "It's me. And him.", "I wiped my feet. It didn't help, I am my feet."],
+    "chat": [
+      {"say": "Alan's not speaking to me. He's a fish. But usually it's a different silence."},
+      {"say": "They've lowered me again. Ten centimetres. I feel it in the cuffs."},
+      {"say": "Is that puddle mine? Don't say it if it is.", "if": ["!@clean"]},
+      {"say": "You've done the floor. I can see him in it. I can see him waving.", "if": ["@clean"]},
+      {"say": "It's coming down out there. That's my mother's side.", "if": ["@rain"]},
+      {"say": "You have a tank. Who lives there? Does he get on with people?", "if": ["@aquarium"]}],
+    "talks": [
+      {"id": "mop", "from": 4, "start": "a", "nodes": {
+        "a": {"say": "When you mop up after me. Where does it go?", "choices": [
+          {"text": "Down the drain.", "to": "b"},
+          {"text": "In the bucket. Then outside, by the tree.", "to": "c"},
+          {"text": "I try to wait until you've gone.", "to": "d"}]},
+        "b": {"say": "Oh. No, that's. That's where it goes. I did ask.", "do": ["mood:upset"]},
+        "c": {"say": "By the tree. So some of me's a tree. I'll tell Alan.", "do": ["trust:2"]},
+        "d": {"say": "I'd noticed. The others start while I'm still standing in it.", "do": ["trust:2"]}}}]
+  },
+  "beetroot": {
+    "hello": ["Evening. You haven't got any jars out? No. Good.", "Hello. I came by the dark way and nothing happened.", "It's only me. Mind the soil."],
+    "chat": [
+      {"say": "There was a man on the bus with a fork. It was only for his pasta. Still."},
+      {"say": "I like it in rows. Your shelves are in rows. It's very calming."},
+      {"say": "Carrots think they can see in the dark. They can't. They just don't mention it."},
+      {"say": "Good rain. I nearly took my shoes off at the stop.", "if": ["@rain"]},
+      {"say": "Your rubber plant says hello. It doesn't say much else.", "if": ["@plant"]},
+      {"say": "You keep pickles. I saw. I'm not saying anything. I'm just saying I saw.", "if": ["@pickles"]}],
+    "talks": [
+      {"id": "sister", "from": 7, "start": "a", "nodes": {
+        "a": {"say": "If you ever get a jar in and it says Mother's Choice, would you turn it to face the front?", "choices": [
+          {"text": "Is that your sister?", "to": "b"},
+          {"text": "Of course.", "to": "c"},
+          {"text": "Why the front?", "to": "d"}]},
+        "b": {"say": "We don't bring it up. Yes.", "do": ["trust:1"]},
+        "c": {"say": "Thank you. You didn't ask. People always ask.", "do": ["trust:2"]},
+        "d": {"say": "She liked to see who was coming.", "do": ["trust:1"]}}}]
+  },
+  "pigeons": {
+    "hello": ["Good evening. We are. I am one person.", "Hello! Hello. Hello. Hello, hello. Hello. …Hello.", "I have been to the office. I work at an office. On it."],
+    "chat": [
+      {"say": "We had a vote about the weather. It was four to three. It's still raining.", "if": ["@rain"]},
+      {"say": "I am having trouble with my knees. The left one wants to go home."},
+      {"say": "Somebody in here wants a sandwich. It's not me. It's lower down."},
+      {"say": "I don't shed. That was here before."},
+      {"say": "There is a statue on your bus. We know his head. We know it very well.", "if": ["@statue"]},
+      {"say": "You moved the shelves. Number five walked into one. I walked into one.", "if": ["@moved"]}],
+    "talks": [
+      {"id": "vote", "from": 5, "start": "a", "nodes": {
+        "a": {"say": "We would like a sandwich. No. We would like three sandwiches. One moment.", "then": "b"},
+        "b": {"note": "The coat argues with itself. A sleeve comes up, is voted down, and comes up again.", "then": "c"},
+        "c": {"say": "Four say cheese. Two say just the bread. One of us says it's a trap.", "choices": [
+          {"text": "It isn't a trap.", "to": "d"},
+          {"text": "How many of you are there?", "to": "e"},
+          {"text": "Start with seed and see how it goes.", "to": "f"}]},
+        "d": {"say": "He says you'd say that.", "then": "g"},
+        "e": {"say": "One! One. How many are there of YOU?", "do": ["trust:1"], "then": "g"},
+        "f": {"say": "Carried. Seven to nothing. That has never happened. He's crying.", "do": ["trust:2", "flag:seven"]},
+        "g": {"note": "A single grey feather comes down on the counter. Everybody in the coat looks at it. Nobody claims it."}}},
+      {"id": "trap", "from": 8, "if": ["seven"], "start": "a", "nodes": {
+        "a": {"say": "He wants to say something. He never wants to say anything. Bend down.", "choices": [
+          {"text": "Bend down to the third button.", "to": "b"},
+          {"text": "Tell him he's welcome here.", "to": "c"}]},
+        "b": {"say": "coo", "then": "d"},
+        "c": {"note": "There is a long silence from the third button.", "then": "b"},
+        "d": {"say": "He says it's a good shop. I want it noted that I have been saying so for WEEKS.", "do": ["trust:2"]}}}]
+  },
+  "frost": {
+    "hello": ["Evening! Lovely out. Minus four.", "Hi. Don't shake my hand. It's not you.", "Nobody else waiting outside? All this fresh air and nobody in it."],
+    "chat": [
+      {"say": "Somebody lent me a coat on the bus. I gave it back. It was horrible. It was a lovely coat."},
+      {"say": "I did your window on the way in. It's a fern. I only know ferns."},
+      {"say": "Eighteen ninety-five. That was a proper one. You could walk to work on me."},
+      {"say": "Is that a heater? No, no. I'll stand over there.", "if": ["@heater"]},
+      {"say": "You've got a freezer. I'm not asking. I'm just standing near it.", "if": ["@freezer"]},
+      {"say": "It ought to be snowing, this. Somebody isn't trying.", "if": ["@rain"]}],
+    "talks": [
+      {"id": "small", "from": 8, "start": "a", "nodes": {
+        "a": {"say": "Do you remember me being bigger?", "choices": [
+          {"text": "I wasn't here then.", "to": "b"},
+          {"text": "You look big to me.", "to": "c"},
+          {"text": "I remember the cold.", "to": "d"}]},
+        "b": {"say": "No. No, people weren't, mostly. They stayed in. That was sort of the point.", "do": ["trust:1"]},
+        "c": {"say": "That's the shorts. But thank you.", "do": ["trust:1"]},
+        "d": {"say": "You do, don't you. Mittens on a string. I never forget mittens.", "do": ["trust:2"]}}}]
+  },
+  "statue": {
+    "hello": ["Good evening. I set out on Tuesday.", "You have not moved either. I approve.", "I nodded. You may have missed it. It is still going on."],
+    "chat": [
+      {"say": "A child asked if I was real. I am more real than she is. I have been weighed."},
+      {"say": "They are selling small ones of me at the museum. I come with a pencil sharpener."},
+      {"say": "I was a duke. Or a general. The plaque fell off in 1840 and nobody liked to ask."},
+      {"say": "It is raining. I will have a streak. I have had it since the railways.", "if": ["@rain"]},
+      {"say": "You have moved a shelf. I had only just learnt where it was.", "if": ["@moved"]},
+      {"say": "Your floor is very clean. I can see up my own tunic.", "if": ["@clean"]}],
+    "talks": [
+      {"id": "pose", "from": 8, "start": "a", "nodes": {
+        "a": {"say": "I am considering a new pose. Two hundred years is long enough to point at a wall.", "choices": [
+          {"text": "Hands in your pockets.", "to": "b"},
+          {"text": "What's the wall done?", "to": "c"},
+          {"text": "Waving.", "to": "d"}]},
+        "b": {"say": "I have no pockets. That is the saddest thing anybody has pointed out to me.", "do": ["trust:1"]},
+        "c": {"say": "I was there first. Then they built it. I have been making my feelings known.", "do": ["trust:1"]},
+        "d": {"say": "Waving. At whom? …No. Leave it with me. Ask again in a decade.", "do": ["trust:2"]}}}]
+  },
+  "fossil": {
+    "hello": ["Evening. It's me, a man.", "Hello. I walked here. Upright. The whole way.", "Good night out there. Nothing in the sky. I always check."],
+    "chat": [
+      {"say": "This used to be a swamp. The bus stop was about there. So was I."},
+      {"say": "Everything was cheaper once. Everything was free once. You just had to run faster than it."},
+      {"say": "What's this, a ring pull? No, don't help me. …All right, help me."},
+      {"say": "Do you still do ferns? No. You had such good ferns."},
+      {"say": "My nephew's in petrol. Well. All of them are.", "if": ["@oldman"]},
+      {"say": "Very dark tonight. It was dark the last time, too. Ignore me.", "if": ["!@rain"]}],
+    "talks": [
+      {"id": "sky", "from": 9, "start": "a", "nodes": {
+        "a": {"say": "Can I ask you something? You work nights. Do you ever see anything come down?", "choices": [
+          {"text": "Only rain.", "to": "b"},
+          {"text": "A shooting star, once.", "to": "c"},
+          {"text": "I could keep watch.", "to": "d"}]},
+        "b": {"say": "Only rain. Good. Rain's good. Rain's small.", "do": ["trust:1"]},
+        "c": {"say": "How big. No. Don't tell me how big.", "do": ["mood:upset"]},
+        "d": {"say": "Would you? I've never been able to do it and sleep. It's one or the other.", "do": ["trust:2"]}}}]
+  },
+  "signal": {
+    "hello": ["Good evening, and welcome back.", "You're listening to. Sorry. Hello.", "And it's just gone whatever it is. Evening."],
+    "chat": [
+      {"say": "A road traffic report: there is one bus. It is doing its best."},
+      {"say": "Somebody rang in to ask for quiet. I played them four minutes of it."},
+      {"say": "Coming up, rain. Then more about rain.", "if": ["@rain"]},
+      {"say": "You have a jukebox. We don't get on. It repeats itself.", "if": ["@jukebox"]},
+      {"say": "I dreamt I was a kettle. It was very well received."},
+      {"say": "There's a tall one comes in who only knocks. I understood every word. Ask about the kettle.", "if": ["@headland", "!@tea"]}],
+    "talks": [
+      {"id": "request", "from": 9, "start": "a", "nodes": {
+        "a": {"say": "We have four minutes before the news. Is there anything you'd like to hear?", "choices": [
+          {"text": "Something slow.", "to": "b"},
+          {"text": "Who's listening at this hour?", "to": "c"},
+          {"text": "My name, if you have it.", "to": "d"}]},
+        "b": {"say": "This one goes out to somebody with a mop.", "do": ["trust:1"]},
+        "c": {"say": "A lorry. A baker. Somebody awake with a baby. You. That's a good audience.", "do": ["trust:1"]},
+        "d": {"say": "I have it written down. It keeps breaking up. I'm boosting it a little every night.", "do": ["trust:2"]}}}]
+  },
+  "person": {
+    "hello": ["Evening.", "Oh good, you're open.", "Hi. Long night?"],
+    "chat": [
+      {"say": "Everyone on that bus is asleep or pretending."},
+      {"say": "I missed the last one by a second. He saw me. He saw me running."},
+      {"say": "Is it always this quiet? No, leave it. It's nice."},
+      {"say": "I work at the lamp works. I know. I've heard all of them."},
+      {"say": "My umbrella's on the bus. It's having a better night than me.", "if": ["@rain"]},
+      {"say": "You've changed it round. I went to the wrong shelf with real confidence.", "if": ["@moved"]}],
+    "talks": []
+  }
+},
+
+"AGAIN": ["The same as last time, if you have it.", "You had just the thing, last time.", "I'm back. It worked, so I'm back."],
+"EMPTY": ["There's a gap on that shelf. I looked at it for a while.", "You're out of something. I can tell by the dust.", "Busy night? The shelves look picked over."],
+
+"MAIL": {
+  "card": {"text": "There's been somebody at the counter who knocks? That'll be for this. I found it under the radio in the back room. I always used it as a bookmark.", "ps": "Dots are short. Dashes are long. That's all I ever learnt."},
+  "tea": {"text": "The sign? I wrote it my first week on nights. I don't like tea. That's all it is. Somebody kept knocking on the counter and I thought it was the pipes. I've taken it down and ordered two hundred bags.", "ps": "Was it really eleven years?"},
+  "towed": {"text": "They took the old N2 past at lunchtime, on the back of a lorry. People stood up at the stop. I don't think they knew why."},
+  "running": {"text": "Something went by at four this morning with no number on it and every light on. The cups were all facing the other way when I came in."},
+  "bench": {"text": "There's an old man at the stop with a cardigan. I brought him a newspaper. He read me the timetable from the back of it, from memory."},
+  "notice": {"text": "That poster's gone from the lamp post. I nearly rang the number once. It was the cat's."}
+}
+}

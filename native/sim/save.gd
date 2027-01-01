@@ -45,11 +45,13 @@ var next_uid := 6
 var seed := 1
 ## One-off prompts already shown.
 var taught: Array[String] = []
+## What people remember, by who they are. See Folk.
+var folk: Dictionary = {}
 
 
 ## The shape the browser version keeps, key for key, so that either can be read the same way.
 func to_data() -> Dictionary:
-	return {
+	var out := {
 		"v": V, "night": night, "money": money,
 		"fixtures": fixtures.map(func(f: Placed) -> Dictionary: return {"uid": f.uid, "kind": f.kind, "x": f.x, "z": f.z, "rot": f.rot, "slots": f.slots.map(_slot_data)}),
 		"backbar": backbar.map(_slot_data), "up": up.duplicate(),
@@ -60,6 +62,10 @@ func to_data() -> Dictionary:
 		"trust": trust.duplicate(), "learned": learned.duplicate(), "burned": burned.duplicate(), "met": met.duplicate(), "found": found.duplicate(),
 		"name": name, "ended": ended, "revealed": revealed, "history": history.duplicate(true), "nextUid": next_uid, "seed": seed, "taught": taught.duplicate(),
 	}
+	# Nothing the browser version would not know, unless there is something in it.
+	if folk:
+		out.folk = folk.duplicate(true)
+	return out
 
 
 static func _slot_data(s: SlotState) -> Dictionary:
@@ -98,6 +104,8 @@ static func from_data(d: Dictionary) -> Save:
 	s.next_uid = d.get("nextUid", s.next_uid)
 	s.seed = d.get("seed", s.seed)
 	s.taught.assign(d.get("taught", []))
+	if d.get("folk") is Dictionary:
+		s.folk = d.folk.duplicate(true)
 	return s
 
 
