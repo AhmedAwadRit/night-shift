@@ -41,9 +41,16 @@ hers too, stuck to the till.
 
 ## Three voices, three kinds of lettering
 
-Machines print in pixels: prices, labels, buttons, receipts. People speak in real type,
-large and easy to read, because it is late and everybody is tired. Odete writes by hand.
-The lamps are lamps, not a font.
+Everything printed is in pixels: prices, labels, buttons, receipts, and since January 2027
+what people say as well (the owner's wish). One family, Galmuri, in four cuts, and each only
+ever at its own size: anything else makes letters with crooked pixels. Larger lettering is
+the next cut, not the same one enlarged. *Plain letters* in the settings is the way out for
+whoever cannot read pixels: that is Atkinson Hyperlegible. Odete writes by hand, and what she
+stresses she underlines with the pen; print makes it heavier instead. The lamps are lamps,
+not a font.
+
+**Every colour has a name.** What can be painted or dyed says "Bottle green" or "Brick",
+never "Colour 4", under the sample and to a screen reader.
 
 ## Rules
 
@@ -58,7 +65,15 @@ The lamps are lamps, not a font.
    of it can be interrupted. With reduced motion things are simply there.
 5. A name of a customer's kind is only ever shown once the game says it is known. Whoever
    has not been seen in the floor yet is the flat outline of their **coat**, never of what
-   they are.
+   they are. On a convention night this matters twice: what somebody looks like means
+   nothing then, and nothing of mine says otherwise.
+6. **Yellow means they will want it tonight** (`need`). Nothing else is that yellow.
+7. **Never a picture of what somebody came in for.** Small pictures of the plain things they
+   want besides are there so that nobody has to remember them; what they came for is a
+   question mark, because working that out is the game.
+8. **Nobody gets stuck.** Whatever is missing for tonight stands first on the day's panel with
+   what it costs, one button that gets all of it, and a way to the money: a loan, or a box
+   that goes back.
 
 ## Every piece
 
@@ -79,6 +94,16 @@ The lamps are lamps, not a font.
 | Who wants what | One strip of till roll for each customer, hung on a rail: photo, then five lines | Whole screen | Rail slides down | `ui_open` |
 | A keepsake | A lost-property tag on a string. Afterwards the thing hangs on a nail under whoever brought it | Middle | Dropped in | `keepsake` |
 | The day | One bay of shelving | Right, the shop stays visible on the left | Rolls in | `ui_tab`; what comes of it is the game's |
+| Three lamps | Full, on its last legs, or out | Right of the bus board | Flickers with a ring round it before it changes | the night's |
+| Giving change | The drawer, a rubber tray, the till's display. What they are owed stands nowhere | Lower half | The drawer comes out; coins fly to the tray | `coin`, `note`, the till's |
+| The card by the clock | Odete's rules, old ones in brown ink, the new one still being written | Middle | Any key finishes the line, the next goes on | `ui_page`, her pen |
+| Tonight is special | A pink sheet with letters larger than the rules, on the left of the card. Without room for both it comes first, by itself. By day a small one over `To the shop` | Middle | With the card | with the card |
+| A night that did not end | The time card, punched in and never out, and something dried on it | Middle | Simply there | none |
+| You've unlocked | Up to four tags on a rail with their backs to you | Middle | Turned over one after another | `ui_page` |
+| A shelf, by day | "On this shelf now", how much is left, and under each thing its own `Replace` | In the day's bay | Opens the list of what could stand there instead | `ui_tab` |
+| The first day | Odete shows the panel round: one pink note at a time and an arrow on the thing itself. Doing it goes on, `X` puts it away | Beside the panel | Slapped on | `ui_page` |
+| The hand basket | How full it is, then what stands in it as tickets. Something hot that has gone cold is blue, with a flake, and says so | In the rail, left | Pushed in | the goods' own |
+| Made by hand | The slip with the order, a tag on what is under your hand, a measure in a case with a bracket where it is right. At the microwave: what is printed on the box, and under it what the oven shows | Over the real machine | | the machine's |
 | Settings, pause | A bay. A slider is a ticket pushed along its rail, a switch is a ticket that flips | Left | Rolls in | `ui_slider`, `ui_on`, `ui_off` |
 | Saves, records | Time cards in the rack by the door. One stamped row a night | Middle | Card lifts, is stamped | `ui_clock_in` |
 | Between day and night | The shop's own shutter. `Open up` raises it, `Lock up` brings it down | Everything | Slat by slat | `shutter_down`, `shutter_up` |
@@ -204,11 +229,18 @@ wait for you, because you will want the dark first: `ui.close(name)`.
 | `settings` | `values`, `where`: `"night"` `"day"` `"title"`, `sizes`, `without`, `start_over`. See below | `set {what, value}` `keys {bound}` `notes` `leave` `start_over` | `back` itself |
 | `ask` | `text`, `yes`, `no` (`""` for a notice with one ticket: back is `yes` then), `red` (cannot be undone). A no-break space keeps words together: `"It starts again at night\u00a05."` | `yes` `no` | itself |
 | `day` | `save`. See below | see below | you |
-| `who` | `save`, `start`: a species to open at | `back` | itself |
+| `who` | `save`, `start`: a species to open at, `page`: `"who"` `"new"` `"back"` `"made"`. `"new"` is the six of `Data.NEWCOMERS`: no nail, nothing brought back. What was found out about anybody (`quirk-<species>` in `save.taught`) stands on their sheet with a tick | `back` | itself |
+| `things` | `save` | `wear {part, id}` | `back` itself |
+| `unlocked` | `night`, `items`: `Unlocks.of` | `done` | itself |
+| `house` | `rules`: `House.card()`; `night`; `inspector`: a line, or `""`; `special`: `Data.SPECIALS[night.special]`, or nothing | `done` | itself |
+| `change` | `bill {price, given, pieces, due}`, `who`: what to call them, or `""`; `line`; `first` | `done {back}` `back` | itself |
+| `doomed` | `by`, `night`, `why`, `tip` | `again` `menu` | you |
+| `stockroom` | `save`, `size` | `take {id}` `back` | you |
+| `supplier` | `save`, `night`, `coming` | `order {cart}` `send_back {id}` (by day) `cancel` `back` | you |
 | `manual` | `save` | `back` | itself |
 | `note` | `text`, `ps`, `first` (the very first one, before the shop opens), `more` (another lies under it) | `done` | itself |
 | `keepsake` | `species`, `name` (the save's, for the badge) | `taken {name}` | itself |
-| `receipt` | `result`: the `Night.Result`; `save`; `met`: species first seen tonight; `poor`: `Daytime.top_up` had to help | `lock_up` | you |
+| `receipt` | `result`: the `Night.Result`; `save`; `met`: species first seen tonight; `poor`: `Daytime.top_up` had to help; `paid_back`, `owed`: two lines about Odete's loan, only when they are not 0 | `lock_up` | you |
 | `lines` | `lines`: `Data.ENDING_GO` or `ENDING_STAY`; `wait`: seconds before the first | `line {i}` for each, `done` | you |
 
 `await ui.shutter.down("Night 5")`, change everything behind it, `await ui.shutter.up()`.
@@ -225,6 +257,11 @@ knows that; hand both over as they are.
 | `open_up` | Deliver, save, start the night. Something missing has already been asked about |
 | `notes`, `menu` | `who`, or `settings` with `where: "day"` |
 | `select {uid, index}` | This place is open now: light it up in the shop. `uid` -1 is the shelf behind the till, -2 nothing |
+| `put_right {ids}` | `Errands.run(save, ids)`: somewhere to stand and a box for each, as far as the money goes, never one without the other. One step to undo |
+| `send_back {id}`, `borrow` | `Stockroom.send_back`, `Daytime.borrow` |
+| `toured` | She has shown the panel round: put `"shop-tour"` into `save.taught`. `tour: false` in the data keeps her from it |
+| `tab {tab}`, `undo` | Another page is open; take the last change back (`undo` in the data: how many there are) |
+| `hang {hook, id}`, `wear {part, id}`, `dye {part, colour}`, `fetch {kind}`, `store {uid}` | Small things, the clerk, and the stockroom |
 | `put_out {id}` | `Daytime.put_out`. Nothing back means no room: `refresh({"say": "full"})` |
 | `assign {uid, index, id}` | `Shop.assign`. An empty `id` takes away what is there |
 | `buy {kind}`, `move {uid}` | Pick it up. While it is in the air: `refresh({"moving": {kind, uid, why}})`, `uid` -1 for something not paid for, `why` from `Shop.place_problem` |
@@ -260,9 +297,12 @@ pixel of the interface. Anything larger is squeezed and loses pixels here and th
 | --- | --- | --- |
 | `coat_moth`, `truth_moth` | 44 x 60 | The whole figure, feet on the lower edge: as they stand, and what the floor shows, **the right way up** |
 | `coatface_moth`, `face_moth` | 30 x 30 | Head and shoulders of the same two |
-| `fixture_rack` | 40 x 36 | Every `Data.FIXTURES` |
+| `fixture_rack` | 40 x 36 | Every `Data.FIXTURES`. Without one, `UiPhotos.fixture(kind)` shows what comes out of it |
 | `upgrade_mop_1` | 36 x 36 | Every step of every `Data.UPGRADES`, counted from 1; `upgrade_backbar_1` is also the shelf behind the till |
 | `floor_checker_0`, `wall_dado_0` | 128 x 128, 64 x 86 | Every kind in every set of colours |
+
+The vampire has no `truth_` and no `face_` that is ever drawn: where the floor shows nothing there is an empty, mopped
+tile (`UiFigure.NOTHING`).
 
 Put in the two coat pictures for **everybody**, met or not: from them comes the outline of
 somebody nobody has seen in the floor yet. The other two are only ever drawn once they are known.
@@ -300,12 +340,19 @@ Everything is laid out on 640 by 360 and enlarged by a whole number: 2 at 1280x7
 half pixels; below 1280x720 it shrinks. Lettering has its own scale of three; the day, the receipt
 and the notes become wider with it, so ask the day's `takes()` again when it has changed.
 
-On a save card there is a box for each of the eight regulars: a dot once they have been served, full
+On a save card stands how many of everybody you know, newcomers as well, and a box for each of the eight regulars, full
 once they have given something back.
+
+## Keys of its own
+
+Every action has its keys in `core/keys.gd`, and each can be changed. New ones: **sorry** ("We don't have it", F, pad B, at
+night) and **aside** ("Put a note away", X, left trigger, by day). Those at night and those by day may share a key.
 
 ## Looking and checking
 
 ```
+python tools/native/gd.py shot res://dev/ui_try.tscn --what short,convention,first,sendback --out <file.png>
+        the running game itself, worked with keys, a pad and a mouse, and photographed on the way
 python tools/native/gd.py shot res://dev/ui_gallery.tscn --pages day,receipt --sizes 1280x720,3840x2160 --dir <folder>
         --text 2 --device xbox --calm 0 --colours blue        every page: --pages all
         --pages day:2,hud::touch,badge:1:playstation          a page with its own lettering and pad

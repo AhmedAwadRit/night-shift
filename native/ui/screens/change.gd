@@ -81,7 +81,7 @@ func build() -> void:
 	_floor.add_child(counter)
 	# What they put down lies on the bare counter, where they left it.
 	var left := mid - HALF
-	_floor.add_child(Tab.new(Vector2(left, counter.position.y + 6.0), "%s gave" % data.get("who") if data.get("who") else "They gave"))
+	_floor.add_child(Tab.new(Vector2(left, counter.position.y + 6.0), "%s gave" % data.get("who") if data.get("who") and data.get("who") != Data.SPECIES.person.name else "They gave"))
 	_tray = Rect2(mid + 2.0, counter.position.y + 22.0, HALF - 2.0, TRAY)
 	var used := {}
 	var coins: bool = bill.pieces.all(func(v: float) -> bool: return v < 5.0)

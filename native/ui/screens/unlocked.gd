@@ -29,8 +29,10 @@ static func picture(d: Dictionary) -> Variant:
 			return UiPhotos.take("look_%s_%s" % [d.get("part", ""), d.id])
 		"upgrade":
 			return UiPhotos.take("upgrade_%s_%d" % [d.id, int(d.get("level", 1))])
-		"fixture", "decor":
-			return UiPhotos.take("%s_%s" % [d.kind, d.id])
+		"fixture":
+			return UiPhotos.fixture(str(d.id))
+		"decor":
+			return UiPhotos.take("decor_%s" % d.id)
 	return "pink"
 
 

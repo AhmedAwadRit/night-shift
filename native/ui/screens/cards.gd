@@ -191,7 +191,7 @@ class Card:
 		else:
 			draw_rect(Rect2(8, y + 9.0, w, 1), soft)
 		y += 17.0
-		# A box for each regular: a dot once you have served them, full once they have given something back.
+		# How many you know, newcomers as well, and a box for each regular: full once they have given something back.
 		Ui.text(self, "tiny", Vector2(8, y), "%d of %d known" % [of.met, UiCards.all()], soft)
 		y += Ui.face("tiny").cap + 5.0
 		for i in 8:
@@ -200,8 +200,6 @@ class Card:
 			draw_rect(Rect2(at + Vector2.ONE, Vector2(7, 7)), Color("#f0dfb4"))
 			if i < of.found:
 				draw_rect(Rect2(at + Vector2.ONE, Vector2(7, 7)), Ui.TEAL)
-			elif i < of.met:
-				draw_rect(Rect2(at + Vector2(3, 3), Vector2(3, 3)), soft)
 		y += 16.0
 		if of.ended:
 			Ui.text(self, "tiny", Vector2(8, y), "Stayed" if of.ended == "stayed" else "Went home", ink)
