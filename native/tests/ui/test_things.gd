@@ -42,3 +42,29 @@ func test_putting_on_and_going_back() -> void:
 	same(out.size(), n, "a picture on the wall is only to be looked at")
 	st.key("back")
 	same(out[-1][0], "back", "and back to the board")
+
+
+func test_the_oven_keeps_the_box_in_sight_while_the_buttons_are_pressed() -> void:
+	var p := Handmade.prep("meal", {"dish": "pie", "more": 30}) as MealPrep
+	var s := put_up([PrepScreen, {"prep": p, "title": "Hot meal", "first": true, "place": func(id: String) -> Vector2: return Vector2(hash(id) % 600, 100)}])
+	await frames()
+	var w := s.top() as PrepScreen
+	check(w._oven != null, "there is an oven to read")
+	same(w._oven._dish, "pie", "the box under your hand")
+	for id: String in ["pie", "fork", "in", "min"]:
+		p.press(id)
+	await frames()
+	same(w._oven._dish, "pie", "and it is still there when the oven is shut")
+	check(w._oven._was.begins_with("1:00"), "the oven shows what was pressed")
+	check(w._oven.position.y > w._slip_box().end.y, "below the slip, not over it")
+	# Nothing of it for anything else.
+	var t := put_up([PrepScreen, {"prep": Handmade.prep("waffle", {"how": "golden"}), "place": func(_id: String) -> Vector2: return Vector2(300, 100)}])
+	await frames()
+	check((t.top() as PrepScreen)._oven == null, "a waffle iron has no box")
+
+
+func test_every_food_made_by_hand_has_a_picture() -> void:
+	for id in Handmade.KINDS:
+		check(UiAtlas.AT.has("item_" + id), id)
+	for kind: String in Data.FIXTURES:
+		check(UiPhotos.fixture(kind) != null, "%s can be shown in the list" % kind)

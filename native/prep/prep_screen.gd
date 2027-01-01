@@ -18,6 +18,8 @@ var _note := ""
 var _note_t := 0.0
 var _out := false
 var _things: Array[Dictionary] = []
+## What is printed on the box and what the oven shows, where there is an oven.
+var _oven: UiOven = null
 
 
 func _init() -> void:
@@ -43,6 +45,18 @@ func build() -> void:
 	var b: UiTicket = r.add(UiTicket.new("Leave it", back))
 	b.key = "back"
 	b.focus_mode = FOCUS_NONE
+	_oven = null
+	if prep is MealPrep:
+		_oven = UiOven.new()
+		add_child(_oven)
+		_oven.refit()
+		_oven.position = Vector2(14, _slip_box().end.y + 10.0)
+		_read_oven()
+
+
+func _read_oven() -> void:
+	var dish: String = prep.made.dish
+	_oven.show_(prep, dish if dish else at if MealPrep.DISHES.has(at) else "")
 
 
 func first() -> Control:
@@ -200,6 +214,8 @@ func _process(dt: float) -> void:
 	_t += dt
 	_note_t = maxf(0.0, _note_t - dt)
 	prep.tick(dt)
+	if _oven:
+		_read_oven()
 	queue_redraw()
 
 
@@ -209,11 +225,11 @@ func _draw() -> void:
 	if not prep or _out:
 		return
 	_draw_slip()
-	_draw_level()
-	_draw_gauge()
 	for t in _things:
 		if t.id != at:
 			_dot(t)
+	_draw_level()
+	_draw_gauge()
 	var t := _thing(at)
 	if t and not prep.held:
 		_tag(t)
@@ -224,15 +240,24 @@ func _draw() -> void:
 		Ui.text(self, "bold", box.position + Vector2(0, 7), _note, Ui.INK, 1, w)
 
 
-func _draw_slip() -> void:
-	var lines: Array[String] = ["Not on the list.", "Ask, or try something."] if data.get("hush", false) else prep.slip()
-	var title: String = data.get("title", "Coffee")
+func _slip_says() -> Array[String]:
+	return ["Not on the list.", "Ask, or try something."] if data.get("hush", false) else prep.slip()
+
+
+func _slip_box() -> Rect2:
+	var lines := _slip_says()
 	var f := Ui.face("read")
-	var w := maxf(92.0, Ui.face("strong").wide(title) + 24.0)
+	var w := maxf(92.0, Ui.face("strong").wide(data.get("title", "Coffee")) + 24.0)
 	for l in lines:
 		w = maxf(w, f.wide(l) + 26.0)
-	var h := 34.0 + Ui.face("strong").cap - 11.0 + lines.size() * f.line
-	var box := Rect2(14, 14, ceilf(w), h)
+	return Rect2(14, 14, ceilf(w), 34.0 + Ui.face("strong").cap - 11.0 + lines.size() * f.line)
+
+
+func _draw_slip() -> void:
+	var lines := _slip_says()
+	var title: String = data.get("title", "Coffee")
+	var f := Ui.face("read")
+	var box := _slip_box()
 	Ui.paper(self, box, true, true)
 	Ui.text(self, "strong", box.position + Vector2(12, 10), title, Ui.INK)
 	var y := box.position.y + 18.0 + Ui.face("strong").cap
@@ -246,44 +271,88 @@ func _draw_slip() -> void:
 func _draw_level() -> void:
 	if not prep.has_method("level") or not prep.made.get("cup") or prep.made.lid:
 		return
-	var p := _spot("take")
-	var box := Rect2((p + Vector2(48, -34)).floor(), Vector2(9, 68))
-	draw_rect(box.grow(1), Ui.NIGHT)
-	draw_rect(box, Color("#1d302c"))
-	var inner := box.grow(-1)
-	var ok := Rect2(inner.position.x, inner.end.y - inner.size.y * 1.0, inner.size.x, inner.size.y * (1.0 - CoffeePrep.ENOUGH))
-	draw_rect(ok, Color(Ui.MINT, 0.35))
+	var inner := _tube((_spot("take") + Vector2(44, -38)).floor(), CoffeePrep.ENOUGH, 1.0)
 	var y := inner.end.y
 	for part: Array in [[prep.made.black, Color("#6b3a1f")], [prep.made.water, Color("#c9d8d2").lerp(Color("#a0562a"), prep.made.brew)], [prep.made.milk, Color("#f3ebd5")]]:
 		var high := roundf(inner.size.y * minf(part[0], 1.0))
-		draw_rect(Rect2(inner.position.x, y - high, inner.size.x, high), part[1])
+		_fill(Rect2(inner.position.x, y - high, inner.size.x, high), part[1])
 		y -= high
-	for s: float in [ok.position.y, ok.end.y]:
-		draw_rect(Rect2(box.position.x - 3, roundf(s), box.size.x + 6, 1), Ui.LIGHT)
+	_mark(inner, CoffeePrep.ENOUGH, 1.0)
 	var say: String = prep.waits() if prep.has_method("waits") else ""
 	if say:
-		Ui.text(self, "tiny", Vector2(box.end.x + 6, box.end.y - 8), say, Ui.LIGHT)
+		_word(inner, 0.12, say)
 
 
-## How far it is, with the stretch marked where it is right.
+## How far it is, with the stretch marked where it is right, and a word for how it is now.
 func _draw_gauge() -> void:
 	var g := prep.gauge()
-	if not g:
+	# The oven says it in figures.
+	if not g or _oven:
 		return
-	var box := Rect2((_spot(g.at) + Vector2(40, -40)).floor(), Vector2(11, 76))
-	box.position = box.position.clamp(Vector2(4, 4), size - box.size - Vector2(60, 4))
-	draw_rect(box.grow(1), Ui.NIGHT)
-	draw_rect(box, Color("#1d302c"))
-	var inner := box.grow(-1)
-	var up := func(k: float) -> float: return roundf(inner.end.y - inner.size.y * clampf(k, 0.0, 1.0))
+	# Clear of the tag on the thing it belongs to, whether that is there now or not.
+	var aside := maxf(40.0, _tag_wide(_thing(g.at)) / 2.0 + 10.0) if _thing(g.at) else 40.0
+	var at_ := (_spot(g.at) + Vector2(aside, -44)).clamp(Vector2(4, 4), size - Vector2(30.0 + Ui.face("label").wide(g.word) + 12.0, 130)).floor()
+	var inner := _tube(at_, g.from, g.to)
 	var in_it: bool = g.v >= g.from and g.v <= g.to
-	draw_rect(Rect2(inner.position.x, up.call(g.to), inner.size.x, up.call(g.from) - up.call(g.to)), Color(Ui.MINT, 0.4))
-	draw_rect(Rect2(inner.position.x + 3, up.call(g.v), inner.size.x - 6, inner.end.y - up.call(g.v)), Ui.MINT if in_it else Ui.LIGHT)
-	for k: float in [g.from, g.to, 0.5] if g.get("half", false) else [g.from, g.to]:
-		draw_rect(Rect2(box.position.x - 3, up.call(k), box.size.x + 6, 1), Ui.LIGHT)
-	draw_rect(Rect2(box.position.x - 5, up.call(g.v) - 1, box.size.x + 10, 2), Ui.LIGHT)
+	var high := roundf(inner.size.y * clampf(g.v, 0.0, 1.0))
+	_fill(Rect2(inner.position.x, inner.end.y - high, inner.size.x, high), Ui.MINT if in_it else Color("#ffd04a") if g.v < g.from else Color("#e8603c"))
+	_mark(inner, g.from, g.to)
+	if g.get("half", false):
+		# Where one half ends and the other begins.
+		draw_rect(Rect2(inner.position.x - 3, roundf(inner.get_center().y), inner.size.x + 6, 1), Ui.LIGHT)
 	if g.word:
-		Ui.text(self, "label", Vector2(box.end.x + 7, clampf(up.call(g.v) - 5.0, box.position.y, box.end.y - 10.0)), g.word, Ui.LIGHT)
+		_word(inner, g.v, g.word)
+
+
+## An empty measure: glass in a case like the till's. Gives back the inside of the glass.
+func _tube(at_: Vector2, from: float, to: float) -> Rect2:
+	var box := Rect2(at_, Vector2(18, 84))
+	Ui.nine(self, "case_till", box)
+	var inner := box.grow_individual(-5, -5, -5, -5)
+	draw_rect(inner.grow(1), Ui.NIGHT)
+	draw_rect(inner, Color("#12201c"))
+	draw_rect(_stretch(inner, from, to), Color(Ui.MINT, 0.3))
+	return inner
+
+
+func _stretch(inner: Rect2, from: float, to: float) -> Rect2:
+	var top := roundf(inner.end.y - inner.size.y * minf(to, 1.0))
+	return Rect2(inner.position.x, top, inner.size.x, roundf(inner.end.y - inner.size.y * from) - top)
+
+
+func _fill(r: Rect2, c: Color) -> void:
+	if r.size.y < 1.0:
+		return
+	draw_rect(r, c)
+	draw_rect(Rect2(r.position, Vector2(2, r.size.y)), c.lightened(0.35))
+	draw_rect(Rect2(r.end.x - 2, r.position.y, 2, r.size.y), c.darkened(0.3))
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Ui.LIGHT)
+
+
+## A bracket beside the glass: between these two is right.
+func _mark(inner: Rect2, from: float, to: float) -> void:
+	var s := _stretch(inner, from, to)
+	var x := inner.end.x + 7.0
+	draw_rect(Rect2(x - 3, s.position.y - 1, 6, s.size.y + 2), Ui.NIGHT)
+	draw_rect(Rect2(x, s.position.y, 2, s.size.y), Ui.MINT)
+	for y: float in [s.position.y, s.end.y - 2.0]:
+		draw_rect(Rect2(x - 2, y, 4, 2), Ui.MINT)
+
+
+## What it is now, on a bit of paper that goes up with it.
+func _word(inner: Rect2, v: float, s: String) -> void:
+	var f := Ui.face("label")
+	var h := f.cap + 9.0
+	var y := clampf(inner.end.y - inner.size.y * clampf(v, 0.0, 1.0) - h / 2.0, inner.position.y - 4.0, inner.end.y + 4.0 - h)
+	var box := Rect2(inner.end.x + 15.0, floorf(y), ceilf(f.wide(s)) + 12.0, h)
+	Ui.nine(self, "slip", box)
+	Ui.text(self, "label", box.position + Vector2(6, 5), s, Ui.INK)
+
+
+func _tag_wide(t: Dictionary) -> float:
+	var cap := {} if UiKeys.device == "touch" else UiKeys.cap("act")
+	var more: String = t.why if t.why else "hold" if t.hold and not prep.held else ""
+	return ceilf((UiKeys.wide(cap) + 5.0 if cap and not t.why else 0.0) + Ui.face("label").wide(t.name) + (Ui.face("tiny").wide(more) + 6.0 if more else 0.0) + 14.0)
 
 
 func _dot(t: Dictionary) -> void:

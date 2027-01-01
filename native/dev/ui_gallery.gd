@@ -937,3 +937,45 @@ func page_shutter_down() -> void:
 	s._word = "Night 6"
 	s._to = s._all()
 	s._n = s._all()
+
+
+# ------------------------------------------------------------- made by hand
+
+## Only what is laid over the picture: the machines themselves are in dev/prep_try.
+func _making(id: String, order: Dictionary, made: Dictionary, at := "") -> void:
+	var p := Handmade.prep(id, order)
+	p.made.merge(made, true)
+	var ids: Array = p.things().map(func(t: Dictionary) -> String: return t.id)
+	var where := func(one: String) -> Vector2:
+		var room := ui.root.size
+		var i := ids.find(one)
+		return ui.root.get_global_transform_with_canvas() * Vector2(room.x * 0.38 + i * room.x * 0.5 / maxi(1, ids.size() - 1), room.y * (0.52 + 0.1 * (i % 2)))
+	sheet(PrepScreen.new(), {"prep": p, "place": where, "title": Handmade.title(id, order)}, "busy")
+	(stack.top() as PrepScreen).set_process(false)
+	if at:
+		(stack.top() as PrepScreen).at = at
+		(stack.top() as PrepScreen).refresh({})
+
+
+func page_make_meal() -> void:
+	_making("meal", {"dish": "pie", "more": 30}, {}, "pie")
+
+
+func page_make_meal_set() -> void:
+	_making("meal", {"dish": "pie", "more": 30}, {"dish": "pie", "pricked": true, "in": true, "set": 150, "power": "mid"}, "half")
+
+
+func page_make_meal_on() -> void:
+	_making("meal", {"dish": "pie", "more": 30}, {"dish": "pie", "pricked": true, "in": true, "set": 180, "power": "mid", "on": true, "ran": 112.0}, "open")
+
+
+func page_make_noodles() -> void:
+	_making("noodles", {"how": "bite", "soup": "red", "egg": true, "greens": false, "chilli": false}, {"in": true, "cook": 0.55}, "lift")
+
+
+func page_make_waffle() -> void:
+	_making("waffle", {"how": "golden", "syrup": true, "cream": false, "berries": false}, {"batter": 0.9, "shut": true, "a": 0.5}, "open")
+
+
+func page_make_slush() -> void:
+	_making("slush", {"cup": "large", "mix": "both", "straw": true}, {"cup": "large", "blue": 0.45, "red": 0.2}, "lid")
