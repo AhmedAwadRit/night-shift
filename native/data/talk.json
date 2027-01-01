@@ -21,7 +21,7 @@
         {"text": "I can do you a normal one.", "to": "a6"},
         {"text": "I still can't.", "to": "a7"}]},
       "a5": {"say": "My chest. It won't turn over in the mornings. It coughs, and then it thinks about it.", "choices": [
-        {"text": "Look at the floor under him.", "if": ["@clean"], "to": "a9", "quiet": true},
+        {"act": "look", "text": "Look at the floor under him.", "if": ["@clean"], "to": "a9"},
         {"text": "All right. I'll find the can.", "to": "a8"},
         {"text": "I can do you a normal one.", "to": "a6"},
         {"text": "You should see a doctor.", "to": "a7"}]},
@@ -116,22 +116,22 @@
     "nodes": {
       "a1": {"morse": "TEA", "note": "They say nothing. One finger knocks on the counter.", "choices": [
         {"text": "Sorry?", "to": "a2"},
-        {"text": "Knock it back.", "to": "a3"},
+        {"act": "hand", "text": "Knock it back.", "to": "a3"},
         {"text": "Coffee?", "to": "a4"},
-        {"text": "Point along the shelves.", "to": "a5"}]},
+        {"act": "hand", "text": "Point along the shelves.", "to": "a5"}]},
       "a2": {"morse": "TEA", "note": "The same again, slower, the way you would for a child.", "choices": [
-        {"text": "Knock it back.", "to": "a3"},
+        {"act": "hand", "text": "Knock it back.", "to": "a3"},
         {"text": "Coffee?", "to": "a4"},
-        {"text": "Point along the shelves.", "to": "a5"},
+        {"act": "hand", "text": "Point along the shelves.", "to": "a5"},
         {"text": "I'm sorry. I don't know what you mean.", "to": "a8"}]},
       "a3": {"morse": "YES", "note": "They stand up straighter. They wait. They look at the machine.", "do": ["trust:1"], "choices": [
         {"text": "Coffee?", "to": "a4"},
-        {"text": "Look at the machine too.", "to": "a6"}]},
+        {"act": "look", "text": "Look at the machine too.", "to": "a6"}]},
       "a4": {"morse": "NO", "note": "Very gently, as if it had been said many times.", "choices": [
-        {"text": "Look at the machine with them.", "to": "a6"},
+        {"act": "look", "text": "Look at the machine with them.", "to": "a6"},
         {"text": "I'm sorry. I don't know what you mean.", "to": "a8"}]},
       "a5": {"morse": "NO", "note": "Socks. Bulbs. Newspapers. A knock for each of them, and then they look past you at the machine.", "choices": [
-        {"text": "Look at the machine too.", "to": "a6"},
+        {"act": "look", "text": "Look at the machine too.", "to": "a6"},
         {"text": "I'm sorry. I don't know what you mean.", "to": "a8"}]},
       "a6": {"note": "There is a piece of paper taped to the front of it. You have stopped seeing it. NO TEA.", "do": ["flag:sign"], "then": "a7"},
       "a7": {"morse": "SAD", "note": "They read it from top to bottom. It isn't a long sign.", "do": ["trust:1", "back:2:please", "leave"]},
@@ -153,8 +153,8 @@
       "b7": {"morse": "THANK YOU", "note": "They put the cup down on your side of the counter. It is staying.", "then": "b8"},
       "b8": {"note": "You write it on the back of a receipt for the morning: why is there no tea?", "do": ["flag:asked", "mail:tea", "back:2:tea", "leave"]},
       "b9": {"morse": "TEA", "note": "Once more, and they wait. They are good at waiting.", "choices": [
-        {"text": "Point at the cup, then at the machine.", "to": "b3"},
-        {"text": "Shake your head.", "to": "b10"}]},
+        {"act": "hand", "text": "Point at the cup, then at the machine.", "to": "b3"},
+        {"act": "hand", "text": "Shake your head.", "to": "b10"}]},
       "b10": {"morse": "OK", "note": "They leave the cup on the counter, in case.", "do": ["back:3:please", "leave"]},
 
       "c1": {"note": "They come in and look at the machine. The paper has gone. They look at it for some time.", "then": "c2"},
@@ -178,7 +178,7 @@
       "d6": {"morse": "TEA PLEASE", "note": "They have started to do the please faster than the tea.", "do": ["order:tea:small:milk", "back:3:usual"]},
 
       "e1": {"morse": "EVENING", "note": "A knock on the door frame first, now. Manners.", "choices": [
-        {"text": "Knock: EVENING.", "to": "e2"},
+        {"act": "hand", "text": "Knock: EVENING.", "to": "e2"},
         {"text": "Tea, milk last.", "to": "e3"},
         {"text": "Everybody home?", "to": "e4"}]},
       "e2": {"morse": "GOOD HAND", "note": "High praise. You feel it for the rest of the shift.", "do": ["trust:1"], "then": "e3"},
@@ -198,7 +198,7 @@
       "a2": {"say": "That's kind. It isn't what it says, though.", "then": "a4"},
       "a3": {"say": "All right. I'll ask again. I only ever have to come down off the wall.", "then": "a4"},
       "a4": {"say": "Ginger. White front. Answers to Biscuit. Doesn't, really.", "choices": [
-        {"text": "Look at the cushion by the wall.", "if": ["@cat"], "to": "c2", "quiet": true},
+        {"act": "look", "text": "Look at the cushion by the wall.", "if": ["@cat"], "to": "c2"},
         {"text": "You have quite dark hair.", "to": "a5"},
         {"text": "I'll keep an eye out.", "to": "a6"}]},
       "a5": {"say": "It's an old photo.", "then": "a6"},
@@ -233,7 +233,7 @@
       "a1": {"note": "Somebody in an apron like yours. They wait for you to start.", "choices": [
         {"text": "Good evening.", "to": "a2", "keep": "hello"},
         {"text": "What can I get you?", "to": "a2", "keep": "hello"},
-        {"text": "Say nothing.", "to": "a3"}]},
+        {"act": "hand", "text": "Say nothing.", "to": "a3"}]},
       "a2": {"say": "{hello}", "choices": [
         {"text": "No, I asked you.", "to": "a4"},
         {"text": "I work here.", "to": "a5"},
@@ -348,8 +348,8 @@
         "g": {"note": "A single grey feather comes down on the counter. Everybody in the coat looks at it. Nobody claims it."}}},
       {"id": "trap", "from": 8, "if": ["seven"], "start": "a", "nodes": {
         "a": {"say": "He wants to say something. He never wants to say anything. Bend down.", "choices": [
-          {"text": "Bend down to the third button.", "to": "b"},
-          {"text": "Tell him he's welcome here.", "to": "c"}]},
+          {"act": "hand", "text": "Bend down to the third button.", "to": "b"},
+          {"act": "hand", "text": "Tell him he's welcome here.", "to": "c"}]},
         "b": {"say": "coo", "then": "d"},
         "c": {"note": "There is a long silence from the third button.", "then": "b"},
         "d": {"say": "He says it's a good shop. I want it noted that I have been saying so for WEEKS.", "do": ["trust:2"]}}}]
