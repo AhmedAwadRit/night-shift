@@ -10,6 +10,7 @@ from icons import ROUTES, SIGNS
 from kept import KEPT
 from kit import KIT
 from lamps import BIG, FACES, FONT
+import money  # noqa: F401  It adds its pieces to KIT.
 from products import P
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]

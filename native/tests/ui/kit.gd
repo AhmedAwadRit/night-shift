@@ -80,6 +80,8 @@ func screens() -> Dictionary[String, Array]:
 		"stockroom, empty": [UiStockroom, {"save": bought, "size": 5}],
 		"supplier": [UiSupplier, {"save": counted, "night": false}],
 		"supplier, at night": [UiSupplier, {"save": counted, "night": true, "coming": true}],
+		"change": [UiChange, {"bill": {"price": 7.5, "given": 20.0, "pieces": [20.0], "due": 12.5}, "who": "Moth", "line": "Keep the light on for me."}],
+		"change, the first time": [UiChange, {"bill": {"price": 3.5, "given": 10.0, "pieces": [10.0], "due": 6.5}, "line": "Here. It’s all I’ve got on me.", "first": true}],
 		"receipt": [UiReceipt, UiShopStandIn.result(6)],
 		"are you sure": [UiAsk, {"text": "This clears the shop you have. It can’t be put back together.", "yes": "Tear it up", "red": true}],
 		"ending": [UiLines, {"lines": Data.ENDING_GO}],

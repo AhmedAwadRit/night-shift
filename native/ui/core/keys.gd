@@ -180,6 +180,9 @@ static func cap(action: String) -> Dictionary:
 	if action == "enter":
 		# Where letters are being typed, the usual key is only a letter.
 		return cap("act") if pads() else {"text": "Enter"}
+	if action == "backspace":
+		# Takes back what was typed or put down last. A pad has a button for it.
+		return cap("carry") if pads() else {"text": "Bksp"}
 	if action == "walk":
 		return {"piece": "pad_l"} if pads() else {"text": "".join(["up", "left", "down", "right"].map(func(a: String) -> String: return letter(bound[a][0][0]) if bound[a][0] else ""))}
 	var codes: Array = bound[action][1 if pads() else 0]

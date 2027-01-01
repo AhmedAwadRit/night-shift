@@ -537,6 +537,30 @@ func page_things_none() -> void:
 	stack.push(UiThings.new(), {"save": UiShopStandIn.shop_on(2)})
 
 
+## Somebody has paid with a note and a coin; two things are in the tray already.
+func page_change() -> void:
+	till_({"bill": {"price": 7.5, "given": 20.0, "pieces": [20.0], "due": 12.5}, "who": "Moth", "line": "Keep the light on for me."}, [0.5, 2.0, 10.0])
+
+
+func page_change_first() -> void:
+	till_({"bill": {"price": 3.5, "given": 10.0, "pieces": [10.0], "due": 6.5}, "line": "Here. It’s all I’ve got on me.", "first": true}, [0.5])
+
+
+func page_change_start() -> void:
+	till_({"bill": {"price": 3.5, "given": 10.0, "pieces": [10.0], "due": 6.5}, "line": "Here. It’s all I’ve got on me.", "first": true}, [])
+
+
+func page_change_coins() -> void:
+	till_({"bill": {"price": 2.5, "given": 5.5, "pieces": [2.0, 2.0, 1.0, 0.5], "due": 3.0}, "who": "Pigeons", "line": "We had a whip-round."}, [0.5, 0.5, 1.0, 2.0, 5.0, 5.0, 20.0, 1.0, 2.0])
+
+
+func till_(d: Dictionary, put: Array) -> void:
+	var n := night_on("busy", 9)
+	var s: UiChange = sheet(UiChange.new(), d, "busy", n)
+	for v: float in put:
+		s._put(v)
+
+
 func page_saves() -> void:
 	sheet(UiCards.new(), {"cards": UiShopStandIn.cards(), "now": 2}, "title")
 

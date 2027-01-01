@@ -3,7 +3,7 @@ extends Control
 ## What somebody says, as a passenger's bus ticket: on the stub what kind of thing they are after, beside it their words.
 ## Somebody who has not been asked yet only shows a stub with three dots on it.
 
-const SIGNS := {"hint": "…", "thanks": "tick", "upset": "!", "note": "…", "ready": "…", "chat": "…"}
+const SIGNS := {"hint": "…", "thanks": "tick", "upset": "!", "note": "…", "ready": "…", "chat": "…", "pay": "small_coin_2"}
 const SPEED := 75.0
 
 var id := 0
@@ -68,14 +68,14 @@ func tremble() -> float:
 func _draw() -> void:
 	var o := Vector2(tremble(), 0)
 	var open := printed > 3.0
-	Ui.nine(self, "stub_" + ("note" if tone == "ready" or tone == "chat" else tone), Rect2(o, Vector2(_stub, size.y)), Color(0.72, 0.84, 1.9) if tone == "thanks" and Ui.colours else Color.WHITE)
+	Ui.nine(self, "stub_" + ({"ready": "note", "chat": "note", "pay": "ask"}.get(tone, tone) as String), Rect2(o, Vector2(_stub, size.y)), Color(0.72, 0.84, 1.9) if tone == "thanks" and Ui.colours else Color.WHITE)
 	var ink := Ui.INK
 	var what: String = SIGNS.get(tone, "")
 	if tone == "ask":
 		what = "need_" + need if icons else "…"
 	if Ui.At.AT.has(what):
 		var s := Ui.size_of(what)
-		Ui.piece(self, what, o + Vector2(ceilf((_stub - s.x) / 2.0), floorf((size.y - s.y) / 2.0)), ink)
+		Ui.piece(self, what, o + Vector2(ceilf((_stub - s.x) / 2.0), floorf((size.y - s.y) / 2.0)), Color.WHITE if tone == "pay" else ink)
 	else:
 		Ui.text(self, "strong", o + Vector2(0, floorf((size.y - 11.0) / 2.0)), what, ink, 1, _stub + 1)
 	if not open or tone == "ready":
