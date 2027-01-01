@@ -110,7 +110,8 @@ static func _coffee(model: Node3D, fx: WorldFx) -> Callable:
 		if bar:
 			bar.scale.x = maxf(0.001, 1.0 if o.ready else o.busy)
 		next[0] -= dt
-		if next[0] < 0.0 and power > 0.5 and (o.ready or o.busy > 0.3):
+		# With somebody's hands at it, seen from close up, its own steam would be in the way.
+		if next[0] < 0.0 and power > 0.5 and not o.node.has_meta("bench") and (o.ready or o.busy > 0.3):
 			next[0] = 0.22
 			fx.puff(o.node.to_global(Vector3(0.02, 1.16 if o.ready else 1.3, 0.2)))
 
@@ -126,7 +127,7 @@ static func _grill(model: Node3D, fx: WorldFx) -> Callable:
 		_show(heat, Color("#e07a34") if power > 0.5 else Color("#33170c"))
 		_show(lamp, _state(o.busy, o.ready, t, power))
 		next[0] -= dt
-		if next[0] < 0.0 and power > 0.5 and o.busy > 0.4:
+		if next[0] < 0.0 and power > 0.5 and not o.node.has_meta("bench") and o.busy > 0.4:
 			next[0] = 0.5
 			fx.puff(o.node.to_global(Vector3(sin(t * 7.0) * 0.25, 1.2, 0.0)))
 

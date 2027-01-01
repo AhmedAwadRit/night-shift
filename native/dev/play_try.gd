@@ -1,0 +1,118 @@
+extends Node
+# The running game itself, led to one moment and photographed there. For looking at, not for checking.
+#
+#   python tools/native/gd.py shot res://dev/play_try.tscn --what talk,coffee,you --out play.png [--size 1920x1080]
+#
+# talk: somebody with a story at the counter, until they have had their say. coffee: a coffee made by hand.
+# arrange, you: the shop between nights.
+
+const Kit := preload("res://tests/game/kit.gd")
+
+var kit := Kit.new()
+var out := "play.png"
+var shots := 0
+var size := Vector2i(1920, 1080)
+
+
+func _init() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	var of := func(k: String, d: String) -> String: return a[a.find(k) + 1] if a.has(k) else d
+	get_window().size = Vector2i(64, 64)
+	out = of.call("--out", out)
+	var wh: PackedStringArray = of.call("--size", "1920x1080").split("x")
+	size = Vector2i(int(wh[0]), int(wh[1]))
+	kit.tree = get_tree()
+	_all.call_deferred(of.call("--what", "talk").split(","))
+
+
+func _all(what: PackedStringArray) -> void:
+	await get_tree().process_frame
+	for w in what:
+		await call("_" + w)
+		await kit.sweep()
+	print("%d pictures" % shots)
+	OS.kill(OS.get_process_id()) if OS.has_environment("NS_KILL") else get_tree().quit()
+
+
+func _snap(wait := 0.0) -> void:
+	await get_tree().create_timer(wait, true, false, true).timeout
+	kit._screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await kit.frames(3)
+	await RenderingServer.frame_post_draw
+	kit._screen.get_texture().get_image().save_png("%s_%d.png" % [out.get_basename(), shots])
+	shots += 1
+
+
+func _talk() -> void:
+	var app: App = await kit.start(["--night", "4", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("night")
+	app.mode.ropes(false)
+	var n: Night = app.mode.night
+	n.clock_in()
+	var bot := Bot.new(n, Bot.EXPERT, Rng.new(3))
+	app.switches.fast = 6.0
+	app.mode.bot = bot
+	# The bot looks after the shop until somebody with something to say is at the counter.
+	await kit.wait_for(func() -> bool:
+		if n.guests.any(func(g: Guest) -> bool: return g.folk and g.state == "waiting"):
+			app.mode.bot = null
+			return true
+		return false, "somebody with a story", 120.0)
+	app.switches.fast = 1.0
+	await _snap(0.5)
+	for g in n.guests:
+		if g.folk:
+			n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
+	await kit.on_screen("talk", 20.0)
+	await _snap(1.2)
+	for i in 9:
+		if not app.ui.is_open("talk"):
+			break
+		await kit.tap_key(KEY_E)
+		await get_tree().create_timer(0.15).timeout
+		if app.ui.is_open("talk"):
+			await kit.tap_key(KEY_E)
+			await get_tree().create_timer(0.5).timeout
+		if i in [1, 3]:
+			await _snap(0.5)
+	await _snap(1.0)
+
+
+func _coffee() -> void:
+	var t: Object = load("res://tests/game/test_handmade.gd").new()
+	t.tree = get_tree()
+	var was := kit
+	var n: Night = await t._at_the_machine()
+	kit = t
+	t._screen.size = size
+	t._screen.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	await _snap(1.5)
+	var s: PrepScreen = t.app.ui.screen("prep")
+	var end := Time.get_ticks_msec() + 60000
+	var steps := 0
+	var last := ""
+	while t.app.ui.is_open("prep") and is_instance_valid(s) and Time.get_ticks_msec() < end:
+		if s._down:
+			if not s.prep.held or s.prep.next() != s.prep.held and s.prep.level() > 0.5:
+				t.key(KEY_E, false)
+		elif s.at == s.prep.next():
+			t.key(KEY_E)
+			await t.frames(1)
+			if not is_instance_valid(s) or not s.prep.held:
+				t.key(KEY_E, false)
+		elif s.prep.next():
+			await t.tap_key(KEY_D)
+		await t.frames(1)
+		if is_instance_valid(s) and s.prep.next() != last:
+			last = s.prep.next()
+			steps += 1
+			if steps in [3, 5]:
+				await _snap(0.0)
+	t.key(KEY_E, false)
+	await _snap(1.2)
+	await t.sweep()
+	kit = was

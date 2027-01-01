@@ -98,7 +98,7 @@ func tick(real: float) -> void:
 			coach.lessons.mute = not app.settings.value("hints")
 		coach.update(dt + gone)
 		app.ui.hud.teach(coach.mark(), coach.can_skip())
-		app.world.mark(night)
+		app.world.mark(null if app.ui.beside() else night)
 		app.world.till(app.save.money)
 	app.world.update(dt + gone, real, clampf(_left / STEP, 0.0, 1.0))
 
@@ -344,6 +344,7 @@ func make(e: Dictionary) -> void:
 	var p := Handmade.prep(e.kind, e.order, night.save.up.get("brew", 0) > 0)
 	_top = PrepBench.make(p, w.fx)
 	on_.add_child(_top)
+	on_.set_meta("bench", true)
 	app.director.work_at(PrepBench.pose(on_, _top))
 	var s: PrepScreen = app.ui.open("prep", {
 		"prep": p, "place": func(id: String) -> Vector2: return w.on_screen(_top.place(id)) if is_instance_valid(_top) else Vector2.ZERO,
@@ -361,6 +362,7 @@ func _made(how: Dictionary) -> void:
 	var b := night.bench
 	app.ui.close("prep")
 	if is_instance_valid(_top):
+		_top.get_parent().remove_meta("bench")
 		_top.queue_free()
 	_top = null
 	app.director.stand_up()
