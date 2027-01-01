@@ -1,0 +1,183 @@
+extends "res://tests/ui/kit.gd"
+# The night display: lamps, news, coins in the bubble, the arrow with its words, and the one thing nobody may overlook.
+
+
+func _hud(more := {}) -> Array:
+	var n := Night.new(UiShopStandIn.shop_on(9), 11, false, Rules.new())
+	UiShopStandIn.people(n, "busy")
+	n.phase = "shift"
+	n.bus.phase = "open"
+	n.bus.dwell = 60.0
+	n.bus.left = 41.0
+	var h := UiNightHud.new()
+	place(Vector2(640, 360)).add_child(h)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var eye := UiShopStandIn.eye("busy", Vector2(640, 360))
+	h.open({"night": n, "project": eye.see, "settings": more})
+	# Whoever drops the eye goes blind.
+	return [h, n, eye]
+
+
+static func _strips(h: UiNightHud) -> Array:
+	return h.news.get_children().map(func(s: UiNews.Strip) -> Array: return [s.text, s.mark, s.warn])
+
+
+func test_three_lamps_in_halves() -> void:
+	for t: Array in [[3.0, [2, 2, 2]], [2.5, [2, 2, 1]], [2.0, [2, 2, 0]], [1.5, [2, 1, 0]], [0.5, [1, 0, 0]], [0.0, [0, 0, 0]]]:
+		same(range(3).map(func(i: int) -> int: return UiBulbs.state(t[0], i)), t[1], "%.1f left" % t[0])
+	for t: Array in [[2.5, 3.0, 2], [2.0, 2.5, 2], [1.5, 2.5, 2], [1.0, 1.5, 1], [0.0, 0.5, 0], [2.0, 1.5, 1], [3.0, 2.5, 2]]:
+		same(UiBulbs.changed(t[0], t[1]), t[2], "from %.1f to %.1f" % [t[1], t[0]])
+
+
+func test_the_lamps_are_only_there_where_there_are_any() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	await frames(2)
+	check(h.bulbs.visible, "they hang beside the board")
+	check(not Rect2(h.bulbs.position, h.bulbs.size).intersects(Rect2(h.board.position, h.board.size)), "and not over it")
+	q[1].danger = null
+	await frames(2)
+	check(not h.bulbs.visible, "no danger, no lamps")
+
+
+func test_one_mistake_is_one_line() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	h.hear({"e": "rule", "id": "phone"})
+	h.hear({"e": "lamp", "lamps": 2.5, "was": 3.0, "g": null, "why": "rule"})
+	same(_strips(h), [[Data.HOUSE.phone.broke, "small_lamp_dim", true]], "what was broken, and the lamp on the same strip")
+	h.news.forget()
+	h.hear({"e": "lamp", "lamps": 1.5, "was": 2.5, "g": null, "why": "harm"})
+	same(_strips(h), [[Data.NOTICES.lamp.harm, "small_lamp_out", true]], "by itself it says why")
+	h.news.forget()
+	h.hear({"e": "lamp", "lamps": 2.0, "was": 1.5, "g": null, "why": "streak"})
+	same(_strips(h), [[Data.NOTICES.lamp.streak, "small_lamp_full", false]], "and one that comes back is good news")
+
+
+func test_a_missed_bus_says_what_it_cost() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	h.hear({"e": "strand", "g": q[1].guests[0], "fee": 4.0})
+	h.hear({"e": "lamp", "lamps": 2.0, "was": 3.0, "g": null, "why": "missed"})
+	same(h.news.get_child_count(), 1, "one line")
+	check(h.news.get_child(0).text.contains(Ui.euro(4.0)), "with the money: %s" % h.news.get_child(0).text)
+	same(h.news.get_child(0).mark, "small_lamp_out", "and the lamp")
+	h.news.forget()
+	h.hear({"e": "strand", "g": q[1].guests[0]})
+	same(h.news.get_child(0).text, Data.NOTICES.strand, "by the old rules they only stay")
+
+
+func test_everything_new_that_happens_has_its_words() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	var n: Night = q[1]
+	var g: Guest = n.guests[0]
+	var s: SlotRef = n.slots[0]
+	var said: Array[String] = []
+	for e: Dictionary in [
+			{"e": "lodger", "what": "comes"}, {"e": "lodger", "what": "blink"}, {"e": "lodger", "what": "gone"}, {"e": "lodger", "what": "missed"},
+			{"e": "inspected", "g": g, "bad": 2, "of": 4, "pay": 0.0}, {"e": "inspected", "g": g, "bad": 0, "of": 4, "pay": 6.0},
+			{"e": "change", "g": g, "right": false, "short": 1.5, "over": 0.0}, {"e": "change", "g": g, "right": false, "short": 0.0, "over": 2.0},
+			{"e": "unpaid", "g": g}, {"e": "kept", "id": "phone"}, {"e": "fault", "kind": "fuse", "on": true}, {"e": "fault", "kind": "fuse", "on": false}]:
+		h.news.forget()
+		h.hear(e)
+		same(h.news.get_child_count(), 1, "%s says something" % e)
+		if h.news.get_child_count():
+			said.append(h.news.get_child(0).text)
+	check(said.all(func(t: String) -> bool: return t != "" and not t.contains("{")), "whole words: %s" % [said])
+	h.news.forget()
+	for e: Dictionary in [{"e": "change", "g": g, "right": true, "short": 0.0, "over": 0.0}, {"e": "lodger", "what": "under"}, {"e": "lodger", "what": "takes"}]:
+		h.hear(e)
+		same(h.news.get_child_count(), 0, "%s needs no news" % e)
+	h.pays.forget()
+	for e: Dictionary in [{"e": "inspect", "x": 4.0, "z": 4.0, "ok": true}, {"e": "spoilt", "id": "cola", "ref": s}, {"e": "half", "g": g, "id": "socks"}, {"e": "wind", "g": g, "turns": 2}, {"e": "phone", "n": 1}, {"e": "glass", "on": true}]:
+		var was := h.pays._all.size()
+		h.hear(e)
+		same(h.pays._all.size(), was + 1, "%s shows where it is" % e)
+	await frames(2)
+
+
+func test_the_arrow_waits_for_its_words() -> void:
+	Ui.motion = true
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	var mark := {"at": Vector3(4, 1, 4), "side": false}
+	h.teach(mark, false)
+	await frames(3)
+	check(not h.way.visible, "no words, no arrow")
+	h.hint("Fetch the mop.")
+	h.teach(mark, false)
+	h._process(0.01)
+	check(not h.way.visible, "not while they are sliding in")
+	await frames(30)
+	check(h.way.visible, "there they are, and the arrow")
+	h.hint("")
+	h._process(0.01)
+	check(not h.way.visible, "gone with the first bit of the note")
+	h.hint("Something else.")
+	h._process(0.01)
+	check(not h.way.visible, "and not back before the next one is there")
+	h.settings.hints = false
+	h.hint("Nobody wants to read this.")
+	h.teach(mark, false)
+	await frames(30)
+	check(not h.way.visible, "none at all with hints off")
+	Ui.motion = false
+
+
+func test_nothing_else_while_it_is_right_below() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	var n: Night = q[1]
+	n.clerk.target = {"kind": "slot", "ref": n.slots[3]}
+	await frames(2)
+	check(h.prompt.visible, "something to press")
+	n.lodger.state = "under"
+	n.lodger.x = n.clerk.x
+	n.lodger.z = n.clerk.z
+	n.lodger.t = Lodger.REACH
+	await frames(2)
+	check(h.under.visible and h.under.text == Data.NOTICES.lodger.under, "the sign is up")
+	check(Rect2(Vector2.ZERO, h.size).encloses(h.under.rect()), "and all of it on the screen")
+	check(not h.prompt.visible and not h.tag.visible and h.speech.modulate.a == 0.0, "and nothing else to be read")
+	n.lodger.state = "away"
+	await frames(2)
+	check(not h.under.visible and h.prompt.visible and h.speech.modulate.a == 1.0, "and then all of it is back")
+
+
+func test_money_on_the_counter() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	var n: Night = q[1]
+	var g: Guest = n.guests.filter(func(o: Guest) -> bool: return o.state == "waiting")[0]
+	g.state = "paying"
+	g.says = null
+	g.bill = {"price": 3.5, "given": 10.5, "pieces": Bill.pieces(10.5), "due": 7.0}
+	await frames(2)
+	var b: UiSlip = h.speech._all.get(g.id)
+	check(b != null, "it is up")
+	same([b.tone, b.pieces, b.text], ["pay", [10.0, 0.5], ""], "a note and a coin")
+	g.says = Guest.Says.new("That’s €1 short.", "upset")
+	await frames(2)
+	same([b.tone, b.pieces.size()], ["upset", 0], "first they say what is wrong with it")
+	g.says.t = 5.0
+	await frames(2)
+	same(b.pieces, [10.0, 0.5], "then the money again")
+	n.clerk.target = {"kind": "till", "guest": g}
+	same(UiPrompt.describe(n).text, "Take the money", "the first time")
+	g.short = 1
+	same(UiPrompt.describe(n).text, "Give change", "and after that")
+
+
+func test_a_word_while_everything_else_is_put_away() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	h.visible = false
+	h.cry("I would like to speak to the manager.", Vector3(4, 1.8, 4))
+	await frames(2)
+	same(h.get_children().filter(func(c: Control) -> bool: return c.visible), [h._cry], "only the words")
+	h._cries(10.0)
+	check(not h.visible, "and then nothing")
+	h.visible = true
+	await frames(2)
+	check(h.board.visible and h._lip.visible and not h._cry.visible, "the next night has everything again")

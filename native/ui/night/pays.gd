@@ -1,6 +1,7 @@
 class_name UiPays
 extends Control
 ## Money changing hands, where it happens: a small ticket goes up from the counter with what was paid, and the tip under it.
+## A word about a place goes up the same way: what an inspector thinks of a corner, a telephone that rings.
 
 const LASTS := 1.25
 ## How far it goes up, and how far up it hangs if nothing is to move.
@@ -18,7 +19,14 @@ func _init() -> void:
 
 ## `hang` is how much of its width lies left of the place: a sale hangs all the way, because thanks go up on the right.
 func pay(at: Vector3, amount: float, extra := "", hang := 0.5) -> void:
-	_all.append({"at": at, "text": Ui.euro(amount), "extra": extra, "cost": amount < 0.0, "t": 0.0, "hang": hang})
+	_all.append({"at": at, "text": Ui.euro(amount), "extra": extra, "look": "ticket" if amount < 0.0 else "ticket_mint",
+			"ink": Ui.RED if amount < 0.0 else Ui.TEXT, "role": "strong", "sign": "", "t": 0.0, "hang": hang})
+
+
+## `good`: 1 is fine, -1 is not, 0 only says so.
+func note(at: Vector3, text: String, good := 0) -> void:
+	_all.append({"at": at, "text": text, "extra": "", "look": "ticket_mint" if good > 0 else "ticket", "ink": Ui.RED if good < 0 else Ui.TEXT,
+			"role": "label", "sign": ["cross", "", "tick"][good + 1], "t": 0.0, "hang": 0.5})
 
 
 func forget() -> void:
@@ -45,8 +53,8 @@ func _process(dt: float) -> void:
 
 
 func _box(p: Dictionary, up: float) -> Rect2:
-	var f := Ui.face("strong")
-	var w: float = maxf(f.wide(p.text), Ui.face("tiny").wide(p.extra)) + 11.0
+	var f := Ui.face(p.role)
+	var w: float = maxf(f.wide(p.text) + (14.0 if p.sign else 0.0), Ui.face("tiny").wide(p.extra)) + 11.0
 	var h: float = f.cap + 9.0 + (Ui.face("tiny").line if p.extra else 0.0)
 	var at: Vector2 = project.call(p.at)
 	var b := Rect2((at - Vector2(w * p.hang, up + h)).round(), Vector2(ceilf(w), h))
@@ -55,11 +63,15 @@ func _box(p: Dictionary, up: float) -> Rect2:
 
 
 func _draw() -> void:
-	var f := Ui.face("strong")
 	for p in _all:
+		var f := Ui.face(p.role)
 		var k: float = p.t / LASTS
 		var b := _box(p, floorf((1.0 - pow(1.0 - minf(1.0, k * 1.6), 3.0)) * RISES / 2.0) * 2.0 if Ui.motion else STILL)
-		Ui.nine(self, "ticket" if p.cost else "ticket_mint", b)
-		Ui.text(self, "strong", b.position + Vector2(0, 4), p.text, Ui.RED if p.cost else Ui.TEXT, 1, b.size.x)
+		Ui.nine(self, p.look, b)
+		if p.sign:
+			Ui.piece(self, p.sign, b.position + Vector2(5, floorf((b.size.y - Ui.size_of(p.sign).y) / 2.0)), p.ink)
+			Ui.text(self, p.role, b.position + Vector2(19, floorf((b.size.y - f.cap) / 2.0)), p.text, p.ink)
+			continue
+		Ui.text(self, p.role, b.position + Vector2(0, 4), p.text, p.ink, 1, b.size.x)
 		if p.extra:
 			Ui.text(self, "tiny", b.position + Vector2(0, 6 + f.cap), p.extra, Color("#1b5549"), 1, b.size.x)

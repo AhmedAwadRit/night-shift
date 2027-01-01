@@ -135,6 +135,10 @@ static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Ar
 			line.call("Broken, spilt or used", Ui.euro2(-t.waste))
 		if t.van:
 			line.call("Van in the night", Ui.euro2(-t.van))
+		if t.over:
+			line.call("Given back by mistake", Ui.euro2(-t.over))
+		if t.fined:
+			line.call("Taxis", Ui.euro2(-t.fined))
 	rule.call()
 	for g in r.goals:
 		out.append({"kind": "goal", "a": g.name, "b": "+" + Ui.euro2(g.pay) if g.done else g.missed, "done": g.done, "pay": g.pay})

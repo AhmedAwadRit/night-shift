@@ -41,6 +41,11 @@ func say(s: String) -> void:
 			visible = false
 
 
+## On the screen from edge to edge, and staying: whatever belongs to it may show itself now.
+func there() -> bool:
+	return visible and text != "" and _gone <= 0.0 and not (has_meta("shove") and (get_meta("shove") as Tween).is_running())
+
+
 func lay() -> void:
 	if not text:
 		return

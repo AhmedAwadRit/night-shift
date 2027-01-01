@@ -10,7 +10,8 @@ from icons import ROUTES, SIGNS
 from kept import KEPT
 from kit import KIT
 from lamps import BIG, FACES, FONT
-import marks  # noqa: F401  These two add their pieces to KIT.
+import danger  # noqa: F401  These three add their pieces to KIT.
+import marks  # noqa: F401
 import money  # noqa: F401
 from products import P
 

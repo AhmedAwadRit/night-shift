@@ -305,10 +305,11 @@ func page_icons() -> void:
 
 # ------------------------------------------------------------- the night
 
-func night_on(plate: String, night: int, says := {}) -> Night:
+func night_on(plate: String, night: int, says := {}, rules := Rules.old()) -> Night:
 	shop(plate)
-	var n := Night.new(UiShopStandIn.shop_on(night), 11)
+	var n := Night.new(UiShopStandIn.shop_on(night), 11, false, rules)
 	UiShopStandIn.people(n, plate, says)
+	n.phase = "shift"
 	n.bus.phase = "open"
 	n.bus.dwell = 60.0
 	n.bus.left = 41.0
@@ -379,6 +380,68 @@ func page_hud_tip() -> void:
 	var h := hud_on(n, "start")
 	h.hint(Data.TIPS.empty.shelf)
 	h.hear({"e": "restock", "ref": n.slots[3], "cost": 6.0})
+
+
+func _pays(n: Night, species: String, given: float, price: float) -> Guest:
+	var g := guest(n, species)
+	g.state = "paying"
+	g.says = null
+	g.bill = {"price": price, "given": given, "pieces": Bill.pieces(given), "due": given - price}
+	return g
+
+
+## Two with their money on the counter, one lamp gone, and one that has only just begun to go.
+func page_hud_lamps() -> void:
+	var n := night_on("busy", 9, {}, Rules.new())
+	n.bus.i = 1
+	_pays(n, "moth", 11.5, 6.5)
+	n.clerk.target = {"kind": "till", "guest": _pays(n, "pigeons", 20.0, 3.0)}
+	n.danger.lamps = 2.0
+	var h := hud_on(n, "busy")
+	await get_tree().process_frame
+	n.danger.lamps = 1.5
+	h.hear({"e": "lamp", "lamps": 2.0, "was": 2.5, "g": null, "why": "wrong"})
+	h.hear({"e": "rule", "id": "phone"})
+	h.hear({"e": "lamp", "lamps": 1.5, "was": 2.0, "g": null, "why": "rule"})
+	h.hear({"e": "lodger", "what": "gone", "x": 5.0, "z": 5.0, "lamp": 1})
+	h.hear({"e": "inspect", "x": 6.5, "z": 3.5, "ok": false, "n": 1, "of": 4})
+	h.hear({"e": "inspect", "x": 8.5, "z": 2.5, "ok": true, "n": 2, "of": 4})
+
+
+## It is right below.
+func page_hud_under() -> void:
+	var n := night_on("busy", 9, {}, Rules.new())
+	n.bus.i = 1
+	n.clerk.x = 5.4
+	n.clerk.z = 5.2
+	n.danger.lamps = 1.0
+	n.lodger.state = "under"
+	n.lodger.x = 5.4
+	n.lodger.z = 5.2
+	n.lodger.t = Lodger.REACH * 0.66
+	hud_on(n, "busy")
+
+
+func page_hud_cry() -> void:
+	var n := night_on("busy", 9, {}, Rules.new())
+	var h := hud_on(n, "busy")
+	h.visible = false
+	h.cry("I would like to speak to the manager.", Vector3(4.0, 1.8, 4.0))
+
+
+## Every new thing the button can take hold of, one below the other.
+func page_prompts() -> void:
+	var n := night_on("busy", 9, {}, Rules.new())
+	_pays(n, "moth", 5.0, 3.0).short = 1
+	n.faults.now = {"kind": "fuse", "x": 0.2, "z": 1.0, "t": 0.0, "ref": null}
+	n.mop_at = PackedFloat64Array([2.3, 0.4])
+	var y := 40.0
+	for t: Dictionary in [{"kind": "till", "guest": _pays(n, "pigeons", 20.0, 3.0)}, {"kind": "till", "guest": guest(n, "moth")}, {"kind": "phone"}, {"kind": "card"}, {"kind": "fault"}, {"kind": "mop"}]:
+		n.clerk.target = t
+		var p := UiPrompt.new()
+		ui.root.add_child(p)
+		p.show_for(UiPrompt.describe(n), Vector2(300, y), Rect2(0, 0, 640, 360))
+		y += 34.0
 
 
 # ------------------------------------------------------------- screens

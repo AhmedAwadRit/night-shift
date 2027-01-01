@@ -11,6 +11,7 @@ var _at := Vector2.ZERO
 var _about := Vector3.INF
 var _text := ""
 var _price := ""
+var _picture := ""
 var _ok := true
 var _was := ""
 
@@ -21,7 +22,7 @@ func _init() -> void:
 	Ui.press(self)
 
 
-## {text, price, ok, at, kind} for whatever the clerk is facing, or nothing. `at` is a place in the shop. `labelled`: the
+## {text, price, ok, at, kind, picture} for whatever the clerk is facing, or nothing. `at` is a place in the shop. `labelled`: the
 ## shelf already says what is on it and how many.
 static func describe(n: Night, labelled := false) -> Dictionary:
 	var t: Variant = n.clerk.target
@@ -29,13 +30,13 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 		return {}
 	var c := n.clerk
 	var top := c.hands[-1] if c.hands else ""
-	var o := {"text": "", "price": "", "ok": true, "at": Vector3.ZERO, "kind": t.kind}
+	var o := {"text": "", "price": "", "ok": true, "at": Vector3.ZERO, "kind": t.kind, "picture": ""}
 	match t.kind:
 		"guest":
 			var g: Guest = t.guest
-			if not top and not g.ready:
+			if not top and not g.ready and not _stopped(n, g) or g.laid:
 				return {}
-			o.text = "Talk" if g.ready else "Give %s" % Data.PRODUCTS[top].name.to_lower()
+			o.text = "Turn the key" if _stopped(n, g) else "Talk" if g.ready else "Give %s" % Data.PRODUCTS[top].name.to_lower()
 			o.at = Vector3(1.5 if g.state == "waiting" else g.x, 0.95, g.z)
 			if g.state != "waiting":
 				o.kind = "person"
@@ -102,12 +103,38 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 			o.text = "Get on"
 			o.at = Vector3(t.x, 1.2, Night.BUS.side)
 		"punch":
-			o.text = "Clock in"
+			o.text = "Punch the clock" if n.house and n.house.punch else "Clock in"
 			o.at = Vector3(0.2, 1.2, n.punch_clock()[1])
 		"stay":
 			o.text = "Stay"
 			o.at = Vector3(1.4, 1.2, 1.42)
+		"till":
+			var g: Guest = t.guest
+			o.text = "Give change" if g.short else "Take the money"
+			o.picture = "small_coin_2"
+			o.at = Vector3(1.5, 0.95, g.z)
+		"phone":
+			o.text = "Answer"
+			o.picture = "small_phone"
+			o.at = Vector3(n.where(t)[0], 1.3, n.where(t)[1])
+		"card":
+			o.text = "Read the card"
+			o.picture = "small_card"
+			o.at = Vector3(0.15, 1.5, n.where(t)[1])
+		"fault":
+			o.text = "Mend it"
+			o.picture = "small_spanner"
+			o.at = Vector3(n.where(t)[0], {"fuse": 1.4, "fridge": 0.9}.get(n.faults.now.get("kind", ""), 0.1), n.where(t)[1])
+		"mop":
+			o.text = "Take the mop"
+			o.picture = "small_mop"
+			o.at = Vector3(n.where(t)[0], 0.7, n.where(t)[1])
 	return o
+
+
+## A tin toy that has run down, and one is standing where its key is.
+static func _stopped(n: Night, g: Guest) -> bool:
+	return n.quirks != null and n.quirks.of(g) == "wind" and n.quirks.knows(g.species) and not n._staff_side() and (g.wound <= 0.0 or g.ready and g.wound < 1.0)
 
 
 ## `at` is the thing itself in interface pixels, `keep` what should stay clear: [[Rect2, weight], ...].
@@ -124,11 +151,14 @@ func show_for(o: Dictionary, at: Vector2, inside: Rect2, keep := []) -> void:
 		_text = o.text
 		_price = o.price
 		_ok = o.ok
+		_picture = o.get("picture", "")
 		var f := Ui.face("label")
 		var w := 12.0 + f.wide(_text) + (f.wide(_price) + 10.0 if _price else 0.0)
 		var cap := UiKeys.cap("act")
 		if cap:
 			w += UiKeys.wide(cap) + 4.0
+		if _picture:
+			w += Ui.size_of(_picture).x + 4.0
 		size = Vector2(ceilf(w), maxf(22.0, f.cap + 10.0))
 		queue_redraw()
 	var side := _side if not fresh and o.at == _about else -1
@@ -169,7 +199,7 @@ func _around(at: Vector2, what: String) -> Array[Vector2]:
 	var above := at + Vector2(-size.x / 2.0, -size.y - 5.0)
 	var left := at + Vector2(-size.x - 6.0, -size.y / 2.0)
 	var right := at + Vector2(6.0, -size.y / 2.0)
-	if what == "guest":
+	if what == "guest" or what == "till":
 		return [left, above, right, below]
 	return [below, right, left, above]
 
@@ -192,6 +222,10 @@ func _draw() -> void:
 	var cap := UiKeys.cap("act")
 	if cap:
 		x += UiKeys.draw(self, cap, Vector2(x, floorf((size.y - UiKeys.HIGH) / 2.0)), "your" if _ok else "off") + 4.0
+	if _picture:
+		var s := Ui.size_of(_picture)
+		Ui.piece(self, _picture, Vector2(x, floorf((size.y - s.y) / 2.0)), Color.WHITE if _picture.contains("coin") else ink)
+		x += s.x + 4.0
 	var f := Ui.face("label")
 	var y := floorf((size.y - f.cap) / 2.0)
 	Ui.text(self, "label", Vector2(x, y), _text, ink)

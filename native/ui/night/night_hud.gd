@@ -38,6 +38,8 @@ var pink := UiHint.new()
 var keys := UiRail.new()
 var tag := UiShelfTag.new()
 var way := UiWay.new()
+var bulbs := UiBulbs.new()
+var under := UiUnder.new()
 ## The shelf the pointer is on, as the night knows it, or null.
 var hover: SlotRef = null
 ## What Odete is talking about, and whether that can be put aside: see Coach.
@@ -50,6 +52,10 @@ var _tips: Array[Dictionary] = []
 var _keys_was := ""
 var _mopping := false
 var _met := ""
+var _cry := UiSlip.new()
+## Seconds somebody's cry is still up while nothing else of the night is.
+var _alone := 0.0
+var _cry_at := Vector3.ZERO
 
 
 func _init() -> void:
@@ -62,7 +68,7 @@ func _init() -> void:
 	_lip.draw.connect(func() -> void: Ui.nine(_lip, "rail_lip", Rect2(Vector2.ZERO, _lip.size)))
 	for r: UiRail in [hands, keys]:
 		r.bare_strip()
-	for c: Control in [speech, tag, prompt, pays, way, board, _strip, hands, streak, keys, _lip, news, pink, till]:
+	for c: Control in [speech, tag, prompt, pays, way, board, bulbs, _strip, hands, streak, keys, _lip, news, pink, till, under, _cry]:
 		add_child(c)
 	prompt.used.connect(func() -> void: act("use"))
 	hands.picked.connect(func(i: int) -> void: act("hand", {"i": i}))
@@ -89,6 +95,10 @@ func open(d: Dictionary) -> void:
 	speech.forget()
 	pays.forget()
 	pink.say("")
+	_hush()
+	under.visible = false
+	if night.danger:
+		bulbs.put(night.danger.lamps)
 	hover = null
 	lesson = {"mark": {}, "skip": false}
 	_tips.clear()
@@ -118,6 +128,7 @@ func refit() -> void:
 	var a := _wide()
 	board.position = Vector2(a.position.x + EDGE, 6)
 	board.refit()
+	bulbs.position = Vector2(board.position.x + board.size.x + 3.0, 6)
 	till.refit()
 	till.position = Vector2(a.end.x - till.size.x - EDGE, size.y - till.size.y + 3.0)
 	var s := till.slot()
@@ -153,8 +164,14 @@ func _spot(p: Vector3) -> Vector2:
 func _process(dt: float) -> void:
 	if not night or not is_visible_in_tree():
 		return
+	if _alone > 0.0:
+		_cries(dt)
+		return
 	var n := night
 	board.refresh(n)
+	bulbs.visible = n.danger != null and not quiet
+	if bulbs.visible:
+		bulbs.refresh(n.danger.lamps, dt)
 	till.hold(n.save.money)
 	till.idle("NIGHT %d  %s" % [n.save.night, Ui.clock(n.clock)])
 	streak.hold(n.streak)
@@ -169,6 +186,7 @@ func _process(dt: float) -> void:
 		prompt.visible = false
 		tag.visible = false
 		way.visible = false
+		under.visible = false
 		return
 	hands.size = hands.get_combined_minimum_size()
 	hands.position = Vector2(_wide().position.x + 2.0, size.y - hands.size.y)
@@ -197,14 +215,26 @@ func _process(dt: float) -> void:
 	_things(n, keep)
 	_label(n, keep)
 	var all := Rect2(4, 4, size.x - 8.0, size.y - 60.0)
-	if lesson.mark:
+	# Never before her words are there, and never longer than they are.
+	if lesson.mark and pink.there():
 		way.show_at(_spot(lesson.mark.at), lesson.mark.side, all, dt)
 	else:
 		way.visible = false
 	# A thank-you, what can be taken next and what it cost go up at the same moment and in the same place.
 	for r in pays.rects():
 		keep.append([r, 16.0])
-	var o := UiPrompt.describe(n, tag.visible)
+	var right_below := n.lodger != null and n.lodger.state == "under" and n.phase != "doom"
+	# For these two seconds nothing else is to be read.
+	for c: Control in [speech, pays]:
+		c.modulate.a = 0.0 if right_below else 1.0
+	if right_below:
+		tag.visible = false
+		way.visible = false
+		under.text = _word("lodger", "under")
+		under.show_at(n.lodger.x, n.lodger.z, Vector3(n.clerk.x, 1.9, n.clerk.z), n.lodger.t / Lodger.REACH, _spot, all, dt)
+	else:
+		under.visible = false
+	var o := {} if right_below else UiPrompt.describe(n, tag.visible)
 	if UiKeys.device == "touch" and o:
 		# By the thumb, not at the thing.
 		prompt.show_for(o, Vector2(till.position.x - 20.0, size.y - 80.0), Rect2(4, 4, size.x - 8.0, size.y - 8.0))
@@ -273,7 +303,7 @@ func _things(n: Night, keep: Array) -> void:
 	for q: Vector2 in [Vector2(0.8, 0), Vector2(-0.8, 2.1), Vector2(0.8, 2.1)]:
 		door = door.expand(_spot(Vector3(Shop.DOOR.x + q.x, q.y, 0)))
 	keep.append([door, 1.2])
-	for c: Control in [board, till, pink]:
+	for c: Control in [board, bulbs, till, pink]:
 		if c.visible:
 			keep.append([Rect2(c.position, c.size).grow(3.0), 9.0])
 	var h := news.high()
@@ -366,8 +396,44 @@ func teach(mark: Dictionary, skip: bool) -> void:
 	pink.can_skip = skip
 
 
-func tell(text: String, pictures := [], warn := false, secs := 4.2) -> void:
-	news.say(text, pictures, warn, secs)
+func tell(text: String, pictures := [], warn := false, secs := 4.2, mark := "") -> void:
+	if text:
+		news.say(text, pictures, warn, secs, mark)
+
+
+## The short words for something that happened, or nothing.
+func _word(about: String, which := "") -> String:
+	var w: Variant = Data.NOTICES.get(about, "")
+	return str(w.get(which, "")) if w is Dictionary else str(w)
+
+
+## Somebody cries out while the camera is on them and the whole rest of the display is put away. `at` is over their head.
+func cry(text: String, at: Vector3) -> void:
+	if not visible or _alone > 0.0:
+		visible = true
+		for c: Control in get_children():
+			c.visible = c == _cry
+	_alone = clampf(0.9 + text.length() * 0.05, 1.4, 4.0)
+	_cry_at = at
+	_cry.visible = true
+	_cry.say(text, "upset", "", false)
+	_cries(0.0)
+
+
+func _cries(dt: float) -> void:
+	var at := _spot(_cry_at)
+	_cry.position = (at - Vector2(_cry.size.x / 2.0, _cry.size.y + 9.0)).clamp(Vector2(4, 4), (size - _cry.size - Vector2(4, 4)).max(Vector2(4, 4))).round()
+	_alone -= dt
+	if _alone <= 0.0:
+		_hush()
+		visible = false
+
+
+func _hush() -> void:
+	_alone = 0.0
+	_cry.visible = false
+	_strip.visible = true
+	_lip.visible = true
 
 
 func _face(species: String) -> Variant:
@@ -384,7 +450,14 @@ func hear(e: Dictionary) -> void:
 		"broke":
 			tell(Data.NOTICES.broke, [], true, 2.5)
 		"strand":
-			tell(Data.NOTICES.strand, [], true)
+			# They want the money for a taxi. By the old rules there is no fee, and they stay.
+			var fee: float = e.get("fee", 0.0)
+			if fee:
+				pays.pay(Vector3(e.g.x, 1.5, e.g.z), -fee)
+				till.ring("TAXI", -fee)
+				tell("%s. Taxi: %s." % [_word("lamp", "missed"), Ui.euro(fee)], [], true)
+			else:
+				tell(Data.NOTICES.strand, [], true)
 		"walkout":
 			tell(Data.NOTICES.walkout, [], true)
 		"restock":
@@ -397,6 +470,50 @@ func hear(e: Dictionary) -> void:
 			till.ring(Data.PRODUCTS[e.id].name, e.price)
 			if e.tip:
 				_tips.append({"what": "TIP", "sum": e.tip, "t": 0.9})
+		"lamp":
+			var i := UiBulbs.changed(e.lamps, e.was)
+			var mark: String = "small_" + UiBulbs.SHAPES[UiBulbs.state(e.lamps, i)]
+			if e.lamps > e.was:
+				tell(_word("lamp", e.why), [], false, 3.0, mark)
+			elif not news.stamp(mark):
+				tell(_word("lamp", e.why), [], true, 3.6, mark)
+		"lodger":
+			if e.what != "under" and e.what != "takes":
+				tell(_word("lodger", e.what), [], e.what != "gone", 3.4, "tick" if e.what == "gone" else "")
+		"inspect":
+			pays.note(Vector3(e.x, 0.6, e.z), _word("inspect", "ok" if e.ok else "bad"), 1 if e.ok else -1)
+		"inspected":
+			if e.pay:
+				pays.pay(Vector3(e.g.x, 1.5, e.g.z), e.pay)
+				till.ring("INSPECTION", e.pay)
+			tell(_word("inspected", "bad" if e.bad else "clean").replace("{bad}", str(e.bad)).replace("{of}", str(e.of)), [], e.bad > 0, 4.6, "" if e.bad else "tick")
+		"change":
+			if e.short > 0.0:
+				tell(_word("change", "short").replace("{sum}", Ui.euro(e.short)), [], true, 3.4)
+			elif e.over > 0.0:
+				tell(_word("change", "over").replace("{sum}", Ui.euro(e.over)), [], true, 3.4)
+		"unpaid":
+			tell(_word("change", "unpaid"), [], true)
+		"rule":
+			tell(Data.HOUSE[e.id].broke if Data.HOUSE.has(e.id) else _word("rule"), [], true, 5.0)
+		"kept":
+			tell(_word("kept"), [], false, 2.8, "tick")
+		"fault":
+			var two: Array = (Data.NOTICES.get("fault", {}) as Dictionary).get(e.kind, ["", ""])
+			tell(two[0 if e.on else 1], [], e.on, 4.6 if e.on else 2.6, "small_spanner" if e.on else "tick")
+		"spoilt":
+			pays.note(Vector3(e.ref.x, 1.2, e.ref.z), _word("spoilt"), -1)
+		"half":
+			pays.note(Vector3(1.7, 1.25, Shop.spot_z(e.g.spot, night.dm)) if e.g.spot >= 0 else Vector3(e.g.x, 1.25, e.g.z), _word("half"))
+		"wind":
+			if e.turns:
+				pays.note(Vector3(e.g.x, 1.2, e.g.z), "%d of %d" % [e.turns, Quirks.TURNS], int(e.turns >= Quirks.TURNS))
+		"phone":
+			# For whoever plays without sound. Counting them is still up to them.
+			pays.note(Vector3(Night.PHONE_X, 1.35, night.phone()[1]), "Ring")
+		"glass":
+			if e.on:
+				pays.note(Vector3(night.dm.w * 0.62, 1.5, 0.0), "Tap, tap")
 		"impulse":
 			pays.pay(Vector3(e.ref.x, 1.2, e.ref.z), e.price)
 			till.ring(Data.PRODUCTS[e.id].name, e.price)

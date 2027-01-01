@@ -20,6 +20,8 @@ func _init() -> void:
 static func speaks(g: Guest) -> bool:
 	if g.state == "riding" or g.state == "gone":
 		return false
+	if g.state == "paying":
+		return not g.bill.is_empty()
 	if not g.says:
 		return g.ready
 	if g.says.tone == "note" or g.says.tone == "chat":
@@ -30,6 +32,9 @@ static func speaks(g: Guest) -> bool:
 		return g.says.t < 2.2
 	return true
 
+
+## Seconds somebody complains about their change before the coins are to be seen again.
+const SAYS_SO := 3.4
 
 ## How much better another place has to be before a ticket that is up already goes there.
 const ENOUGH := 70.0
@@ -56,11 +61,17 @@ func refresh(speakers: Array[Dictionary], dt: float) -> void:
 		var wait := clampf(g.patience / 48.0, 0.0, 1.0) if g.state == "stranded" else -1.0
 		var text := g.says.text if g.says else ""
 		var tone := g.says.tone if g.says else "ready"
+		var coins: Array = []
+		if g.state == "paying" and not (g.says and g.says.t < SAYS_SO):
+			tone = "pay"
+			text = ""
+			coins = g.bill.pieces
 		if tone == "ready":
 			# Only that there is something, not what: a stub without a ticket.
 			wait = -1.0
-		if b.text != text or b.tone != tone or b.icons != icons:
+		if b.text != text or b.tone != tone or b.icons != icons or b.pieces != coins:
 			b.patience = wait
+			b.pieces = coins
 			b.say(text, tone, g.need, icons)
 			b.look_again = 0.0
 		elif (b.patience < 0.0) != (wait < 0.0):

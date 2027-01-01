@@ -3,13 +3,15 @@ extends Control
 ## What somebody says, as a passenger's bus ticket: on the stub what kind of thing they are after, beside it their words.
 ## Somebody who has not been asked yet only shows a stub with three dots on it.
 
-const SIGNS := {"hint": "…", "thanks": "tick", "upset": "!", "note": "…", "ready": "…", "chat": "…", "pay": "small_coin_2"}
+const SIGNS := {"hint": "…", "thanks": "tick", "upset": "!", "note": "…", "ready": "…", "chat": "…", "pay": "€"}
 const SPEED := 75.0
 
 var id := 0
 var tone := ""
 var text := ""
 var need := ""
+## What somebody who is paying has put on the counter, each coin and note, biggest first: 5, 1, 0.5.
+var pieces: Array = []
 ## 0 to 1 while somebody who missed their bus is still willing to wait, or -1.
 var patience := -1.0
 var icons := true
@@ -45,14 +47,26 @@ func lay() -> void:
 		size = Vector2(_stub, 20.0)
 		queue_redraw()
 		return
+	if pieces:
+		var w := -3.0
+		for p: float in pieces:
+			w += Ui.size_of(coin(p)).x + 3.0
+		size = Vector2(_stub + w + 15.0, 26.0)
+		queue_redraw()
+		return
 	_ink = UiInk.even(text, "read", [146.0, 176.0, 212.0][Ui.text_size])
 	var h := _ink.size.y + 15.0 + (5.0 if patience >= 0.0 else 0.0)
 	size = Vector2(_stub + ceilf(_ink.size.x) + 15.0, maxf(24.0, h))
 	queue_redraw()
 
 
+## The small picture of a coin or a note.
+static func coin(p: float) -> String:
+	return "small_" + ("coin_50" if p < 1.0 else "coin_%d" % p if p < 5.0 else "note_%d" % p)
+
+
 func _process(dt: float) -> void:
-	if printed < text.length() + 4:
+	if printed < maxi(text.length(), pieces.size() * 6) + 4:
 		printed += dt * SPEED
 		queue_redraw()
 	if shake > 0.0:
@@ -75,13 +89,21 @@ func _draw() -> void:
 		what = "need_" + need if icons else "…"
 	if Ui.At.AT.has(what):
 		var s := Ui.size_of(what)
-		Ui.piece(self, what, o + Vector2(ceilf((_stub - s.x) / 2.0), floorf((size.y - s.y) / 2.0)), Color.WHITE if tone == "pay" else ink)
+		Ui.piece(self, what, o + Vector2(ceilf((_stub - s.x) / 2.0), floorf((size.y - s.y) / 2.0)), ink)
 	else:
 		Ui.text(self, "strong", o + Vector2(0, floorf((size.y - 11.0) / 2.0)), what, ink, 1, _stub + 1)
 	if not open or tone == "ready":
 		return
 	var b := Rect2(o + Vector2(_stub, 0), size - Vector2(_stub, 0))
 	Ui.nine(self, "slip", b)
+	if pieces:
+		# One after the other, as they are put down.
+		var x := b.position.x + 7.0
+		for i in mini(pieces.size(), int((printed - 3.0) / 6.0) + 1):
+			var s := Ui.size_of(coin(pieces[i]))
+			Ui.piece(self, coin(pieces[i]), Vector2(x, b.position.y + floorf((size.y - s.y) / 2.0)))
+			x += s.x + 3.0
+		return
 	var words := size.y - (5.0 if patience >= 0.0 else 0.0)
 	_ink.draw(self, b.position + Vector2(7, floorf((words - _ink.size.y) / 2.0)), Ui.TEXT if tone != "note" else Ui.SOFT, int(printed - 3.0))
 	if patience >= 0.0:
