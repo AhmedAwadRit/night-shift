@@ -746,6 +746,9 @@ func _guest(g: Guest, dt: float) -> void:
 	g.t += dt
 	if g.says:
 		g.says.t += dt
+		if g.ready and g.says.tone == "chat" and g.answer <= 0.0 and g.says.t > 3.4:
+			# Said in passing. They are still waiting to be asked.
+			g.says = null
 	var patience := dt
 	if teaching:
 		patience = 0.0
@@ -1881,6 +1884,8 @@ func _move_clerk(dt: float, inp: NightInput) -> void:
 		var x := c.x + _fx * 0.42 + _fz * s
 		var z := c.z + _fz * 0.42 - _fx * s
 		tally.mopped += grime.mop(x, z, mop.r, dt)
+		if callers:
+			callers.mopped(x, z)
 		var o := _slippery(x, z)
 		if o:
 			o.t -= dt * (6.0 if o.kind == "puddle" else 3.0)

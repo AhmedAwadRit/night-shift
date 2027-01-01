@@ -33,6 +33,7 @@ func _init() -> void:
 	for i in 60:
 		_months(i)
 	_outcomes()
+	_mopped()
 	print("%d checks, %d wrong" % [checks, wrong])
 	quit(1 if wrong else 0)
 
@@ -199,6 +200,37 @@ func _outcomes() -> void:
 	_say(s, "headland", [0, 2])
 	ok(s.taught.has("due-tea") and s.folk.headland.visit == "tea", "asked about the sign: %s" % s.folk.headland)
 	ok(Save.from_data(Shop.new_save(2).to_data()).folk.is_empty() and not Shop.new_save(2).to_data().has("folk"), "a save from before knows nobody, and says nothing about it")
+
+
+## A mop where somebody stands: one word about it from each kind, and then they wait to be asked as before.
+func _mopped() -> void:
+	for sp: String in Folk.book().REGULARS:
+		ok(Folk.book().MOPPED.has(sp), "%s has something to say about the mop" % sp)
+	var s := Shop.new_save(1)
+	s.night = 6
+	s.taught.append("basics")
+	var n := Night.new(s, 11, false, Rules.new())
+	n.clock_in()
+	var g: Guest = null
+	for i in 60 * 240:
+		n.update(1.0 / 60.0, NightInput.new())
+		for o in n.guests:
+			if o.state == "waiting" and o.ready and o.t > 1.0 and o.species != "person" and not o.folk:
+				g = o
+		if g:
+			break
+	ok(g != null, "somebody is waiting to be asked")
+	if not g:
+		return
+	n.callers.mopped(g.x + 2.0, g.z)
+	ok(g.says == null, "a mop over there is nobody's business")
+	n.callers.mopped(g.x + 0.2, g.z)
+	ok(g.says and Folk.book().MOPPED[g.species].has(g.says.text), "%s minds" % g.species)
+	for i in 60 * 4:
+		n.update(1.0 / 60.0, NightInput.new())
+	ok(g.ready and g.says == null, "and is still waiting to be asked")
+	n.callers.mopped(g.x + 0.2, g.z)
+	ok(g.says == null, "once is enough")
 
 
 func _say(s: Save, who: String, picks: Array) -> Talk:

@@ -151,6 +151,27 @@ func test_leading() -> void:
 	await wait_for(func() -> bool: return not n.clerk.mopping, "put away again", 5.0)
 
 
+## From behind the counter to the other side of it, with the button held: round the end, not into it.
+func test_leading_round_the_counter() -> void:
+	await _night()
+	var n: Night = app.mode.night
+	n.clerk.x = 0.6
+	n.clerk.z = 2.4
+	await frames(2)
+	for i in 400:
+		# The camera comes along, the pointer stays on that piece of floor.
+		var at := app.world.on_screen(Vector3(3.2, 0, 2.4))
+		if i:
+			move(at)
+		else:
+			mouse(at, true, MOUSE_BUTTON_RIGHT)
+		await frames(1)
+		if n.clerk.x > 2.8:
+			break
+	check(n.clerk.x > 2.8, "on the other side of the counter: %.1f %.1f" % [n.clerk.x, n.clerk.z])
+	mouse(Vector2(700, 400), false, MOUSE_BUTTON_RIGHT)
+
+
 ## What is pressed under a sheet stays there.
 func test_a_sheet_keeps_keys_to_itself() -> void:
 	await _night()

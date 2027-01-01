@@ -145,7 +145,8 @@ func _wanted() -> NightInput:
 	return i
 
 
-## Held down, the clerk follows the pointer: at full speed from six tenths of a tile away.
+## Held down, the clerk follows the pointer: at full speed from six tenths of a tile away, and round whatever is in
+## between instead of against it.
 func _lead(i: NightInput, at: Vector2) -> void:
 	var to: Variant = _floor(at)
 	if to == null:
@@ -153,6 +154,12 @@ func _lead(i: NightInput, at: Vector2) -> void:
 	var d := Vector2(to.x - night.clerk.x, to.z - night.clerk.z)
 	if d.length() < 0.22:
 		return
+	var way: Variant = night.nav.find(night.clerk.x, night.clerk.z, to.x, to.z, true) if night.clerk.z > 0.2 and to.z > 0.0 else null
+	if way and way.size() > 1:
+		for p: PackedFloat64Array in way:
+			d = Vector2(p[0] - night.clerk.x, p[1] - night.clerk.z)
+			if d.length() > 0.3:
+				break
 	d = d.normalized() * minf(1.0, d.length() * 1.6)
 	i.mx = d.x
 	i.mz = d.y

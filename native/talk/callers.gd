@@ -15,6 +15,8 @@ var night: Night
 var luck := RandomNumberGenerator.new()
 ## What a regular said before the order: {say} or {talk, id}, by guest.
 var _small := {}
+## Who has had something to say about the mop already.
+var _minded := {}
 
 
 func _init(n: Night, seed_: int) -> void:
@@ -105,6 +107,19 @@ func last_words(g: Guest) -> bool:
 	if what.has("say"):
 		_small[g.id] = what
 	return false
+
+
+## Somebody is mopping the piece of floor they stand on. Everybody has one thing to say about that, and only while there
+## is nothing better to talk about.
+func mopped(x: float, z: float) -> void:
+	for g in night.guests:
+		if g.state != "waiting" or not g.ready or g.says or g.answer > 0.0 or g.folk or g.tale or g.stays or g.t < 0.8 or _minded.has(g.id) or JsMath.hypot(x - g.x, z - g.z) > 0.6:
+			continue
+		_minded[g.id] = true
+		if g.species == "person" and g.id % 3:
+			continue
+		g.says = Guest.Says.new(_one_of(Folk.book().MOPPED[g.species]), "chat")
+		night._emit({"e": "chat", "g": g})
 
 
 ## On the way to the door.

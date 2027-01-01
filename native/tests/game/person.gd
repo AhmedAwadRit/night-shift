@@ -255,7 +255,7 @@ func _matches(a: Variant) -> bool:
 		"guest":
 			return a.guest == _wish.target.guest
 		"box":
-			return a.box == _wish.target.box
+			return n()._on_top(a.box)
 		"slot":
 			return a.ref == _wish.target.ref or a.ref.state.product == _wish.target.ref.state.product and a.ref.state.qty > 0
 	return true
@@ -272,7 +272,7 @@ func _feet_for(a: Dictionary) -> Vector2:
 	elif a.kind == "slot":
 		p = n().frontage(a.ref, c.x, c.z)
 	elif a.kind == "box":
-		p = n()._beside(a.box.x, a.box.z)
+		p = [a.box.x, a.box.z - 0.55] if a.box.z > n().dm.d - 0.6 else [a.box.x, a.box.z]
 	if not p:
 		return Vector2(c.x, c.z)
 	p = n()._room_for(p[0], p[1])

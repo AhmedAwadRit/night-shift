@@ -545,6 +545,16 @@
 },
 
 "AGAIN": ["The same as last time, if you have it.", "You had just the thing, last time.", "I'm back. It worked, so I'm back."],
+"MOPPED": {
+  "person": ["Sorry, am I in the way?", "Shall I lift my feet? I'll lift one.", "You've missed a bit. No, that's my shoe."],
+  "moth": ["Go over that bit again. The bit with the light in it.", "Oh, it's shinier. Don't stop. You can stop. Don't."],
+  "reservoir": ["Oh. I was still standing in that.", "You could have waited until I'd gone. It's all right. It's fine."],
+  "beetroot": ["You can leave a little. I like it with a little on.", "That was good dirt, that. No, you go ahead."],
+  "pigeons": ["Mind our feet. My feet. Both of them.", "Do not chase me with that. I have been chased with one before."],
+  "frost": ["Ooh, wet. Give it a minute and you could skate on that.", "Leave that by me and I'll finish it off. You'll want salt."],
+  "statue": ["I shall lift a foot. Allow until Thursday.", "You may go round. People do."],
+  "fossil": ["Careful with that. I can't see my feet from here.", "There was a day you could stand in the mud and nobody said a word."],
+  "signal": ["Am I in the way? I'm told I carry.", "It squeaks at four hundred and forty. Nice. That's an A."]},
 "EMPTY": ["There's a gap on that shelf. I looked at it for a while.", "You're out of something. I can tell by the dust.", "Busy night? The shelves look picked over."],
 
 "MAIL": {
