@@ -108,6 +108,17 @@ static func of(id: String) -> Dictionary:
 	return PLAIN.merged(own, true)
 
 
+## Degrees the arms are kept off a body that is mostly foam.
+const SUITS := {"costume_moth": 10.0, "costume_reservoir": 7.0, "costume_beetroot": 22.0, "costume_pigeons": 20.0}
+
+
+## Somebody in something they have made themselves: their own walk, as far as it lets them.
+static func in_costume(id: String, who: Dictionary) -> Dictionary:
+	var m := who.duplicate()
+	m.arms = maxf(m.arms, SUITS.get(id, 10.0))
+	return m
+
+
 ## What a mood does to the way anybody stands, and to the face.
 const MOODS := {
 	neutral = {chest = 0.0, head = 0.0, shoulders = 0.0, eyes = "", mouth = ""},

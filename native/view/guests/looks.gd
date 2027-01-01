@@ -27,6 +27,9 @@ const CLOTH := {
 const ODD := {"vampire": "nothing", "backwards": "turned", "sleeper": "bed"}
 ## What somebody comes in once they have handed their own coat back.
 const AFTER := {"fossil": "fossil_shirt"}
+## Who can be gone as, in felt and foam: people/costume_<species>. Whoever has nothing made for them yet
+## comes as one of these instead.
+const SUITS: Array[String] = ["moth", "reservoir", "beetroot", "pigeons"]
 const SIZES := [1.0, 0.955, 1.04, 0.98, 1.025]
 const WEAR := [Color(1, 1, 1), Color(0.86, 0.9, 0.94), Color(1.06, 0.98, 0.88)]
 
@@ -45,8 +48,10 @@ class Look:
 	var truth_paint: Array = []
 	var size := 1.0
 	var tint := Color.WHITE
-	## One of ODD, or nothing.
+	## One of ODD, or "dressed_up", or nothing.
 	var odd := ""
+	## people/<id> inside the costume.
+	var wearer := ""
 	## Tells it from the others of its kind on the scene.
 	var face := 0
 
@@ -68,6 +73,11 @@ static func of(g: Guest, there: Array[int], found: Array = []) -> Look:
 		l.face = _other(n, strangers(), there)
 		l.coat = "person_%d" % (l.face + 1)
 		l.size = SIZES[(n / 8) % SIZES.size()]
+		if g.costume:
+			l.odd = "dressed_up"
+			l.wearer = l.coat
+			l.coat = suit(g.costume, n)
+			l.size = 1.0
 		return l
 	var kinds := maxi(3, faces("people", g.species))
 	l.face = _other(n, kinds, there)
@@ -92,6 +102,11 @@ static func _other(n: int, of_: int, there: Array[int]) -> int:
 		if not (n + i) % of_ in there:
 			return (n + i) % of_
 	return n % of_
+
+
+static func suit(species: String, n := 0) -> String:
+	var id := "costume_" + species
+	return id if Models.real("people", id) else "costume_" + SUITS[n % SUITS.size()]
 
 
 static func strangers() -> int:

@@ -99,6 +99,12 @@ func meet(g: Guest, w: World) -> void:
 		truth = _body(look.coat, false)
 		truth.begin(hash([g.seed, g.id, "coat"]))
 		coat.back = true
+	elif look.odd == "dressed_up":
+		# Whoever is inside does everything, and the costume does it with them, a little wider.
+		truth = _body(look.wearer, false)
+		truth.begin(hash([g.seed, g.id, "coat"]))
+		coat.manner = BodyManner.in_costume(look.coat, truth.manner)
+		_keep_step()
 	elif look.odd == "bed":
 		beside = Body.scene(Models.path("creatures", "bed"))
 		coat.add_child(beside)

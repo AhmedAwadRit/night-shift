@@ -301,6 +301,9 @@ func _get_models_in() -> void:
 	var files := PackedStringArray()
 	for sp: String in want:
 		files.append_array(GuestView.files(sp))
+	for p in night.everybody():
+		if p.costume:
+			files.append(Models.path("people", GuestView.Looks.suit(p.costume, posmod(p.seed, 997))))
 	for v in night.visits:
 		if v.pax.folk:
 			files.append_array(GuestView.Looks.files_of(v.pax.folk))
