@@ -2,12 +2,14 @@
 
 **`SPEC_2.md` is the owner's second brief, word for word, and counts before everything older.** Its rules for working: at most two helpers beside the lead, quick targeted checks, no reviews with scores, no long documents, a playable build as soon as its phase A works, nothing published.
 
-Done: stockroom curtain (1eddca3). The reviewer (a870b85a528fedc44) is not coming back; its pictures stay in the folder uncommitted and may go.
+Done: stockroom curtain (1eddca3); bus doors (7ce548e); preparation time, punch clock, walk-ins, talk first, less dirt (8f4b25c, d516ef6, switchable in `Rules`); coffee by hand, not yet in the night (bdf6848, `dev/prep_try.tscn`); people who remember, not yet in the night (a4b1cde, `native/talk/`, `data/talk.json`).
 
 At work:
-- **Gameplay, a89ec59052b98acb5** (native/sim, native/game): part A = preparation and punch clock, walk-ins, talk first, less dirt, tutorial. Reports after point 3 (then demo 5) and after 5. New rules sit behind variables of Night so that the 290-night comparison can turn them off.
-- **Movement, ac5288394115664a1**: finishing the bus doors (guest_view.gd, body.gd, bus_step.gd, human.blend/glb). Then SPEC_2 section 15.
-- **Lead**: preparation by hand (section 8) in new files under `native/prep/`.
+- **Gameplay, a89ec59052b98acb5** (native/sim, native/game): the tutorial, then coffee into the night, then finite stock, crates, supplier's computer (section 9).
+- **Movement, ac5288394115664a1**: section 15, customers who behave like people (native/view/bodies, native/view/guests).
+- **Lead**: demo 5; then talk into the night (screen with answers, Morse as light and sound), hot dog, sandwich and tea by hand.
+
+New people need a truth in the floor, for the creatures' artist: `oldbus` (an old bus the size of a man, headlamps for eyes, one out, a destination blind across the forehead), `lighthouse` (its lamp blinks what the finger knocks), `poster` (a LOST notice with a ginger cat and strips to tear off), `ditto` (an apron like the clerk's, whatever that turns out to mean).
 
 After part A, in this order: stock, restocking and the supplier's computer (section 9; the clerk goes through the curtain, a shelf of boxes to choose from is shown, comes out with that box); conversations with choices, memory, new customers (13, 14); receipt, shop, layout (10, 11); character customization (12: the empty apron in the floor stays empty and shows the chosen apron); title "character", sound (19: Morse, punch clock, cup, pour).
 Second helper after movement: interface a4e189c2232b4b466 (supplier, dialogue choices, customization, product labels), people a17fc184ed035c632 (hair, clothes, new customers), creatures a4a8f32fd8749005f, sound a5d5b95bc625dec03: one at a time.
