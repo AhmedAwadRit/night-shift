@@ -38,7 +38,7 @@ static func all(s: Save) -> Array[Dictionary]:
 			continue
 		var hook: Variant = s.hung.find_key(id)
 		out.append({"id": "decor." + id, "sort": "decor", "name": d.name, "picture": UiDay._small(id, str(hook)), "text": d.blurb,
-			"note": "" if hook else "In a drawer", "sum": "For the shop: %s." % (Data.HOOKS[hook].name as String).to_lower() if hook else "For the shop. By day you can put it up."})
+			"note": "" if hook else "Put away", "sum": "For the shop: %s." % (Data.HOOKS[hook].name as String).to_lower() if hook else "For the shop. By day you can put it up."})
 	# What was here when you came was never bought.
 	var had: Dictionary[String, int] = {}
 	for q in Shop.new_save().fixtures:

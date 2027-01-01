@@ -584,7 +584,7 @@ func _look(col: VBoxContainer, s: Save) -> void:
 		else:
 			g.chosen.connect(func() -> void: act("style", {"floor": f.kind, "floor_pal": 0}))
 	var floor_ := Data.FLOORS[_index(Data.FLOORS, st.floor)]
-	_pals(col, "fp", floor_.pals, st.floor_pal, func(i: int) -> void: act("style", {"floor_pal": i}))
+	_pals(col, "fp", floor_.pals, floor_.pal_names, st.floor_pal, func(i: int) -> void: act("style", {"floor_pal": i}))
 	_head(col, "Walls")
 	var b := UiShelf.new(4)
 	col.add_child(b)
@@ -593,7 +593,7 @@ func _look(col: VBoxContainer, s: Save) -> void:
 		_good(b, "w." + w.kind, w.name, crop("wall_%s_%d" % [w.kind, st.wall_pal if on else 0], Vector2(46, 40)), "", "mint" if on else "ticket", {"name": w.name},
 			func() -> void: act("style", {"wall": w.kind, "wall_pal": 0})).room = Vector2(56, 42)
 	var wall := Data.WALLS[_index(Data.WALLS, st.wall)]
-	_pals(col, "wp", wall.pals, st.wall_pal, func(i: int) -> void: act("style", {"wall_pal": i}))
+	_pals(col, "wp", wall.pals, wall.pal_names, st.wall_pal, func(i: int) -> void: act("style", {"wall_pal": i}))
 	_head(col, "Counter")
 	_dots(col, "c", Data.COUNTERS, st.counter, func(c: String) -> void: act("style", {"counter": c}))
 	_head(col, "Sign outside")
@@ -720,7 +720,7 @@ static func _index(of: Array, kind: String) -> int:
 const PAINT := {"fp": "Floor", "wp": "Walls", "c": "Counter", "a": "Apron", "sc": "Sign outside"}
 
 
-func _pals(col: VBoxContainer, id: String, pals: Array, now: int, then: Callable) -> void:
+func _pals(col: VBoxContainer, id: String, pals: Array, names: Array, now: int, then: Callable) -> void:
 	var r := UiRail.new()
 	r.gap = 3.0
 	r.side = 3.0
@@ -733,8 +733,7 @@ func _pals(col: VBoxContainer, id: String, pals: Array, now: int, then: Callable
 		t.least = 44.0
 		t.button_pressed = i == now
 		t.named("%s.%d" % [id, i])
-		Ui.say(t, "%s, colours %d" % [PAINT[id], i + 1])
-		t.focus_entered.connect(func() -> void: _slip.info = {"text": "Colours %d" % (i + 1)})
+		_named_colour(t, names[i], PAINT[id])
 
 
 func _dots(col: VBoxContainer, id: String, of: Array[String], now: String, then: Callable) -> void:
@@ -747,8 +746,14 @@ func _dots(col: VBoxContainer, id: String, of: Array[String], now: String, then:
 		t.least = 22.0
 		t.button_pressed = of[i] == now
 		t.named("%s.%d" % [id, i])
-		Ui.say(t, "%s, colour %d" % [PAINT.get(id, id.trim_prefix("y.").capitalize()), i + 1])
-		t.focus_entered.connect(func() -> void: _slip.info = {"text": "Colour %d" % (i + 1)})
+		_named_colour(t, Data.COLOUR_NAMES.get(of[i], "") if not id.begins_with("y.") else Wardrobe.colour_name(of[i]), PAINT.get(id, id.trim_prefix("y.").capitalize()))
+
+
+## What a colour is called is printed on the slip, with what it is for.
+func _named_colour(t: UiSample, name_: String, what: String) -> void:
+	Ui.say(t, "%s, %s" % [what, name_.to_lower()])
+	t.focus_entered.connect(func() -> void: _slip.info = {"name": name_, "text": what + "."})
+	t.mouse_entered.connect(func() -> void: _slip.info = {"name": name_, "text": what + "."})
 
 
 # ------------------------------------------------------------- moving things about

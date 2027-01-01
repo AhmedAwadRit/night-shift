@@ -213,3 +213,15 @@ func test_the_sign_changes_when_you_leave_it() -> void:
 func test_the_day_knows_how_much_room_it_takes() -> void:
 	await _open()
 	same(d.takes(), Vector2(260, 32), "right and below")
+
+
+func test_every_colour_has_a_name_of_its_own() -> void:
+	for of: Array in [Data.APRONS, Data.COUNTERS, Data.SIGNS] + Wardrobe.book().COLOURS.values():
+		var names: Array = of.map(func(c: String) -> String: return Wardrobe.colour_name(c))
+		check(names.all(func(n: String) -> bool: return n != ""), "all named: %s" % [names])
+		var once: Dictionary[String, bool] = {}
+		for n: String in names:
+			once[n] = true
+		same(once.size(), names.size(), "no two the same: %s" % [names])
+	for of: Variant in Data.FLOORS + Data.WALLS:
+		same(of.pal_names.size(), of.pals.size(), of.name)

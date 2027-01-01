@@ -86,10 +86,9 @@ static var _faces: Dictionary[String, Array] = _cast()
 
 
 static func _cast() -> Dictionary[String, Array]:
-	var plain := _weight(460)
-	var bold := _weight(720)
 	var g7 := Face.new(_G7, 8, 7, 10)
 	var g9 := Face.new(_G9, 10, 9, 13)
+	var g9b := Face.new(_G9, 10, 9, 13, true)
 	var g11 := Face.new(_G11, 12, 11, 15)
 	var g11b := Face.new(_G11B, 12, 11, 15)
 	var g14 := Face.new(_G14, 15, 14, 19)
@@ -101,15 +100,35 @@ static func _cast() -> Dictionary[String, Array]:
 		"strong": [g11b, g14b, g14b],
 		"plain": [g11, g14, g14],
 		"head": [g14b, g14b, g14b],
-		# Said or explained: large, and in ordinary type.
-		"read": [Face.new(plain, 11, 8, 14), Face.new(plain, 13, 9, 17), Face.new(plain, 16, 11, 20)],
-		"bold": [Face.new(bold, 11, 8, 14), Face.new(bold, 13, 9, 17), Face.new(bold, 16, 11, 20)],
-		"small": [Face.new(plain, 10, 7, 13), Face.new(plain, 12, 8, 15), Face.new(plain, 14, 9, 18)],
-		"story": [Face.new(plain, 14, 10, 19), Face.new(plain, 16, 11, 21), Face.new(plain, 19, 13, 25)],
+		# Said or explained: the same letters with more air between the lines. Each size is a fount of its own, drawn
+		# dot by dot; none of them may be used at any size but the one given here.
+		"read": [Face.new(_G9, 10, 9, 14), Face.new(_G11, 12, 11, 17), Face.new(_G14, 15, 14, 20)],
+		"bold": [Face.new(_G9, 10, 9, 14, true), Face.new(_G11B, 12, 11, 17), Face.new(_G14, 15, 14, 20, true)],
+		"small": [g9, g11, g11],
+		"small_bold": [g9b, g11b, g11b],
+		"story": [Face.new(_G11, 12, 11, 18), Face.new(_G14, 15, 14, 21), Face.new(_G14, 15, 14, 24)],
 		# Written by Odete.
 		"hand": [Face.new(_KALAM, 12, 9, 16), Face.new(_KALAM, 14, 10, 19), Face.new(_KALAM, 17, 12, 22)],
 		"hand_bold": [Face.new(_KALAM, 12, 9, 16), Face.new(_KALAM, 14, 10, 19), Face.new(_KALAM, 17, 12, 22)],
 		"signed": [Face.new(_SCRIPT, 9, 10, 20), Face.new(_SCRIPT, 10, 11, 22), Face.new(_SCRIPT, 12, 13, 26)],
+	}
+
+
+## What is said or explained, and Odete's notes with it, in smooth print: for whoever finds dots or handwriting hard going.
+static var _smooth: Dictionary[String, Array] = _print()
+
+
+static func _print() -> Dictionary[String, Array]:
+	var plain := _weight(460)
+	var bold := _weight(720)
+	return {
+		"read": [Face.new(plain, 11, 8, 14), Face.new(plain, 13, 9, 17), Face.new(plain, 16, 11, 20)],
+		"bold": [Face.new(bold, 11, 8, 14), Face.new(bold, 13, 9, 17), Face.new(bold, 16, 11, 20)],
+		"small": [Face.new(plain, 10, 7, 13), Face.new(plain, 12, 8, 15), Face.new(plain, 14, 9, 18)],
+		"small_bold": [Face.new(bold, 10, 7, 13), Face.new(bold, 12, 8, 15), Face.new(bold, 14, 9, 18)],
+		"story": [Face.new(plain, 14, 10, 19), Face.new(plain, 16, 11, 21), Face.new(plain, 19, 13, 25)],
+		"hand": [Face.new(plain, 11, 8, 14), Face.new(plain, 13, 9, 17), Face.new(plain, 16, 11, 20)],
+		"hand_bold": [Face.new(bold, 11, 8, 14), Face.new(bold, 13, 9, 17), Face.new(bold, 16, 11, 20)],
 	}
 
 
@@ -118,7 +137,7 @@ static var text_size := 0:
 	set(v):
 		text_size = clampi(v, 0, 2)
 		bus.changed.emit()
-## Odete's notes in plain letters, for whoever finds handwriting hard going.
+## Smooth print instead of letters made of dots and of handwriting. Off unless somebody asks for it.
 static var plain_hand := false:
 	set(v):
 		plain_hand = v
@@ -155,8 +174,8 @@ static func cue(name: String) -> void:
 
 
 static func face(role: String) -> Face:
-	if plain_hand and role.begins_with("hand"):
-		role = "bold" if role == "hand_bold" else "read"
+	if plain_hand and _smooth.has(role):
+		return _smooth[role][text_size]
 	return _faces[role][text_size]
 
 
@@ -331,8 +350,8 @@ static func theme() -> Theme:
 	if _theme:
 		return _theme
 	_theme = Theme.new()
-	_theme.default_font = _ATK
-	_theme.default_font_size = 11
+	_theme.default_font = _G9
+	_theme.default_font_size = 10
 	for bar: String in ["VScrollBar", "HScrollBar"]:
 		_theme.set_stylebox("scroll", bar, _box("groove"))
 		_theme.set_stylebox("scroll_focus", bar, _box("groove"))

@@ -100,7 +100,7 @@ func _rows(page: String) -> Array[UiRow]:
 			out.append(UiFlip.new("Show me the ropes again", null, "Odete’s first evening with you, from the start").named("ropes"))
 			out.append(UiChoice.new("Keys on the counter", null, [["learn", "Until I know them"], ["always", "Always"], ["never", "Never"]]).named("keys"))
 			out.append(UiChoice.new("Bigger lettering", null, [[0, "Off"], [1, "Bigger"], [2, "Biggest"]]).named("text_size"))
-			out.append(UiFlip.new("Plain letters", null, "Odete’s notes in print, not handwriting").named("plain_hand"))
+			out.append(UiFlip.new("Plain letters", null, "Smooth print for talk and Odete’s notes").named("plain_hand"))
 			out.append(UiFlip.new("Red and green apart", null, "Blue in place of green").named("colours"))
 	var without: Array = data.get("without", [])
 	out = out.filter(func(r: UiRow) -> bool: return not without.has(r.get_meta("spot")))

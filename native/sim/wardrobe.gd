@@ -27,6 +27,11 @@ static func colours(part: String) -> Array:
 	return book().COLOURS.get(part, [])
 
 
+## "Ginger". Anything that can be dyed or painted has a name for it.
+static func colour_name(hex: String) -> String:
+	return book().COLOUR_NAMES.get(hex, Data.COLOUR_NAMES.get(hex, ""))
+
+
 static func first(part: String) -> String:
 	return (parts()[part].of as Dictionary).keys()[0]
 

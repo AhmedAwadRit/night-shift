@@ -228,3 +228,22 @@ func test_an_ending_goes_through_all_its_lines() -> void:
 		s.top()._process(0.4)
 		s.key("act")
 	same(said, ["line0", "line1", "line2", "line3", "line4", "done"] as Array[String], "five lines, then done")
+
+
+func test_every_letter_there_is_to_print_is_among_the_drawn_ones() -> void:
+	var all := ""
+	for f in DirAccess.get_files_at("res://data"):
+		if f.ends_with(".json"):
+			all += JSON.stringify(JSON.parse_string(FileAccess.get_file_as_string("res://data/" + f)), "", false)
+	for l in UiLicences.all():
+		all += l.text
+	for role: String in ["tiny", "label", "strong", "plain", "head", "read", "bold", "small", "story"]:
+		for big in 3:
+			Ui.text_size = big
+			var f := Ui.face(role).font
+			var none: Dictionary[String, bool] = {}
+			for i in all.length():
+				if all.unicode_at(i) > 31 and not f.has_char(all.unicode_at(i)):
+					none[all[i]] = true
+			same(none.keys(), [], "%s, lettering %d" % [role, big])
+	Ui.text_size = 0

@@ -38,9 +38,7 @@ static func lay(s: String, role := "read", room := 1e6, strong := "", align := 0
 	var out := UiInk.new()
 	out.wide = room
 	var face := Ui.face(role)
-	var heavy := Ui.face(strong if strong else "bold" if role == "read" or role == "small" else "hand_bold" if role == "hand" else role)
-	if role == "small":
-		heavy = Ui.Face.new(heavy.font, face.size, face.cap, face.line)
+	var heavy := Ui.face(strong if strong else "bold" if role == "read" else "small_bold" if role == "small" else "hand_bold" if role == "hand" else role)
 	var bold := false
 	for part in s.split("\n"):
 		for word in _split(part):

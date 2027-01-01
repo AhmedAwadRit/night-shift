@@ -254,23 +254,27 @@ class FloorStyle:
 	var tier: int
 	## Sets of three colours.
 	var pals: Array
+	var pal_names: Array
 
 	func _init(d: Dictionary) -> void:
 		kind = d.kind
 		name = d.name
 		tier = d.tier
 		pals = d.pals
+		pal_names = d.pal_names
 
 
 class WallStyle:
 	var kind: String
 	var name: String
 	var pals: Array
+	var pal_names: Array
 
 	func _init(d: Dictionary) -> void:
 		kind = d.kind
 		name = d.name
 		pals = d.pals
+		pal_names = d.pal_names
 
 
 class Note:
@@ -356,6 +360,8 @@ static var WALLS: Array[WallStyle]
 static var COUNTERS: Array[String]
 static var APRONS: Array[String]
 static var SIGNS: Array[String]
+## What each of these is called. The clerk's own colours have theirs in looks.json: see Wardrobe.colour_name.
+static var COLOUR_NAMES: Dictionary
 
 # ------------------------------------------------------------- story
 
@@ -470,6 +476,7 @@ static func _static_init() -> void:
 	COUNTERS.assign(j.COUNTERS)
 	APRONS.assign(j.APRONS)
 	SIGNS.assign(j.SIGNS)
+	COLOUR_NAMES = j.COLOUR_NAMES
 
 	j = _read("story")
 	for n: String in j.NOTES:
