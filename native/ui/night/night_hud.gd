@@ -139,6 +139,11 @@ func refit() -> void:
 	hands._was = "again"
 
 
+## The camera is on its way back from a close-up.
+func come_back() -> void:
+	_coming = 0.35
+
+
 ## From the shop to interface pixels.
 func _spot(p: Vector3) -> Vector2:
 	var k := get_global_transform_with_canvas().get_scale().x
@@ -161,7 +166,6 @@ func _process(dt: float) -> void:
 		c.visible = not quiet
 	pink.modulate.a = 0.0 if quiet else 1.0
 	if quiet:
-		_coming = 0.35
 		prompt.visible = false
 		tag.visible = false
 		way.visible = false

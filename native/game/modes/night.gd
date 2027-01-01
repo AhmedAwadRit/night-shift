@@ -395,6 +395,8 @@ func _made(how: Dictionary) -> void:
 		_top.queue_free()
 	_top = null
 	app.director.stand_up()
+	if app.ui.hud:
+		app.ui.hud.come_back()
 	if app.world.clerk:
 		app.world.clerk.visible = true
 	night.bench = {}
