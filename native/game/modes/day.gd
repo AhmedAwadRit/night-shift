@@ -121,7 +121,6 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			app.open_notes()
 		"order":
 			app.ui.open("supplier", {"save": s, "night": false})
-			app.sound.play("ui_open")
 			app.came.emit("supplier")
 		"menu":
 			app.open_settings()
