@@ -8,13 +8,14 @@ extends UiScreen
 ## pick(uid, index) and unpick() when something, or nothing, is clicked in the shop.
 ## Out: open_up, notes, menu; select {uid, index}; put_out {id}, assign {uid, index, id ("" takes it away)}, buy {kind},
 ## upgrade {id}, move {uid}, turn {uid}, sell {uid}, style {what: value}, sign {text}; and while something is being
-## moved step {x, z}, spin, place, cancel. The game changes the save, plays the sound of whatever came of it, and
+## moved step {x, z}, spin, place, cancel. Also fetch {kind} and store {uid} (the stockroom), hang {hook, id}, wear {part,
+## id}, dye {part, colour}, undo, and tab {tab} whenever another page is opened. In: undo, how many steps can be taken back. The game changes the save, plays the sound of whatever came of it, and
 ## calls refresh(). Too dear, or not until a later night, never gets out of here.
 
-const TABS: Array[Array] = [["shelves", "Shelves"], ["fittings", "Fittings"], ["kit", "Improvements"], ["look", "Look"]]
+const TABS: Array[Array] = [["shelves", "Shelves"], ["fittings", "Fittings"], ["kit", "Upgrades"], ["look", "Look"], ["you", "You"]]
 const WHY := {
 	"outside": "That’s through the wall", "taken": "Something is there already", "door": "The doorway has to stay clear",
-	"counter": "That’s where people stand to be served", "blocks": "Nobody could get past that", "buries": "You couldn’t reach the shelf behind it",
+	"counter": "That’s where people stand to be served", "reads": "You’d never see who’s at the counter. Not in a carpet", "blocks": "Nobody could get past that", "buries": "You couldn’t reach the shelf behind it",
 }
 const FLOOR_NEEDS := ["", "Needs ceramic tile", "Needs terrazzo", "Needs marble"]
 const NOWHERE := -2
@@ -30,6 +31,8 @@ const SAYS := {
 var tab := "shelves"
 ## The place that is open, {uid, index}. uid -1 is the shelf behind the till.
 var sel := {}
+## Open inside a page: "hook.clock", one of the places for small things, or "part.hair", something about the clerk.
+var drawer := ""
 ## Opening up with something missing has been asked about once.
 var sure := false
 
@@ -58,6 +61,7 @@ func _exit_tree() -> void:
 func open(d: Dictionary) -> void:
 	tab = d.get("tab", "shelves")
 	sel = {}
+	drawer = ""
 	sure = false
 	_top = 0
 	super(d)
@@ -127,6 +131,8 @@ func build() -> void:
 	for b in Daytime.forecast(s).buses:
 		if not routes.has(b.route.no):
 			routes.append(b.route.no)
+	# In front of the mirror it would hang in their hair.
+	_board.visible = tab != "you" or not sel.is_empty() or moving()
 	_board.lines("BEFORE NIGHT %d" % s.night, " ".join(routes))
 	_rail(s, x)
 	# The slip comes out of the till, and says whatever there is to say about what is under your hand.
@@ -163,7 +169,7 @@ func build() -> void:
 	for t in TABS:
 		var k: UiTicket = tabs.add(UiTicket.new(t[1], _go_tab.bind(t[0])))
 		k.toggle_mode = true
-		k.button_pressed = not sel and not held and tab == t[0]
+		k.button_pressed = not sel and not drawer and not held and tab == t[0]
 		k.stays = true
 		k.sound = ""
 		k.named("t." + t[0])
@@ -176,6 +182,10 @@ func build() -> void:
 		_moving(col, s)
 	elif sel and _one(col, s):
 		pass
+	elif drawer.begins_with("hook."):
+		_hook(col, s, drawer.get_slice(".", 1))
+	elif drawer.begins_with("part."):
+		_part(col, s, drawer.get_slice(".", 1))
 	else:
 		match tab:
 			"shelves":
@@ -186,6 +196,8 @@ func build() -> void:
 				_kit(col, s)
 			"look":
 				_look(col, s)
+			"you":
+				_you(col, s)
 	if s.night <= 3 and not held:
 		var tip := UiHint.new()
 		add_child(tip)
@@ -215,17 +227,22 @@ func _rail(s: Save, wide_: float) -> void:
 		if f:
 			_ticket(r, "Move", "carry", "move", func() -> void: act("move", {"uid": f.uid}))
 			_ticket(r, "Turn", "turn", "turn", func() -> void: act("turn", {"uid": f.uid}))
+			_ticket(r, "Put away", "", "store", func() -> void: act("store", {"uid": f.uid}))
 			_ticket(r, "Sell for %s" % Ui.euro(Data.FIXTURES[f.kind].price), "", "sell", func() -> void: act("sell", {"uid": f.uid}))
+	elif drawer:
+		_ticket(r, "Back", "back", "back", _go_tab.bind(tab))
+		_undo(r)
 	else:
 		_ticket(r, "Notes", "notes", "notes", func() -> void: act("notes"))
 		_ticket(r, "Menu", "back", "menu", func() -> void: act("menu"))
+		_undo(r)
 	var gap := Control.new()
 	gap.size_flags_horizontal = SIZE_EXPAND_FILL
 	gap.mouse_filter = MOUSE_FILTER_IGNORE
 	r.add_child(gap)
 	if held:
 		var m: Dictionary = data.moving
-		var words := "Put it here for %s" % Ui.euro(Data.FIXTURES[m.kind].price) if m.uid < 0 else "Put it here"
+		var words := "Put it here for %s" % Ui.euro(Data.FIXTURES[m.kind].price) if m.uid < 0 and not m.get("stored", false) else "Put it here"
 		_go = _ticket(r, words, "act", "place", _land)
 		_go.disabled = m.get("why", "") != ""
 	else:
@@ -235,6 +252,11 @@ func _rail(s: Save, wide_: float) -> void:
 	_go.role = "strong"
 	r.size = Vector2(wide_ + 2.0, r.get_combined_minimum_size().y)
 	r.position = Vector2(0, size.y - r.size.y)
+
+
+func _undo(r: UiRail) -> void:
+	if data.get("undo", 0):
+		_ticket(r, "Undo", "carry", "undo", func() -> void: act("undo"))
 
 
 func _ticket(r: UiRail, words: String, key: String, id: String, then: Callable) -> UiTicket:
@@ -389,6 +411,7 @@ func _about(id: String, kind: String) -> Dictionary:
 ## Opens one place: from the list, or because it was clicked in the shop.
 func pick(uid: int, index := 0) -> void:
 	sel = {"uid": uid, "index": index}
+	drawer = ""
 	sure = false
 	data.erase("say")
 	_top = 0
@@ -400,7 +423,7 @@ func pick(uid: int, index := 0) -> void:
 
 ## Nothing in particular was clicked in the shop.
 func unpick() -> void:
-	if sel:
+	if sel or drawer:
 		_go_tab(tab)
 
 
@@ -468,7 +491,17 @@ func _range(col: VBoxContainer, s: Save, at: SlotRef) -> void:
 # ------------------------------------------------------------- things to buy
 
 func _fittings(col: VBoxContainer, s: Save) -> void:
-	for part: Array in [["fittings", "To put things on", ""], ["decor", "To make it nicer", "Better tips, and a few of them do something"]]:
+	if s.stored:
+		_head(col, "In the stockroom", "Yours already. Nothing to pay")
+		var b := UiShelf.new(3)
+		col.add_child(b)
+		for k: String in s.stored:
+			var g := _good(b, "k." + k, Data.FIXTURES[k].name, UiPhotos.take("fixture_" + k), "Put out", "mint", {"name": Data.FIXTURES[k].name, "text": Data.FIXTURES[k].blurb},
+				func() -> void: act("fetch", {"kind": k}))
+			g.room = Vector2(56, 38)
+			if s.stored[k] > 1:
+				g.count = "×%d" % s.stored[k]
+	for part: Array in [["fittings", "To put things on", ""], ["decor", "To make it nicer", "Better tips, and a few of them do something"], ["floor", "To lay on the floor", "You can walk on these, and stand things on them"]]:
 		_head(col, part[1], part[2])
 		var a := UiShelf.new(3)
 		col.add_child(a)
@@ -518,6 +551,17 @@ func _kit(col: VBoxContainer, s: Save) -> void:
 func _look(col: VBoxContainer, s: Save) -> void:
 	var st := s.style
 	var tier: int = s.up.get("floor", 0)
+	_head(col, "Small things", "Each has its own place. All of them help with the tips")
+	var h := UiShelf.new(3)
+	col.add_child(h)
+	for hook: String in Data.HOOKS:
+		var id: String = s.hung.get(hook, "")
+		var behind := hook.begins_with("poster_") and int(hook) < s.backbar.size()
+		var name_: String = Data.HOOKS[hook].name
+		var g := _good(h, "h." + hook, Data.DECOR[id].name if id else ["Window side", "Middle", "Clock side"][int(hook)] if hook.begins_with("poster_") else name_, _small(id, hook), "",
+			"mint" if id else "ticket", {"name": name_, "text": "There’s a shelf there now." if behind else Data.DECOR[id].blurb if id else "As it was when you came."}, _open_drawer.bind("hook." + hook))
+		g.room = Vector2(56, 34)
+		g.shut = behind
 	_head(col, "Floor")
 	var a := UiShelf.new(4)
 	col.add_child(a)
@@ -545,8 +589,6 @@ func _look(col: VBoxContainer, s: Save) -> void:
 	_pals(col, "wp", wall.pals, st.wall_pal, func(i: int) -> void: act("style", {"wall_pal": i}))
 	_head(col, "Counter")
 	_dots(col, "c", Data.COUNTERS, st.counter, func(c: String) -> void: act("style", {"counter": c}))
-	_head(col, "Apron")
-	_dots(col, "a", Data.APRONS, st.apron, func(c: String) -> void: act("style", {"apron": c}))
 	_head(col, "Sign outside")
 	var sign_ := UiWheels.new(st.sign, true, "BAY 4")
 	sign_.named("sign")
@@ -561,6 +603,103 @@ func _look(col: VBoxContainer, s: Save) -> void:
 	sign_.focus_exited.connect(leave)
 	col.add_child(sign_)
 	_dots(col, "sc", Data.SIGNS, st.sign_color, func(c: String) -> void: act("style", {"sign_color": c}))
+
+
+func _open_drawer(which: String) -> void:
+	drawer = which
+	data.erase("say")
+	_top = 0
+	_aim_first = true
+	Ui.cue("ui_tab")
+	_make()
+
+
+## A photograph of something small, or of what its place looked like.
+static func _small(id: String, hook: String) -> Variant:
+	var t: Texture2D = UiPhotos.take("decor_" + (id if id else "no_" + str(Data.HOOKS[hook].takes)))
+	return t if t else "empty"
+
+
+## Everything that could hang or stand in one place.
+func _hook(col: VBoxContainer, s: Save, hook: String) -> void:
+	_head(col, Data.HOOKS[hook].name)
+	var a := UiShelf.new(3)
+	col.add_child(a)
+	var here: String = s.hung.get(hook, "")
+	var was := _good(a, "d.none" if here else "here", "As it was", _small("", hook), "" if here else "Here now", "ticket" if here else "mint", {"name": "As it was", "text": "What was there when you came."},
+		func() -> void: act("hang", {"hook": hook, "id": ""}))
+	was.room = Vector2(56, 42)
+	var later: Array[String] = []
+	var now: Array[String] = []
+	for id: String in Data.DECOR:
+		var d := Data.DECOR[id]
+		if d.takes != Data.HOOKS[hook].takes or d.has and not Daytime.has_decor(s, id):
+			continue
+		(now if d.night <= s.night or Daytime.has_decor(s, id) else later).append(id)
+	for id in now + later:
+		var d := Data.DECOR[id]
+		var mine := Daytime.has_decor(s, id)
+		var yet := now.has(id)
+		var note := "Here now" if here == id else "Yours" if mine else Ui.euro(d.price) if yet else "Night %d" % d.night
+		var g := _good(a, "here" if here == id else "d." + id, d.name, _small(id, hook), note, "mint" if here == id else "behind" if mine else "ticket", {"name": d.name, "text": d.blurb},
+			func() -> void: act("hang", {"hook": hook, "id": id}), d.price if yet and not mine else -1.0)
+		g.room = Vector2(56, 42)
+		g.shut = not yet
+		g.owned = here == id
+
+
+# ------------------------------------------------------------- the clerk
+
+## What there is to change, each with what it is now.
+func _you(col: VBoxContainer, s: Save) -> void:
+	_head(col, "Apron")
+	_dots(col, "a", Data.APRONS, s.style.apron, func(c: String) -> void: act("style", {"apron": c}))
+	if not Wardrobe.parts():
+		return
+	_head(col, "Skin")
+	_dye(col, "skin", s)
+	_head(col, "Everything else")
+	var a := UiShelf.new(3)
+	col.add_child(a)
+	for part: String in Wardrobe.parts():
+		var p: Dictionary = Wardrobe.parts()[part]
+		var id := Wardrobe.worn(s, part)
+		var g := _good(a, "w." + part, p.name, _worn(part, id), "", "ticket", {"name": p.name, "text": p.of[id].name + "."}, _open_drawer.bind("part." + part))
+		g.room = Vector2(56, 42)
+
+
+static func _worn(part: String, id: String) -> Variant:
+	var t: Texture2D = UiPhotos.take("look_%s_%s" % [part, id])
+	return t if t else "empty"
+
+
+func _dye(col: VBoxContainer, part: String, s: Save) -> void:
+	var of: Array[String] = []
+	of.assign(Wardrobe.colours(part))
+	if of:
+		_dots(col, "y." + part, of, Wardrobe.colour(s, part), func(c: String) -> void: act("dye", {"part": part, "colour": c}))
+
+
+func _part(col: VBoxContainer, s: Save, part: String) -> void:
+	var p: Dictionary = Wardrobe.parts()[part]
+	_head(col, p.name)
+	_dye(col, part, s)
+	var a := UiShelf.new(3)
+	col.add_child(a)
+	var on := Wardrobe.worn(s, part)
+	for later: bool in [false, true]:
+		for id: String in p.of:
+			var it: Dictionary = p.of[id]
+			var mine := Wardrobe.owns(s, part, id)
+			var yet: bool = mine or it.get("night", 1) <= s.night
+			if yet == later:
+				continue
+			var note := "On" if id == on else "Yours" if mine and it.get("price", 0) else "" if mine else Ui.euro(it.price) if yet else "Night %d" % it.night
+			var g := _good(a, "here" if id == on else "v." + id, it.name, _worn(part, id), note, "mint" if id == on else "behind" if mine and it.get("price", 0) else "ticket", {"name": it.name, "text": it.get("blurb", "")},
+				func() -> void: act("wear", {"part": part, "id": id}), float(it.price) if yet and not mine else -1.0)
+			g.room = Vector2(56, 42)
+			g.shut = not yet
+			g.owned = id == on
 
 
 static func _index(of: Array, kind: String) -> int:
@@ -601,7 +740,7 @@ func _dots(col: VBoxContainer, id: String, of: Array[String], now: String, then:
 		t.least = 22.0
 		t.button_pressed = of[i] == now
 		t.named("%s.%d" % [id, i])
-		Ui.say(t, "%s, colour %d" % [PAINT[id], i + 1])
+		Ui.say(t, "%s, colour %d" % [PAINT.get(id, id.trim_prefix("y.").capitalize()), i + 1])
 		t.focus_entered.connect(func() -> void: _slip.info = {"text": "Colour %d" % (i + 1)})
 
 
@@ -656,14 +795,19 @@ func _open_up() -> void:
 
 
 func _go_tab(t: String) -> void:
+	var back_to := "w." + drawer.get_slice(".", 1) if drawer.begins_with("part.") else "h." + drawer.get_slice(".", 1) if drawer else ""
 	sel = {}
+	drawer = ""
 	sure = false
 	data.erase("say")
 	tab = t
 	_top = 0
 	Ui.cue("ui_tab")
 	_make()
+	if back_to and t == tab:
+		hand_on.call_deferred(back_to)
 	act("select", {"uid": NOWHERE, "index": 0})
+	act("tab", {"tab": tab})
 
 
 func press(a: String) -> bool:
@@ -680,7 +824,7 @@ func press(a: String) -> bool:
 		return true
 	match a:
 		"back":
-			if sel:
+			if sel or drawer:
 				_go_tab(tab)
 			else:
 				act("menu")
@@ -698,6 +842,12 @@ func press(a: String) -> bool:
 			_aim_first = true
 			_go_tab(TABS[posmod(i + (1 if a == "next" else -1), TABS.size())][0])
 		"turn", "carry":
+			if a == "carry" and not sel and data.get("undo", 0):
+				act("undo")
+				return true
+			if a == "turn" and tab == "you" and not sel:
+				act("spin")
+				return true
 			if not sel or not _fixture(sel.uid):
 				return false
 			act("turn" if a == "turn" else "move", {"uid": sel.uid})

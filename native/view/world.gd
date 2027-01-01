@@ -880,7 +880,7 @@ func turn_clerk(by: float) -> void:
 
 ## The middle of the best open stretch of floor for somebody to stand on and be seen in twice:
 ## {x, z, yaw}, for the staying ending and for trying things on.
-func clearing() -> Dictionary:
+func clearing(ways: Array[float] = [0.0, 14.0, 28.0, -14.0]) -> Dictionary:
 	var best := {"x": 2.6, "z": 1.8, "yaw": 0.0}
 	if not _save:
 		return best
@@ -898,7 +898,7 @@ func clearing() -> Dictionary:
 		var x := 2.5
 		while x < dm.w - 0.5:
 			if _clear(x, z):
-				for yaw: float in [0.0, 14.0, 28.0, -14.0]:
+				for yaw in ways:
 					var s := _open_floor(x, z, deg_to_rad(yaw)) - Vector2(x - 4.2, z - 3.0).length() * 1.2
 					if s > top:
 						top = s

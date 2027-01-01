@@ -203,6 +203,9 @@ func _wish() -> Dictionary:
 	var dm := Shop.dims(app.save)
 	if app.mode is DayMode:
 		var pose := over_the_floor(dm, wh, (app.mode as DayMode).covered())
+		var m := (app.mode as DayMode).mirror
+		if m:
+			pose = before_the_mirror(m, wh, (app.mode as DayMode).covered())
 		return {"id": "%s %s" % [id, pose], "pose": pose, "secs": 0.5}
 	if focus.has("pose"):
 		return {"id": "work %s" % focus.target, "pose": focus.pose, "secs": 0.45}
@@ -226,6 +229,15 @@ func _wish() -> Dictionary:
 ## How far a narrow window makes the camera step back. The stage does that by itself.
 static func pull(wh: Vector2) -> float:
 	return lerpf(1.0, maxf(1.0, 1.28 / (wh.x / wh.y)), 0.8)
+
+
+## Somebody on the open floor, their feet in the middle of whatever the panel leaves free: all of them above it, and below
+## it whatever the floor makes of them.
+static func before_the_mirror(at: Dictionary, wh: Vector2, taken: Vector2) -> Dictionary:
+	const TALL := 3.7
+	var k := deg_to_rad(YAW)
+	var right := TALL * taken.x / wh.y / 2.0
+	return {"target": Vector3(at.x + cos(k) * right, 0.05, at.z - sin(k) * right), "yaw": YAW, "pitch": PITCH, "view": TALL}
 
 
 ## The whole floor plan, in whatever the panel leaves free. `taken`: pixels on the right and along the bottom.

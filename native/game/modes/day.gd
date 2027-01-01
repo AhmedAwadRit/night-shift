@@ -17,6 +17,11 @@ var _grip := Vector2.ZERO
 ## A place pressed on, until it is clear whether it is a click or a drag: {uid, index, from}.
 var _pressed := {}
 var _over := {}
+## The shop as it was before each of the last few things done to it, so that they can be taken back.
+var _steps: Array[Dictionary] = []
+## The clerk is being looked at: {x, z}, where they stand for that. And where a hand last was that turns them.
+var mirror := {}
+var _hand := INF
 var _post: Array[Post.Letter] = []
 
 
@@ -31,7 +36,10 @@ func enter() -> void:
 	w.set_save(app.save)
 	w.front(false)
 	w.start_day()
-	_panel = app.ui.open("day", {"save": app.save})
+	_panel = app.ui.open("day", {"save": app.save, "tab": "you" if app.dressing else "shelves"})
+	if app.dressing:
+		app.dressing = false
+		_look_at_clerk(true)
 	app.sound.scene("day", app.save.night)
 	_post = Post.due(app.save, app.poor)
 	app.poor = false
@@ -76,7 +84,29 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 	if screen != "day":
 		return
 	var s := app.save
+	if what in ["put_out", "assign", "turn", "sell", "upgrade", "style", "sign", "store", "hang", "wear", "dye"]:
+		_step()
 	match what:
+		"tab":
+			_look_at_clerk(d.tab == "you")
+		"undo":
+			_undo()
+		"store":
+			_store(_fixture(d.uid))
+		"fetch":
+			_buy(d.kind, true)
+		"hang":
+			if Daytime.hang(s, d.hook, d.id):
+				_done("buy" if d.id else "putback")
+			else:
+				app.sound.play("no")
+		"wear", "dye":
+			if Wardrobe.wear(s, d.part, d.id) if what == "wear" else Wardrobe.dye(s, d.part, d.colour):
+				var bought: bool = _steps[-1].money != s.money
+				_done("buy" if bought else "paint")
+				_dressed(bought)
+			else:
+				app.sound.play("no")
 		"open_up":
 			_drop()
 			if app.prepared:
@@ -114,9 +144,7 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 				s.style.set(k, d[k])
 			_done("paint")
 			if d.has("apron"):
-				app.world.redress()
-				if app.world.clerk:
-					app.world.clerk.cheer()
+				_dressed(false)
 		"sign":
 			var t: String = str(d.text).strip_edges().to_upper()
 			s.style.sign = t if t else "BAY 4"
@@ -131,13 +159,72 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			if carried:
 				_to(carried.x + d.x, carried.z + d.z)
 		"spin":
-			_spin()
+			if mirror:
+				app.world.turn_clerk(PI / 4.0)
+			else:
+				_spin()
 		"place":
 			_land()
 		"cancel":
 			_drop()
 			app.sound.play("putback")
 			_panel.refresh({"moving": null})
+
+
+# ------------------------------------------------------------- taking it back
+
+## Something is about to change. A step that came to nothing is not one: see _count().
+func _step() -> void:
+	_steps.append(Daytime.mark(app.save))
+	if _steps.size() > 24:
+		_steps.pop_front()
+
+
+func _count() -> int:
+	while _steps and _steps[-1].hash() == Daytime.mark(app.save).hash():
+		_steps.pop_back()
+	return _steps.size()
+
+
+func _undo() -> void:
+	if not _count():
+		app.sound.play("no")
+		return
+	Daytime.back_to(app.save, _steps.pop_back())
+	_done("putback")
+	_dressed(false)
+
+
+# ------------------------------------------------------------- the clerk, looked at
+
+func _look_at_clerk(on: bool) -> void:
+	if on == not mirror.is_empty():
+		return
+	mirror = {}
+	if on:
+		var at := app.world.clearing([Director.YAW])
+		mirror = {"x": at.x, "z": at.z, "heading": deg_to_rad(Director.YAW)}
+	app.world.pose_clerk(mirror)
+
+
+func _dressed(pleased := true) -> void:
+	var c := app.world.clerk
+	var was := c.body.rotation.y if c else 0.0
+	app.world.redress()
+	c = app.world.clerk
+	if c:
+		c.body.turn_to(was, true)
+		if pleased:
+			c.cheer()
+
+
+func _store(f: Placed) -> void:
+	if not f:
+		return
+	var fp := Shop.footprint(f.kind, f.rot)
+	Daytime.store_fixture(app.save, f.uid)
+	_done("putback")
+	_puff(f.x + fp.w / 2.0, 0.4, f.z + fp.d / 2.0)
 
 
 func _fixture(uid: int) -> Placed:
@@ -152,7 +239,7 @@ func _done(sound: String) -> void:
 	if sound:
 		app.sound.play(sound)
 	app.world.set_save(app.save)
-	_panel.refresh({})
+	_panel.refresh({"undo": _count()})
 	app.keep()
 
 
@@ -206,13 +293,13 @@ func _lift(f: Placed) -> void:
 	_show(true)
 
 
-func _buy(kind: String) -> void:
+func _buy(kind: String, stored := false) -> void:
 	var at := Daytime.auto_place(app.save, kind)
 	if not at:
 		_cannot("no_room")
 		return
 	_ghost = app.world.ghost(kind)
-	carried = {"kind": kind, "uid": -1, "x": at.x, "z": at.z, "rot": at.rot, "why": ""}
+	carried = {"kind": kind, "uid": -1, "x": at.x, "z": at.z, "rot": at.rot, "why": "", "stored": stored}
 	app.sound.play("lift")
 	_show(true)
 
@@ -266,8 +353,9 @@ func _land() -> void:
 		app.sound.play("no")
 		return
 	var new: Placed = null
+	_step()
 	if c.uid < 0:
-		new = Daytime.place(app.save, c.kind, c.x, c.z, c.rot)
+		new = Daytime.fetch(app.save, c.kind, c.x, c.z, c.rot) if c.get("stored", false) else Daytime.place(app.save, c.kind, c.x, c.z, c.rot)
 		if not new:
 			app.sound.play("no")
 			return
@@ -277,7 +365,7 @@ func _land() -> void:
 	_let_go()
 	app.sound.play("buy" if new else "place")
 	app.world.set_save(app.save)
-	_panel.refresh({"moving": null})
+	_panel.refresh({"moving": null, "undo": _count()})
 	app.keep()
 	# A new shelf is no use empty, so straight on to filling it.
 	if new and new.slots and not Shop.is_machine(new.kind):
@@ -308,6 +396,17 @@ func _let_go() -> void:
 # ------------------------------------------------------------- the pointer in the shop
 
 func pointed(what: String, at: Vector2) -> void:
+	if mirror and not carried:
+		# Turned by the shoulder, like somebody at the tailor's.
+		if what == "down":
+			_hand = at.x
+		elif what == "move" and _hand != INF:
+			app.world.turn_clerk((at.x - _hand) / app.controls.grain * 0.022)
+			_hand = at.x
+		elif what == "up" or what == "off":
+			_hand = INF
+		Input.set_default_cursor_shape(Input.CURSOR_HSIZE)
+		return
 	if carried:
 		_carry(what, at)
 		return
