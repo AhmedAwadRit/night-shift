@@ -82,7 +82,7 @@ for name, args in RUNS.items():
         say('     ', w[:300])
 
 # As a person starts it: a window of its own, settings and saves where they belong.
-# The second time as if it had fallen over the time before: then it has to come up the plain way.
+# The second time as if it had fallen over the time before: then the Intel half has to come up the plain way.
 for name in 'window', 'after_a_fall':
     shutil.rmtree(home, ignore_errors=True)
     if name != 'window':

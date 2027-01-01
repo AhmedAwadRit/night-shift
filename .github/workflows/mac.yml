@@ -13,12 +13,37 @@ concurrency:
   group: mac
   cancel-in-progress: true
 jobs:
+  # Most of an hour the first time. After that it is kept until the correction or the script changes.
+  engine:
+    runs-on: macos-15-intel
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/native
+      - id: kept
+        uses: actions/cache@v6
+        with:
+          path: engine
+          key: intel-${{ hashFiles('tools/native/mac_engine.*') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: bash tools/native/mac_engine.sh engine
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine
+          path: engine/godot_intel
+          if-no-files-found: error
   build:
+    needs: engine
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - run: bash tools/native/mac.sh out
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine
+          path: engine
+      - run: bash tools/native/mac.sh out engine/godot_intel
       - uses: actions/upload-artifact@v7
         with:
           name: NightShift-Mac

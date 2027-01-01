@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 # Build the Mac version out of the last commit: OUT/NightShift-Mac.dmg. Runs on a Mac.
 #
-#     bash tools/native/mac.sh OUT
+#     bash tools/native/mac.sh OUT INTEL
 #
 # It is made with Godot 4.6.3, not with 4.8 like the Windows version. What 4.7 and 4.8 send to
 # the graphics card of a Mac is understood by Apple's own chips only, so games made with them
 # fall over on Intel Macs (godotengine/godot#123421), and on Apple's chips they want macOS 13.
 # 4.6.3 runs from macOS 10.15 on Intel and macOS 11 on Apple's chips. Nothing in the game may
 # therefore need a newer Godot than that.
+#
+# INTEL is the file mac_engine.sh makes: Godot's half for Intel Macs, with one correction. The half
+# for Apple's chips is the one Godot hands out.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p "$1"
 OUT=$(cd "$1" && pwd)
+INTEL=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 V=4.6.3
 WORK=$(mktemp -d)
 FROM=https://github.com/godotengine/godot/releases/download/$V-stable
@@ -27,6 +31,13 @@ GODOT=$WORK/Godot.app/Contents/MacOS/Godot
 TEMPLATES="$HOME/Library/Application Support/Godot/export_templates/$V.stable"
 mkdir -p "$TEMPLATES"
 unzip -o -j -q "$WORK/Godot_v$V-stable_export_templates.tpz" templates/macos.zip templates/version.txt -d "$TEMPLATES"
+ditto -x -k "$TEMPLATES/macos.zip" "$WORK/template"
+BOTH=$WORK/template/macos_template.app/Contents/MacOS/godot_macos_release.universal
+lipo "$BOTH" -thin arm64 -output "$WORK/arm64"
+chmod +x "$INTEL"
+lipo -create "$WORK/arm64" "$INTEL" -output "$BOTH"
+rm "$TEMPLATES/macos.zip"
+(cd "$WORK/template" && zip -qry "$TEMPLATES/macos.zip" macos_template.app)
 
 git archive HEAD native | tar -x -C "$WORK"
 P=$WORK/native
@@ -35,6 +46,8 @@ import sys
 p = sys.argv[1]
 s = open(p, encoding='utf8').read()
 for a, b in (('PackedStringArray("4.8"', 'PackedStringArray("4.6"'),
+             # game/mac_start.gd writes down there which way of drawing this Mac can do.
+             ('[application]\n', '[application]\n\nconfig/project_settings_override="user://drawing.cfg"\n'),
              # Vulkan on every Mac: the other one, Metal, needs macOS 13 and is not for Intel.
              ('rendering_device/driver.windows="vulkan"', 'rendering_device/driver.windows="vulkan"\nrendering_device/driver.macos="vulkan"\ntextures/vram_compression/import_etc2_astc=true')):
     assert s.count(a) == 1, a
