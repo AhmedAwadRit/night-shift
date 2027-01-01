@@ -1,0 +1,75 @@
+extends SceneTree
+# Making things by hand, without a picture.   python tools/native/gd.py headless res://tests/prep/run.gd
+
+var checks := 0
+var wrong := 0
+
+
+func ok(yes: bool, what: String) -> void:
+	checks += 1
+	if not yes:
+		wrong += 1
+		print("WRONG  ", what)
+
+
+func _init() -> void:
+	var rng := RandomNumberGenerator.new()
+	for i in 200:
+		rng.seed = i
+		var o := CoffeePrep.ask(rng, i == 0)
+		if i % 5 == 0:
+			o.extra = ["salt", "plantfood", "can"][i % 3]
+		var r := _follow(CoffeePrep.new(o, i % 2 == 1))
+		ok(r.grade == "right", "doing what it says gives what they asked for: %s %s" % [o, r])
+	_slips()
+	print("%d checks, %d wrong" % [checks, wrong])
+	quit(1 if wrong else 0)
+
+
+## Do whatever it points at until there is nothing left.
+func _follow(p: Prep) -> Dictionary:
+	for turn in 40:
+		var id := p.next()
+		p.press(id)
+		if p.finished:
+			break
+		for f in 400:
+			if not p.held:
+				break
+			p.tick(1.0 / 60.0)
+			if not p.by_itself and p.next() != p.held:
+				p.release()
+	ok(p.finished, "it comes to an end: %s" % p.order)
+	return p.done()
+
+
+## What goes wrong costs a cup and nothing else, and what they say about it is true.
+func _slips() -> void:
+	var black := {"cup": "small", "milk": false, "sugar": 0, "extra": ""}
+	var p := CoffeePrep.new(black)
+	p.press("black")
+	ok(p.held == "" and p.level() == 0.0, "no coffee without a cup")
+	p.press("small")
+	p.press("lid")
+	ok(not p.made.lid, "no lid on an empty cup")
+	p.press("black")
+	for i in 300:
+		p.tick(1.0 / 60.0)
+	ok(p.made.spilt and p.held == "" and p.level() <= 1.001, "too much runs over, and it stops")
+	ok(p.next() == "clear", "then one starts again")
+	p.press("clear")
+	ok(not p.made.cup and not p.made.spilt, "with nothing lost")
+	ok(_follow(p).grade == "right", "and it can still be right")
+	for c: Array in [[{"cup": "large"}, "nearly"], [{"milk": true}, "nearly"], [{"sugar": 2}, "nearly"], [{"milk": true, "sugar": 2}, "wrong"], [{"extra": "can"}, "wrong"]]:
+		var q := CoffeePrep.new(black.merged(c[0], true))
+		_follow(q)
+		q.order = black
+		ok(q.done().grade == c[1], "%s instead of a small black one is %s: %s" % [c[0], c[1], q.done()])
+	p = CoffeePrep.new()
+	p.press("small")
+	p.press("black")
+	p.tick(1.4)
+	p.release()
+	p.press("lid")
+	p.press("take")
+	ok(p.done().grade == "right", "for the counter it may be anything")
