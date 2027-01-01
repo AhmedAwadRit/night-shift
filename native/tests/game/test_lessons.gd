@@ -66,7 +66,7 @@ func _obey() -> void:
 			_go(_shelf(n, func(r: SlotRef) -> bool: return r.state.product == "socks"))
 		"back":
 			_go(_shelf(n, func(r: SlotRef) -> bool: return r.state.product == "socks"))
-		"crate":
+		"crate", "empty":
 			_go({"kind": "stock"})
 		"fill":
 			_go(_shelf(n, func(r: SlotRef) -> bool: return r.state.product == "newspaper"))
@@ -112,9 +112,7 @@ func test_done_as_told() -> void:
 	await on_screen("title")
 	app.ui.screen("title").act("new")
 	await in_mode("night")
-	while app.ui.is_open("note"):
-		app.ui.stack.key("act")
-		await frames(6)
+	await read_all()
 	app.switches.fast = 6.0
 	var n: Night = app.mode.night
 	var money := app.save.money
@@ -143,9 +141,7 @@ func test_put_aside() -> void:
 	await on_screen("title")
 	app.ui.screen("title").act("new")
 	await in_mode("night")
-	while app.ui.is_open("note"):
-		app.ui.stack.key("act")
-		await frames(6)
+	await read_all()
 	var n: Night = app.mode.night
 	var money := app.save.money
 	await frames(10)

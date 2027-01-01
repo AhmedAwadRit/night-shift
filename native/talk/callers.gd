@@ -118,6 +118,8 @@ func mopped(x: float, z: float) -> void:
 		_minded[g.id] = true
 		if g.species == "person" and g.id % 3:
 			continue
+		if not Folk.book().MOPPED.has(g.species):
+			continue
 		g.says = Guest.Says.new(_one_of(Folk.book().MOPPED[g.species]), "chat")
 		night._emit({"e": "chat", "g": g})
 

@@ -39,7 +39,7 @@ func enter() -> void:
 	w.set_save(app.save)
 	w.front(false)
 	w.start_day()
-	_panel = app.ui.open("day", {"save": app.save, "tab": "shelves"})
+	_panel = app.ui.open("day", {"save": app.save, "tab": "shelves", "tour": app.settings.value("hints")})
 	app.sound.scene("day", app.save.night)
 	_post = Post.due(app.save, app.poor)
 	app.poor = false
@@ -92,13 +92,15 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 		_supply(what, d)
 	if screen != "day":
 		return
-	if what in ["put_out", "assign", "turn", "sell", "send_back", "borrow", "upgrade", "style", "sign", "store", "hang", "wear", "dye"]:
+	if what in ["put_out", "put_right", "assign", "turn", "sell", "send_back", "borrow", "upgrade", "style", "sign", "store", "hang", "wear", "dye"]:
 		_step()
 	match what:
 		"tab":
 			_look_at_clerk(d.tab == "you")
 		"undo":
 			_undo()
+		"toured":
+			app.keep()
 		"store":
 			_store(_fixture(d.uid))
 		"fetch":
@@ -130,6 +132,11 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			app.open_settings()
 		"select":
 			_outline()
+		"put_right":
+			if Errands.run(s, d.ids):
+				_done("buy")
+			else:
+				_cannot("full")
 		"put_out":
 			var r := Daytime.put_out(s, d.id)
 			if r:

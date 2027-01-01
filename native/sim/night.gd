@@ -1977,7 +1977,7 @@ func _takes(g: Guest, id: String, how := {"grade": "", "faults": []}, fresh := f
 			g.t = 0.0
 			g.got = id
 			g.says = null
-			_emit({"e": "hand", "g": g, "id": id})
+			_emit({"e": "hand", "g": g, "id": g.last if g.last else id})
 			_emit({"e": "pays", "g": g, "price": price, "given": b.given, "due": b.due})
 			return
 	_sold(g, id, how, price, late)
@@ -2027,7 +2027,8 @@ func _unpaid(g: Guest) -> void:
 	_emit({"e": "unpaid", "g": g})
 	_depart(g)
 	g.says = Guest.Says.new(Data.NEWCOMER_WORDS.unpaid, "note")
-	danger.slip("change", g)
+	if danger:
+		danger.slip("change", g)
 
 
 ## Paid for. `handed`: they have had it in their hands since they put the money down.
@@ -2073,6 +2074,8 @@ func _sold(g: Guest, id: String, how: Dictionary, price: float, late: bool, hand
 	var e := {"e": "serve", "g": g, "id": id, "price": price, "tip": tip, "streak": streak, "perfect": perfect, "grade": how.grade}
 	if handed:
 		e.handed = true
+	elif g.last:
+		e.given = g.last
 	_emit(e)
 	if house:
 		house.sold(id)

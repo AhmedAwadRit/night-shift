@@ -59,6 +59,8 @@ func _counted(s: Save) -> void:
 			if n.phase == "over" or wrong:
 				break
 			var by_hand := n.clerk.made.map(func(m: Dictionary) -> String: return m.id)
+			# What is counted here are goods. Whoever comes for the clerk is another test's business.
+			n.danger.lamps = Danger.ALL
 			n.update(1.0 / 30.0, b.step(1.0 / 30.0))
 			if i == 900 and n.van.is_empty():
 				s.money += 100.0
@@ -66,7 +68,9 @@ func _counted(s: Save) -> void:
 				there["water"] = there.get("water", 0) + 10
 			for e in n.events:
 				var id: String = e.get("id", "")
-				if e.e == "serve" and not by_hand.has(id) or e.e == "impulse" or e.e == "knock":
+				if e.e == "serve":
+					id = "" if e.get("handed", false) else e.get("given", id)
+				if id and not by_hand.has(id) and e.e in ["serve", "hand", "half"] or e.e == "impulse" or e.e == "knock" or e.e == "spoilt":
 					there[id] -= 1
 				elif e.e == "tube" and e.on:
 					there["bulb"] -= 1
@@ -159,10 +163,9 @@ func test_moving_a_shelf_loses_nothing() -> void:
 func test_with_the_keys() -> void:
 	await start(["--day", "3", "--seed", "4", "--skill", "expert"])
 	await in_mode("day")
-	while app.ui.is_open("note"):
-		await tap_key(KEY_E)
-		await frames(4)
+	await read_all()
 	var s := app.save
+	s.taught.append("shop-tour")
 	check(s.finite, "goods are counted from the first day on")
 	s.stock.clear()
 	s.ordered.clear()
@@ -186,9 +189,7 @@ func test_with_the_keys() -> void:
 	same([s.ordered, s.money, app.ui.is_open("supplier")], [{"water": 5} as Dictionary[String, int], 57.5, false], "ordered and paid")
 	app.ui.screen("day").act("open_up")
 	await in_mode("night", 20.0)
-	while app.ui.is_open("note"):
-		await tap_key(KEY_E)
-		await frames(4)
+	await read_all()
 	app.mode.ropes(false)
 	var n: Night = app.mode.night
 	same([n.boxes.size(), s.ordered.size()], [1, 0], "it stands by the curtain")
@@ -238,9 +239,7 @@ func _in_the_middle(c: Control) -> Vector2:
 func test_with_the_mouse_and_a_controller() -> void:
 	await start(["--night", "3", "--seed", "4", "--skill", "expert"])
 	await in_mode("night")
-	while app.ui.is_open("note"):
-		await tap_key(KEY_E)
-		await frames(4)
+	await read_all()
 	app.mode.ropes(false)
 	var n: Night = app.mode.night
 	var s := app.save

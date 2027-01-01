@@ -610,6 +610,10 @@ func hear(e: Dictionary) -> void:
 			if v:
 				v.act("pay", Vector3(e.x, 1.0, e.z))
 				fx.coins(v.hands_at(), Vector3(e.x, 0.95, e.z), 1)
+		"hand", "half":
+			# It changes hands now. The money comes later, or with the last of several.
+			if v:
+				_hand_over(e.id, v, false)
 		"serve":
 			_serve(e, v)
 			if v and v.guest.folk:
@@ -674,17 +678,28 @@ func _serve(e: Dictionary, v: GuestView) -> void:
 	var till_ := till_place()
 	if not v:
 		return
-	var at_till: bool = v.place.x < 3.2 and v.place.x > 2.0 and night.clerk.x < 1.4
+	var at_till := _at_till(v)
 	var over := (clerk.hands_at() + v.hands_at()) * 0.5 if clerk else v.hands_at()
-	if clerk:
-		clerk.give(e.id, v, _fittings.serve_at(e.g.spot, v.place.z) if at_till else null)
-	else:
-		v.receive(e.id)
+	if not e.get("handed", false):
+		_hand_over(e.get("given", e.id), v)
+	elif clerk and at_till and not clerk.body.busy():
+		clerk.body.act("till")
 	fx.burst(Vector3(1.7, 1.15, v.place.z) if at_till else over, {n = 14 if e.perfect else 6, colours = MONEY, speed = 1.1, up = 2.6, life = 0.6, size = 0.045, glows = true})
 	var n := clampi(2 + int(e.price / 2.0), 2, 5)
 	v.pay(till_ if at_till else (clerk.hands_at if clerk else till_), n)
 	if at_till:
 		_fittings.counter.used = 1.0
+
+
+func _at_till(v: GuestView) -> bool:
+	return v.place.x < 3.2 and v.place.x > 2.0 and night.clerk.x < 1.4
+
+
+func _hand_over(id: String, v: GuestView, paid := true) -> void:
+	if clerk:
+		clerk.give(id, v, _fittings.serve_at(v.guest.spot, v.place.z) if _at_till(v) else null, paid)
+	else:
+		v.receive(id)
 
 
 ## From the crate, or out of a helper's hands.

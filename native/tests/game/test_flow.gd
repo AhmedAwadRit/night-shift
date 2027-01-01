@@ -21,10 +21,7 @@ func _press_until(ok: Callable, what: String, secs := 40.0) -> bool:
 
 func _read_letters() -> int:
 	var n := 0
-	while app.ui.is_open("note") and n < 20:
-		n += 1
-		app.ui.stack.key("act")
-		await frames(6)
+	await read_all()
 	return n
 
 

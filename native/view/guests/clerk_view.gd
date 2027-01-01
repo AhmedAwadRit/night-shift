@@ -526,7 +526,7 @@ func take(id: String, from: Vector3) -> void:
 
 ## Hands over the last thing of this kind. Across the counter it is put down at `top` and taken up
 ## from there; anywhere else it goes from hand to hand.
-func give(id: String, v: GuestView, top: Variant = null) -> void:
+func give(id: String, v: GuestView, top: Variant = null, paid := true) -> void:
 	v.expect()
 	var i := _names.rfind(id)
 	var n: Node3D = _things[i] if i >= 0 else null
@@ -539,7 +539,8 @@ func give(id: String, v: GuestView, top: Variant = null) -> void:
 		body.act("give", top, n)
 		world.later(LANDS - TAKEN, v.act.bind("accept", top), [self, v])
 		world.later(GIVES, _send_off.bind(id, _id_of(n), top, LANDS - GIVES, 0.04, v.receive.bind(id, top, REST)), [self, v], _drop.bind(_id_of(n)))
-		world.later(1.3, _cash.bind(top), [self])
+		if paid:
+			world.later(1.3, _cash.bind(top), [self])
 		return
 	var mid := (hands_at() + v.hands_at()) * 0.5
 	body.act("give", Vector3(mid.x, 1.03, mid.z), n)

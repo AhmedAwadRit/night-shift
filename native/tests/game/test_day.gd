@@ -21,11 +21,9 @@ func _day(night := 6, args: Array[String] = []) -> void:
 
 
 func _read_letters() -> void:
-	for i in 12:
-		if not app.ui.is_open("note"):
-			break
-		app.ui.stack.key("act")
-		await frames(6)
+	await read_all()
+	if not app.save.taught.has("shop-tour"):
+		app.save.taught.append("shop-tour")
 
 
 func _screen_of(f: Placed) -> Vector2:
@@ -36,7 +34,12 @@ func _screen_of(f: Placed) -> Vector2:
 func test_letters_come_one_after_another() -> void:
 	await start(["--day", "2"])
 	await in_mode("day")
-	check(app.ui.is_open("note"), "Odete's note lies on top")
+	same(top(), "unlocked", "what is new lies on top")
+	# Turned over, and put away.
+	for i in 2:
+		app.ui.stack.key("act")
+		await frames(6)
+	check(app.ui.is_open("note"), "then Odete's note")
 	check(app.save.taught.has("note-2"), "and counts as read now that it is there")
 	await _read_letters()
 	same(top(), "day", "then the day")
@@ -74,6 +77,36 @@ func test_buying_placing_and_filling() -> void:
 	over(s.money, money - Data.FIXTURES.stand.price, "for something back")
 
 
+## Somebody with too little money for what will be asked for tonight, as it was for a friend of the owner's.
+func test_nobody_is_stuck_without_money() -> void:
+	await _day(3)
+	s.money = 4.0
+	s.stock.clear()
+	d.refresh({})
+	var todo := Errands.missing(s)
+	check(not todo.is_empty(), "something is wanted and is not there")
+	var lent := Daytime.lends(s)
+	over(lent, 0.0, "Odete lends")
+	d.act("borrow")
+	same([s.money, s.owed], [4.0 + lent, lent], "and it is in the till, and written down")
+	same(Daytime.lends(s), 0.0, "once")
+	d.act("put_right", {"ids": todo})
+	under(Errands.missing(s).size(), todo.size(), "something of it is got")
+	over(s.money, -0.001, "with what there was")
+	var id: String = ""
+	for f: String in Data.PRODUCTS:
+		if Stockroom.spare(s, f) > 0:
+			id = f
+			break
+	if check(id != "", "there is something to send back"):
+		var was := s.money
+		var worth := Stockroom.worth(s, id)
+		d.act("send_back", {"id": id})
+		same(snappedf(s.money - was, 0.01), snappedf(worth, 0.01), "goods are money again")
+		d.act("undo")
+		same(snappedf(s.money - was, 0.01), 0.0, "and that can be taken back")
+
+
 func test_moving_and_turning() -> void:
 	await _day()
 	var f: Placed = s.fixtures.filter(func(p: Placed) -> bool: return p.kind != "crate")[0]
@@ -99,7 +132,8 @@ func test_moving_and_turning() -> void:
 
 
 func test_improvements_and_looks() -> void:
-	await _day()
+	# Late enough for everything to be had.
+	await _day(30)
 	var money := s.money
 	for id: String in Data.UPGRADES:
 		var had: int = s.up.get(id, 0)

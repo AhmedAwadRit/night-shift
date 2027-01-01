@@ -143,6 +143,8 @@ var mixed := false
 ## What they want besides, and {id, how, fresh} of what they came in for once they have it. See Orders.
 var also: Array[String] = []
 var main: Dictionary = {}
+## What was put into their hands last.
+var last := ""
 ## Has been asked in, for somebody who cannot come in otherwise.
 var asked := false
 ## What they are dressed up as, for the convention.

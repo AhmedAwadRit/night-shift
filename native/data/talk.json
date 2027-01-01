@@ -556,7 +556,13 @@
   "frost": ["Ooh, wet. Give it a minute and you could skate on that.", "Leave that by me and I'll finish it off. You'll want salt."],
   "statue": ["I shall lift a foot. Allow until Thursday.", "You may go round. People do."],
   "fossil": ["Careful with that. I can't see my feet from here.", "There was a day you could stand in the mud and nobody said a word."],
-  "signal": ["Am I in the way? I'm told I carry.", "It squeaks at four hundred and forty. Nice. That's an A."]},
+  "signal": ["Am I in the way? I'm told I carry.", "It squeaks at four hundred and forty. Nice. That's an A."],
+  "sleeper": ["Mm. The tide's coming in.", "Leave the lamp. Just do round the bed."],
+  "vampire": ["You may stop polishing. You won't find me in it.", "One hundred and four tiles. You have done six."],
+  "wax": ["Round me, please. Not at me. That's wet.", "If you find any of me down there, I'd like it back."],
+  "backwards": ["Lovely and filthy. You've missed every bit.", "Don't stop on my account. I'm in nobody's way."],
+  "tailor": ["Mind my feet. And those. And those.", "You've just swept up a morning's work, dear."],
+  "windup": ["A dry cloth would do. Tick. Would DO.", "Round I go. Say when you're done. I can't stop by myself."]},
 "EMPTY": ["There's a gap on that shelf. I looked at it for a while.", "You're out of something. I can tell by the dust.", "Busy night? The shelves look picked over."],
 
 "MAIL": {

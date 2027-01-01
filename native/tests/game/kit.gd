@@ -70,6 +70,15 @@ func top() -> String:
 	return str(app.ui._names.get(app.ui.stack.top(), "")) if app and app.ui.stack.top() else ""
 
 
+## Put away whatever lies on top before anything can be done: letters, what is new, Odete's card.
+func read_all() -> void:
+	for i in 40:
+		if not top() in ["note", "unlocked", "house"]:
+			break
+		app.ui.stack.key("act")
+		await frames(6)
+
+
 func on_screen(name: String, secs := 30.0) -> bool:
 	return await wait_for(func() -> bool: return app.ui.is_open(name) and not app.changing, name, secs)
 

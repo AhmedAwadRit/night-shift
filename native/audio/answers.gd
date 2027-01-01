@@ -186,6 +186,13 @@ func event(e: Variant) -> void:
 			handle("put", field(e, "id", ""), at if at != null else COUNTER)
 		"empty", "full", "broke":
 			play("no")
+		"emptied":
+			# It stays in their arms, and is set down like any other.
+			_emptied = false
+		"basket":
+			play("crate_set", null, {"gain": 0.55, "pitch": 1.45})
+		"basket-full", "no-basket":
+			play("no")
 		"crate":
 			if field(e, "on", false):
 				play("cardboard", null, {"gain": 0.8})

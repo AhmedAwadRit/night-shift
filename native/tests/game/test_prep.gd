@@ -22,9 +22,7 @@ func _night_one() -> Night:
 	await on_screen("title")
 	app.ui.screen("title").act("new")
 	await in_mode("night")
-	while app.ui.is_open("note"):
-		app.ui.stack.key("act")
-		await frames(6)
+	await read_all()
 	# Nobody to show round.
 	app.mode.ropes(false)
 	return app.mode.night
@@ -66,9 +64,7 @@ func test_nothing_begins_before_the_clock() -> void:
 	var money := app.save.money
 	await tap_key(KEY_R)
 	await in_mode("day")
-	while app.ui.is_open("note"):
-		app.ui.stack.key("act")
-		await frames(6)
+	await read_all()
 	app.ui.screen("day").act("open_up")
 	await in_mode("night")
 	check(app.mode.night != n, "a night set up again")

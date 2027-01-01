@@ -211,6 +211,7 @@ func keeps(g: Guest, id: String, how: Dictionary, fresh: bool) -> bool:
 
 func _part(g: Guest, id: String) -> void:
 	g.t = 0.0
+	g.last = id
 	if g.main and not g.also:
 		_n._takes(g, g.main.id, g.main.how, g.main.fresh)
 		return
