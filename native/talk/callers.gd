@@ -176,15 +176,20 @@ func settle(g: Guest) -> void:
 		g.told = null
 
 
+## Whether anybody who asks for it tonight can have it: on a shelf, behind the curtain, or out of a machine.
+func _there_is(id: String) -> bool:
+	return night.slots.any(func(s: SlotRef) -> bool:
+		return s.state.product == id and (not night.rules.finite or Shop.is_machine(s.kind) or s.state.qty > 0 or Stockroom.has(night.save, id) > 0))
+
+
 func _order(g: Guest, words: PackedStringArray) -> bool:
 	var id := words[0]
 	var tea := id == "tea"
 	if tea:
 		id = "coffee"
-	var has := night.slots.any(func(s: SlotRef) -> bool: return s.state.product == id)
-	if not has:
-		# Not in this shop. Water will do, or nothing.
-		if id == "coffee" or not night.slots.any(func(s: SlotRef) -> bool: return s.state.product == "water"):
+	if not _there_is(id):
+		# Not in this shop, or not any more. Water will do, or nothing.
+		if id == "coffee" or not _there_is("water"):
 			return false
 		id = "water"
 	var b: Dictionary = Folk.book().FOLK[g.folk]

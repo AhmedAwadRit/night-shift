@@ -166,3 +166,27 @@ func test_a_sheet_keeps_keys_to_itself() -> void:
 	await tap_key(KEY_ESCAPE)
 	await wait_for(func() -> bool: return not app.ui.is_open("settings"), "closed by the same key", 5.0)
 	await wait_for(func() -> bool: return app.mode.night.t > t, "the night goes on", 5.0)
+
+
+## The mouse after the controller: every screen is laid out anew for it, and the click is not lost over that.
+func test_the_first_click_after_a_controller() -> void:
+	await start(["--title"])
+	await in_mode("title")
+	await frames(30)
+	pad(JOY_BUTTON_DPAD_DOWN)
+	pad(JOY_BUTTON_DPAD_DOWN, false)
+	await frames(4)
+	same(UiKeys.pads(), true, "the controller was seen")
+	var s := app.ui.screen("title")
+	var b := UiScreen._named(s, "settings")
+	check(b != null, "there is a button for the settings")
+	if not b:
+		return
+	var at := b.get_global_transform_with_canvas() * (b.size / 2.0)
+	# Without a movement before it, as from a tablet.
+	mouse(at, true)
+	await frames(2)
+	mouse(at, false)
+	await frames(6)
+	same(UiKeys.device, "keys", "and now the mouse")
+	check(app.ui.screen("settings") != null, "the click opened the settings")

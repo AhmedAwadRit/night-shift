@@ -143,11 +143,20 @@ static func meaning(e: InputEvent, of: Array[String]) -> String:
 	return ""
 
 
-## Notice what is being used, from any press or touch.
+## Notice what is being used, from any press or touch. Screens are laid out anew when that changes, so a click only
+## counts once it is over: otherwise what it was meant for is gone before it gets there.
 static func notice(e: InputEvent) -> void:
-	if e is InputEventKey or e is InputEventMouseButton:
-		if not (e is InputEventMouseButton and e.device == InputEvent.DEVICE_ID_EMULATION):
-			device = "keys"
+	if e is InputEventKey:
+		device = "keys"
+	elif e is InputEventMouse:
+		if e.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		if e is InputEventMouseMotion:
+			# A mouse that is being moved has been picked up. One that is only on a shaky table has not.
+			if pads() and not e.button_mask and e.relative.length() > 4.0:
+				device = "keys"
+		elif not e.pressed:
+			(func() -> void: device = "keys").call_deferred()
 	elif e is InputEventScreenTouch:
 		device = "touch"
 	elif e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5):
