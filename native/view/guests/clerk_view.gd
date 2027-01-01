@@ -15,6 +15,9 @@ const PUTS := 0.2
 const LANDS := 0.47
 const REST := 0.16
 const TAKEN := 0.34
+## A crate off the floor and onto it: when the hands have it, and when they let go.
+const LIFTS := 0.42
+const SETS := 0.46
 
 ## Above the floor.
 var body: Body
@@ -43,6 +46,8 @@ var _smile := 0.0
 var _glance := 0.0
 var _wave := 0.0
 var _rules: Clerk
+var _sold := 0
+var _phase := ""
 
 
 ## World calls this once, with the view in its tree.
@@ -98,6 +103,28 @@ func cheer() -> void:
 	body.mood("happy")
 	if not body.busy() and _things.is_empty() and not _mop and not _crate:
 		body.act("happy")
+
+
+## It got too much for somebody close by. Not with full hands, and never in the way of the work.
+func startled(at: Vector3) -> void:
+	body.look(at + Vector3(0, 1.0, 0), 1.6)
+	if _free():
+		body.act("startle")
+
+
+func _free() -> bool:
+	return not body.busy() and _things.is_empty() and not _mop and not _crate
+
+
+## Alone at the till again: the money into the drawer, and now and then the paper torn off.
+func _cash(top: Vector3) -> void:
+	if not _free() or body._going or place.distance_to(top) > 1.7:
+		return
+	_sold += 1
+	if _sold % 3:
+		body.act("coin", top)
+	else:
+		body.act("receipt")
 
 
 ## Something handed back, worn by the reflection from now on. The badge makes the reflection whole.
@@ -159,6 +186,9 @@ func tick(c: Clerk, dt: float, between: float) -> void:
 		_take_mop(c.mopping)
 	if (c.crate > 0) != (_crate != null):
 		_take_crate(c.crate > 0)
+	if world.night and world.night.phase != _phase:        # by day there is none
+		_phase = world.night.phase
+		_time_to_go()
 	body.slip(c.slide > 0.0)
 	body.position = place
 	body.turn_to(c.heading)
@@ -203,6 +233,15 @@ func _eyes(c: Clerk, dt: float) -> void:
 			body.look(Vector3(world.night.tube_at[t.i][0], 2.9, world.night.tube_at[t.i][1]), 0.7)
 
 
+## Morning. Whoever happens to stand at the clock then gives the lever a pat.
+func _time_to_go() -> void:
+	if not _phase in ["dawn", "over"] or not _free() or not world.night.has_method("punch_clock"):
+		return
+	var at: PackedFloat64Array = world.night.call("punch_clock")
+	if Vector2(at[0] - place.x, at[1] - place.z).length() < 1.1:
+		body.act("clock_out", Vector3(at[0] + 0.04, 1.2, at[1]))
+
+
 # ------------------------------------------------------------------ mop and crate
 
 func _take_mop(on: bool) -> void:
@@ -221,12 +260,38 @@ func _take_mop(on: bool) -> void:
 func _take_crate(on: bool) -> void:
 	if on:
 		_crate = Models.get_one("fixtures", "crate")
-		body.hold(_crate, "crate")
+		# Whatever was being put back gets there by itself: this takes both arms.
+		body.stop()
+		if body._going:
+			body.hold(_crate, "crate")
+		else:
+			var at := _on_the_floor()
+			add_child(_crate)
+			_crate.position = at
+			_crate.rotation.y = body.rotation.y
+			body.act("lift", at + Vector3(0, 0.235, 0))
+			world.later(LIFTS, _have_it.bind(_crate), [self, _crate])
 		Stage.show_only(_crate, Stage.BOTH)
 	else:
-		body.release(null, _crate)
-		_crate.queue_free()
+		var n := _crate
 		_crate = null
+		if n.get_parent() != body or body._going or body.busy():
+			_let_go(n)
+			return
+		body.act("set_down", _on_the_floor() + Vector3(0, 0.235, 0), n)
+		body._busy_with = n
+		world.later(SETS, body.release.bind(self, n), [self, n])
+		world.later(SETS + 0.7, n.queue_free, [self, n])
+
+
+func _have_it(n: Node3D) -> void:
+	if n == _crate:
+		body.hold(n, "crate")
+		body._busy_with = n
+
+
+func _on_the_floor() -> Vector3:
+	return place + Basis(Vector3.UP, body.rotation.y) * Vector3(0, 0, 0.42)
 
 
 # ------------------------------------------------------------------ what is in the hands
@@ -307,6 +372,7 @@ func give(id: String, v: GuestView, top: Variant = null) -> void:
 		body.act("give", top, n)
 		world.later(LANDS - TAKEN, v.act.bind("accept", top), [self, v])
 		world.later(GIVES, _send_off.bind(id, _id_of(n), top, LANDS - GIVES, 0.04, v.receive.bind(id, top, REST)), [self, v], _drop.bind(_id_of(n)))
+		world.later(1.3, _cash.bind(top), [self])
 		return
 	var mid := (hands_at() + v.hands_at()) * 0.5
 	body.act("give", Vector3(mid.x, 1.03, mid.z), n)

@@ -111,14 +111,57 @@ and carrying for nothing. Without them it still plays its actions.
 | `wave` | 2.4 |  | `up` 0.42 |  |
 | `clock_in` | 1.8 |  | `touch` 0.54 `key` 0.86 | -0.06, 1.22, 0.52 |
 | `clock_out` | 2.1 |  | `touch` 0.54 `key` 0.84 | -0.06, 1.22, 0.52 |
+| `label` | 2.8 |  | `touch` 0.5 `held` 1.95 | -0.05, 0.98, 0.62 |
+| `turn_over` | 2.9 |  | `touch` 0.4 `held` 2.1 | -0.06, 1, 0.62 |
+| `price` | 2.6 |  |  |  |
+| `look_bus_r` | 2.7 |  | `look` 0.5 |  |
+| `sigh` | 2.3 |  | `sigh` 0.8 |  |
+| `hail` | 2.1 |  | `up` 0.4 |  |
+| `bell` | 2.4 |  | `touch` 0.6 `held` 1.4 | 0.42, 1.08, 0.46 |
+| `knock` | 1.8 |  | `touch` 0.42 `held` 0.82 | -0.08, 1.08, 0.52 |
+| `stand_light` | 5.6 | loop |  |  |
+| `stand_full` | 6.8 | loop |  |  |
+| `stand_small` | 4.2 | loop |  |  |
+| `stand_perch` | 7.6 | loop |  |  |
+| `stand_wide` | 7 | loop |  |  |
+| `stand_still` | 10 | loop |  |  |
+| `stand_kept` | 5.2 | loop |  |  |
+| `stand_beat` | 4 | loop |  |  |
+| `hair` | 3.2 |  |  |  |
+| `belly` | 3.4 |  |  |  |
+| `bask` | 3.6 |  |  |  |
+| `ruffle` | 2.4 |  |  |  |
+| `side` | 3.3 |  |  |  |
+| `profile` | 4.2 |  |  |  |
+| `card` | 3.6 |  |  |  |
+| `tune` | 3.6 |  |  |  |
 <!-- /actions -->
 
-Every name in the tables is made. What the game asks for by itself: `idle` `wait` `browse` `sit` `mop`
-as loops, and `take` `put` `give` `accept` `pay` `ask` `reject` `pick` `happy` `upset` `alight` `board` `tube` `salt`
-`wave`. As a habit while waiting, from `manner.gd`: `tap` or `worry` in place of `wait`, and `watch`
-`look_bus` `look_round` `adjust` `yawn` `apron` now and then. Whatever a regular does, some stranger does too.
-Nobody asks yet for `idle_tired` `bye` `startle` `inspect` `coin` `receipt` `fridge` `lift` `set_down`
-`clock_in` `clock_out`: they are only seen in strips.
+Every name in the tables is made. Who asks for them: the World on events, `guest_view.gd` on what the
+rules say a guest is doing, `clerk_view.gd` for the clerk's till, crate and clock, and for everything
+nobody asked for `native/view/bodies/habits.gd`:
+
+- At a shelf `label` `turn_over` `price`, a look at the till or the bus, from the guest's own list
+  (`shelf` in `manner.gd`). A hand never stays behind when they walk on.
+- At the counter and while stuck, their `fidgets`. The longer it takes, the more of `tap` `watch`
+  `look_bus` `sigh`; sooner for whoever nobody has spoken to yet. `hail` is the raised hand. `bell` is for
+  the last place at the counter, the only one from which the bell can be reached; the others `knock`.
+- Refused once: `reject`. Twice: `sigh`. When it gets too much for somebody, everybody near jumps,
+  each in their own time.
+- Each guest has a start, a pace and an order of their own, from their own number.
+- Each of the eight regulars has a loop to stand in (`stand_…`) and one gesture that is only theirs. The
+  reflection stands its own way and does its `own` at the same moment.
+
+| | Stands | Gesture |
+| --- | --- | --- |
+| moth | `stand_light` | `hair` |
+| reservoir | `stand_full` | `belly` |
+| beetroot | `stand_small` | `bask` |
+| pigeons | `stand_perch` | `ruffle` |
+| frost | `stand_wide` | `side` |
+| statue | `stand_still` | `profile` |
+| fossil | `stand_kept` | `card` |
+| signal | `stand_beat` | `tune` |
 
 `sit` is for a bench 0.46 high, with the figure's own place in the middle of the seat.
 

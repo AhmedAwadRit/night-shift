@@ -10,6 +10,10 @@ extends SceneTree
 # --help: whoever waits gives up and helps instead, which in a real night is rare.
 # --bus: not the soles but the bus. Whose skin goes how deep into a leaf of its doors, a doorpost or
 # a step, both what is seen above the floor and what the floor shows, and what they carried.
+# --acts: not the soles but what they do: every action begun, by whom, above the floor and in it; how
+# often two of them began the same within a tenth of a second; and how much of the time two who
+# play the same loop are at the same place in it (by chance it would be 8 in a hundred).
+# --ask: by the new rules, where nobody says what they want until asked, and people come on foot.
 # --trace T: every frame of 0.7 s (--length) from T on, the clerk's or --who's.
 # --disk: models and actions as they are on the disk, not as they were last imported.
 
@@ -17,7 +21,7 @@ const BusStep := preload("res://view/bodies/bus_step.gd")
 const STEP := 1.0 / 60.0
 const NEAR := 0.012
 
-var opt := {night = 6, seed = 3, bot = "good", only = "", secs = 400.0, disk = false, trace = 0.0, who = "", length = 0.7, help = false, bus = false}
+var opt := {night = 6, seed = 3, bot = "good", only = "", secs = 400.0, disk = false, trace = 0.0, who = "", length = 0.7, help = false, bus = false, acts = false, ask = false}
 var world: World
 var on := {}
 var table := {}
@@ -58,15 +62,21 @@ func _go() -> void:
 		q.finish()
 	Bot.day_shift(s)
 	world.set_save(s)
-	var n := Night.new(s, s.night * 91 + opt.seed)
+	var n: Night
+	if opt.ask:
+		var rules: RefCounted = load("res://sim/rules.gd").new()
+		rules.prep = false
+		n = Night.new(s, s.night * 91 + opt.seed, false, rules)
+	else:
+		n = Night.new(s, s.night * 91 + opt.seed)
 	if opt.only:
 		for g: Guest in n.guests:
 			g.species = opt.only
 	world.start_night(n)
-	var bot := Bot.new(n, {"novice": Bot.NOVICE, "good": Bot.DECENT, "expert": Bot.EXPERT}[opt.bot], Rng.new(5))
+	var bot := Bot.new(n, {"novice": Bot.NOVICE, "good": Bot.DECENT, "expert": Bot.EXPERT, "none": Bot.DECENT}[opt.bot], Rng.new(5))
 	while n.phase != "over" and clock < opt.secs:
 		world.keep()
-		n.update(STEP, bot.step(STEP))
+		n.update(STEP, NightInput.new() if opt.bot == "none" else bot.step(STEP))
 		clock += STEP
 		if opt.help:
 			for g: Guest in n.guests:
@@ -80,15 +90,82 @@ func _go() -> void:
 				print("help at %.1f s: %s" % [clock, e.g.species])
 		n.events.clear()
 		world.update(STEP)
-		if opt.bus:
+		if opt.acts:
+			_count()
+		elif opt.bus:
 			_doorway()
 		else:
 			_watch()
-	if opt.bus:
+	if opt.acts:
+		_tell_acts()
+	elif opt.bus:
 		_tell_bus()
 	else:
 		_tell()
 	quit()
+
+
+# ------------------------------------------------------------------ what they do
+
+var doing := {}
+var begun := []
+var tally := {}
+var together := {}
+
+
+func _count() -> void:
+	var here: Array[Body] = []
+	for v: GuestView in world._views.values():
+		if not v.visible:
+			continue
+		if not v.bare or v.truth == v.coat:
+			here.append(v.coat)
+		for b: Body in v._bodies():
+			_began(b, "%s %s" % [v.guest.species, "coat" if b == v.coat else "floor"])
+	if world.clerk:
+		_began(world.clerk.body, "clerk")
+	for i in here.size():
+		for j in i:
+			var a := here[i]
+			var b := here[j]
+			if a._base and a._base == b._base and a._going == b._going:
+				var d := fposmod((a._base_t - b._base_t) / a._base.seconds, 1.0)
+				var of: Array = together.get_or_add(a._base.name, [0, 0])
+				of[1] += 1
+				if minf(d, 1.0 - d) < 0.04:
+					of[0] += 1
+
+
+func _began(b: Body, who: String) -> void:
+	var t := b._act_t if b._act else INF
+	var was: float = doing.get(b, INF)
+	doing[b] = t
+	if t >= was and was != INF or t == INF:
+		return
+	var what := b._act.name
+	if not tally.has(who):
+		tally[who] = {}
+	tally[who][what] = tally[who].get(what, 0) + 1
+	if not who.ends_with("floor"):
+		begun.append([clock, what, b.get_instance_id()])
+
+
+func _tell_acts() -> void:
+	var who := tally.keys()
+	who.sort()
+	for w: String in who:
+		var l := PackedStringArray()
+		for k: String in tally[w]:
+			l.append("%s %d" % [k, tally[w][k]])
+		print("%-16s %s" % [w, ", ".join(l)])
+	var same := PackedStringArray()
+	for i in begun.size():
+		for j in range(maxi(0, i - 12), i):
+			if begun[i][1] == begun[j][1] and begun[i][2] != begun[j][2] and begun[i][0] - begun[j][0] < 0.1:
+				same.append("%s at %.1f" % [begun[i][1], begun[i][0]])
+	print("%d actions in %.0f s; begun together: %d %s" % [begun.size(), clock, same.size(), ", ".join(same)])
+	for k: String in together:
+		print("two who %s: in step %.1f %% of %.0f s" % [k, 100.0 * together[k][0] / together[k][1], together[k][1] * STEP])
 
 
 # ------------------------------------------------------------------ the bus

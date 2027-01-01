@@ -8,6 +8,7 @@ const Scenes := preload("res://view/guests/scenes.gd")
 const Tells := preload("res://view/guests/tells.gd")
 const Cloth := preload("res://view/guests/cloth.gd")
 const BusStep := preload("res://view/bodies/bus_step.gd")
+const Habits := preload("res://view/bodies/habits.gd")
 const Models := preload("res://view/room/models.gd")
 
 ## Seconds from the step of the bus until they are out of sight in it.
@@ -54,6 +55,9 @@ var _on_board := -1.0
 var _hauled := false
 var _was_acting := false
 var _thanked := false
+var _habits: Habits
+var _pleased := false
+var _waved := false
 
 
 static func files(species: String) -> PackedStringArray:
@@ -72,11 +76,13 @@ func meet(g: Guest, w: World) -> void:
 			there.append(v.look.face)
 	look = Looks.of(g, there, w.night.save.found)
 	coat = _body(look.coat, false)
+	coat.begin(hash([g.seed, g.id, "coat"]))
 	Looks.dress(coat, look.coat_paint, look.tint)
 	_coat_high = Stage.bounds(coat).end.y
 	truth = coat
 	if look.truth:
 		truth = _body(look.truth, true)
+		truth.begin(hash([g.seed, g.id, "truth"]))
 		Looks.dress(truth, look.truth_paint, Color.WHITE)
 		_keep_step()
 	var b := Stage.bounds(truth)
@@ -87,6 +93,9 @@ func meet(g: Guest, w: World) -> void:
 	coat.mark.connect(_marked.bind(coat))
 	if truth != coat:
 		truth.mark.connect(_marked.bind(truth))
+	for each in _bodies():
+		each.whims = false
+	_habits = Habits.new(self)
 	_see()
 	visible = false
 
@@ -154,7 +163,7 @@ func tick(dt: float, between: float) -> void:
 	place = Vector3(lerpf(was.x, g.x, between), 0.0, lerpf(was.y, g.z, between))
 	if BusStep.near(g):
 		_step_of_the_bus()
-	var sits := g.seat and g.state == "stranded" and not g.path
+	var sits := g.seat and g.state in ["stranded", "idling"] and not g.path
 	if sits:
 		place.y = 0.02
 	age += dt
@@ -165,8 +174,12 @@ func tick(dt: float, between: float) -> void:
 		lift = Vector3()
 		shape = Basis()
 		fired = 0
+	if acting and not _was_acting:
+		_everybody_looks()
 	_was_acting = acting
 	_doing(g, sits, acting)
+	if not acting and not sits:
+		_habits.tick(dt)
 	_carry(g, dt)
 	_eyes(g, dt)
 	_move(g.heading, g.speed, dt)
@@ -244,7 +257,7 @@ func _doing(g: Guest, sits: bool, acting: bool) -> void:
 		l = "sit"
 	elif acting:
 		l = "wait"
-	elif g.state == "waiting" or g.state == "stranded":
+	elif g.state in ["waiting", "stranded", "idling"]:
 		l = "wait"
 	elif g.state == "browsing" and g.speed < 0.1:
 		l = "browse"
@@ -264,9 +277,22 @@ func _doing(g: Guest, sits: bool, acting: bool) -> void:
 		if g.says and g.says.tone != "note":
 			for b in _bodies():
 				b.say(1.3)
-	if g.state == "leaving" and g.mood == "happy" and not _thanked and not coat.busy():
+	_going_home(g)
+
+
+## Served and on the way out. Some look at what they have got, some are simply pleased, most turn
+## round at the door; each a little later or sooner than the next.
+func _going_home(g: Guest) -> void:
+	_pleased = _pleased or g.state == "thanking" and g.mood == "happy"
+	if not _pleased or g.state != "leaving" and g.state != "idling" or coat.busy():
+		return
+	var kind := g.seed % 3
+	if not _thanked and kind != 2:
 		_thanked = true
-		act("happy")
+		act("inspect" if kind == 0 and g.got != "" and _got == g.got else "happy")
+	elif not _waved and kind != 1 and g.state == "leaving" and g.z > 0.0 and g.z < 1.9 + (g.id % 4) * 0.25:
+		_waved = true
+		act("bye")
 
 
 func _mops(g: Guest) -> bool:
@@ -275,14 +301,35 @@ func _mops(g: Guest) -> bool:
 
 ## Do something once, coat and all.
 func act(what: String, at := NOBODY) -> void:
+	match what:
+		"reject":
+			_habits.refuse(guest.tries)
+			return
+		"bell", "tap":
+			_habits.ring()
+			return
+		"wave":
+			what = "hail"
 	for b in _bodies():
 		if b == coat and bare and truth != coat:
 			continue
 		var size := look.size if b == coat else 1.0
-		if at == NOBODY:
-			b.act(what)
+		var it := what if b == coat or truth.actions.has(what) else Habits.BELOW.get(what, what) as String
+		if it == "glance" or it == "shift":
+			b.whim(it)
+		elif at == NOBODY:
+			b.act(it)
 		else:
-			b.act(what, at / size)
+			b.act(it, at / size)
+
+
+## When it gets too much for one of them, whoever stands close by jumps. Each in their own time.
+func _everybody_looks() -> void:
+	for v: GuestView in world._views.values():
+		if v != self and v.visible and v.place.distance_to(place) < 3.4 and not v.guest.act and v.guest.state != "helping":
+			v._habits.shock(place)
+	if world.clerk and world.clerk.place.distance_to(place) < 3.4:
+		world.later(0.12, world.clerk.startled.bind(place), [world.clerk])
 
 
 ## Where they look. At whoever serves them, and up from the shelf when the clerk goes by.
@@ -294,7 +341,7 @@ func _eyes(g: Guest, dt: float) -> void:
 	var c := world.clerk.place
 	var near := Vector2(c.x - place.x, c.z - place.z).length()
 	var at := NOBODY
-	if g.state == "waiting" and (g.look > -0.2 or near < 1.9) or g.state == "thanking":
+	if g.state == "waiting" and (g.look > -0.2 or near < 1.9 or g.get("ready") and int(age * 0.5) % 2 == 0) or g.state == "thanking":
 		at = c + Vector3(0, 1.4, 0)
 	elif g.state == "stranded" and near < 2.2:
 		at = c + Vector3(0, 1.4, 0)
@@ -405,8 +452,10 @@ func pay(to: Variant, n: int) -> void:
 
 ## Something off a shelf, bought in passing.
 func pick(id: String, from: Vector3) -> void:
-	act("pick", from)
-	world.later(0.2, func() -> void: world.fx.fly(id, from, hands_at, 0.22, 0.1), [self])
+	# Out of a fridge the door comes first.
+	var cold := coat.actions.has("fridge") and not coat._going and world.night.slots.any(func(s: SlotRef) -> bool: return s.kind.contains("fridge") and world.slot_place(s).distance_to(from) < 0.3)
+	act("fridge" if cold else "pick", from)
+	world.later(0.56 if cold else 0.2, func() -> void: world.fx.fly(id, from, hands_at, 0.22, 0.1), [self])
 
 
 ## Out of their hands onto a shelf.

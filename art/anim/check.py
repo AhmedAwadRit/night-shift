@@ -106,8 +106,9 @@ def report(name, a):
         t = a.marks.get('touch', a.marks.get('release', a.marks.get('beep', a.marks.get('key'))))
         t = t[-1] if isinstance(t, list) else t
         i = round(t * K.FPS)
-        want = a.r.to[i] if np.ndim(a.r.to) == 2 else a.r.to
-        out['hands'] = np.linalg.norm(a.at('grip_r')[i] - want) * 1000
+        arm = getattr(a, a.notes.get('side', 'r'))
+        want = arm.to[i] if np.ndim(arm.to) == 2 else arm.to
+        out['hands'] = np.linalg.norm(a.at('grip_' + a.notes.get('side', 'r'))[i] - want) * 1000
     if name in AT_THE_COUNTER:
         out['counter'] = in_the_wood(a, AT_THE_COUNTER[name])
     if a.notes.get('mop'):

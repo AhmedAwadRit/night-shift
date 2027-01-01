@@ -15,6 +15,8 @@ extends Node
 #                  loads     walking with one thing, two, three, a crate, a basket, a mop
 #                  slip      no grip in a puddle
 #                  parade    everybody walks past, one behind another
+#                  regulars  the eight side by side (or --who): how each stands, and from 2 s on their
+#                            own gesture, with what the floor makes of it
 #                  wait, talk, happy … any action's name: that, standing at the counter
 #   --who ID       who it is about (base). Say it again for more in crowd and parade
 #   --plain        everybody has the plain body, with each one's own manner and size
@@ -327,6 +329,22 @@ func set_up() -> void:
 					go(b, 0.0, 0.3)
 			length = 8.0
 			wide = true
+		"regulars":
+			var ids: Array = opt.who if opt.who else ["moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal"]
+			for i in ids.size():
+				var b := body(ids[i], Vector3(2.6 + (i % 4) * 1.35, 0, 3.4 + (i / 4) * 2.1), 0.35)
+				b.whims = false
+				subject = b
+			script_ = func():
+				for b: Body in folk:
+					go(b, 0.0, 0.35)
+				at_.call(2.0, "own", func():
+					for b: Body in folk:
+						b.whim(b.manner.own)
+						if folk[b]:
+							folk[b].act("own"))
+			length = 6.0
+			wide = opt.at == ""
 		"parade":
 			var ids: Array = opt.who if opt.who else ["clerk", "moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal"]
 			for i in ids.size():

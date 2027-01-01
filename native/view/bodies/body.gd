@@ -25,6 +25,8 @@ extends Node3D
 #                                              and `shuffle`, a foot moved while turning on the spot
 #   clerk.foot("l") -> Transform3D             where that foot is on the floor, in the world
 #   clerk.slip(true)                           no grip under the soles, until it is false again
+#   clerk.begin(number)                        their own start, pace and order. Without it, by their name
+#   clerk.whim("glance")                       one small thing: glance, lamp, nod, shiver, shift, or an action
 #
 # THINGS IN THE HANDS
 #   clerk.hold(node)                           one is carried on both palms, two on one each, a third
@@ -83,6 +85,8 @@ var model: Node3D
 var skeleton: Skeleton3D
 var actions: BodyActions
 var manner := {}
+## Do small things for no reason by themselves. Guests are told which, and when: see habits.gd
+var whims := true
 ## How big this one is against the plain body.
 var size := 1.0
 var _k := 1.0                           # how much of that is in the bones
@@ -164,6 +168,8 @@ var _said := 0
 var _faces := {}
 var _shown := {}
 var _fidget := 4.0
+var _idle := 0.0                        # how long nothing at all has been asked of them
+var _weary := false
 var _nod := 0
 var _bearing := Vector3()               # chest, head and shoulders as the mood has them
 var _jerk := Vector3()                  # a head that turns in jumps: sideways, down, tipped
@@ -227,12 +233,8 @@ static func scene(path: String) -> Node3D:
 
 
 func _build(path: String) -> void:
-	_rng.seed = hash(id)
-	_beat = _rng.randf()
-	_blink = _rng.randf_range(0.5, 4.0)
 	manner = BodyManner.of(id) if not truth else BodyManner.PLAIN.duplicate()
-	_fidget = manner.fidget * _rng.randf_range(0.3, 1.0)
-	manner.tempo *= _rng.randf_range(0.94, 1.06)
+	begin(hash(id))
 	model = scene(path)
 	add_child(model)
 	for n in model.find_children("*", "Skeleton3D", true, false):
@@ -249,6 +251,19 @@ func _build(path: String) -> void:
 		_join()
 		_find_faces()
 	loop("idle")
+
+
+## Their own start, pace and order, out of this number. Two who look the same do nothing together.
+func begin(number: int) -> void:
+	_rng.seed = number
+	_beat = _rng.randf()
+	_blink = _rng.randf_range(0.5, 4.0)
+	_fidget = manner.fidget * _rng.randf_range(0.3, 1.0)
+	var own := BodyManner.of(id) if not truth else BodyManner.PLAIN
+	manner.tempo = own.tempo * _rng.randf_range(0.93, 1.07)
+	manner.stride = own.stride * _rng.randf_range(0.95, 1.04)
+	if _base:
+		_base_t = _rng.randf() * _base.seconds
 
 
 ## Match the bones of the actions with the bones of the model, and find our way about them.
@@ -388,6 +403,15 @@ func act(name_: String, place = null, thing: Node3D = null) -> float:
 	return _act.seconds / manner.tempo          # one round of it, if a loop has to stand in
 
 
+## Leave off whatever is being done once.
+func stop() -> void:
+	if _act:
+		_change()
+		_act = null
+		_act_place = null
+		_busy_with = null
+
+
 func slip(on: bool) -> void:
 	_slipping = on
 
@@ -429,6 +453,10 @@ func _choose() -> void:
 	_band = band
 	_stood = _stand
 	var name_: String = manner.waits if _stand == "wait" else _stand
+	if manner.stands != "" and _stand in ["idle", "wait"]:
+		name_ = manner.stands
+	elif _weary and _stand == "idle":
+		name_ = "idle_tired"
 	if band > 0:
 		name_ = "mop_walk" if _stand == "mop" else "run" if band == 2 else "walk"
 	name_ = actions.nearest(name_)
@@ -628,6 +656,9 @@ func _show_face(dt: float) -> void:
 	var m: Dictionary = BodyManner.MOODS[_mood]
 	var eyes := _eyes if _eyes != "" else m.eyes if m.eyes != "" else manner.eyes as String
 	var mouth := _mouth if _mouth != "" else m.mouth if m.mouth != "" else manner.mouth as String
+	if _act and _act.info.has("face") and _act_t > _act.info.face[2] and _act_t < _act.info.face[3]:
+		eyes = _act.info.face[0]
+		mouth = _act.info.face[1]
 	if manner.gaze > 0.0 and _look == null and not _going and _act == null and _eyes == "" and _mood != "upset":
 		eyes = "up"
 	# The eyes are there before the head is.
@@ -781,7 +812,7 @@ func _pose(dt: float) -> void:
 			_lay(_over, y, _above, base_hips)
 	if _act:
 		var y: float = _act.frame(_act_t if _act.loop else minf(_act_t + ahead * manner.tempo, _act.seconds))
-		var arms := _over == null or _act.info.has("at")
+		var arms := _over == null or _has_arms()
 		if arms:
 			hands = _act
 			z = y
@@ -809,6 +840,12 @@ func _pose(dt: float) -> void:
 	_leaning(dt)
 	_show_face(dt)
 	_set_pose(legs, int(x), dt)
+
+
+## Does what is done once need the arms, full or not? To get hold of something, to look at what is in
+## them, or to wave: that takes one, and the other keeps what there is.
+func _has_arms() -> bool:
+	return _act.info.has("at") or _act.info.has("thing") or _act.name in ["bye", "hail", "wave"]
 
 
 ## Put some bones of an action, at a frame and a bit, into the pose. Returns where the hips are.
@@ -941,7 +978,12 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 		l.touch += shift
 		# A foot that comes down before this pose is over is down in it: poses are held, and it would glide.
 		l.held = legs.down[i][frame] == 1 or legs.down[i][later_] == 1 if i < legs.down.size() else true
-		l.clear = maxf(legs.high_feet[i][frame] * _k, 0.022) if not l.held and i < legs.high_feet.size() else 0.0
+		if not l.held or not gait or not _going:
+			l.gone = false
+		elif l.gone or l.down and l.left_behind(_ankle(l), (_v * dt).rotated(Vector3.UP, -rotation.y) / _zoom):
+			l.gone = true
+			l.held = false
+		l.clear = maxf(legs.high_feet[i][frame] * _k, 0.05 if l.gone else 0.022) if not l.held and i < legs.high_feet.size() else 0.0
 	_plant(dt)
 	at.y -= _sink_in(dt)
 	skeleton.set_bone_pose_position(_map[hips], _root_inv * at)
@@ -1008,7 +1050,8 @@ func _arms_off(chest: Quaternion) -> void:
 	if manner.carved:
 		return
 	var up := deg_to_rad(manner.shoulders + _bearing.z + (7.0 if _shiver > 0 else 0.0))
-	var out := deg_to_rad((manner.arms if not _floor.is_valid() else 0.0) + _slip * 40.0) if _over == null and (_act == null or not _act.info.has("at")) else 0.0
+	var placed: bool = _act.info.has("at") or _act.info.has("placed") if _act else _base.info.has("placed")
+	var out := deg_to_rad((manner.arms if not _floor.is_valid() else 0.0) + _slip * 40.0) if _over == null and not placed else 0.0
 	if absf(up) < 0.005 and absf(out) < 0.005:
 		return
 	for i in 2:
@@ -1061,14 +1104,22 @@ func _whims(dt: float) -> void:
 			_jerk_left = _rng.randf_range(0.2, 1.3)
 			var n: float = deg_to_rad(manner.notch)
 			_jerk = Vector3(_rng.randi_range(-2, 2) * n, [0.0, 0.0, -0.12, 0.2][_rng.randi() % 4], [0.0, 0.0, 0.0, 0.3, -0.3][_rng.randi() % 5])
-	if _going or _act or truth or _stand != "idle" and _stand != "wait" and _stand != "browse":
+	_idle = 0.0 if _going or _act or _over or _stand != "idle" else _idle + dt
+	if manner.tires > 0.0 and _weary != (_idle > manner.tires):
+		_weary = not _weary
+		_stood = ""
+	if not whims or _going or _act or truth or _stand != "idle" and _stand != "wait" and _stand != "browse":
 		return
 	_fidget -= dt
 	if _fidget > 0.0:
 		return
 	_fidget = manner.fidget * _rng.randf_range(0.5, 1.6)
 	var list: Array = manner.fidgets
-	var what: String = list[0] if _rng.randf() < 0.5 else list[_rng.randi() % list.size()]
+	whim(list[0] if _rng.randf() < 0.5 else list[_rng.randi() % list.size()])
+
+
+## One small thing: a look somewhere, a shift of the weight, or any action.
+func whim(what: String) -> void:
 	var here := position + Vector3(0, 1.36 * size, 0)
 	match what:
 		"glance":
@@ -1125,7 +1176,7 @@ func _reach() -> Array:
 
 ## After the back has done its part, the arm does what is left.
 func _stretch(reach: Array) -> void:
-	for s: String in ["r", "l"] if reach[3] and _held.size() < 2 else ["r"]:
+	for s: String in ["r", "l"] if reach[3] and _held.size() < 2 else [_act.info.get("side", "r")]:
 		if not _arm.has(s):
 			continue
 		var b: PackedInt32Array = _arm[s]
@@ -1326,7 +1377,7 @@ func _carry(at_once: bool) -> void:
 		else:
 			var row: Array = HANDS[h.hand][0]
 			var tilt := 0.0
-			var arms: bool = _act != null and _act.info.has("at") and not manner.carved
+			var arms: bool = _act != null and _has_arms() and not manner.carved
 			if arms and h.node == _busy_with:
 				var f := int(_act.frame(_act_t))
 				row = _act.info.thing[mini(f, _act.info.thing.size() - 1)]

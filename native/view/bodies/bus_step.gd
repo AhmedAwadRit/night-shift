@@ -41,7 +41,7 @@ static var _far: PackedFloat32Array
 static func near(g: Guest) -> bool:
 	if g.z >= SHOP:
 		return false
-	return g.state == "entering" or _gets_on(g)
+	return g.state == "entering" and not g.get("side") or _gets_on(g)        # `side`: came along the pavement
 
 
 static func _gets_on(g: Guest) -> bool:

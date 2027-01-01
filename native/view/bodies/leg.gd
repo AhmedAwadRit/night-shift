@@ -33,6 +33,7 @@ var goal := Vector3()            ## where the ankle is to be
 var down := false
 var held := false                ## the action has the foot on the floor
 var torn := false                ## but the body has gone too far for it to stay there
+var gone := false                ## picked up before the action says so: too short, and no toes to come up on
 var at := Vector3()
 var yaw := 0.0                   ## how the figure was turned when it came down, and how the foot pointed
 var aim := 0.0
@@ -133,6 +134,14 @@ func lack(to: Vector3, on: Vector3, walks: bool) -> float:
 	var most := thigh + shin - 0.004
 	var room := most * most - v.x * v.x - v.z * v.z
 	return clampf(-v.y - sqrt(maxf(room, 0.0)), 0.0, 0.035 if walks and v.z < 0.0 else 0.14)
+
+
+## A foot without toes cannot come up on them when it is left behind. Is it that far, for a body that
+## will have moved by `on`?
+func left_behind(to: Vector3, on: Vector3) -> bool:
+	var v := to - hip - on
+	var most := thigh + shin - 0.004
+	return _heel == _toe and v.z < 0.0 and -v.y - 0.02 > sqrt(maxf(most * most - v.x * v.x - v.z * v.z, 0.0))
 
 
 ## Bend the leg so that the ankle gets to a place, with the foot turned so. Returns how far the

@@ -18,6 +18,10 @@ const INSTEAD := {
 	hold_two = "hold", crate = "hold", inspect = "look_down", coin = "till", receipt = "till", fridge = "take_high",
 	lift = "take_low", set_down = "put", tube = "take_high", salt = "put", yawn = "look_down", look_round = "look_down",
 	startle = "upset", wave = "talk", apron = "look_down", clock_in = "take", clock_out = "put",
+	label = "take", turn_over = "take", price = "look_down", sigh = "look_down", hail = "ask", bell = "give", knock = "give",
+	look_bus_r = "look_bus", stand_light = "idle", stand_full = "idle", stand_small = "idle", stand_perch = "idle",
+	stand_wide = "idle", stand_still = "idle", stand_kept = "idle", stand_beat = "idle",
+	hair = "own", belly = "own", bask = "own", ruffle = "own", side = "own", profile = "own", card = "own", tune = "own",
 }
 
 
