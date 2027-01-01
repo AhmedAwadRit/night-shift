@@ -206,6 +206,16 @@ class Coat:
         self.color[where, :3] = np.array(rgb(c)) / 255
         return self
 
+    def stamp(self, where, pix, at=(0, 0), shine=None):
+        """Print a picture (pix.Pix) on a piece, a texel for a texel. at: column and row of its corner."""
+        X, Y = self.place()
+        X, Y = X.astype(int) - at[0], Y.astype(int) - at[1]
+        m = where & (X >= 0) & (Y >= 0) & (X < pix.w) & (Y < pix.h)
+        q = pix.a[np.clip(Y, 0, pix.h - 1), np.clip(X, 0, pix.w - 1)]
+        m &= q[..., 3] > 0
+        self.color[m, :3] = q[m][:, :3] / 255
+        return self if shine is None else self.shine(shine, m)
+
     def locks(self, where, depth=.42, seed=7):
         """Cut the ends of tufts into separate locks, each its own length, three pixels or so wide.
         Returns a number for each lock and how near its middle each pixel is, for streaks."""

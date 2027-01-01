@@ -501,16 +501,62 @@ def membrane(fl, wing, place, weight, thick=(.012, .003), sag=.01, kind='wing', 
 
 # ---------------------------------------------------------------- flat things
 
-def slab(fl, q, weight, kind='slab', mat=0, back=False, **info):
-    """Four corners, turned the way the thumb of the right hand says. st: -1..1 across and up."""
+def slab(fl, q, weight, kind='slab', mat=0, back=False, dark=False, **info):
+    """Four corners, turned the way the thumb of the right hand says. st: -1..1 across and up.
+    dark: it shades as if it looked up, so the faint sheen of the floor does not turn black to grey."""
     q = np.asarray(q, float)
     w, h = np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[3] - q[0])
     n = unit(np.cross(q[1] - q[0], q[3] - q[0]))
+    n = unit(n * .30 + V(0, .3, 1) * .7) if dark else n
     px = np.array([(0, h), (w, h), (w, 0), (0, 0)]) * fl.k
     st = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
     fl.add(q, [(0, 1, 2, 3)], px, weight, kind, st, np.tile(n, (4, 1)), mat, wide=w, high=h, **info)
     if back:
         fl.add(q, [(3, 2, 1, 0)], px, weight, kind, st, np.tile(-n, (4, 1)), mat, wide=w, high=h, **info)
+
+
+def ring(w, h, r=(.05, .05), m=3, n=3):
+    """Once round a box with round corners, as (across, up) about its middle. r: top corners, bottom ones.
+    Starts low on the right and goes up, over, down, and back: see sides()."""
+    (a, b), x, y = (r if np.ndim(r) else (r, r)), w / 2, h / 2
+    lines = (((x, b - y), (x, y - a)), ((x - a, y), (a - x, y)), ((-x, y - a), (-x, b - y)), ((b - x, -y), (x - b, -y)))
+    turns_ = (((x - a, y - a), a, 0), ((a - x, y - a), a, 90), ((b - x, b - y), b, 180), ((x - b, b - y), b, 270))
+    o = []
+    for (p, q), (c, k, deg) in zip(lines, turns_):
+        o += [mix(p, q, i / m) for i in range(m + 1)]
+        o += [np.array(c) + k * np.array([math.cos(math.radians(deg + 90 * i / n)), math.sin(math.radians(deg + 90 * i / n))]) for i in range(1, n)]
+    return np.array(o + o[:1])
+
+
+def sides(m=3, n=3):
+    """Which columns of a ring() are its right, its top with both corners, its left, its bottom with both."""
+    k = m + n
+    return dict(right=slice(0, m + 1), top=slice(m, 2 * k + 1), left=slice(2 * k, 2 * k + m + 1), base=slice(2 * k + m, 4 * k + 1))
+
+
+def grid(fl, P, weight, kind, inside=None, px=None, mat=0, normals=None, **info):
+    """A surface given as rows of points. inside: a point (or one for every row) it looks away from.
+    weight: {bone: w}, rows of those, or a function of (point, across -1..1, along 0..1). st: the same two
+    numbers."""
+    P = np.asarray(P, float)
+    R, C = P.shape[:2]
+    n = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))) if normals is None else np.asarray(normals, float)
+    if inside is not None:
+        o = np.broadcast_to(np.asarray(inside, float).reshape(-1, 1, 3), (R, 1, 3))
+        if ((P - o) * n).sum(-1).mean() < 0:
+            n = -n
+    gap = lambda q, ax: np.linalg.norm(np.diff(q, axis=ax), axis=-1)
+    u = np.concatenate([np.zeros((R, 1)), np.cumsum(gap(P, 1), 1)], 1)
+    v = np.concatenate([np.zeros((1, C)), np.cumsum(gap(P, 0), 0)], 0)
+    s, t = (u / np.maximum(u[:, -1:], 1e-9)) * 2 - 1, v / np.maximum(v[-1:], 1e-9)
+    if px is None:
+        px = np.stack([u - u[:, -1:] / 2, -np.broadcast_to(v.mean(1, keepdims=True), v.shape)], -1)
+    quads = [(i * C + j, i * C + j + 1, (i + 1) * C + j + 1, (i + 1) * C + j) for i in range(R - 1) for j in range(C - 1)]
+    V_, N_ = P.reshape(-1, 3), n.reshape(-1, 3)
+    good = sum(np.cross(V_[q[1]] - V_[q[0]], V_[q[3]] - V_[q[0]]) @ N_[q[0]] for q in quads) > 0
+    st = np.stack([s, t], -1).reshape(-1, 2)
+    w = weight if isinstance(weight, dict) else [weight(p, *q) for p, q in zip(V_, st)] if callable(weight) else [q for row in weight for q in row]
+    return fl.add(V_, quads if good else [q[::-1] for q in quads], np.asarray(px).reshape(-1, 2) * fl.k, w, kind, st, N_, mat, **info)
 
 
 def block(fl, mid, size, weight, kind='block', turn=0, mat=0, skip='', M=None, **info):

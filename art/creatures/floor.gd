@@ -10,6 +10,8 @@ extends Node
 #       --keep K                 enlarge K times (3)
 #       --across N               cells in a row
 #       --light 0.35             the tubes at this strength
+#       --hide lamp_right        leave a part out (may be given more than once; also what the model itself calls `hidden`)
+#       --show blind_n2          or put one in
 #       --look 2                 another of its kind: moth_2.png and moth_2_light.png beside the model
 # Cells go through wet, then heading, then moment.
 
@@ -18,6 +20,7 @@ const AT := Vector3(2.55, 0, 3.3)   # the middle place at the counter
 
 var stage := Stage.new()
 var screen := SubViewport.new()
+var parts := {hide = [], show = []}
 var o := {model = "", out = "", turn = [], anim = "idle", at = [], wet = [], above = false, keep = 3.0, across = 0.0, light = 1.0, tall = 1.95, look = 1.0}
 
 
@@ -29,6 +32,9 @@ func _ready() -> void:
 		var k := a[i].trim_prefix("--")
 		if k == "above":
 			o.above = true
+		elif parts.has(k):
+			i += 1
+			parts[k].append(a[i])
 		elif o.has(k):
 			i += 1
 			if o[k] is Array:
@@ -64,6 +70,13 @@ func run() -> void:
 	HouseMaterial.dress_all(n)
 	if o.look > 1:
 		wear(n, path(o.model).trim_suffix(".glb") + "_%d" % o.look)
+	for m: Node in n.find_children("*", "Node3D", true, false):
+		var x: Dictionary = m.get_meta("extras", {})
+		if x.has("hidden"):
+			parts.hide.append_array(JSON.parse_string(x.hidden))
+	for m: Node3D in n.find_children("*", "MeshInstance3D", true, false):
+		if str(m.name) in parts.hide and not str(m.name) in parts.show:
+			m.visible = false
 	Stage.show_only(n, Stage.BOTH if o.above else Stage.BELOW)
 	stage.world.add_child(n)
 	n.position = AT

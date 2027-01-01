@@ -23,6 +23,8 @@ import time
 import numpy as np
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parents[1] / 'lib')]
+import json  # noqa: E402
+
 import look  # noqa: E402
 
 
@@ -40,6 +42,9 @@ def ready(name, rays=42, say=True, which=1):
         fl = c.build()
         fl.pack()
         coat = c.paint(fl, rays, which)
+        off = json.loads(getattr(c, 'NOTES', {}).get('hidden', '[]'))              # parts the game shows only at times
+        keep = np.repeat([p not in off for p in fl.piece], [len(f) - 2 for f in fl.f])
+        coat.m = {k: v[keep] if len(v) == len(keep) and k != 'v' else v for k, v in coat.m.items()}
         m, w = dict(coat.m, sheets=coat.sheets([k for k, _ in c.SLOTS], [t for _, t in c.SLOTS])), fl.w
         about = f'{fl.tris} triangles, {len(fl.patches)} patches, {len(c.RIG.names)} bones, sheet {fl.size[0]}x{fl.size[1]} {fl.used:.0%} full'
         kept.parent.mkdir(exist_ok=True)
