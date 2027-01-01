@@ -15,6 +15,8 @@ var _over := false
 var _left := 0.0
 ## Who had been served before tonight.
 var _knew: Array[String] = []
+## The lesson waits for an answer once the first letter has been read.
+var _ask_first := false
 
 
 ## `after_day`: there was a day before it, so a delivery comes first.
@@ -49,6 +51,7 @@ func enter() -> void:
 	hud.visible = true
 	coach.say.connect(hud.hint)
 	coach.reveal.connect(app.director.reveal)
+	_know(s)
 	app.sound.scene("night", s.night, Shop.count(s, "jukebox") > 0)
 	if app.auto and app.auto.skill:
 		bot = Bot.new(night, app.auto.skill, Rng.new(5))
@@ -88,7 +91,10 @@ func tick(real: float) -> void:
 		_left -= STEP
 		_step()
 	if running():
+		if coach.lessons:
+			coach.lessons.mute = not app.settings.value("hints")
 		coach.update(dt + gone)
+		app.ui.hud.teach(coach.mark(), coach.can_skip())
 		app.world.mark(night)
 		app.world.till(app.save.money)
 	app.world.update(dt + gone, real, clampf(_left / STEP, 0.0, 1.0))
@@ -120,7 +126,11 @@ func _hurry(secs: float) -> float:
 
 func _wanted() -> NightInput:
 	var i := app.controls.read(deg_to_rad(app.world.stage._pose.yaw))
-	if i.skip and night.phase == "prep":
+	if i.skip and coach.can_skip():
+		i.skip = false
+		coach.skip()
+		app.sound.play("ui_page")
+	elif i.skip and night.phase == "prep":
 		i.skip = false
 		rearrange.call_deferred()
 	var h := app.controls.hold
@@ -161,7 +171,9 @@ func tapped(at: Vector2) -> void:
 
 func pointed(what: String, at: Vector2) -> void:
 	if what == "hover" or what == "off":
-		var hot := what == "hover" and running() and not night.frozen and under(at) != null
+		var t: Variant = under(at) if what == "hover" and running() and not night.frozen else null
+		var hot := t != null
+		app.ui.hud.hover = t.ref if hot and t.kind == "slot" else null
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hot else Input.CURSOR_ARROW)
 
 
@@ -222,6 +234,8 @@ func under(at: Vector2) -> Variant:
 
 
 func heard(screen: String, what: String, d: Dictionary) -> void:
+	if screen == "note" and what == "done" and _ask_first:
+		_offer()
 	match screen + " " + what:
 		"night use":
 			if running() and night.clerk.target != null:
@@ -240,6 +254,34 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			app.director.taken(d.name, self)
 		"receipt lock_up":
 			app.shut("", DayMode.new(app))
+
+
+# ------------------------------------------------------------- the lesson
+
+## Somebody who has been through all of it in another game is asked first.
+func _know(s: Save) -> void:
+	coach.taught.connect(func() -> void:
+		if not app.settings.value("knows"):
+			app.settings.change("knows", true))
+	_ask_first = coach.lessons != null and s.night == 1 and not s.taught.has("note-1") and app.settings.value("knows") and not app.auto
+
+
+func _offer() -> void:
+	_ask_first = false
+	app.ask("You have done this before. Shall Odete show you round again?", "I know my way", func() -> void:
+		Lessons.drop(app.save)
+		coach.teach(), false, "Show me round")
+
+
+## Settings: from the start, or not at all.
+func ropes(yes: bool) -> void:
+	if yes:
+		Lessons.again(app.save)
+	else:
+		Lessons.drop(app.save)
+	coach.teach()
+	app.ui.hud.hint("")
+	coach.text = ""
 
 
 # ------------------------------------------------------------- before opening time

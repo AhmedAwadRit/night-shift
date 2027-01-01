@@ -174,6 +174,14 @@ func build() -> void:
 	_go.key = "act"
 	_go.named("go")
 	_go.visible = finished()
+	if res.night == 1:
+		var tip := UiHint.new()
+		add_child(tip)
+		tip.size.x = 150.0 + 24.0 * Ui.text_size
+		tip.text = Data.LESSONS.receipt
+		tip.lay()
+		tip.visible = true
+		tip.position = Vector2(hole.position.x - tip.size.x - 8.0, _till.position.y - tip.size.y - 6.0)
 	_place()
 
 

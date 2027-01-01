@@ -21,8 +21,9 @@ func _init() -> void:
 	Ui.press(self)
 
 
-## {text, price, ok, at, kind} for whatever the clerk is facing, or nothing. `at` is a place in the shop.
-static func describe(n: Night) -> Dictionary:
+## {text, price, ok, at, kind} for whatever the clerk is facing, or nothing. `at` is a place in the shop. `labelled`: the
+## shelf already says what is on it and how many.
+static func describe(n: Night, labelled := false) -> Dictionary:
 	var t: Variant = n.clerk.target
 	if t == null or n.frozen or n.phase == "over":
 		return {}
@@ -63,8 +64,12 @@ static func describe(n: Night) -> Dictionary:
 			elif full and top == id:
 				o.text = "Put %s back" % p.name.to_lower()
 			elif not r.state.qty:
+				if labelled:
+					return {}
 				o.text = "%s, %d%%" % [p.name, roundi(n.brewing(r) * 100.0)] if machine else "%s, sold out" % p.name
 				o.ok = false
+			elif labelled:
+				o.text = "Swap" if full else "Take one"
 			else:
 				o.text = "Swap for %s" % p.name.to_lower() if full else p.name
 				o.price = "" if machine else "%d left" % r.state.qty

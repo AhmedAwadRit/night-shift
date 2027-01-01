@@ -142,6 +142,8 @@ var dawn := DAWN
 var streak := 0
 ## True while a cut-scene or menu wants the world to hold still.
 var frozen := false
+## Somebody is being shown something: no bus, no patience and nobody new until they have got it.
+var teaching := false
 var carry: int:
 	get:
 		return 1 + save.up.get("basket", 0) + int(Shop.has(save, "frost"))
@@ -501,6 +503,7 @@ func brewing(s: SlotRef) -> float:
 func _run_bus(dt: float, skip: bool) -> void:
 	var b := bus
 	b.t += dt
+	var slow := 0.0 if teaching else dt
 	if phase == "dawn":
 		dawn -= dt
 		if skip:
@@ -523,7 +526,7 @@ func _run_bus(dt: float, skip: bool) -> void:
 		return
 	match b.phase:
 		"away":
-			b.wait -= dt
+			b.wait -= slow
 			if skip and b.wait > 1.2 and (quiet() or not rules.walk_ins):
 				b.wait = maxf(1.2, _next_visit())
 			_send_visits()
@@ -545,7 +548,7 @@ func _run_bus(dt: float, skip: bool) -> void:
 						_leave_seat(g)
 						_depart(g)
 		"open":
-			_wait_at_stop(dt)
+			_wait_at_stop(slow)
 		"shut":
 			if b.t > 1.0:
 				b.phase = "leaving"
@@ -692,6 +695,12 @@ func _guest(g: Guest, dt: float) -> void:
 	g.t += dt
 	if g.says:
 		g.says.t += dt
+	var patience := dt
+	if teaching:
+		patience = 0.0
+		if g.ready:
+			# They do not start calling either.
+			g.t -= dt
 	var sp := Data.SPECIES[g.species]
 	match g.state:
 		"riding":
@@ -742,7 +751,7 @@ func _guest(g: Guest, dt: float) -> void:
 			elif g.ready:
 				_call(g)
 			if g.bus < 0 and rules.walk_ins:
-				g.patience -= dt * (UNASKED if g.ready else 1.0)
+				g.patience -= patience * (UNASKED if g.ready else 1.0)
 				if g.patience <= 0.0:
 					_give_up(g)
 					return
@@ -768,7 +777,7 @@ func _guest(g: Guest, dt: float) -> void:
 				_answer(g, dt)
 			if _walk(g, dt, sp.pace):
 				g.heading = _turn(g.heading, g.face, dt * 5.0)
-				g.patience -= dt * (0.5 if g.seat else 1.0)
+				g.patience -= patience * (0.5 if g.seat else 1.0)
 				if g.patience <= 0.0:
 					tally.walkouts += 1
 					_trust(g, -1.0)

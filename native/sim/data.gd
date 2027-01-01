@@ -325,6 +325,8 @@ static var NO_MORE: Array[String]
 static var GOALS: Dictionary
 ## {act}, {mop} and {notes} stand for whatever those are bound to; {item} is a product; [b] is stress.
 static var HINTS: Dictionary
+## What Odete shows on the first evening, by line.
+static var LESSONS: Dictionary
 static var TIPS: Dictionary
 static var NOTICES: Dictionary
 
@@ -398,6 +400,7 @@ static func _static_init() -> void:
 
 	j = _read("coach")
 	HINTS = j.HINTS
+	LESSONS = j.LESSONS
 	TIPS = j.TIPS
 	NOTICES = j.NOTICES
 

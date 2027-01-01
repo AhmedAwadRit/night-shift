@@ -13,7 +13,7 @@ extends UiScreen
 const USUAL := {
 	"master": 0.8, "music": 0.7, "sfx": 0.9, "voices": 0.8, "ambience": 0.7, "interface": 0.8,
 	"detail": 400, "window": "window", "size": "1280x720", "vsync": true,
-	"relaxed": false, "need_icons": true, "hints": true, "keys": "learn", "text_size": 0, "plain_hand": false, "colours": "",
+	"relaxed": false, "need_icons": true, "hints": true, "knows": false, "keys": "learn", "text_size": 0, "plain_hand": false, "colours": "",
 	"smaller": 0, "flicker": true, "shake": true, "motion": true,
 	# hold the key to mop, or press it once for on and once for off ("toggle")
 	"mop": "hold",
@@ -53,7 +53,7 @@ func open(d: Dictionary) -> void:
 
 
 func get_value(what: String) -> Variant:
-	return (data.get("values", {}) as Dictionary).get(what, USUAL[what])
+	return (data.get("values", {}) as Dictionary).get(what, USUAL.get(what, false))
 
 
 func _change(what: String, v: Variant) -> void:
@@ -97,6 +97,7 @@ func _rows(page: String) -> Array[UiRow]:
 			out.append(UiChoice.new("Mopping", null, [["hold", "Hold the key"], ["toggle", "Press once"]]).named("mop"))
 			out.append(UiFlip.new("Pictures in speech", null, "Shows what kind of thing they’re after").named("need_icons"))
 			out.append(UiFlip.new("Odete’s hints", null, "Pink notes on the till while you work").named("hints"))
+			out.append(UiFlip.new("Show me the ropes again", null, "Odete’s first evening with you, from the start").named("ropes"))
 			out.append(UiChoice.new("Keys on the counter", null, [["learn", "Until I know them"], ["always", "Always"], ["never", "Never"]]).named("keys"))
 			out.append(UiChoice.new("Bigger lettering", null, [[0, "Off"], [1, "Bigger"], [2, "Biggest"]]).named("text_size"))
 			out.append(UiFlip.new("Plain letters", null, "Odete’s notes in print, not handwriting").named("plain_hand"))

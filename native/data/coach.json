@@ -25,6 +25,65 @@
 			"notes": "What you work out gets kept in your [b]notes[/b]."
 		}
 	},
+	"LESSONS": {
+		"walk": {
+			"keys": "Evening. It’s yours till six. Have a walk round: {walk}.",
+			"touch": "Evening. It’s yours till six. Tap the floor to walk."
+		},
+		"counter": "That’s the counter. You go behind it, they stay in front. Mostly.",
+		"curtain": "The stockroom’s behind the curtain. Go and see.",
+		"label": "Stop at a shelf and its label tells you what’s there.",
+		"cold": "Drinks and sandwiches live in the cold.",
+		"hot": "And the coffee’s behind the counter. You’ll stop smelling it by Friday.",
+		"take": {
+			"keys": "Take something off a shelf: {act}.",
+			"touch": "Tap a shelf to take something off it."
+		},
+		"back": "Now put it back where it was. Same way.",
+		"crate": {
+			"keys": "Somebody’s bought every newspaper. Get a crate from the curtain: {act}.",
+			"touch": "Somebody’s bought every newspaper. Tap the curtain for a crate."
+		},
+		"fill": "Now the empty shelf. You pay for what goes on it.",
+		"mop": {
+			"keys": "The day shift left the floor like this. Hold {mop} and walk.",
+			"touch": "The day shift left the floor like this. Tap [b]Mop[/b], then drag."
+		},
+		"down": "Stand on the wet part a moment. Look down.",
+		"you": "That’s you, down there. Good. I like to be sure.",
+		"dries": "It dries by itself, and clean stays clean a while. Don’t mop all night.",
+		"clock": "When you’re ready: the punch clock, by the curtain. Nobody comes in before that.",
+		"look_round": "Here’s somebody. Let them look round first.",
+		"talk": {
+			"keys": "They won’t say anything by themselves. Go up to them: {act}.",
+			"touch": "They won’t say anything by themselves. Tap them."
+		},
+		"find": "So what would help with that? It’s on a shelf. Fetch it.",
+		"give": {
+			"keys": "Now behind the counter, and hand it over: {act}.",
+			"touch": "Now tap them to hand it over."
+		},
+		"paid": "That’s all it is. They say something, you work out what.",
+		"coffee": "That’s a coffee. The machine’s at the end of the counter.",
+		"careful": "Mind, it’s hot. Hand it over.",
+		"look": "Look down. You can’t see them properly in that floor. Mop where they’re standing.",
+		"same": "Same words. Different customer. What would [b]that[/b] eat?",
+		"clear": "Look down. At the floor, not the shoes.",
+		"odd": "Ordinary words. What would [b]that[/b] want?",
+		"notes": {
+			"keys": "What you work out gets kept in your notes: {notes}.",
+			"touch": "What you work out gets kept in your [b]notes[/b]."
+		},
+		"six": {
+			"keys": "Six o’clock. That’s the night done. {skip} shuts up shop.",
+			"touch": "Six o’clock. That’s the night done. Shut up shop."
+		},
+		"receipt": "What came in, what it cost, and who went home happy.",
+		"day_shelves": "This is who’s coming tomorrow. Whatever they’ll want has to be on a shelf.",
+		"day_fittings": "More shelves, more to sell. Don’t block the door.",
+		"day_kit": "A wider mop, a better machine. Buy it when there’s money over.",
+		"day_look": "Paint it how you like. Nobody will tell me."
+	},
 	"TIPS": {
 		"late": {
 			"text": "The driver won’t wait. Anyone who isn’t served in time misses the bus.",

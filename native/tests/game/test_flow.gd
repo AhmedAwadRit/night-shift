@@ -41,7 +41,7 @@ func test_first_two_nights_kept_and_taken_up_again() -> void:
 	same(SaveIo.latest(), 0, "nothing on the disk before anything has happened")
 	await _read_letters()
 	await wait_for(func() -> bool: return app.mode.coach.text != "", "the lesson begins", 10.0)
-	check(app.mode.coach.text == Data.HINTS.keys.mop, "with the mop")
+	check(app.mode.coach.text == Lessons.say("walk"), "with a walk round the shop")
 	let_play()
 	await _receipt()
 	await in_mode("day")

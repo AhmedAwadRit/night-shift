@@ -10,18 +10,27 @@ extends RefCounted
 signal say(text: String)
 ## Sent once, when the floor first gives somebody away.
 signal reveal(guest: Guest)
+## The whole lesson has been seen.
+signal taught
 
 var text := ""
 ## Playing by tapping rather than with keys or a pad.
-var touch := false
+var touch := false:
+	set(v):
+		touch = v
+		Lessons.touch = v
 ## Without two faults of the browser version (F-02 and F-03 in FEATURE_PARITY.md): the first night's lesson ends the
 ## same way for everybody, and a slip goes when the one it speaks of is gone. Off, it is that version word for word,
 ## which is what recorded nights are compared with.
 var mends := false:
 	set(v):
 		mends = v
-		if v and _save.night > 1:
+		if v and _save.night > 1 and not _save.taught.has(Lessons.AGAIN):
 			_once("basics")
+		if v:
+			teach()
+## The first evening shown step by step, where there is a time before opening. Null once it is over.
+var lessons: Lessons = null
 ## mop, wait, take, give, free or moth.
 var stage := "free"
 
@@ -38,6 +47,34 @@ func _init(n: Night, save: Save) -> void:
 	_first = save.night == 1 and not save.taught.has("basics")
 	if _first:
 		stage = "mop"
+
+
+## Begin the lessons, if they are wanted: at the start, or because somebody has just asked for them.
+func teach() -> void:
+	_n.teaching = false
+	lessons = null
+	if not (_n.rules.prep and _n.rules.ask_first):
+		return
+	_first = false
+	stage = "free"
+	if Lessons.wanted(_save) or (_save.taught.has("basics") and _save.night == 1 and not Lessons.knows(_save, "morning")):
+		lessons = Lessons.new(_n, _save)
+		lessons.reveal.connect(func(g: Guest) -> void: reveal.emit(g))
+		lessons.finished.connect(func() -> void: taught.emit())
+
+
+## Where what is being said is, for an arrow: {at, side}, or nothing.
+func mark() -> Dictionary:
+	return lessons.mark if lessons else {}
+
+
+func can_skip() -> bool:
+	return lessons != null and lessons.can_skip()
+
+
+func skip() -> void:
+	if lessons:
+		lessons.skip()
 
 
 func _once(id: String) -> bool:
@@ -60,7 +97,7 @@ func _hint(id: String) -> String:
 
 ## Something worth explaining the first time it happens.
 func tip(id: String, words: String, secs := 7.0) -> void:
-	if stage != "free" and id != "late":
+	if stage != "free" and id != "late" or lessons and lessons.words:
 		return
 	if _once(id):
 		_tell(words, secs)
@@ -68,6 +105,8 @@ func tip(id: String, words: String, secs := 7.0) -> void:
 
 ## Tell the coach what just happened, straight from night.events.
 func hear(e: Dictionary) -> void:
+	if lessons:
+		lessons.hear(e)
 	match e.e:
 		"bus-honk":
 			_tip("late")
@@ -127,6 +166,14 @@ func update(dt: float) -> void:
 	var n := _n
 	if n.frozen:
 		return
+	if lessons:
+		var had := lessons.words
+		lessons.update(dt)
+		if lessons.words:
+			_tell(lessons.words)
+			return
+		if had and text == had:
+			_tell("")
 	if _hold > 0.0:
 		_hold -= dt
 		if _hold <= 0.0:
