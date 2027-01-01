@@ -125,13 +125,19 @@ static func rows(r: Night.Result, save: Save, met := [], poor := false) -> Array
 		line.call("Grabbed in passing", Ui.euro2(t.impulse))
 	if t.coins:
 		line.call("Coin machines", Ui.euro2(t.coins))
-	if t.stock:
+	if save.finite:
+		line.call("What the goods cost", Ui.euro2(-t.cost))
+		if t.waste:
+			line.call("Broken, spilt or used", Ui.euro2(-t.waste))
+		if t.van:
+			line.call("The van", Ui.euro2(-t.van))
+	elif t.stock:
 		line.call("Stock used", Ui.euro2(-t.stock))
 	rule.call()
 	for g in r.goals:
 		out.append({"kind": "goal", "a": g.name, "b": "+" + Ui.euro2(g.pay) if g.done else g.missed, "done": g.done, "pay": g.pay})
 	rule.call()
-	line.call("Made tonight", Ui.euro2(r.takings - t.stock + r.bonus), "sum")
+	line.call("Made tonight", Ui.euro2((t.profit() if save.finite else r.takings - t.stock) + r.bonus), "sum")
 	line.call("In the till", Ui.euro2(0.0 if poor else save.money), "sum")
 	rule.call()
 	line.call("Right first time", "%d of %d" % [t.perfect, t.total])

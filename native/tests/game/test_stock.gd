@@ -1,0 +1,207 @@
+extends "res://tests/game/kit.gd"
+## Goods that are counted: nothing is made or lost, whoever carries it about, and there is always a way to go on.
+
+
+static func everything(n: Night) -> Dictionary:
+	var all := {}
+	var add := func(id: String, k: int) -> void:
+		if id and k:
+			all[id] = all.get(id, 0) + k
+	for r in Shop.all_slots(n.save):
+		if not Shop.is_machine(r.kind):
+			add.call(r.state.product, r.state.qty)
+	for id in n.save.stock:
+		add.call(id, n.save.stock[id])
+	for id in n.save.loose:
+		add.call(id, n.save.loose[id])
+	for id in n.clerk.hands:
+		if not Handmade.makes(id):
+			add.call(id, 1)
+	return all
+
+
+## Six nights with the bot, counted ten times a second against what was sold, used up and broken.
+func test_nothing_is_made_or_lost() -> void:
+	var s := Shop.new_save(5)
+	while s.night <= 6:
+		Bot.day_shift(s)
+		var coming := s.ordered.duplicate()
+		var n := Night.new(s, s.night * 91 + 5, false, Rules.new())
+		same(s.ordered, {} as Dictionary[String, int], "what was ordered has come")
+		for id: String in coming:
+			check(everything(n).get(id, 0) >= coming[id], "%d of %s are in the shop" % [coming[id], id])
+		var b := Bot.new(n, Bot.DECENT, Rng.new(5))
+		var there := everything(n)
+		var wrong := ""
+		for i in 30 * 1500:
+			if n.phase == "over" or wrong:
+				break
+			n.update(1.0 / 30.0, b.step(1.0 / 30.0))
+			if i == 900 and n.van.is_empty():
+				s.money += 100.0
+				check(n.send_van({"water": 2}), "the van is sent for")
+				there["water"] = there.get("water", 0) + 10
+			for e in n.events:
+				var id: String = e.get("id", "")
+				if e.e == "serve" and not Handmade.makes(id) or e.e == "impulse" or e.e == "knock":
+					there[id] -= 1
+				elif e.e == "tube" and e.on:
+					there["bulb"] -= 1
+				elif e.e == "salted":
+					there["salt"] -= 1
+			n.events.clear()
+			if i % 3 == 0:
+				var now := everything(n)
+				for id: String in there:
+					if now.get(id, 0) != there[id]:
+						wrong = "%.1f s: %d of %s, should be %d" % [n.t, now.get(id, 0), id, there[id]]
+		same(wrong, "", "night %d, every piece is somewhere" % s.night)
+		same(n.phase, "over", "and it ends")
+		n.finish()
+		same([s.loose.size(), n.boxes.size(), n.clerk.crate], [0, 0, 0], "and is tidied away")
+		if wrong:
+			break
+
+
+func test_boxes() -> void:
+	var s := Shop.new_save(5)
+	var n := Night.new(s, 1, false, Rules.new())
+	same(Stockroom.has(s, "water"), 5, "one box of everything behind the curtain to begin with")
+	var shelf: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.state.product == "water")[0]
+	shelf.state.qty = 2
+	check(n.fetch_box("water"), "a box of water")
+	same([n.clerk.box, n.clerk.crate, Stockroom.has(s, "water")], ["water", 5, 0], "in your arms")
+	n.clerk.x = shelf.x
+	n.clerk.z = shelf.z + 0.9
+	n.interact({"kind": "slot", "ref": shelf})
+	for i in 90:
+		n.update(1.0 / 30.0, NightInput.new())
+	same([shelf.state.qty, n.clerk.crate], [5, 2], "three go on, two stay in the box")
+	var other: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.state.product == "socks")[0]
+	n.interact({"kind": "slot", "ref": other})
+	same([other.state.qty, n.clerk.crate], [5, 2], "water does not go with the socks")
+	n.set_down()
+	same([n.clerk.crate, n.boxes.size(), n.boxes[0].n, s.to_data().stock.water], [0, 1, 2, 2], "set down, and safe on the disk")
+	n.interact({"kind": "box", "box": n.boxes[0]})
+	same([n.clerk.crate, n.boxes.size()], [2, 0], "and taken up again")
+	n.interact({"kind": "stock"})
+	same([n.clerk.crate, Stockroom.has(s, "water")], [0, 2], "what is left goes back")
+	n.unload({"socks": 40})
+	same([n.boxes.size(), Stockroom.has(s, "socks")], [6, 15], "no more by the curtain than there is room for")
+	n.interact({"kind": "box", "box": n.boxes[2]})
+	same(n.boxes.filter(func(b: GoodsBox) -> bool: return b.level == 2).size(), 1, "the pile is one lower")
+	n.put_down()
+	same([n.boxes.size(), Stockroom.has(s, "socks")], [0, 45], "everything away")
+
+
+func test_ordering() -> void:
+	var s := Shop.new_save(5)
+	Stockroom.open_up(s)
+	s.money = 20.0
+	check(not Stockroom.order(s, {"socks": 3}), "too dear")
+	same([s.money, s.ordered.size()], [20.0, 0], "and nothing has happened")
+	check(not Stockroom.order(s, {}), "nothing at all is not an order")
+	check(Stockroom.order(s, {"water": 2, "newspaper": 1}), "three boxes")
+	same([s.money, s.ordered.water, s.ordered.newspaper], [12.5, 10, 5], "paid and on the list")
+	var back := Save.from_data(JSON.parse_string(JSON.stringify(s.to_data())))
+	same([back.ordered, back.stock, back.finite], [s.ordered, s.stock, true], "kept")
+	same(SaveIo._wrong_with(JSON.parse_string(JSON.stringify(s.to_data()))), "", "and a good save")
+	Stockroom.cancel(s)
+	same([s.money, s.ordered.size()], [20.0, 0], "taken back")
+	# A shop with nothing left and nothing in the till gets going again.
+	for r in Shop.all_slots(s):
+		r.state.qty = 0
+	s.stock.clear()
+	s.money = 3.0
+	Daytime.top_up(s)
+	var cart := Stockroom.usual(s)
+	check(Stockroom.total(cart) > 0.0 and Stockroom.order(s, cart), "there is always something to open with: %s" % [cart])
+	var old := Shop.new_save(3).to_data()
+	check(not old.has("stock"), "a game that has not counted yet looks as it did")
+
+
+func test_moving_a_shelf_loses_nothing() -> void:
+	var s := Shop.new_save(5)
+	Stockroom.open_up(s)
+	var money := s.money
+	var r: SlotRef = Shop.all_slots(s).filter(func(q: SlotRef) -> bool: return q.state.product == "socks")[0]
+	Shop.assign(s, r, "newspaper")
+	same([Stockroom.has(s, "socks"), s.money, r.state.qty], [10, money, 0], "the socks are behind the curtain, not in the till")
+	var price := Data.FIXTURES.fridge.price
+	Daytime.sell_fixture(s, 2)
+	same([Stockroom.has(s, "sandwich"), s.money], [10, money + price], "and the sandwiches, when their fridge is sold")
+
+
+## The whole way with the keys: ordered by day, carried from the curtain to its shelf, another box from behind it.
+func test_with_the_keys() -> void:
+	await start(["--day", "3", "--seed", "4", "--skill", "expert"])
+	await in_mode("day")
+	while app.ui.is_open("note"):
+		await tap_key(KEY_E)
+		await frames(4)
+	var s := app.save
+	check(s.finite, "goods are counted from the first day on")
+	s.stock.clear()
+	s.ordered.clear()
+	s.money = 60.0
+	for r in Shop.all_slots(s):
+		if r.state.product == "water":
+			r.state.qty = 1
+	await frames(6)
+	await tap_key(KEY_R)
+	await on_screen("supplier", 5.0)
+	await frames(6)
+	var u: UiSupplier = app.ui.screen("supplier")
+	check(app.get_viewport().gui_get_focus_owner() is UiSupplier.Line, "the hand is on the list")
+	same(app.get_viewport().gui_get_focus_owner().id, "water", "on what is needed most")
+	await tap_key(KEY_D)
+	await tap_key(KEY_D)
+	await tap_key(KEY_A)
+	same(u.cart, {"water": 1}, "one more, one more, one less")
+	await tap_key(KEY_O)
+	await frames(4)
+	same([s.ordered, s.money, app.ui.is_open("supplier")], [{"water": 5} as Dictionary[String, int], 57.5, false], "ordered and paid")
+	app.ui.screen("day").act("open_up")
+	await in_mode("night", 20.0)
+	while app.ui.is_open("note"):
+		await tap_key(KEY_E)
+		await frames(4)
+	app.mode.ropes(false)
+	var n: Night = app.mode.night
+	same([n.boxes.size(), s.ordered.size()], [1, 0], "it stands by the curtain")
+	same(n.boxes[0].id, "water", "water")
+	n.walk_to(0.0, 0.0, {"kind": "box", "box": n.boxes[0]})
+	await wait_for(func() -> bool: return n.clerk.box == "water", "carried", 15.0)
+	var shelf: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.state.product == "water")[0]
+	var at := n.frontage(shelf, n.clerk.x, n.clerk.z)
+	n.walk_to(at[0], at[1])
+	await wait_for(func() -> bool: return n.clerk.path.is_empty(), "at the fridge", 15.0)
+	n.clerk.heading = atan2(shelf.x - n.clerk.x, shelf.z - n.clerk.z)
+	await frames(4)
+	same(n.clerk.target.kind if n.clerk.target else "", "slot", "facing it")
+	await tap_key(KEY_E)
+	await wait_for(func() -> bool: return shelf.state.qty == 5, "filled", 10.0)
+	await wait_for(func() -> bool: return n.clerk.filling == null, "done", 5.0)
+	same(n.clerk.crate, 1, "one is left over")
+	await tap_key(KEY_Q)
+	await frames(4)
+	same([n.clerk.crate, n.boxes.size()], [0, 1], "and set down")
+	Stockroom.put(s, "socks", 10)
+	n.walk_to(0.0, 0.0, {"kind": "stock"})
+	await on_screen("stockroom", 15.0)
+	await wait_for(func() -> bool: return not app.world.clerk.visible, "nobody sees the clerk behind the curtain", 3.0)
+	await tap_key(KEY_E)
+	await wait_for(func() -> bool: return not app.ui.is_open("stockroom"), "out again", 5.0)
+	same([n.clerk.box, n.clerk.crate, Stockroom.has(s, "socks")], ["socks", 5, 5], "with a box")
+	check(app.world.clerk.visible, "and there again")
+	n.walk_to(0.0, 0.0, {"kind": "computer"})
+	await on_screen("supplier", 15.0)
+	var money := s.money
+	await tap_key(KEY_D)
+	await tap_key(KEY_O)
+	await frames(4)
+	check(not app.ui.is_open("supplier") and not n.van.is_empty() and s.money < money - Stockroom.EXPRESS, "the van is on its way")
+	var many := n.boxes.size()
+	app.switches.fast = 6.0
+	await wait_for(func() -> bool: return n.van.is_empty(), "and here", 15.0)
+	over(n.boxes.size(), many, "with a box")

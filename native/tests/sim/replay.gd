@@ -166,6 +166,9 @@ static func _event(e: Dictionary) -> String:
 	var out := PackedStringArray()
 	for k: String in e:
 		var v: Variant = e[k]
+		if k == "grade":
+			# Made by hand, which nothing in the browser version is.
+			continue
 		if k == "e":
 			out.append(v)
 		elif k == "ref":

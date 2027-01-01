@@ -18,6 +18,7 @@ const WHY := {
 }
 const FLOOR_NEEDS := ["", "Needs ceramic tile", "Needs terrazzo", "Needs marble"]
 const NOWHERE := -2
+const NOTHING_ON_IT := "Pick something, then order a box of it."
 ## What the posts, the bar and the air beside it take of the bay.
 const INNER := 43.0
 ## What the slip says when something could not be done: refresh({"say": "full"}). Any other words can be handed in too.
@@ -138,8 +139,8 @@ func build() -> void:
 	_till.position = Vector2(x, size.y - _till.size.y + 3.0)
 	_till.set_meta("shove_to", _till.position)
 	_till.hold(s.money)
-	var cost := Shop.delivery_cost(s)
-	_till.idle("DELIVERY %s" % Ui.euro(cost) if cost else "SHELVES FULL", UiTill.DOWN if cost > s.money + 0.001 else UiTill.DIM)
+	var coming := _boxes(s.ordered)
+	_till.idle("%d BOX%s ORDERED" % [coming, "" if coming == 1 else "ES"] if coming else "NOTHING ORDERED", UiTill.DIM if coming or not _short(s) else UiTill.DOWN)
 	_slip.size = Vector2(w - 18.0, Slip.high())
 	_slip.position = Vector2(x + 9.0, _till.position.y + 4.0 - _slip.size.y)
 	_slip.usual = _delivery()
@@ -217,6 +218,9 @@ func _rail(s: Save, wide_: float) -> void:
 			_ticket(r, "Turn", "turn", "turn", func() -> void: act("turn", {"uid": f.uid}))
 			_ticket(r, "Sell for %s" % Ui.euro(Data.FIXTURES[f.kind].price), "", "sell", func() -> void: act("sell", {"uid": f.uid}))
 	else:
+		var o := _ticket(r, "Order goods", "turn", "order", func() -> void: act("order"))
+		if _short(s) and not s.ordered:
+			o.look = "need"
 		_ticket(r, "Notes", "notes", "notes", func() -> void: act("notes"))
 		_ticket(r, "Menu", "back", "menu", func() -> void: act("menu"))
 	var gap := Control.new()
@@ -373,7 +377,7 @@ func _shelves(col: VBoxContainer, s: Save) -> void:
 		var id := r.state.product
 		var name_ := Data.PRODUCTS[id].name if id else "Empty till shelf" if r.kind == "backbar" else "Empty %s" % Data.FIXTURES[r.kind].name.to_lower()
 		var g := _good(b, "s.%d.%d" % [r.uid, r.index], name_, "item_" + id if id else "empty", "", "ticket" if id else "behind",
-			_about(id, r.kind) if id else {"name": name_, "text": "Pick something. It arrives with tonight’s delivery."}, pick.bind(r.uid, r.index))
+			_about(id, r.kind) if id else {"name": name_, "text": NOTHING_ON_IT}, pick.bind(r.uid, r.index))
 		if not id:
 			g.tint = Ui.TEAL
 
@@ -432,7 +436,7 @@ func _one(col: VBoxContainer, s: Save) -> bool:
 		for i in slots.size():
 			var id := slots[i].state.product
 			var g := _good(sides, "side.%d" % i, Data.PRODUCTS[id].name if id else "Empty", "item_" + id if id else "empty", "", "mint" if i == sel.index else "behind",
-				_about(id, slots[i].kind) if id else {"text": "Pick something. It arrives with tonight’s delivery."}, func() -> void:
+				_about(id, slots[i].kind) if id else {"text": NOTHING_ON_IT}, func() -> void:
 					sel.index = i
 					Ui.cue("ui_tab")
 					_make()
@@ -443,7 +447,7 @@ func _one(col: VBoxContainer, s: Save) -> bool:
 	_range(col, s, slots[sel.index])
 	if not _slip.usual.get("warn", false):
 		var now := slots[sel.index].state.product
-		_slip.usual = _about(now, slots[sel.index].kind) if now else {"text": "Pick something. It arrives with tonight’s delivery."}
+		_slip.usual = _about(now, slots[sel.index].kind) if now else {"text": NOTHING_ON_IT}
 	return true
 
 
@@ -632,18 +636,48 @@ func _land() -> void:
 
 func _delivery() -> Dictionary:
 	var s: Save = data.save
-	var cost := Shop.delivery_cost(s)
 	var miss := Shop.missing_stock(s)
+	var out := Stockroom.gone(s)
+	if sure and out:
+		return {"text": "There is no %s left anywhere, and none ordered. Press again to go anyway." % _and(out), "warn": true}
 	if sure and miss:
 		var what := Data.PRODUCTS[miss[0]].name.to_lower() if miss.size() == 1 else "%d things" % miss.size()
 		return {"text": "People will ask for %s you haven’t put out. Press again to go anyway." % what, "warn": true}
-	if cost > s.money + 0.001:
-		return {"text": "A full delivery is %s. You’ll get what %s buys." % [Ui.euro(cost), Ui.euro(s.money)], "warn": true}
-	return {"text": "Tonight’s delivery comes to %s" % Ui.euro(cost) if cost else "Shelves are full"}
+	var low := _short(s)
+	if low:
+		return {"text": "Running low on %s. Order more before you go in." % _and(low), "warn": not s.ordered}
+	if s.ordered:
+		return {"text": "%d boxes will be standing by the curtain." % _boxes(s.ordered)}
+	return {"text": "There is enough of everything, on the shelves or behind the curtain."}
+
+
+## What its shelf could not be filled with, even with everything that is behind the curtain or on its way.
+static func _short(s: Save) -> Array[String]:
+	var out: Array[String] = []
+	for id in Stockroom.sold(s):
+		var q := Stockroom.shelves(s, id)
+		if q.room and q.out + Stockroom.has(s, id) + s.ordered.get(id, 0) < mini(q.room, 5):
+			out.append(id)
+	return out
+
+
+static func _boxes(of: Dictionary) -> int:
+	var n := 0
+	for id: String in of:
+		n += of[id]
+	return ceili(n / float(Stockroom.BOX))
+
+
+## "water, socks and 2 more"
+static func _and(ids: Array[String]) -> String:
+	var names := ids.map(func(id: String) -> String: return Data.PRODUCTS[id].name.to_lower())
+	if names.size() > 3:
+		return "%s, %s and %d more" % [names[0], names[1], names.size() - 2]
+	return names[0] if names.size() == 1 else "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]]
 
 
 func _open_up() -> void:
-	if Shop.missing_stock(data.save) and not sure:
+	if (Shop.missing_stock(data.save) or Stockroom.gone(data.save)) and not sure:
 		sure = true
 		Ui.cue("ui_no")
 		data.erase("say")
@@ -698,6 +732,9 @@ func press(a: String) -> bool:
 			_aim_first = true
 			_go_tab(TABS[posmod(i + (1 if a == "next" else -1), TABS.size())][0])
 		"turn", "carry":
+			if not sel and a == "turn":
+				act("order")
+				return true
 			if not sel or not _fixture(sel.uid):
 				return false
 			act("turn" if a == "turn" else "move", {"uid": sel.uid})

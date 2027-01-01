@@ -41,10 +41,10 @@
 		},
 		"back": "Now put it back where it was. Same way.",
 		"crate": {
-			"keys": "Somebody’s bought every newspaper. Get a crate from the curtain: {act}.",
-			"touch": "Somebody’s bought every newspaper. Tap the curtain for a crate."
+			"keys": "Somebody’s bought every newspaper. There are more behind the curtain: {act}.",
+			"touch": "Somebody’s bought every newspaper. Tap the curtain: there are more behind it."
 		},
-		"fill": "Now the empty shelf. You pay for what goes on it.",
+		"fill": "Now the empty shelf. What’s left in the box goes back.",
 		"mop": {
 			"keys": "The day shift left the floor like this. Hold {mop} and walk.",
 			"touch": "The day shift left the floor like this. Tap [b]Mop[/b], then drag."
@@ -79,23 +79,34 @@
 			"touch": "Six o’clock. That’s the night done. Shut up shop."
 		},
 		"receipt": "What came in, what it cost, and who went home happy.",
-		"day_shelves": "This is who’s coming tonight. Whatever they’ll want has to be on a shelf.",
+		"day_shelves": "This is who’s coming tonight. Whatever they’ll want has to be on a shelf. What runs low, you order.",
 		"day_fittings": "More shelves, more to sell. Don’t block the door.",
 		"day_kit": "A wider mop, a better machine. Buy it when there’s money over.",
 		"day_look": "Paint it how you like. Nobody will tell me."
 	},
 	"TIPS": {
+		"van": {
+			"text": "The van’s on its way. It leaves the boxes by the curtain.",
+			"here": "That was the van. There are boxes by the curtain.",
+			"secs": 6
+		},
+		"boxes": {
+			"text": "That’s the delivery, by the curtain. Carry a box to its shelf, or put it away for later.",
+			"secs": 9
+		},
 		"late": {
 			"text": "The driver won’t wait. Anyone who isn’t served in time misses the bus.",
 			"secs": 6
 		},
 		"empty": {
 			"machine": "It needs a moment. The light goes green when it’s ready.",
-			"shelf": "That shelf is empty. Fetch a crate from the stockroom door at the end of the counter, and carry it over.",
+			"shelf": "That shelf is empty. There may be more behind the curtain, at the end of the counter.",
+			"uncounted": "That shelf is empty. Fetch a crate from the stockroom door at the end of the counter, and carry it over.",
 			"secs": 8
 		},
 		"crate": {
-			"text": "Carry it to a shelf that’s running low and press the same button. You pay for what goes on.",
+			"text": "Carry it to the shelf it belongs on and press the same button. What’s left over goes back behind the curtain.",
+			"uncounted": "Carry it to a shelf that’s running low and press the same button. You pay for what goes on.",
 			"secs": 7
 		},
 		"wrong": {

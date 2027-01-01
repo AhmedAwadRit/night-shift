@@ -48,14 +48,20 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 			if not id:
 				if not c.crate:
 					return {}
-				o.text = "Nothing is kept here"
+				o.text = "Nothing is kept here yet" if n.rules.finite else "Nothing is kept here"
 				o.ok = false
 				return o
 			var p := Data.PRODUCTS[id]
 			var cap := Shop.cap_of(n.save, r.kind)
 			var full := c.hands.size() >= n.carry
-			if machine and not c.crate and n.rules.by_hand:
+			if machine and n.rules.by_hand and (not c.crate or n.rules.finite):
 				o.text = {"make": "Make a %s", "take": "Take the %s", "put": "Put the %s down"}[n.at_machine(r)] % p.name.to_lower()
+				return o
+			if c.crate and n.rules.finite:
+				if c.filling == r:
+					return {}
+				o.ok = c.box == id and r.state.qty < cap
+				o.text = ("Put %s on the shelf" % p.name.to_lower()) if o.ok else "The shelf is full" if c.box == id else "%s goes here" % p.name
 				return o
 			if c.crate and not machine and r.state.qty < cap:
 				if n.save.money < p.cost:
@@ -76,8 +82,15 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 			else:
 				o.text = "Swap for %s" % p.name.to_lower() if full else p.name
 				o.price = "" if machine else "%d left" % r.state.qty
+		"box":
+			o.text = "Take the %s" % Data.PRODUCTS[t.box.id].name.to_lower()
+			o.price = "%d in it" % t.box.n
+			o.at = Vector3(t.box.x, t.box.level * 0.236 + 0.3, t.box.z)
+		"computer":
+			o.text = "Order goods"
+			o.at = Vector3(0.3, 1.2, n.where(t)[1])
 		"stock":
-			o.text = "Put the crate back" if c.crate else "Fetch a stock crate"
+			o.text = "Put the box away" if c.crate and n.rules.finite else "Look behind the curtain" if n.rules.finite else "Put the crate back" if c.crate else "Fetch a stock crate"
 			o.at = Vector3(Shop.STOCK_X, 1.1, Shop.stock_z(n.dm.d))
 		"tube":
 			o.text = "Fit the new bulb"

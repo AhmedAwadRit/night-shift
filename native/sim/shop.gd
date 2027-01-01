@@ -278,12 +278,16 @@ static func deliver(s: Save) -> float:
 	return spent
 
 
-## Put a product in a place, or "" to clear it. What was there goes back at cost.
+## Put a product in a place, or "" to clear it. What was there goes back at cost, or behind the curtain where goods are
+## counted.
 static func assign(s: Save, r: SlotRef, id: String) -> void:
 	if r.state.product == id:
 		return
 	if r.state.product and not is_machine(r.kind):
-		s.money += r.state.qty * Data.PRODUCTS[r.state.product].cost
+		if s.finite:
+			Stockroom.put(s, r.state.product, r.state.qty)
+		else:
+			s.money += r.state.qty * Data.PRODUCTS[r.state.product].cost
 	r.state.product = id
 	r.state.qty = cap_of(s, r.kind) if id and is_machine(r.kind) else 0
 

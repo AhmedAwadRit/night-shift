@@ -58,7 +58,13 @@ and nothing already saved is touched.
 | `version` | The shape of this file. It goes up only if the shape changes. |
 | `saved` | When, by the computer's own clock. |
 | `minutes` | Time played, or -1 if nobody was counting. The browser version never did. |
-| `save` | The game itself, exactly as the browser version writes it: same names, same order of shelves, same everything. |
+| `save` | The game itself, with the names the browser version uses and its order of shelves. This version adds three things of its own once there is something to put in them: `folk`, what people with a story remember, and `stock` and `ordered`, below. |
+
+`stock` is how many pieces of each product are behind the curtain, and `ordered` is how many are
+paid for and come before the next opening, both by product: `"stock": { "water": 5 }`. A box on the
+floor or in the clerk's arms counts as behind the curtain. A game without the two, so every game
+from the browser or from before goods were counted, is taken up as it is: its shelves keep what is
+on them, and the stockroom begins with one box of each product they hold.
 
 The load screen reads the rest out of `save`: the night about to be worked, the money, how many
 of the eight regulars have been served and how many have given something back, the name on the

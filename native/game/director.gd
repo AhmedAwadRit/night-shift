@@ -75,6 +75,12 @@ func hear(e: Dictionary, n: NightMode) -> void:
 			n.punched()
 		"prepare":
 			n.make(e)
+		"stockroom":
+			n.search()
+		"computer":
+			n.order()
+		"van":
+			n.van(e)
 		"story":
 			n.listen(e.g)
 		"clock-in":

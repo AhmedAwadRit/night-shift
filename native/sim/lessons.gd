@@ -149,8 +149,11 @@ func skip() -> void:
 		return
 	_put_aside = true
 	if stage == "stock" and _gone and not _gone.state.qty:
-		_gone.state.qty = _had
-		_save.money -= _had * Data.PRODUCTS[_gone.state.product].cost
+		if _save.finite:
+			_gone.state.qty = Stockroom.fetch(_save, _gone.state.product, _had)
+		else:
+			_gone.state.qty = _had
+			_save.money -= _had * Data.PRODUCTS[_gone.state.product].cost
 	_end()
 
 
@@ -298,18 +301,21 @@ func _stock() -> Array[Step]:
 		if r.uid >= 0 and r.state.product and not Shop.is_machine(r.kind) and r.state.qty < Shop.cap_of(_save, r.kind) and (not low or r.state.qty < low.state.qty):
 			low = r
 	if not low or low.state.qty > 1:
-		# Nothing is missing yet, so something is, and what it costs to put back is in the till.
+		# Nothing is missing yet, so something is, and what it costs to put back is in the till or behind the curtain.
 		var gone := _place(func(r: SlotRef) -> bool: return r.state.product == "newspaper")
 		low = gone if gone else _place(func(r: SlotRef) -> bool: return r.uid >= 0 and not Shop.is_machine(r.kind))
 		if not low:
 			return []
-		_save.money += low.state.qty * Data.PRODUCTS[low.state.product].cost
+		if _save.finite:
+			Stockroom.put(_save, low.state.product, low.state.qty)
+		else:
+			_save.money += low.state.qty * Data.PRODUCTS[low.state.product].cost
 		_gone = low
 		_had = low.state.qty
 		low.state.qty = 0
 	return [
-		_step("crate", func() -> bool: return _n.clerk.crate > 0, _stockroom),
-		_step("fill", func() -> bool: return low.state.qty > 1, _over_shelf.bind(low)),
+		_step("crate", func() -> bool: return _n.clerk.crate > 0 and (not _save.finite or _n.clerk.box == low.state.product) or low.state.qty > 1, _stockroom),
+		_step("fill", func() -> bool: return low.state.qty > 1 and not _n.clerk.filling, _over_shelf.bind(low)),
 	]
 
 

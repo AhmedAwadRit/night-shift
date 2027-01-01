@@ -46,9 +46,13 @@ func test_nothing_begins_before_the_clock() -> void:
 	under(_dirt(), dirty, "it is cleaner now")
 	var shelf: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.state.product == "newspaper")[0]
 	shelf.state.qty = 1
+	Stockroom.put(app.save, "newspaper", Stockroom.BOX)
 	await _walk_to({"kind": "stock"})
-	same(n.clerk.crate, 1, "a crate")
+	await on_screen("stockroom", 5.0)
+	app.ui.screen("stockroom").act("take", {"id": "newspaper"})
+	same(n.clerk.crate, Stockroom.BOX, "a box")
 	await _walk_to({"kind": "slot", "ref": shelf})
+	await wait_for(func() -> bool: return not n.clerk.filling, "emptied", 5.0)
 	same(shelf.state.qty, Shop.cap_of(app.save, shelf.kind), "a full shelf")
 	# Not yet.
 	await _walk_to({"kind": "punch"})
@@ -89,6 +93,8 @@ func test_asked_once() -> void:
 	await wait_for(func() -> bool: return n.guests.any(func(g: Guest) -> bool: return g.ready), "somebody at the counter", 60.0)
 	app.switches.fast = 1.0
 	var g := n.guests[0]
+	# Somebody with a story would sit down to it instead.
+	g.folk = ""
 	check(g.says == null, "who says nothing")
 	same(g.bus, -1, "and has no bus to catch")
 	var seen: Array[String] = []

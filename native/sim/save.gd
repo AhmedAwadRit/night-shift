@@ -47,6 +47,13 @@ var seed := 1
 var taught: Array[String] = []
 ## What people remember, by who they are. See Folk.
 var folk: Dictionary = {}
+## Goods are counted, and none of this means anything until they are: see Stockroom.
+var finite := false
+## Pieces behind the curtain, and pieces paid for that come before the next opening.
+var stock: Dictionary[String, int] = {}
+var ordered: Dictionary[String, int] = {}
+## Pieces in boxes about the shop, while a night is under way. On the disk they are behind the curtain.
+var loose: Dictionary[String, int] = {}
 
 
 ## The shape the browser version keeps, key for key, so that either can be read the same way.
@@ -65,6 +72,12 @@ func to_data() -> Dictionary:
 	# Nothing the browser version would not know, unless there is something in it.
 	if folk:
 		out.folk = folk.duplicate(true)
+	if finite:
+		var all := stock.duplicate()
+		for id in loose:
+			all[id] = all.get(id, 0) + loose[id]
+		out.stock = all
+		out.ordered = ordered.duplicate()
 	return out
 
 
@@ -106,6 +119,11 @@ static func from_data(d: Dictionary) -> Save:
 	s.taught.assign(d.get("taught", []))
 	if d.get("folk") is Dictionary:
 		s.folk = d.folk.duplicate(true)
+	s.finite = d.has("stock")
+	for id: String in d.get("stock", {}):
+		s.stock[id] = int(d.stock[id])
+	for id: String in d.get("ordered", {}):
+		s.ordered[id] = int(d.ordered[id])
 	return s
 
 

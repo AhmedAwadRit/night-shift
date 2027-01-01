@@ -49,6 +49,9 @@ func refresh(n: Night) -> void:
 	if key == _was:
 		return
 	var came := _was.count(",") < key.count(",") or (not _was.get_slice("|", 0) and c.hands) or (c.crate and _was.get_slice("|", 1) == "0")
+	# A box being emptied is the same box.
+	if c.box and _was.get_slice("|", 1) != "0":
+		came = false
 	_was = key
 	for t in get_children():
 		remove_child(t)
@@ -58,6 +61,11 @@ func refresh(n: Night) -> void:
 		t.id = "crate"
 		t.ahead = true
 		t.under = "Fills %d shelves" % c.crate if c.crate > 1 else "Fills one shelf"
+		if c.box:
+			t.id = c.box
+			t.text = "%d × %s" % [c.crate, Data.PRODUCTS[c.box].name.to_lower()]
+			t.under = "Set it down" if UiKeys.device != "touch" else ""
+			t.key = "cycle" if t.under else ""
 		_stand(t, came)
 	elif c.hands:
 		for i in range(c.hands.size() - 1, -1, -1):
