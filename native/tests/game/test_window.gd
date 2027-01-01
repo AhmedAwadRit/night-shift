@@ -137,15 +137,17 @@ func test_the_radio_knows_the_clerks_song() -> void:
 	await start(["--night", "9", "--seed", "3"])
 	await in_mode("night")
 	var n: Night = app.mode.night
+	app.ui.clear()
+	n.clock_in()
 	n.plan[0].pax = [Routes.Passenger.new("signal", "bored", "I could eat.", 5)] as Array[Routes.Passenger]
 	n.plan[0].dwell = 90.0
 	n.bus.wait = 0.1
 	app.switches.fast = 6.0
-	await wait_for(func() -> bool: return n.guests.any(func(g: Guest) -> bool: return g.state == "waiting"), "the signal waits", 30.0)
+	await wait_for(func() -> bool: return n.guests.any(func(g: Guest) -> bool: return g.species == "signal" and g.state == "waiting"), "the signal waits", 30.0)
 	app.switches.fast = 1.0
 	var radio: Object = app.sound.radio
 	same(radio._own_to, 0.0, "not without the mop")
-	var g := n.guests[0]
+	var g: Guest = n.guests.filter(func(o: Guest) -> bool: return o.species == "signal")[0]
 	n.grime.splash(g.x + 0.7, g.z + 1.0, 3.0, -1.0, 1.0, n.rng)
 	stand(n, 3.4, 5.5, 0.0, [])
 	key(KEY_SPACE)
