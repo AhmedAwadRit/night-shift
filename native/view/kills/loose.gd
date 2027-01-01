@@ -24,6 +24,9 @@ class One:
 
 var all: Array[One] = []
 var ground := 0.0
+## What they bounce off and come to lie on, and how big the floor is.
+var walls: Array[AABB] = []
+var room := Vector2(99, 99)
 
 
 func drop(n: Node3D, v := Vector3(), w := Vector3(), slide := 4.0, after := 0.0) -> One:
@@ -63,6 +66,33 @@ static func _lowest(o: One) -> float:
 	return low
 
 
+func _bump(o: One, dt: float) -> void:
+	var p := o.node.position
+	var q := p + o.v * dt
+	if (q.x < 0.08 and o.v.x < 0.0) or (q.x > room.x - 0.08 and o.v.x > 0.0):
+		o.v.x *= -0.35
+	if (q.z < 0.08 and o.v.z < 0.0) or (q.z > room.y - 0.08 and o.v.z > 0.0):
+		o.v.z *= -0.35
+	for b in walls:
+		var big := b.grow(0.05)
+		if not big.has_point(Vector3(q.x, minf(q.y, b.end.y + 0.04), q.z)) or q.y > b.end.y:
+			continue
+		if p.x < big.position.x or p.x > big.end.x:
+			o.v.x *= -0.35
+		elif p.z < big.position.z or p.z > big.end.z:
+			o.v.z *= -0.35
+
+
+## The floor, or the board they are above.
+func _under(o: One) -> float:
+	var y := ground
+	var p := o.node.position
+	for b in walls:
+		if p.y > b.end.y - 0.06 and p.x > b.position.x and p.x < b.end.x and p.z > b.position.z and p.z < b.end.z:
+			y = maxf(y, b.end.y)
+	return y
+
+
 func tick(dt: float) -> void:
 	for o in all:
 		if o.still or not is_instance_valid(o.node):
@@ -71,13 +101,15 @@ func tick(dt: float) -> void:
 			o.after -= dt
 			continue
 		o.v.y -= FALL * dt
+		_bump(o, dt)
 		o.node.position += o.v * dt
 		if o.w.length_squared() > 0.0001:
 			o.node.basis = Basis(o.w.normalized(), o.w.length() * dt) * o.node.basis
 		var low := o.node.position.y + _lowest(o)
-		if low > ground:
+		var ground_ := _under(o)
+		if low > ground_:
 			continue
-		o.node.position.y += ground - low
+		o.node.position.y += ground_ - low
 		if o.v.y < -0.6:
 			landed.emit(o.node, -o.v.y)
 			o.v.y *= -0.24
@@ -104,6 +136,6 @@ func tick(dt: float) -> void:
 		if off > 0.01:
 			var size := o.node.basis.get_scale()
 			o.node.basis = (Basis(axis / off, minf(asin(clampf(off, 0.0, 1.0)), dt * (2.0 + 9.0 * off))) * b).scaled_local(size)
-			o.node.position.y = ground - _lowest(o)
+			o.node.position.y = ground_ - _lowest(o)
 		elif Vector2(o.v.x, o.v.z).length() < 0.03 and o.v.y == 0.0:
 			o.still = true

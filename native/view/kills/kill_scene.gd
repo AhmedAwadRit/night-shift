@@ -28,7 +28,9 @@ const Doll := preload("res://view/kills/doll.gd")
 const Loose := preload("res://view/kills/loose.gd")
 const Models := preload("res://view/room/models.gd")
 const COVER := preload("res://view/kills/cover.gdshader")
-const KINDS := {frost = 0, blood = 1, wax = 2, thread = 3, glow = 4, wet = 5}
+const KINDS := {frost = 0, blood = 1, wax = 2, thread = 3, glow = 4, wet = 5, marble = 6, snow = 7}
+## How high the counter is. Its own box goes as far up as the till.
+const DESK := 1.03
 const ALL := ["moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal", "wax", "tailor", "windup", "person", "lodger"]
 
 var by := ""
@@ -75,6 +77,14 @@ var _boxes: Array[AABB] = []
 var _covers: Array = []
 var _along: Array = []
 var _falling: Array = []
+## Joints of what they are that are held by hand: {bone: degrees, (nod down, turn to its left, lean to its
+## right)}, counted from how it was built. reach() fills in arms.
+var bends := {}
+var _reaches := {}
+## And how big: {bone: size}. 0 takes it away with all that hangs on it.
+var sizes := {}
+## Not a breath: whoever it is stays exactly as they are, but for bends and reach().
+var hold := false
 var _own_view := false
 var _moving := 0.0
 var _jolt := 0.0
@@ -100,7 +110,7 @@ static func make(by_: String, world_: World, guest_: Guest = null) -> KillScene:
 ## What these need besides whoever does it: World has it read in the background when a night begins.
 static func files() -> PackedStringArray:
 	var out := PackedStringArray()
-	for m: String in ["remains", "manager", "lodger", "lodger_arm"]:
+	for m: String in ["remains", "manager", "lodger", "lodger_arm", "bird", "alan", "roots", "sprout"]:
 		out.append("res://assets/models/creatures/%s.glb" % m)
 	return out
 
@@ -115,10 +125,13 @@ func play() -> void:
 	_want = _tubes.duplicate()
 	for s: Dictionary in world._fittings.solids():
 		_boxes.append(AABB(s.from, s.to - s.from))
+	_boxes[0].size.y = DESK
 	var dm := Shop.dims(world._save)
 	blood = Blood.new(dm.w, dm.d, _boxes.duplicate())
 	add_child(blood)
 	loose = Loose.new()
+	loose.walls = _boxes.duplicate()
+	loose.room = Vector2(dm.w, dm.d)
 	add_child(loose)
 	# The walls are only in the way of the camera.
 	_boxes.append(AABB(Vector3(-0.4, 0, -0.3), Vector3(0.35, 2.8, dm.d + 0.4)))
@@ -182,6 +195,7 @@ func tick(dt: float) -> void:
 			body.advance(dt)
 	if view and is_instance_valid(view) and not view.is_queued_for_deletion():
 		_guest(dt)
+		_bend()
 	blood.tick(dt)
 	loose.tick(dt)
 	for c: Array in _covers:
@@ -264,7 +278,7 @@ func cover(on: Node, kind: String, much := 1.0, secs_ := 0.5, more := {}) -> Sha
 	if kind == "blood":
 		m.set_shader_parameter("colour", Color("#6e0b0b"))
 		m.set_shader_parameter("second", Color("#45060a"))
-	if on is Body:
+	if on is Body or more.get("along", false):
 		_along.append([m, on])
 		var into := (on as Node3D).global_transform.affine_inverse()
 		m.set_shader_parameter("space", Projection(into))
@@ -427,7 +441,13 @@ func _before_the_counter() -> Vector3:
 ## The guest as the scene has them: from, from_heading, from_speed, and view.lift and view.shape as ever.
 func _guest(dt: float) -> void:
 	view.place = from
-	view._move(from_heading, from_speed, dt)
+	if hold:
+		for b in view._bodies():
+			b.position = from
+			b.turn_to(from_heading, true)
+		view.truth.get_parent_node_3d().transform = Transform3D(view.shape, from + view.lift - view.shape * from)
+	else:
+		view._move(from_heading, from_speed, dt)
 	if view._cloth:
 		view._cloth.tick(dt)
 
@@ -445,6 +465,173 @@ func unmask(throw := 2.5) -> void:
 	view._cloth = GuestView.Cloth.new(cloth[0], cloth[1])
 	view.add_child(view._cloth)
 	view._cloth.throw(from, from_heading, throw)
+
+
+func _bend() -> void:
+	if not bends and not _reaches and not sizes:
+		return
+	var s := view.truth.skeleton
+	for b: String in sizes:
+		if s.find_bone(b) >= 0:
+			s.set_bone_pose_scale(s.find_bone(b), Vector3.ONE * maxf(0.001, sizes[b]))
+	for b: String in bends:
+		var i := s.find_bone(b)
+		if i < 0:
+			continue
+		var p := s.get_bone_parent(i)
+		var up := s.get_bone_global_rest(p).basis.get_rotation_quaternion() if p >= 0 else Quaternion()
+		var e: Vector3 = bends[b] * PI / 180.0
+		var q := Quaternion(Vector3.UP, e.y) * Quaternion(Vector3.RIGHT, e.x) * Quaternion(Vector3.BACK, e.z)
+		s.set_bone_pose_rotation(i, up.inverse() * q * up * s.get_bone_rest(i).basis.get_rotation_quaternion())
+	for arm: String in _reaches:
+		_arm_to(s, arm, _reaches[arm])
+
+
+## Put the end of one of its arms there, in the world. `arm`: "arm_l", "arm_r", "leg_l" … `pole`: where its
+## elbow goes, as it stands. Every frame, or until let_arm().
+func reach(arm: String, to: Vector3, pole := Vector3(0, -1, -0.3), much := 1.0) -> void:
+	_reaches[arm] = [to, pole, much]
+
+
+func let_arm(arm: String) -> void:
+	_reaches.erase(arm)
+
+
+func _arm_to(s: Skeleton3D, arm: String, r: Array) -> void:
+	var a := s.find_bone(arm + "_1")
+	var b := s.find_bone(arm + "_2")
+	var c := s.find_bone(arm + "_3")
+	if a < 0 or b < 0 or c < 0:
+		return
+	var p := s.get_bone_parent(a)
+	var from_ := s.get_bone_global_pose(p) * s.get_bone_rest(a).origin if p >= 0 else s.get_bone_rest(a).origin
+	var ra := s.get_bone_global_rest(a).origin
+	var rb := s.get_bone_global_rest(b).origin
+	var rc := s.get_bone_global_rest(c).origin
+	var l1 := ra.distance_to(rb)
+	var l2 := rb.distance_to(rc)
+	var to := s.global_transform.affine_inverse() * (r[0] as Vector3)
+	var d := to - from_
+	var l := clampf(d.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.005)
+	d = d.normalized()
+	var k := (l1 * l1 - l2 * l2 + l * l) / (2.0 * l)
+	var pole: Vector3 = r[1]
+	pole.x *= 1.0 if ra.x >= 0.0 else -1.0
+	var out := (pole - d * pole.dot(d)).normalized()
+	var elbow := from_ + d * k + out * sqrt(maxf(0.0, l1 * l1 - k * k))
+	var end := from_ + d * l
+	for q: Array in [[a, p, rb - ra, elbow - from_], [b, a, rc - rb, end - elbow]]:
+		var up := s.get_bone_global_pose(q[1]).basis.get_rotation_quaternion() if q[1] >= 0 else Quaternion()
+		var rest := s.get_bone_global_rest(q[1]).basis.get_rotation_quaternion() if q[1] >= 0 else Quaternion()
+		var was := (rest.inverse() * (q[2] as Vector3)).normalized()
+		var now := (up.inverse() * (q[3] as Vector3)).normalized()
+		var pose := Quaternion(was, now) * s.get_bone_rest(q[0]).basis.get_rotation_quaternion()
+		s.set_bone_pose_rotation(q[0], s.get_bone_pose_rotation(q[0]).slerp(pose, r[2]))
+
+
+## With this joint to that place, all of them: what the legs cannot do. Every frame; k 0 is where they stand.
+func lunge(bone: String, to: Vector3, k: float) -> void:
+	view.lift = (to - (joint(bone) - view.lift)) * k
+
+
+## The direction we look from.
+func to_us() -> Vector3:
+	var y := deg_to_rad(_cam_to.yaw)
+	var p := deg_to_rad(_cam_to.pitch)
+	return Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
+
+
+## Where a joint of theirs is now.
+func joint(bone: String) -> Vector3:
+	var s := view.truth.skeleton
+	var i := s.find_bone(bone)
+	return s.global_transform * s.get_bone_global_pose(i).origin if i >= 0 else from + Vector3.UP
+
+
+## Where they can stand so close to the clerk: on the floor on their own side, or up on the counter if that is
+## what is between the two.
+func perch(far := 0.8) -> Vector3:
+	var d := from - at
+	d.y = 0.0
+	d = d.normalized() if d.length() > 0.1 else Vector3(1, 0, 0)
+	var p := at + d * far
+	p.y = top(p)
+	if p.y == DESK:
+		p.x = clampf(p.x, _boxes[0].position.x + 0.2, _boxes[0].end.x - 0.15)
+	return p
+
+
+## Right beside the clerk, on the side away from us: whoever stands there shows us their face, and the clerk
+## is in front of them.
+func beside(far := 0.85) -> Vector3:
+	var dm := Shop.dims(world._save)
+	var g := Shop.build_grid(world._save)
+	var best := at + Vector3(0, 0, -far)
+	var most := -INF
+	for i in 16:
+		var d := Vector3(sin(TAU * i / 16.0), 0, cos(TAU * i / 16.0))
+		var p := at + d * far
+		if p.x < 0.35 or p.z < 0.35 or p.x > dm.w - 0.35 or p.z > dm.d - 0.35 or g.cells[int(p.z) * dm.w + int(p.x)] == 1:
+			continue
+		var good := -d.dot(Vector3(0.47, 0, 0.88)) + 0.25 * d.dot((from - at).normalized())
+		for b in _boxes:
+			if b.grow(0.3).has_point(Vector3(p.x, 0.5, p.z)):
+				good -= 0.3
+		if good > most:
+			most = good
+			best = p
+	return best
+
+
+## From where the clerk stands along the free floor, so far at most, and towards us if that can be: where
+## something runs to, or falls.
+func free_way(most_far := 2.3) -> Vector2:
+	var g := Shop.build_grid(world._save)
+	var dm := Shop.dims(world._save)
+	var best := Vector2(at.x, at.z + 1.0)
+	var most := -INF
+	for i in 16:
+		var d := Vector2(sin(TAU * i / 16.0), cos(TAU * i / 16.0))
+		var far := 0.0
+		while far < most_far:
+			var c := Vector2(at.x, at.z) + d * (far + 0.2)
+			if c.x < 0.1 or c.y < 0.1 or c.x > dm.w - 0.1 or c.y > dm.d - 0.1 or g.cells[int(c.y) * dm.w + int(c.x)] == 1:
+				break
+			far += 0.2
+		var good := far + 0.5 * d.dot(Vector2(0.3, 0.95))
+		if good > most:
+			most = good
+			best = Vector2(at.x, at.z) + d * far
+	return best
+
+
+## What one stands on there: the floor, or something low enough to get up on.
+func top(p: Vector3) -> float:
+	var y := 0.0
+	for b in _boxes:
+		if b.end.y < 1.2 and b.grow(0.04).has_point(Vector3(p.x, clampf(0.2, b.position.y, b.end.y), p.z)):
+			y = maxf(y, b.end.y)
+	return y
+
+
+## Knees bent, by so much of a right angle. Gives back how much lower they stand then.
+func crouch(k: float) -> float:
+	var s := view.truth.skeleton
+	var h := s.find_bone("leg_l_1")
+	var n := s.find_bone("leg_l_2")
+	if h < 0 or n < 0:
+		return 0.0
+	for side: String in ["l", "r"]:
+		bends["leg_%s_1" % side] = Vector3(-90.0 * k, 0, 0)
+		bends["leg_%s_2" % side] = Vector3(90.0 * k, 0, 0)
+	return (s.get_bone_global_rest(h).origin.y - s.get_bone_global_rest(n).origin.y) * (1.0 - cos(k * PI * 0.5))
+
+
+## Over there in one leap. Call it every frame, k from 0 to 1. view.lift.y carries the height.
+func leap(a: Vector3, b: Vector3, k: float, high := 0.6) -> void:
+	var e := k * k * (3.0 - 2.0 * k)
+	from = Vector3(lerpf(a.x, b.x, e), 0.0, lerpf(a.z, b.z, e))
+	view.lift.y = lerpf(a.y, b.y, e) + high * sin(k * PI)
 
 
 ## A free place so far from the clerk, as good as can be had: on the guest's side if there is one, and not

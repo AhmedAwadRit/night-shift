@@ -5,7 +5,7 @@ render_mode world_vertex_coords, ambient_light_disabled, cull_back;
 // hit from one place, and a glow is inside. Set as material_overlay, see KillScene.cover().
 #include "res://shaders/common.gdshaderinc"
 
-uniform int kind = 0;             // 0 frost, 1 blood, 2 wax, 3 thread, 4 glow, 5 wet
+uniform int kind = 0;             // 0 frost, 1 blood, 2 wax, 3 thread, 4 glow, 5 wet, 6 marble, 7 snow (a bad picture)
 uniform float amount = 0.0;       // 0 nothing yet, 1 all over
 uniform vec3 from = vec3(0.0);    // blood and glow: where it comes from. the others: where the feet are
 uniform float reach = 1.7;        // and how far it gets, or how tall they are
@@ -13,6 +13,8 @@ uniform vec3 colour : source_color = vec3(0.8, 0.9, 0.96);
 uniform vec3 second : source_color = vec3(0.45, 0.66, 0.8);
 uniform float grow = 0.004;
 uniform float body = 0.0;
+uniform float now = 0.0;          // snow: what moves it
+uniform float red = 0.0;          // marble: how far it has run down from `from`
 uniform mat4 space = mat4(1.0);   // from the world into whatever it is on, so that it goes along with it
 
 varying vec3 wn;
@@ -78,6 +80,25 @@ void fragment() {
 		if (k < 0.12 + (ns_bayer(ivec2(FRAGCOORD.xy)) + 0.5) * 0.62) discard;
 		c = second;
 		glow = mix(second, colour, smoothstep(0.35, 0.9, k)) * (0.35 + 0.75 * k);
+	} else if (kind == 6) {
+		if (amount < 0.5) discard;
+		vec3 q = floor(mine * 64.0) / 64.0;
+		float big = n3(q * vec3(8.0, 5.0, 8.0)), vein = abs(n3(q * vec3(5.0, 8.0, 6.0) + 7.0) - 0.5);
+		c = mix(second, colour, clamp(0.35 + 0.9 * (big - 0.35) + 0.35 * n.y, 0.0, 1.0));
+		if (vein < 0.022) c *= 0.62;
+		float way = atan(mine.x - from.x, mine.z - from.z);
+		float run = ns_noise(vec2(way * 4.0 + 3.0, 1.0)) * 0.75 + ns_noise(vec2(way * 11.0, 5.0)) * 0.35;
+		float d = from.y - q.y;
+		if (red > 0.0 && d > -0.02 && d < red * run * reach && (run > 0.52 || d < 0.07 * red)) { c = vec3(0.30, 0.018, 0.02); wet = 0.7; }
+		else wet = 0.35;
+		glow = c * 0.05;
+	} else if (kind == 7) {
+		float line = floor(at.y * 48.0);
+		float h1 = ns_hash(vec2(line, floor(now * 15.0))), h2 = ns_hash(vec2(floor(FRAGCOORD.x / 2.0) + line * 3.0, floor(now * 15.0) + line));
+		if (h1 > amount * 0.75) discard;
+		if (h2 > 0.62) discard;
+		c = vec3(0.05);
+		glow = mix(vec3(h2 * 1.5), mix(colour, second, step(0.5, h1 / max(amount * 0.75, 0.01))), 0.35);
 	} else {
 		if (n3(dots * 9.0) > amount * 1.2) discard;
 		wet = 0.95;
