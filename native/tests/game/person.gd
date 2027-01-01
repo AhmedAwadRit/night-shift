@@ -134,21 +134,26 @@ static func _says(w: Dictionary) -> String:
 
 func _decide() -> Dictionary:
 	var c := n().clerk
-	var live := n().guests.filter(func(g: Guest) -> bool: return g.state == "waiting" or g.state == "stranded")
+	if n().phase == "prep":
+		return {"do": "use", "target": {"kind": "punch"}, "had": c.hands.size(), "crate": c.crate}
+	var live := n().guests.filter(func(g: Guest) -> bool: return (g.state == "waiting" or g.state == "stranded") and not g.tale)
 	for g: Guest in live:
-		var id: String = Data.SPECIES[g.species].wants[g.need].item
+		if g.ready:
+			return {"do": "use", "target": {"kind": "guest", "guest": g}, "had": c.hands.size(), "ask": true}
+	for g: Guest in live:
+		var id: String = g.want().item
 		if c.hands.has(id):
 			if c.hands[-1] != id:
 				return {"do": "cycle", "id": id}
 			return {"do": "use", "target": {"kind": "guest", "guest": g}, "had": c.hands.size()}
 	for g: Guest in live:
-		var id: String = Data.SPECIES[g.species].wants[g.need].item
+		var id: String = g.want().item
 		var full: SlotRef = null
 		var empty: SlotRef = null
 		for r in n().slots:
 			if r.state.product == id:
 				empty = r
-				if r.state.qty > 0 and (not full or Vector2(r.x - c.x, r.z - c.z).length() < Vector2(full.x - c.x, full.z - c.z).length()):
+				if (r.state.qty > 0 or n().rules.by_hand and Shop.is_machine(r.kind)) and (not full or Vector2(r.x - c.x, r.z - c.z).length() < Vector2(full.x - c.x, full.z - c.z).length()):
 					full = r
 		if full:
 			return {"do": "use", "target": {"kind": "slot", "ref": full}, "had": c.hands.size(), "crate": c.crate}
@@ -178,8 +183,12 @@ func _done() -> bool:
 	var c := n().clerk
 	match _wish.do:
 		"use":
+			if _wish.target.kind == "punch":
+				return n().phase != "prep"
 			if _wish.target.kind == "guest":
 				var g: Guest = _wish.target.guest
+				if _wish.has("ask"):
+					return not g.ready or g.state != "waiting"
 				return not (g.state == "waiting" or g.state == "stranded") or c.hands.size() != _wish.had
 			return c.hands.size() != _wish.had or c.crate != _wish.get("crate", c.crate)
 		"cycle":
@@ -206,7 +215,9 @@ func _matches(a: Variant) -> bool:
 func _feet_for(a: Dictionary) -> Vector2:
 	var c := n().clerk
 	var p: PackedFloat64Array = [0.6, Shop.stock_z(n().dm.d)]
-	if a.kind == "guest":
+	if a.kind == "punch":
+		p = [0.62, n().punch_clock()[1]]
+	elif a.kind == "guest":
 		p = [0.52, a.guest.z] if a.guest.state == "waiting" else n()._beside(a.guest.x, a.guest.z)
 	elif a.kind == "slot":
 		p = n().frontage(a.ref, c.x, c.z)
@@ -311,6 +322,8 @@ func _by_mouse() -> void:
 				at = w.on_screen(Vector3(a.guest.x, 1.0, a.guest.z))
 			elif a.kind == "stock":
 				at = w.on_screen(Vector3(0.1, 1.1, n().dm.d - 0.85))
+			elif a.kind == "punch":
+				at = w.on_screen(Vector3(0.15, 1.2, n().punch_clock()[1]))
 			else:
 				at = w.on_screen(w.slot_place(a.ref))
 			_tap = 20
@@ -344,3 +357,25 @@ func _by_mouse() -> void:
 			_tap -= 1
 	if _wish.do != "mop" and _mouse_held:
 		let_go()
+
+
+# ------------------------------------------------------------- made by hand
+
+## At the machine: the next thing that has to be done, and the button for it held as long as it takes.
+func make(s: PrepScreen) -> void:
+	if _tap > 0:
+		_tap -= 1
+		return
+	var next := s.prep.next()
+	if s._down:
+		if not s.prep.held or next != s.prep.held:
+			t.key(KEY_E, false)
+			_tap = 4
+	elif not next:
+		pass
+	elif s.at == next:
+		t.key(KEY_E)
+		_tap = 2
+	else:
+		press("right")
+		_tap = 6

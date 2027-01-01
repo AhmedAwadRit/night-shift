@@ -35,6 +35,7 @@ const SCREENS: Dictionary[String, GDScript] = {
 	"ask": preload("res://ui/screens/ask.gd"),
 	"lines": preload("res://ui/screens/lines.gd"),
 	"talk": preload("res://talk/talk_screen.gd"),
+	"prep": preload("res://prep/prep_screen.gd"),
 }
 ## These put themselves away. Everything else waits for the game, which may want the dark first.
 const CLOSES := {

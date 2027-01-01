@@ -54,6 +54,9 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 			var p := Data.PRODUCTS[id]
 			var cap := Shop.cap_of(n.save, r.kind)
 			var full := c.hands.size() >= n.carry
+			if machine and not c.crate and n.rules.by_hand:
+				o.text = {"make": "Make a %s", "take": "Take the %s", "put": "Put the %s down"}[n.at_machine(r)] % p.name.to_lower()
+				return o
 			if c.crate and not machine and r.state.qty < cap:
 				if n.save.money < p.cost:
 					o.text = "No money for stock"

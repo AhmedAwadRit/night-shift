@@ -390,7 +390,7 @@ func _somebody(ok: Callable) -> Guest:
 
 
 static func _asked(g: Guest) -> bool:
-	return g.state == "waiting" and not g.ready
+	return g.state == "waiting" and not g.ready and not g.tale
 
 
 ## Has not been served and has not gone.

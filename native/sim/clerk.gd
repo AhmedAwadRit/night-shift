@@ -12,6 +12,8 @@ var dist := 0.0
 var mopping := false
 ## What is in your hands. The last one is offered first.
 var hands: Array[String] = []
+## How each of those was made that was made by hand: {id, how}, the last one last. See PrepScreen for `how`.
+var made: Array[Dictionary] = []
 ## Shelves a carried crate can still fill, 0 when not carrying one.
 var crate := 0
 var shoes := 0.1

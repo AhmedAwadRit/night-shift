@@ -33,6 +33,12 @@ func _obey() -> void:
 		if app.mode.coach.mark():
 			_marks.append(say)
 	app.controls.mop_on = say == "mop" or say == "look"
+	if app.ui.is_open("prep"):
+		var s: PrepScreen = app.ui.screen("prep")
+		if not s._out:
+			s._out = true
+			s.act("done", Handmade.rightly("coffee", s.prep.order))
+		return
 	if c.path:
 		return
 	match say:
@@ -137,7 +143,7 @@ func test_put_aside() -> void:
 		await frames(20)
 	same(app.mode.name, "night", "and the key did not open the catalogue")
 	same(_say(), "clock", "the clock is left")
-	same([app.save.money, n.slots.all(func(r: SlotRef) -> bool: return r.state.qty > 0)], [money, true], "nothing missing from the shelves or the till")
+	same([app.save.money, n.slots.all(func(r: SlotRef) -> bool: return r.state.qty > 0 or Shop.is_machine(r.kind))], [money, true], "nothing missing from the shelves or the till")
 	app.mode.ropes(true)
 	await frames(5)
 	same(_say(), "walk", "asked for again, it begins again")
