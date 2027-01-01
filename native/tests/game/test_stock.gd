@@ -205,3 +205,69 @@ func test_with_the_keys() -> void:
 	app.switches.fast = 6.0
 	await wait_for(func() -> bool: return n.van.is_empty(), "and here", 15.0)
 	over(n.boxes.size(), many, "with a box")
+
+
+func _in_the_middle(c: Control) -> Vector2:
+	return c.get_global_transform_with_canvas() * (c.size / 2.0)
+
+
+## Boxes, the curtain and the computer can be clicked, and a controller gets through both screens.
+func test_with_the_mouse_and_a_controller() -> void:
+	await start(["--night", "3", "--seed", "4", "--skill", "expert"])
+	await in_mode("night")
+	while app.ui.is_open("note"):
+		await tap_key(KEY_E)
+		await frames(4)
+	app.mode.ropes(false)
+	var n: Night = app.mode.night
+	var s := app.save
+	s.money = 50.0
+	s.stock = {"socks": 5, "water": 5} as Dictionary[String, int]
+	n.boxes.clear()
+	n.unload({"candles": 5})
+	await frames(4)
+	var b := n.boxes[0]
+	var at := app.world.on_screen(Vector3(b.x, 0.12, b.z))
+	var t: Variant = app.mode.under(at)
+	same(t.kind if t else "", "box", "the box is under the pointer")
+	await click(at)
+	await wait_for(func() -> bool: return n.clerk.box == "candles", "fetched with a click", 15.0)
+	at = app.world.on_screen(Vector3(0.2, 1.12, n.dm.d - Night.COMPUTER))
+	t = app.mode.under(at)
+	same(t.kind if t else "", "computer", "the computer is under the pointer")
+	await click(at)
+	await on_screen("supplier", 15.0)
+	await frames(6)
+	var u: UiSupplier = app.ui.screen("supplier")
+	same(u.cart.size(), 0, "nothing on the list")
+	pad(JOY_BUTTON_DPAD_RIGHT)
+	pad(JOY_BUTTON_DPAD_RIGHT, false)
+	await frames(3)
+	same(u.cart.size(), 1, "one with the controller")
+	pad(JOY_BUTTON_B)
+	pad(JOY_BUTTON_B, false)
+	await wait_for(func() -> bool: return not app.ui.is_open("supplier"), "B switches it off", 3.0)
+	same(s.money, 50.0, "which costs nothing")
+	n.set_down()
+	n.walk_to(0.0, 0.0, {"kind": "stock"})
+	await on_screen("stockroom", 15.0)
+	await frames(6)
+	pad(JOY_BUTTON_B)
+	pad(JOY_BUTTON_B, false)
+	await wait_for(func() -> bool: return not app.ui.is_open("stockroom"), "B comes out again", 3.0)
+	same([n.clerk.crate, n.rummaging, s.stock], [0, false, {"socks": 5, "water": 5} as Dictionary[String, int]], "with nothing")
+	n.walk_to(2.0, n.dm.d - 1.2)
+	await wait_for(func() -> bool: return n.clerk.path.is_empty(), "a step away", 8.0)
+	n.walk_to(0.0, 0.0, {"kind": "stock"})
+	await on_screen("stockroom", 15.0)
+	await frames(6)
+	# The screen is put up again for whoever lets go of the controller, and a click on the way would be lost.
+	await tap_key(KEY_SHIFT)
+	await frames(3)
+	var good: Control = null
+	for c: Control in app.ui.screen("stockroom").find_children("*", "UiGood", true, false):
+		if c.label == "Wool socks":
+			good = c
+	if check(good != null, "socks are there"):
+		await click(_in_the_middle(good))
+		await wait_for(func() -> bool: return n.clerk.box == "socks", "a click takes them", 5.0)

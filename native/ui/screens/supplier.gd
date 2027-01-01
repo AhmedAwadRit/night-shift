@@ -100,12 +100,12 @@ func build() -> void:
 	_paper.show_it(s, cart)
 	var r := foot()
 	r.align = 0
-	var b: UiTicket = r.add(UiTicket.new("Switch it off" if data.get("night", false) else "Back", back))
+	var b: UiTicket = r.add(UiTicket.new("Switch off" if data.get("night", false) else "Back", back))
 	b.key = "back"
 	b.named("back")
-	if s.ordered:
+	if s.ordered and not data.get("night", false):
 		r.add(UiTicket.new("Cancel what’s ordered", func() -> void: act("cancel")).named("cancel"))
-	r.add(UiTicket.new("Fill in the usual", _usual).named("usual"))
+	var usual: UiTicket = r.add(UiTicket.new("The usual order", _usual).named("usual"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = SIZE_EXPAND_FILL
 	gap.mouse_filter = MOUSE_FILTER_IGNORE
@@ -115,6 +115,9 @@ func build() -> void:
 	_go.look = "go"
 	_go.role = "strong"
 	_go.named("order")
+	# The sheets are nearer, but this is what comes next.
+	usual.focus_neighbor_right = usual.get_path_to(_go)
+	_go.focus_neighbor_left = _go.get_path_to(usual)
 	_price()
 
 
