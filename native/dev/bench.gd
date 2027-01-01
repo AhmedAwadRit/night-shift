@@ -21,7 +21,8 @@ extends Node
 #   --drawn       save the 540-line drawing instead of the enlarged screen
 #   --pixels fine|standard|chunky
 #   --quality 0 to 2
-#   --perf        frame times at several window sizes and settings instead of pictures
+#   --perf        frame times at several window sizes and settings instead of pictures, with the
+#                 clerk and one customer, and with the clerk and eight
 #   --cost        the same with one kind of thing left out at a time: what does each cost?
 #   --only WORDS  with either: only the cases whose names have one of these in them (street,eight)
 #   --check       is every pixel square and still, at any window size? Does the floor keep up?
@@ -522,15 +523,20 @@ func perf() -> void:
 	for vp in ports():
 		RenderingServer.viewport_set_measure_render_time(vp, true)
 	var street := func(): stage.go({target = Vector3(5.0, 0.6, -1.6), view = 7.4})
-	# A late night: everybody has a coat and something in it.
+	# A late night: everybody has a coat and something in it. With these there are eight customers.
+	var second: Body = folk[-1]
 	var late: Array = []
 	for i in 6:
 		late += join({id = "moth", below = "moth", at = Vector2(2.7 + i % 3 * 1.9, 3.1 + i / 3 * 3.6), faces = 1.1 * i, does = "wait", face = ["", ""], tall = 1.9, half = 0.5})
-	var cases := [["1280x720", func(): screen.size = Vector2i(1280, 720)], ["1920x1080", func(): pass],
-		["2560x1440", func(): screen.size = Vector2i(2560, 1440)], ["3840x2160", func(): screen.size = Vector2i(3840, 2160)],
-		["quality 1", func(): stage.quality(1)], ["quality 0", func(): stage.quality(0)],
-		["chunky", func(): stage.pixels = Stage.CHUNKY], ["2560x1440 fine", func(): screen.size = Vector2i(2560, 1440); stage.pixels = Stage.FINE], ["street", street],
-		["eight people", func(): for b in late: b.visible = true]]
+	var one := func(): second.visible = false
+	var eight := func(): for b in late: b.visible = true
+	var cases := []
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]:
+		cases.append(["%dx%d one" % [size.x, size.y], func(): screen.size = size; one.call()])
+		cases.append(["%dx%d eight" % [size.x, size.y], func(): screen.size = size; eight.call()])
+	cases += [["quality 1 eight", func(): stage.quality(1); eight.call()], ["quality 0 eight", func(): stage.quality(0); eight.call()],
+		["fine 1440 eight", func(): screen.size = Vector2i(2560, 1440); stage.pixels = Stage.FINE; eight.call()],
+		["chunky eight", func(): stage.pixels = Stage.CHUNKY; eight.call()], ["street one", func(): street.call(); one.call()]]
 	if opt.cost:
 		var all := func(list: Array, on: bool): for n: Node3D in list: n.visible = on
 		cases = [["everything", func(): pass], ["no goods", func(): all.call(goods, false)], ["no fittings", func(): all.call(fittings, false)],
@@ -559,8 +565,9 @@ func perf() -> void:
 			if k != "size":
 				g[k].sort()
 		var at := func(k: String, part: float) -> float: return g[k][int(g[k].size() * part)]
-		var line := "perf: %-15s drawn %4dx%-4d frame %.1f to %.1f ms, worst of 100 %.0f  |  card %.2f to %.2f  |  processor %.2f to %.2f  | " % [
-			c[0], g.size.x, g.size.y, at.call("frame", 0.1), at.call("frame", 0.5), at.call("frame", 0.99), at.call("card", 0.1), at.call("card", 0.5), at.call("cpu", 0.1), at.call("cpu", 0.5)]
+		var over: int = g.frame.filter(func(ms): return ms > 1000.0 / 60.0).size()
+		var line := "perf: %-15s drawn %4dx%-4d frame %.1f to %.1f ms, %.1f%% over 16.7, worst of 100 %.0f  |  card %.2f to %.2f  |  processor %.2f to %.2f  |  poses %.2f to %.2f  | " % [
+			c[0], g.size.x, g.size.y, at.call("frame", 0.1), at.call("frame", 0.5), 100.0 * over / g.frame.size(), at.call("frame", 0.99), at.call("card", 0.1), at.call("card", 0.5), at.call("cpu", 0.1), at.call("cpu", 0.5), at.call("poses", 0.1), at.call("poses", 0.5)]
 		for p in PORTS:
 			line += " %s %.2f/%.2f" % [p, at.call("card " + p, 0.1), at.call("cpu " + p, 0.1)]
 			if at.call("draws " + p, 0.5):
@@ -593,15 +600,17 @@ func burst(into: Dictionary) -> void:
 	for i in 60:
 		stage.tube(1, 0.5 + 0.5 * sin(i * 0.3))
 		stage.follow(Vector3(4.2 + sin(i * 0.05), 0.6, 3.4))
+		var t := Time.get_ticks_usec()
 		for b: Body in folk:
 			if b.visible:
 				b.position.x += cos(i * 0.05) * 0.01
 				b.advance(1.0 / 60.0)
+		var moving := Time.get_ticks_usec() - t
 		stage.set_people(crowd)
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()
 		if i >= 10:
-			var row := {frame = (now - last) / 1000.0, card = 0.0, cpu = RenderingServer.get_frame_setup_time_cpu()}
+			var row := {frame = (now - last) / 1000.0, card = 0.0, cpu = RenderingServer.get_frame_setup_time_cpu(), poses = moving / 1000.0, setup = RenderingServer.get_frame_setup_time_cpu()}
 			var k := 0
 			for vp in ports():
 				var p: String = PORTS[k]
