@@ -559,6 +559,15 @@ def grid(fl, P, weight, kind, inside=None, px=None, mat=0, normals=None, **info)
     return fl.add(V_, quads if good else [q[::-1] for q in quads], np.asarray(px).reshape(-1, 2) * fl.k, w, kind, st, N_, mat, **info)
 
 
+def both(fl, P, weight, u, v, thin=.0035, **info):
+    """A sheet of paper or cloth with its two faces, `front` and `back`. P: rows from below, columns from its
+    right to its left. u, v: where each point was when it lay flat. weight(u, v): who carries it."""
+    n = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)))
+    w = [[weight(a, b) for a, b in zip(*r)] for r in zip(u, v)]
+    grid(fl, P + n * thin, w, 'front', normals=n, px=np.stack([u, -v], -1), **info)
+    grid(fl, (P - n * thin)[:, ::-1], [r[::-1] for r in w], 'back', normals=-n[:, ::-1], px=np.stack([-u, -v], -1)[:, ::-1], **info)
+
+
 def block(fl, mid, size, weight, kind='block', turn=0, mat=0, skip='', M=None, **info):
     """A box. turn: about Z. M: or any 3x3 turn. skip: sides to leave out, of 'front back left right
     top base'. Every side is a slab of its own with its name as `face`."""

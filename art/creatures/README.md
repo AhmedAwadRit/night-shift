@@ -92,3 +92,18 @@ Folds are a formula round the body (`nets()`), deep enough to be seen at 100 pix
 **Fossil.** A small hunter, back level, tail out behind. *Surprise:* it keeps reading the museum's card. Every bone
 is laid by hand and belongs to one joint, so nothing bends that is bone; joints are painted two shades darker than
 the shafts, or it all runs together. Springs in the tail only at half strength: at full strength it curls like a cat's.
+
+## The four who want to talk (one of each)
+**The N2** (`oldbus`). Stands on its back wheels, roof for a back, seats lit inside. Blinds and lamps are parts; a lamp
+that is shown burns. Lettering on a 35 degree slant needs strokes of 3 texels, or four words look like one.
+
+**The lighthouse.** All but still: the lamp turns inside the head, the iron arm does the talking. `beam` is the light and
+its two blades; under it the lens is dark, so hiding it is enough. `knock` is one knock, for real Morse.
+
+**The notice** (`poster`). The picture from the wall (`cat()` in `art/shop/signs.py`), six times as large: change one,
+change both. Flat things vanish from the side, so it stands turned towards the counter and walks edge first.
+
+**Ditto.** The clerk's apron from memory: strings that rise, a hem some squares short, the floor for a lining.
+
+Parts that are off until the game wants them stand in `NOTES['hidden']` of the module and arrive as `hidden` on `rig`.
+New in `flesh.py`: `grid` (rows of points), `both` (paper, cloth), `ring`/`sides` (boxes); in `coat.py`: `stamp` (print).

@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(pathlib.Path(__file__).resolve().parents[1] / 'lib')]
-from flesh import Flesh, V, chain, grid, hose, soft, unit  # noqa: E402
+from flesh import Flesh, V, both, chain, hose, soft, unit  # noqa: E402
 from frost import Two  # noqa: E402
 
 MATERIALS = ('emit',)
@@ -23,7 +23,6 @@ WIDE, CUT, TOP = .9375, .340, 1.700                                             
 ROUND = .900                                                                       # of the lamp post, more or less
 LEGS = 18 / 128                                                                        # the two corners it stands on
 STRIPS = np.linspace(-WIDE / 2 + LEGS, WIDE / 2 - LEGS, 8)
-THIN = .0035
 CURL = .165                                                                        # of the loose corner. Any more and it takes the T with it.
 
 
@@ -44,15 +43,6 @@ def place(u, z):
     y = y - .070 + .050 * np.sin(math.pi * k * 1.05) - .035 * k ** 3                # it bows at the top: it hangs from there
     y = y + .010 * np.sin(u * 17 + z * 5) * (1 - .6 * k)                            # damp, and dried, and damp
     return np.stack([x, y, z - sag(u) * soft((z - 1.05) / .65)], -1)
-
-
-def both(fl, P, weight, u, v, **info):
-    """A sheet with its two faces. Rows from below, columns from its right to its left. u, v: where each
-    point was when it lay flat. weight(u, v): who carries it."""
-    n = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)))
-    w = [[weight(a, b) for a, b in zip(*r)] for r in zip(u, v)]
-    grid(fl, P + n * THIN, w, 'front', normals=n, px=np.stack([u, -v], -1), **info)
-    grid(fl, (P - n * THIN)[:, ::-1], [r[::-1] for r in w], 'back', normals=-n[:, ::-1], px=np.stack([-u, -v], -1)[:, ::-1], **info)
 
 
 SPINE = chain(['hips', 'chest', 'neck', 'head'], [.62, .96, 1.26, 1.52])
