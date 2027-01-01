@@ -127,6 +127,14 @@ static func unlocked(n := 4) -> Array[Dictionary]:
 	return all
 
 
+## The card by the clock on a night with this many lines on it.
+static func card(ids: Array[String]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id in ids:
+		out.append({"id": id, "text": Data.HOUSE[id].card, "new": id == ids[-1]})
+	return out
+
+
 static func result(night: int, met := ["moth"]) -> Dictionary:
 	var s := lived_in(night)
 	var n := Night.new(s, 5)

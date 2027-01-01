@@ -36,6 +36,7 @@ const SCREENS: Dictionary[String, GDScript] = {
 	"ask": preload("res://ui/screens/ask.gd"),
 	"lines": preload("res://ui/screens/lines.gd"),
 	"unlocked": preload("res://ui/screens/unlocked.gd"),
+	"house": preload("res://ui/screens/house.gd"),
 	"doomed": preload("res://ui/screens/doomed.gd"),
 	"change": preload("res://ui/screens/change.gd"),
 	"talk": preload("res://talk/talk_screen.gd"),
@@ -46,7 +47,7 @@ const SCREENS: Dictionary[String, GDScript] = {
 ## These put themselves away. Everything else waits for the game, which may want the dark first.
 const CLOSES := {
 	"things": ["back"], "saves": ["back"], "records": ["back"], "credits": ["back"], "licences": ["back"], "settings": ["back"], "who": ["back"], "manual": ["back"], "note": ["done"],
-	"keepsake": ["taken"], "ask": ["yes", "no"], "change": ["done", "back"], "unlocked": ["done"],
+	"keepsake": ["taken"], "ask": ["yes", "no"], "change": ["done", "back"], "unlocked": ["done"], "house": ["done"],
 }
 ## These lie beside the shop rather than over it: it goes on behind them, slowly.
 const BESIDE: Array[String] = ["talk", "prep", "stockroom", "supplier", "change"]

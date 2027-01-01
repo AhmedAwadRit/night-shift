@@ -60,3 +60,17 @@ func test_a_night_that_did_not_end_starts_again_or_goes_to_the_menu() -> void:
 func test_every_end_has_its_words() -> void:
 	for by: String in Data.DOOM:
 		check(Data.DOOM[by].end and Data.DOOM[by].tip, "%s: what happened, and what to do about it" % by)
+
+
+func test_the_card_by_the_clock_is_written_out_and_then_put_back() -> void:
+	Ui.motion = true
+	var s := put_up([UiHouse, {"night": 5, "rules": UiShopStandIn.card(["boxes", "still", "phone"])}])
+	var out := _told(s)
+	await frames()
+	check((s.top() as UiHouse)._card.writing(), "the new line is still being written")
+	s.key("act")
+	check(not (s.top() as UiHouse)._card.writing(), "the first press finishes it")
+	same(out, [], "and does no more")
+	s.key("act")
+	same(out, [["done", {}]], "the second goes on")
+	Ui.motion = false

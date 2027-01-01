@@ -553,6 +553,21 @@ func page_unlocked_turning() -> void:
 		s._tags[i].set_process(false)
 
 
+func page_house() -> void:
+	sheet(UiHouse.new(), {"night": 5, "rules": UiShopStandIn.card(["boxes", "still", "phone"]), "inspector": ""}, "start")
+
+
+func page_house_inspector() -> void:
+	sheet(UiHouse.new(), {"night": 9, "rules": UiShopStandIn.card(["phone_not", "glass", "midnight"]), "inspector": Data.INSPECTOR}, "start")
+
+
+## Half-way through the new line.
+func page_house_writing() -> void:
+	var s: UiHouse = sheet(UiHouse.new(), {"night": 2, "rules": UiShopStandIn.card(["still", "phone"]), "inspector": ""}, "start")
+	s._card.set_process(false)
+	s._card.written = 42.0
+
+
 func page_doomed() -> void:
 	doomed_("moth")
 

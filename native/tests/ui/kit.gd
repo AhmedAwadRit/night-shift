@@ -82,6 +82,8 @@ func screens() -> Dictionary[String, Array]:
 		"supplier, at night": [UiSupplier, {"save": counted, "night": true, "coming": true}],
 		"unlocked": [UiUnlocked, {"night": 5, "items": UiShopStandIn.unlocked()}],
 		"unlocked, one thing": [UiUnlocked, {"night": 5, "items": UiShopStandIn.unlocked(1)}],
+		"house": [UiHouse, {"night": 5, "rules": UiShopStandIn.card(["boxes", "still", "phone"])}],
+		"house, with an inspector": [UiHouse, {"night": 9, "rules": UiShopStandIn.card(["phone_not", "glass", "midnight"]), "inspector": Data.INSPECTOR}],
 		"doomed": [UiDoomed, {"by": "moth", "night": 5, "why": Data.DOOM.moth.end, "tip": Data.DOOM.moth.tip}],
 		"doomed, the longest": [UiDoomed, {"by": "signal", "night": 28, "why": Data.DOOM.signal.end, "tip": Data.DOOM.person.tip}],
 		"change": [UiChange, {"bill": {"price": 7.5, "given": 20.0, "pieces": [20.0], "due": 12.5}, "who": "Moth", "line": "Keep the light on for me."}],
