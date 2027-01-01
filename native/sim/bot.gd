@@ -108,6 +108,13 @@ func _decide(i: NightInput) -> void:
 			n.clock_in()
 		return
 	for g in live:
+		if g.tale:
+			n.callers.by_itself(g, _rng)
+			return
+		if g.wish:
+			# They have said it in so many words.
+			_picks[g.id] = g.wish.item
+			_sees[g.id] = "person"
 		if g.ready:
 			if not g.answer:
 				n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g})
@@ -116,7 +123,7 @@ func _decide(i: NightInput) -> void:
 		# A refusal comes with a hint, and the hint is as good as an answer.
 		if g.says and g.says.tone == "hint":
 			_sees[g.id] = g.species
-			_picks[g.id] = Data.SPECIES[g.species].wants[g.need].item
+			_picks[g.id] = g.want().item
 		elif not _sees.has(g.id) and (g.open or n.sight(g) > 0.3):
 			_sees[g.id] = g.species if g.open or _rng.chance(_s.eye) else "person"
 	# Hand over anything already carried.

@@ -46,6 +46,8 @@ const FAR := {"west": -6.0, "east": 15.0, "path": -1.6}
 ## Seconds before somebody with no bus to catch has had enough, once they have been spoken to. Until then it goes slower.
 const LOCAL := 95.0
 const UNASKED := 0.4
+## And somebody who has been served already and would only like a word.
+const LINGERS := 16.0
 ## Seconds at the counter before a hand goes up, before they ring, and between two rings.
 const HAIL := 8.0
 const BELL := 18.0
@@ -134,6 +136,8 @@ var phase := "shift"
 var rules: Rules
 ## Who comes on foot, in order.
 var visits: Array[Footfall.Visit] = []
+## Those with a story, or null by the old rules.
+var callers: Callers
 var t := 0.0
 ## Minutes since midnight, running from 22:00 to 06:00.
 var clock := 22 * 60.0
@@ -194,6 +198,9 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 	plan = Routes.plan_night(save.night, rng, func(s: String) -> int: return Shop.trust_level(save, s))
 	if rules.walk_ins:
 		visits = Footfall.plan(save.night, plan, foot_rng(seed_), func(s: String) -> int: return Shop.trust_level(save, s))
+		if rules.stories:
+			callers = Callers.new(self, seed_)
+			Callers.plan(save, plan, visits)
 	if rules.ask_first:
 		# Going up to each of them takes a moment.
 		for b in plan:
@@ -598,6 +605,9 @@ func _plan_visit(g: Guest) -> void:
 	if rules.ask_first:
 		g.looks = 1 + int(rng.chance(0.35))
 	g.patience = LOCAL if g.bus < 0 else 0.0
+	if g.folk:
+		g.looks = 0
+		g.patience = Callers.WAITS
 
 
 ## Whoever is due by now comes round the corner.
@@ -615,6 +625,7 @@ func _send_visits() -> void:
 		g.line = v.pax.line
 		g.seed = v.pax.seed
 		g.open = v.pax.open
+		g.folk = v.pax.folk
 		g.side = 1 if v.east else -1
 		g.bus = bus.i if v.bus else -1
 		g.x = FAR.east if v.east else FAR.west
@@ -746,11 +757,19 @@ func _guest(g: Guest, dt: float) -> void:
 				elif g.t > 5.5:
 					_browse(g)
 		"waiting":
+			if g.tale:
+				# In the middle of something. Nobody looks at the clock.
+				g.patience += dt
 			if g.answer > 0.0:
 				_answer(g, dt)
+			elif g.stays:
+				if g.ready and g.t > LINGERS:
+					g.ready = false
+					_depart(g)
+					return
 			elif g.ready:
 				_call(g)
-			if g.bus < 0 and rules.walk_ins:
+			if g.bus < 0 and rules.walk_ins and not g.stays:
 				g.patience -= patience * (UNASKED if g.ready else 1.0)
 				if g.patience <= 0.0:
 					_give_up(g)
@@ -764,7 +783,11 @@ func _guest(g: Guest, dt: float) -> void:
 		"thanking":
 			if g.t > 1.15:
 				_spill(g)
+				if callers and callers.last_words(g):
+					return
 				_depart(g)
+				if callers:
+					callers.parting(g)
 		"idling":
 			if _walk(g, dt, sp.pace * 0.8):
 				g.heading = _turn(g.heading, g.face, dt * 5.0)
@@ -926,6 +949,9 @@ func _call(g: Guest) -> void:
 ## The clerk speaks to them. They look up, and a moment later out it comes.
 func _talk(g: Guest) -> void:
 	if g.answer > 0.0:
+		if g.says and g.says.tone == "chat" and g.says.t > 0.4:
+			# Heard you. And?
+			g.answer = 0.01
 		return
 	g.answer = 0.6
 	_emit({"e": "talk", "g": g, "first": true})
@@ -936,6 +962,13 @@ func _answer(g: Guest, dt: float) -> void:
 	if g.answer > 0.0:
 		return
 	g.answer = 0.0
+	if callers and callers.first_words(g):
+		return
+	_ask(g)
+
+
+## Out with it.
+func _ask(g: Guest) -> void:
 	g.ready = false
 	g.t = 0.0
 	g.says = Guest.Says.new(g.line, "ask")
@@ -1407,7 +1440,7 @@ func _scene(g: Guest, dt: float) -> void:
 		_go_home(g, Data.HOME.after)
 		return
 	g.mood = "neutral"
-	g.says = Guest.Says.new(Data.SPECIES[g.species].wants[g.need].hint, "hint")
+	g.says = Guest.Says.new(g.want().hint, "hint")
 	g.state = "entering"
 	g.t = 0.0
 	if g.spot >= 0:
@@ -1442,13 +1475,15 @@ func offer(g: Guest) -> void:
 	if g.ready:
 		_talk(g)
 		return
+	if g.tale:
+		return
 	if not c.hands:
 		_emit({"e": "talk", "g": g})
 		return
 	if g.state != "waiting" and g.state != "stranded":
 		return
 	var id: String = c.hands[-1]
-	var want := Data.SPECIES[g.species].wants[g.need]
+	var want := g.want()
 	if id != want.item:
 		if _upsets(id, g.species):
 			_harm(g, id, true)
@@ -1464,11 +1499,11 @@ func offer(g: Guest) -> void:
 	c.hands.pop_back()
 	var late := g.state == "stranded"
 	var perfect := g.tries == 0 and not late
-	var price := Data.PRODUCTS[id].price
+	var price := g.pays if g.pays else Data.PRODUCTS[id].price
 	var hurry := 0.0 if late else maxf(0.0, bus.left / bus.dwell)
 	if rules.walk_ins and not late and (g.bus < 0 or bus.phase == "away"):
 		# Nobody is running for anything. A decent tip for not being kept waiting.
-		hurry = 0.6 * (g.patience / LOCAL if g.bus < 0 else 1.0)
+		hurry = 0.6 * (minf(1.0, g.patience / LOCAL) if g.bus < 0 else 1.0)
 	if perfect:
 		streak += 1
 	elif g.tries:
@@ -1490,6 +1525,9 @@ func offer(g: Guest) -> void:
 	g.t = 0.0
 	g.says = Guest.Says.new(want.thanks, "thanks")
 	_emit({"e": "serve", "g": g, "id": id, "price": price, "tip": tip, "streak": streak, "perfect": perfect})
+	if g.folk:
+		callers.settle(g)
+		return
 	if not save.met.has(g.species):
 		save.met.append(g.species)
 		_emit({"e": "met", "species": g.species})

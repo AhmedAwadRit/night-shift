@@ -269,10 +269,15 @@ func _get_models_in() -> void:
 	var want := {}
 	for p in night.everybody():
 		want[p.species] = true
+	var files := PackedStringArray()
 	for sp: String in want:
-		for path: String in GuestView.files(sp):
-			if not Body.from_disk and ResourceLoader.exists(path):
-				ResourceLoader.load_threaded_request(path)
+		files.append_array(GuestView.files(sp))
+	for v in night.visits:
+		if v.pax.folk:
+			files.append_array(GuestView.Looks.files_of(v.pax.folk))
+	for path in files:
+		if not Body.from_disk and ResourceLoader.exists(path):
+			ResourceLoader.load_threaded_request(path)
 
 
 ## Locking up: the tubes go out one by one, the first after 0.9 s. `tube_out` says when.

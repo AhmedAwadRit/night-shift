@@ -85,6 +85,20 @@ var ready := false
 var calls := 0
 ## Has been spoken to, and answers in so many seconds.
 var answer := 0.0
+## Which of the people in data/talk.json, or nobody in particular.
+var folk := ""
+## What they are in the middle of telling, and what they have told and is not remembered yet.
+var tale: Talk
+var told: Talk
+## Has said whatever they say before the order.
+var chatted := false
+## Has been served and would like a word. Goes by themself if nobody has time.
+var stays := false
+## What they want, if it is not what their kind wants, and how: see CoffeePrep and HotdogPrep.
+var wish: Data.Want
+var order := {}
+## Brings exactly this much money, whatever it costs.
+var pays := 0.0
 ## Shelves they still want to look at before they go to the counter.
 var looks := 0
 ## Seconds they have stood at this one.
@@ -107,3 +121,8 @@ func bound_x() -> float:
 
 func bound_z() -> float:
 	return path[-1][1] if path else z
+
+
+## What they are after: {item, hint, thanks}.
+func want() -> Data.Want:
+	return wish if wish else Data.SPECIES[species].wants[need]

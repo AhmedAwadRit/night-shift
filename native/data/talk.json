@@ -1,7 +1,10 @@
 {
 "FOLK": {
   "oldman": {
-    "name": "Cardigan", "what": "The N2, withdrawn", "from": 3, "truth": "oldbus", "pace": 1.0,
+    "name": "Cardigan", "what": "The N2, withdrawn", "from": 3, "truth": "oldbus",
+			"coat": "cardigan",
+			"hint": {"coffee": "I did say, I think. Large. I may only have thought it.", "sandwich": "Something between bread, if it's no trouble."},
+			"thanks": {"coffee": "Oh, that's caught. That's caught first time.", "sandwich": "I don't know where it goes. But it's very nice to hold."}, "pace": 1.0,
     "visits": {"first": "a1", "begs": "b1", "runs": "c1", "sits": "d1", "sits2": "d9", "hook": "e1", "runs2": "f1"},
     "nodes": {
       "a1": {"say": "Good evening. A large coffee, please. Black.", "then": "a2"},
@@ -111,7 +114,11 @@
   },
 
   "headland": {
-    "name": "Taps", "what": "A lighthouse, a long way in", "from": 4, "truth": "lighthouse", "pace": 1.4,
+    "name": "Taps", "what": "A lighthouse, a long way in", "from": 4, "truth": "lighthouse",
+			"coat": "taps",
+			"ask": "They hold up their own cup.",
+			"hint": "They slide it back across the counter, quite gently.",
+			"thanks": "They hold it in both hands until it stops steaming.", "pace": 1.4,
     "visits": {"first": "a1", "please": "b1", "tea": "c1", "ships": "d1", "usual": "e1"},
     "nodes": {
       "a1": {"morse": "TEA", "note": "They say nothing. One finger knocks on the counter.", "choices": [
@@ -188,7 +195,11 @@
   },
 
   "biscuit": {
-    "name": "Anyone", "what": "A notice, missing its cat", "from": 5, "truth": "poster", "pace": 1.7,
+    "name": "Anyone", "what": "A notice, missing its cat", "from": 5, "truth": "poster",
+			"coat": "anyone",
+			"ask": {"water": "Water, please. I shan't drink it. I run.", "fishflakes": "Fish flakes. One bag. In case he's passing."},
+			"hint": {"water": "Just water. Kept well away from me.", "fishflakes": "He wouldn't come for that."},
+			"thanks": {"water": "I'll carry it. It's nice to be seen with something.", "fishflakes": "I'll leave them open by the wall."}, "pace": 1.7,
     "visits": {"first": "a1", "again": "b1", "third": "b5", "found": "c1"},
     "nodes": {
       "a1": {"say": "Hello. Has anybody found me?", "choices": [
@@ -210,7 +221,7 @@
       "b3": {"say": "Since the rain. I've run a bit at the edges.", "then": "b4"},
       "b4": {"say": "Warm things. Cushions. Shops. He'd go in anywhere that had a cushion.", "do": ["trust:1", "flag:cushion", "back:3:third", "order:fishflakes"]},
       "b5": {"say": "Evening. I won't ask. You'd say.", "if": ["!@cat"], "then": "b6", "else": "c1"},
-      "b6": {"say": "I've only one strip left. I thought you should have it. You're the only one who still looks.", "do": ["trust:2", "flag:strip", "back:3:third", "order:fishflakes"]},
+      "b6": {"say": "I've only one strip left. I thought you should have it. You're the only one who still looks.", "do": ["trust:2", "flag:strip", "back:6:third", "order:fishflakes"]},
       "c1": {"say": "Has anybody found", "then": "c2"},
       "c2": {"note": "The cat on the cushion opens one eye. Ginger. White front. It closes the eye again.", "then": "c3"},
       "c3": {"say": "Oh.", "choices": [
@@ -227,7 +238,8 @@
   },
 
   "ditto": {
-    "name": "Ditto", "what": "Not decided yet", "from": 6, "truth": "ditto", "pace": 1.8,
+    "name": "Ditto", "what": "Not decided yet", "from": 6, "truth": "ditto",
+			"coat": "ditto", "pace": 1.8,
     "visits": {"first": "a1", "again": "b1"},
     "nodes": {
       "a1": {"note": "Somebody in an apron like yours. They wait for you to start.", "choices": [
@@ -433,6 +445,16 @@
   "person": {
     "hello": ["Evening.", "Oh good, you're open.", "Hi. Long night?"],
     "chat": [
+      { "say": "Somebody's drawn a face on the timetable. It suits it." },
+      { "say": "I only came in for the light. And the other thing. Mostly the light." },
+      { "say": "The driver waved at me. I don't know him. I waved back, obviously." },
+      { "say": "I've been up since four. I couldn't tell you which four." },
+      { "say": "There's one shoe on the back seat. It's been on there since March." },
+      { "say": "Your clock's two minutes fast. Don't change it. I need them." },
+      { "say": "I'll be honest, I thought this was the chemist." },
+      { "say": "If anybody asks, I was at work." },
+      { "say": "Do you get used to the hum? I think I've got used to it just now." },
+      { "say": "I fell asleep and went round twice. It's nicer the second time." },
       {"say": "Everyone on that bus is asleep or pretending."},
       {"say": "I missed the last one by a second. He saw me. He saw me running."},
       {"say": "Is it always this quiet? No, leave it. It's nice."},

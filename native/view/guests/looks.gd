@@ -51,6 +51,12 @@ static func of(g: Guest, there: Array[int], found: Array = []) -> Look:
 	if not l.kind or not Models.real("people", l.kind):
 		l.kind = g.species
 	var n := posmod(g.seed, 997)
+	if g.folk:
+		var b: Dictionary = Folk.book().FOLK[g.folk]
+		l.face = 100 + g.seed
+		l.coat = b.coat if Models.real("people", b.get("coat", "")) else "person_%d" % (n % strangers() + 1)
+		l.truth = b.truth if Models.real("creatures", b.truth) else ""
+		return l
 	if g.species == "person":
 		l.face = _other(n, strangers(), there)
 		l.coat = "person_%d" % (l.face + 1)
@@ -139,6 +145,16 @@ static func dress(b: Body, paint: Array, tint: Color) -> void:
 					now.set_shader_parameter("emission_texture", paint[1] if paint[1] else paint[0])
 				_paints[key] = now
 			m.set_surface_override_material(i, _paints[key])
+
+
+## The same for somebody with a story.
+static func files_of(who: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var b: Dictionary = Folk.book().FOLK[who]
+	for m: Array in [["people", b.get("coat", "")], ["creatures", b.truth]]:
+		if m[1] and Models.real(m[0], m[1]):
+			out.append(Models.path(m[0], m[1]))
+	return out
 
 
 ## Every model this kind of guest may come in, for reading them beforehand.

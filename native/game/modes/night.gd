@@ -4,6 +4,8 @@ extends GameMode
 ## the world moves everybody smoothly from one to the next.
 
 const STEP := 1.0 / 60.0
+## How fast the shop goes on while somebody is being listened to, or something made.
+const MEANWHILE := 0.2
 
 var night: Night
 var coach: Coach
@@ -75,8 +77,9 @@ func running() -> bool:
 
 
 func tick(real: float) -> void:
-	var held := app.ui.stack.depth() > 0
-	var dt := app.director.shop_time(real) * app.switches.fast
+	var beside := app.ui.beside()
+	var held := app.ui.stack.depth() > 0 and not beside
+	var dt := app.director.shop_time(real) * app.switches.fast * (MEANWHILE if beside else 1.0)
 	if not running():
 		app.world.update(dt, real)
 		return
@@ -102,7 +105,7 @@ func tick(real: float) -> void:
 
 func _step() -> void:
 	app.world.keep()
-	night.update(STEP, bot.step(STEP) if bot else _wanted())
+	night.update(STEP, bot.step(STEP) if bot else NightInput.new() if app.ui.beside() else _wanted())
 	# One of them may be the end of the night, and then the rest no longer matters.
 	var said := night.events.duplicate()
 	night.events.clear()
@@ -213,6 +216,8 @@ func under(at: Vector2) -> Variant:
 		for x: float in [Night.BUS.off, Night.BUS.on]:
 			near.call({"kind": "board", "x": x}, Vector3(x, 1, -3.4), 2.2)
 		near.call({"kind": "stay"}, Vector3(1.4, 1, 1.4), 1.2)
+	if night.phase == "prep":
+		near.call({"kind": "punch"}, Vector3(0.15, 1.2, night.punch_clock()[1]), 1.4)
 	if best[0] != null and best[1] < 15.0 * u:
 		return best[0]
 	var on_: Dictionary = app.world.at(at)
@@ -250,10 +255,42 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			app.controls.press("skip")
 		"night notes", "night pause":
 			asked(what)
+		"talk over":
+			_heard_out()
 		"keepsake taken":
 			app.director.taken(d.name, self)
 		"receipt lock_up":
 			app.shut("", DayMode.new(app))
+
+
+# ------------------------------------------------------------- somebody has something to say
+
+## Who is being listened to.
+var _with: Guest
+
+
+func listen(g: Guest) -> void:
+	if bot or not g.tale:
+		return
+	_with = g
+	app.director.sit_with(g)
+	var s: TalkScreen = app.ui.open("talk", {
+		"talk": g.tale, "card": Folk.letter_came(app.save, "card"),
+		"head": func() -> Vector2: return app.world.on_screen(app.world.bubble_place(g)),
+	})
+	s.beat.connect(func(down: bool) -> void:
+		if down:
+			app.sound.play("knock", Vector3(1.7, 1.05, g.z), {"gain": 0.5}))
+	app.came.emit("talk")
+
+
+func _heard_out() -> void:
+	app.ui.close("talk")
+	app.director.stand_up()
+	var g := _with
+	_with = null
+	if g:
+		night.callers.told(g)
 
 
 # ------------------------------------------------------------- the lesson

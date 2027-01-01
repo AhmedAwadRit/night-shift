@@ -3,7 +3,7 @@ extends Control
 ## What somebody says, as a passenger's bus ticket: on the stub what kind of thing they are after, beside it their words.
 ## Somebody who has not been asked yet only shows a stub with three dots on it.
 
-const SIGNS := {"hint": "…", "thanks": "tick", "upset": "!", "note": "…", "ready": "…"}
+const SIGNS := {"hint": "…", "thanks": "tick", "upset": "!", "note": "…", "ready": "…", "chat": "…"}
 const SPEED := 75.0
 
 var id := 0
@@ -68,7 +68,7 @@ func tremble() -> float:
 func _draw() -> void:
 	var o := Vector2(tremble(), 0)
 	var open := printed > 3.0
-	Ui.nine(self, "stub_" + ("note" if tone == "ready" else tone), Rect2(o, Vector2(_stub, size.y)), Color(0.72, 0.84, 1.9) if tone == "thanks" and Ui.colours else Color.WHITE)
+	Ui.nine(self, "stub_" + ("note" if tone == "ready" or tone == "chat" else tone), Rect2(o, Vector2(_stub, size.y)), Color(0.72, 0.84, 1.9) if tone == "thanks" and Ui.colours else Color.WHITE)
 	var ink := Ui.INK
 	var what: String = SIGNS.get(tone, "")
 	if tone == "ask":

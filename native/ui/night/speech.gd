@@ -22,7 +22,7 @@ static func speaks(g: Guest) -> bool:
 		return false
 	if not g.says:
 		return g.ready
-	if g.says.tone == "note":
+	if g.says.tone == "note" or g.says.tone == "chat":
 		return g.says.t < 4.5
 	if g.state == "acting":
 		return g.says.t < 3.4 and g.says.tone == "upset"

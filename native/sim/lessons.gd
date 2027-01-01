@@ -399,7 +399,7 @@ static func _here(g: Guest) -> bool:
 
 
 static func _wish(g: Guest) -> String:
-	return Data.SPECIES[g.species].wants[g.need].item
+	return g.want().item
 
 
 func _wet() -> float:
