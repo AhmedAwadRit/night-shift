@@ -162,3 +162,23 @@ func _you() -> void:
 	kit.app.mode.heard("day", "style", {"apron": "#2f6fc0"})
 	kit.app.mode.heard("day", "spin", {})
 	await _snap(1.2)
+
+
+## The road, with the whole board, and a receipt with everything on it.
+func _paper() -> void:
+	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("day")
+	var s := kit.app.save
+	s.set("finite", true)
+	var d := UiShopStandIn.result(6)
+	var t: Tally = d.result.tally
+	t.cost = 31.4
+	t.waste = 3.5
+	t.van = 5.0
+	t.botched = 1
+	t.lost = 6.5
+	kit.app.ui.open("receipt", {"result": d.result, "save": s, "met": ["moth", "statue"], "news": Daytime.news(s)})
+	kit.app.ui.screen("receipt").press("act")
+	await _snap(0.6)
+	kit.app.go(TitleMode.new(kit.app))
+	await _snap(3.0)

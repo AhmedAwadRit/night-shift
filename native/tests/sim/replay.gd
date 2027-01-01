@@ -170,6 +170,8 @@ static func _event(e: Dictionary) -> String:
 			out.append(v)
 		elif k == "ref":
 			out.append("ref=" + _spot(v))
+		elif k == "grade" and not v:
+			continue    # only what is made by hand is any good or not
 		elif k == "g":
 			out.append("g=%d.%s.%s" % [v.id, v.species, v.state])
 			if v.says:

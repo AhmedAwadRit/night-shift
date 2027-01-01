@@ -411,7 +411,7 @@ func close_up() -> void:
 	app.world.mark(null)
 	app.sound.scene("dawn")
 	app.world.lights_out()
-	app.ui.open("receipt", {"result": r, "save": app.save, "met": _met(), "poor": app.poor})
+	app.ui.open("receipt", {"result": r, "save": app.save, "met": _met(), "news": Daytime.news(app.save), "poor": app.poor})
 	app.came.emit("receipt")
 
 

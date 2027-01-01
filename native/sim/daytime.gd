@@ -286,3 +286,25 @@ static func top_up(s: Save) -> bool:
 		return false
 	s.money = FLOAT
 	return true
+
+
+# ------------------------------------------------------------- what is new
+
+## Everything that can be bought for the first time today, by name: furniture first, it is what people save for.
+static func news(s: Save) -> Array[String]:
+	var out: Array[String] = []
+	for k: String in Data.FIXTURES:
+		if Data.FIXTURES[k].night == s.night:
+			out.append(Data.FIXTURES[k].name)
+	for id: String in Data.PRODUCTS:
+		if Data.PRODUCTS[id].night == s.night:
+			out.append(Data.PRODUCTS[id].name)
+	for id: String in Data.DECOR:
+		if Data.DECOR[id].night == s.night and not Data.DECOR[id].has:
+			out.append(Data.DECOR[id].name)
+	for part: String in Wardrobe.parts():
+		for id: String in Wardrobe.parts()[part].of:
+			var it: Dictionary = Wardrobe.parts()[part].of[id]
+			if it.get("night", 1) == s.night and it.get("price", 0):
+				out.append(it.name)
+	return out
