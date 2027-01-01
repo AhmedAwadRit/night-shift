@@ -572,10 +572,10 @@ func hear(e: Dictionary) -> void:
 					clerk.body.say(0.7)
 		"hail":
 			if v:
-				v.act("wave")
+				v.act("hail")
 		"bell":
 			if v:
-				v.act("tap", Vector3(1.75, 1.05, e.g.z))
+				v.act("bell")
 		"clock-in":
 			if clerk:
 				clerk.body.act("clock_in", Vector3(0.14, PunchClock.HIGH, _punch.position.z))
