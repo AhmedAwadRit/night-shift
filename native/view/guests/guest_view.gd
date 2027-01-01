@@ -9,6 +9,7 @@ const Tells := preload("res://view/guests/tells.gd")
 const Cloth := preload("res://view/guests/cloth.gd")
 const BusStep := preload("res://view/bodies/bus_step.gd")
 const Habits := preload("res://view/bodies/habits.gd")
+const Guise := preload("res://view/guests/guise.gd")
 const Models := preload("res://view/room/models.gd")
 
 ## Seconds from the step of the bus until they are out of sight in it.
@@ -58,6 +59,8 @@ var _thanked := false
 var _habits: Habits
 var _pleased := false
 var _waved := false
+## Until the light is back after the last knock.
+var _lit := 0.0
 
 
 static func files(species: String) -> PackedStringArray:
@@ -75,6 +78,8 @@ func meet(g: Guest, w: World) -> void:
 		if v.guest.species == g.species:
 			there.append(v.look.face)
 	look = Looks.of(g, there, w.night.save.found)
+	if g.folk:
+		Guise.choose(look, w.night.save, g.folk)
 	coat = _body(look.coat, false)
 	coat.begin(hash([g.seed, g.id, "coat"]))
 	Looks.dress(coat, look.coat_paint, look.tint)
@@ -85,6 +90,8 @@ func meet(g: Guest, w: World) -> void:
 		truth.begin(hash([g.seed, g.id, "truth"]))
 		Looks.dress(truth, look.truth_paint, Color.WHITE)
 		_keep_step()
+		if g.folk:
+			Guise.show(truth, Guise.parts(w.night.save, g.folk))
 	var b := Stage.bounds(truth)
 	high = b.end.y
 	half = minf(1.05, maxf(b.size.x, b.size.z) * 0.44)
@@ -143,6 +150,12 @@ func hands_at() -> Vector3:
 	return place + Vector3(sin(a) * 0.36, 0.98, cos(a) * 0.36)
 
 
+## They knock: a beat begins or ends.
+func tap(down: bool) -> void:
+	Guise.tap(self, down)
+	_lit = 0.35
+
+
 func carries(id: String) -> bool:
 	return _got == id
 
@@ -167,6 +180,10 @@ func tick(dt: float, between: float) -> void:
 	if sits:
 		place.y = 0.02
 	age += dt
+	if _lit > 0.0:
+		_lit -= dt
+		if _lit <= 0.0:
+			Guise.show(truth, {"beam": true})
 	_coat(acting)
 	if acting:
 		Scenes.play(self, world, dt)

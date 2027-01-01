@@ -27,34 +27,43 @@ func _ready() -> void:
 	screen.add_child(world)
 	screen.add_child(ui)
 	ui.root.add_child(stack)
+	var who: String = of.call("--who", "oldman")
 	var save := Shop.new_save(4)
-	save.night = 2
-	save.taught.append_array(["basics", "late", "empty", "wrong"])
+	save.night = maxi(Folk.book().FOLK[who].from, int(of.call("--night", "0")))
+	save.taught.append_array(["basics", "late", "empty", "wrong", "note-1"])
+	for o: String in Folk.book().FOLK:
+		Folk.of(save, o, true).done = o != who
+	var m := Folk.of(save, who, true)
+	m.visit = of.call("--visit", "first")
+	m.visits = int(of.call("--visits", "0"))
+	m.flags.append_array(Array((of.call("--flags", "") as String).split(",", false)))
+	if a.has("--card"):
+		save.taught.append("mail-card")
 	world.set_save(save)
-	var night := Night.new(save, 95)
+	var night := Night.new(save, 95, false, Rules.new())
 	world.start_night(night)
 	var bot := Bot.new(night, Bot.DECENT, Rng.new(5))
 	var g: Guest
 	while not g and night.phase != "over":
 		world.keep()
-		night.update(1.0 / 60.0, bot.step(1.0 / 60.0))
+		night.update(1.0 / 30.0, bot.step(1.0 / 30.0))
 		for e in night.events:
 			world.hear(e)
-			if e.e == "ask":
+			if e.e == "story":
 				g = e.g
 		night.events.clear()
-		world.update(1.0 / 60.0)
-	g.says = null
-	world.stage.go({"target": Vector3(g.x - 0.2, 0.75, g.z + 0.75), "view": 3.3})
+		world.update(1.0 / 30.0)
+	# The floor in front of them as somebody who takes care of it would have it.
+	for x in 14:
+		for z in 14:
+			night.grime.mop(g.x + 0.6 + x * 0.22 - 1.2, g.z + z * 0.22 - 0.8, 0.5, 1.0)
+	night.grime.dry(60.0, 1.0)
+	world.stage.go(TalkScreen.pose(g, screen.size))
 	world.stage.settle()
-	var who: String = of.call("--who", "oldman")
-	var m := Folk.of(save, who, true)
-	m.visit = of.call("--visit", "first")
-	m.flags.append_array(Array((of.call("--flags", "") as String).split(",", false)))
-	var t := Folk.talk(save, who, Folk.facts(save, true))
-	t.facts.card = a.has("--card")
+	var t := g.tale
 	var s := TalkScreen.new()
 	stack.push(s, {"talk": t, "head": func() -> Vector2: return world.on_screen(world.bubble_place(g)), "card": a.has("--card")})
+	s.beat.connect(func(down: bool) -> void: world.hear({"e": "tap", "g": g, "down": down}))
 	var picks := (of.call("--picks", "") as String).split(",", false)
 	var ends := [false]
 	s.action_pressed.connect(func(_n: String, _d: Dictionary) -> void: ends[0] = true)

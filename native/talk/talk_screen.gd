@@ -12,6 +12,10 @@ signal beat(down: bool)
 
 const SPEED := 62.0
 const WIDE := 300.0
+## Where on a wide screen whoever is talking stands, as a share of its width, and how much is kept free for them. What the
+## floor shows of them is at least as interesting as what they say, so nothing lies on it.
+const STAND := 0.575
+const FREE := 50.0
 
 var talk: Talk
 var _printed := 0.0
@@ -34,6 +38,18 @@ func open(d: Dictionary) -> void:
 	talk = d.talk
 	super(d)
 	_begin()
+
+
+## Where the camera has to be for that: their feet in the middle, all of them above it and all of them below.
+static func pose(g: Guest, window: Vector2) -> Dictionary:
+	var view := 3.75
+	var k := deg_to_rad(28.0)
+	var aside := (STAND - 0.5) * view * window.x / window.y if window.x > window.y else 0.0
+	return {"target": Vector3(g.x - cos(k) * aside, 0.0, g.z + sin(k) * aside), "view": view}
+
+
+func _wide() -> bool:
+	return size.x >= 560.0
 
 
 ## Whatever they do next: said, seen or knocked.
@@ -89,6 +105,9 @@ func _lay() -> void:
 	var w: float = _list.get_child(0).get_combined_minimum_size().x if _list.get_child_count() else 0.0
 	_list.size = Vector2(w, tall)
 	var box := _slip()
+	if _wide() and size.x * STAND + FREE + w <= size.x - 8.0:
+		_list.position = Vector2(size.x * STAND + FREE, size.y - tall - 14.0).floor()
+		return
 	_list.position = Vector2(minf(box.end.x + 10.0, size.x - w - 12.0), minf(box.position.y, size.y - tall - 14.0)).floor()
 	if box.end.x + 10.0 > size.x - w - 12.0:
 		# No room beside it: under it.
@@ -102,8 +121,12 @@ func _code_high() -> float:
 ## Where their words lie: low, left of the middle, never over their face.
 func _slip() -> Rect2:
 	var room := minf(WIDE + 50.0 * Ui.text_size, size.x * 0.56)
+	if _wide():
+		room = minf(room, size.x * STAND - FREE - 8.0)
 	_ink = UiInk.lay(_said, "story" if size.x >= 560.0 else "read", room - 24.0)
 	var h := maxf(40.0, _ink.size.y + 22.0 + _code_high())
+	if _wide():
+		return Rect2(Vector2(maxf(8.0, size.x * STAND - FREE - room), size.y - h - 16.0).floor(), Vector2(room, h).ceil())
 	return Rect2(Vector2(maxf(12.0, floorf(size.x * 0.5 - room - 4.0)), size.y - h - 16.0).floor(), Vector2(room, h).ceil())
 
 
