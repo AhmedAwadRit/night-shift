@@ -1,8 +1,8 @@
 """The hot dog grill.   python tools/native/bl.py art/fixtures/grill.py [ship]
 
 A cart that stood in a car park on match days. It still has the push bar and the skirt; the wheels
-were taken off when it came indoors. Six rollers turn (`roller_0` to `roller_5`), `heat` glows
-under the hood and `lamp` says how far they are: all three are coloured by the game."""
+were taken off when it came indoors. Six rollers turn (`roller_0` to `roller_5`), the two
+bottles can be picked up (`mustard`, `ketchup`), `heat` glows under the hood and `lamp` says how far they are: all three are coloured by the game."""
 import os
 import sys
 
@@ -186,7 +186,10 @@ def build():
         q = q if k > 0 else [q[1], q[0], q[3], q[2]]
         panes.append(H.mesh('pane', q, [(0, 1, 2, 3)], uvs=[(0, 0), (.6, 0), (.6, 1), (0, 1)], mat=g))
     gone = weld(gone_cards(paper, 'gone', (0, 1.17, -.06), None, T) + [paper.upright('gone', 'gone', T.at(0, 1.17, -.16), face=180, w=21 / SOUTH[0], h=12 / SOUTH[1], lean=8)], 'empty_0', origin=(0, 0, 0))
-    fixed = [weld(c + m + ps, 'grill'), weld(b, 'once_buns', origin=(0, 0, 0)), weld([heat], 'heat'), lamp, weld(panes, 'panes'), *r, H.empty('light_0', T.at(0, 1.25, .12))]
+    # the bottles come out of the rack when somebody makes one by hand
+    bottles = [weld([q for q in m if q.name.startswith(k)], name, origin=T.at(.424, .91, z)) for k, name, z in (('mustard', 'mustard', .33), ('red', 'ketchup', .24))]
+    m = [q for q in m if q not in bottles]
+    fixed = [weld(c + m + ps, 'grill'), *bottles, weld(b, 'once_buns', origin=(0, 0, 0)), weld([heat], 'heat'), lamp, weld(panes, 'panes'), *r, H.empty('light_0', T.at(0, 1.25, .12))]
     return fixed, [gone], slots('grill')
 
 

@@ -1,7 +1,8 @@
 extends Node
 # Something being made by hand, in the real shop, as pictures one under the other.
 #
-#   python tools/native/gd.py shot res://dev/prep_try.tscn --out prep.png [--large] [--milk] [--sugar 2] [--extra can] [--upgraded]
+#   python tools/native/gd.py shot res://dev/prep_try.tscn --out prep.png [--large] [--milk] [--sugar 2] [--extra can] [--upgraded] [--tea]
+#   ... --hotdog [--dark] [--mustard] [--ketchup] [--onions]
 
 const Viewer := preload("res://dev/viewer.gd")
 
@@ -27,24 +28,31 @@ func _ready() -> void:
 	screen.add_child(ui)
 	ui.root.add_child(stack)
 	var save := Shop.new_save(4)
+	var kind := "grill" if a.has("--hotdog") else "coffee"
+	if kind == "grill":
+		save.fixtures[0] = Placed.new(1, "grill", 0, 0, 0, [SlotState.new("hotdog", 3)])
 	world.set_save(save)
 	var night := Night.new(save, 95)
 	world.start_night(night)
 	var on: Node3D
 	for o in save.fixtures:
-		if o.kind == "coffee":
+		if o.kind == kind:
 			on = world.fixture(o.uid)
 			night.slots.filter(func(s: SlotRef) -> bool: return s.uid == o.uid)[0].state.qty = 0
 	var order := {"cup": "large" if a.has("--large") else "small", "milk": a.has("--milk"), "sugar": int(of.call("--sugar", "0")), "extra": of.call("--extra", "")}
-	var prep := CoffeePrep.new(order, a.has("--upgraded"))
-	var bench := PrepBench.new(prep, world.fx)
+	if a.has("--tea"):
+		order.drink = "tea"
+	if kind == "grill":
+		order = {"how": "dark" if a.has("--dark") else "golden", "mustard": a.has("--mustard"), "ketchup": a.has("--ketchup"), "onions": a.has("--onions")}
+	var prep: Prep = HotdogPrep.new(order, a.has("--upgraded")) if kind == "grill" else CoffeePrep.new(order, a.has("--upgraded"))
+	var bench := PrepBench.make(prep, world.fx)
 	on.add_child(bench)
 	world.clerk.visible = false
-	world.stage.go(PrepBench.pose(on))
+	world.stage.go(PrepBench.pose(on, bench))
 	world.stage.settle()
 	world.stock()
 	var s := PrepScreen.new()
-	stack.push(s, {"prep": prep, "place": func(id: String) -> Vector2: return world.on_screen(bench.place(id)), "title": CoffeePrep.said(order).get_slice(",", 0), "first": true})
+	stack.push(s, {"prep": prep, "place": func(id: String) -> Vector2: return world.on_screen(bench.place(id)), "title": "Hot dog" if kind == "grill" else CoffeePrep.said(order).get_slice(",", 0), "first": true})
 	var ends := {}
 	s.action_pressed.connect(func(n: String, d: Dictionary) -> void: ends[n] = d)
 	var rows: Array[Image] = []
@@ -54,11 +62,13 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if i < 30:
 			continue
-		if i % 26 == 0 and not prep.held and not ends:
+		if i % 26 == 0 and not prep.held and not ends and prep.next():
+			s._look()
+			s.at = prep.next()
 			s._take_hold()
 			if not prep.held:
 				s._let_go()
-		if prep.held and (prep.level() > (0.55 if prep.held == "black" and order.milk else 0.86)):
+		if prep.held and (prep.made[prep.held] > 1.0 if kind == "grill" else prep.level() > (0.6 if prep.held != "milk" and order.milk else 0.86)):
 			s._let_go()
 		if (i % 26 == 14 or (prep.held and i % 26 == 6)) and rows.size() < 12:
 			await RenderingServer.frame_post_draw

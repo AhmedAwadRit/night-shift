@@ -142,7 +142,7 @@ func _take_hold() -> void:
 	if data.get("first", false) and not prep.held and prep.next():
 		at = prep.next()
 	elif not at and _things:
-		at = "black" if _thing("black") else _things[0].id
+		at = _things[floori(_things.size() / 2.0)].id
 	_tell()
 
 
@@ -240,7 +240,7 @@ func _draw_slip() -> void:
 
 ## How full: a measure beside the cup, with the place marked where it is enough.
 func _draw_level() -> void:
-	if not prep.has_method("level") or not prep.made.cup or prep.made.lid:
+	if not prep.has_method("level") or not prep.made.get("cup") or prep.made.lid:
 		return
 	var p := _spot("take")
 	var box := Rect2((p + Vector2(48, -34)).floor(), Vector2(9, 68))
@@ -250,12 +250,15 @@ func _draw_level() -> void:
 	var ok := Rect2(inner.position.x, inner.end.y - inner.size.y * 1.0, inner.size.x, inner.size.y * (1.0 - CoffeePrep.ENOUGH))
 	draw_rect(ok, Color(Ui.MINT, 0.35))
 	var y := inner.end.y
-	for part: Array in [[prep.made.black, Color("#6b3a1f")], [prep.made.milk, Color("#f3ebd5")]]:
+	for part: Array in [[prep.made.black, Color("#6b3a1f")], [prep.made.water, Color("#c9d8d2").lerp(Color("#a0562a"), prep.made.brew)], [prep.made.milk, Color("#f3ebd5")]]:
 		var high := roundf(inner.size.y * minf(part[0], 1.0))
 		draw_rect(Rect2(inner.position.x, y - high, inner.size.x, high), part[1])
 		y -= high
 	for s: float in [ok.position.y, ok.end.y]:
 		draw_rect(Rect2(box.position.x - 3, roundf(s), box.size.x + 6, 1), Ui.LIGHT)
+	var say: String = prep.waits() if prep.has_method("waits") else ""
+	if say:
+		Ui.text(self, "tiny", Vector2(box.end.x + 6, box.end.y - 8), say, Ui.LIGHT)
 
 
 func _dot(t: Dictionary) -> void:

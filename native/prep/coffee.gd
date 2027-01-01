@@ -1,12 +1,16 @@
 class_name CoffeePrep
 extends Prep
-## A coffee: a cup, what goes in, how much of it, and a lid.
+## A coffee, or a tea since the sign came down: a cup, what goes in, how much of it, and a lid. order.drink is "tea" for
+## the second; then a bag goes in, hot water on it, and it has to stand a moment before the milk.
 
 ## Seconds of the tap for a full cup.
 const FULL := {"small": 1.5, "large": 2.3}
 ## Too little is under the first line, too much runs over.
 const ENOUGH := 0.72
 const BRIM := 1.0
+## Seconds a bag needs, and how much of that is enough not to be told about it.
+const STANDS := 2.6
+const STOOD := 0.6
 ## What stands beside the machine. The last three are for people who ask.
 const EXTRAS := {"salt": "Salt", "plantfood": "Plant food", "can": "The driver’s red can"}
 
@@ -18,7 +22,7 @@ func _init(order_ := {}, by_itself_ := false) -> void:
 
 
 func _empty() -> void:
-	made = {"cup": "", "black": 0.0, "milk": 0.0, "sugar": 0, "extra": "", "lid": false, "spilt": false}
+	made = {"cup": "", "black": 0.0, "water": 0.0, "milk": 0.0, "bag": false, "brew": 0.0, "first": false, "sugar": 0, "extra": "", "lid": false, "spilt": false}
 
 
 ## What somebody ordinary asks for. `plain`: the first one anybody ever makes.
@@ -29,7 +33,7 @@ static func ask(rng: RandomNumberGenerator, plain := false) -> Dictionary:
 
 
 static func said(o: Dictionary) -> String:
-	var s := "%s coffee, %s" % ["Large" if o.get("cup") == "large" else "Small", "milk" if o.get("milk") else "black"]
+	var s := "%s %s, %s" % ["Large" if o.get("cup") == "large" else "Small", o.get("drink", "coffee"), "milk" if o.get("milk") else "black"]
 	if o.get("sugar", 0):
 		s += ", %s" % ["one sugar", "two sugars", "three sugars"][mini(o.sugar, 3) - 1]
 	if o.get("extra"):
@@ -40,7 +44,10 @@ static func said(o: Dictionary) -> String:
 func slip() -> Array[String]:
 	if not order:
 		return ["For the counter", "Any way you like"]
-	var out: Array[String] = ["%s cup" % str(order.get("cup", "small")).capitalize(), "Milk" if order.get("milk") else "Black"]
+	var out: Array[String] = ["%s cup" % str(order.get("cup", "small")).capitalize()]
+	if tea():
+		out.append("Tea")
+	out.append("Black" if not order.get("milk") else "Milk last" if tea() else "Milk")
 	if order.get("sugar", 0):
 		out.append("%d sugar%s" % [order.sugar, "" if order.sugar == 1 else "s"])
 	if order.get("extra"):
@@ -49,7 +56,16 @@ func slip() -> Array[String]:
 
 
 func level() -> float:
-	return made.black + made.milk
+	return made.black + made.milk + made.water
+
+
+## What it is doing by itself, if anything.
+func waits() -> String:
+	return "" if not made.bag or made.water < 0.05 or made.lid else "Standing" if made.brew < STOOD else "Ready"
+
+
+func tea() -> bool:
+	return order.get("drink", "") == "tea"
 
 
 func things() -> Array[Dictionary]:
@@ -60,6 +76,9 @@ func things() -> Array[Dictionary]:
 		out.append({"id": "large", "name": "Large cup", "hold": false, "why": ""})
 	var why := "" if cup and not made.lid else "A cup first" if not cup else "The lid is on"
 	out.append({"id": "black", "name": "Coffee", "hold": not by_itself, "why": why})
+	if tea():
+		out.append({"id": "bag", "name": "Tea bag", "hold": false, "why": why if why else "One is enough" if made.bag else ""})
+		out.append({"id": "water", "name": "Hot water", "hold": not by_itself, "why": why})
 	out.append({"id": "milk", "name": "Milk", "hold": not by_itself, "why": why})
 	out.append({"id": "sugar", "name": "Sugar", "hold": false, "why": why})
 	for e: String in EXTRAS:
@@ -81,7 +100,14 @@ func next() -> String:
 		return order.get("cup", "small")
 	if made.lid:
 		return "take"
-	if made.black < (0.5 if order.get("milk") else ENOUGH):
+	if tea():
+		if not made.bag:
+			return "bag"
+		if made.water < (0.56 if order.get("milk") else ENOUGH):
+			return "water"
+		if made.brew < STOOD:
+			return ""
+	elif made.black < (0.5 if order.get("milk") else ENOUGH):
 		return "black"
 	if order.get("milk") and level() < ENOUGH + 0.06:
 		return "milk"
@@ -103,11 +129,16 @@ func press(id: String) -> void:
 		"small", "large":
 			made.cup = id
 			happened.emit("cup", id)
-		"black", "milk":
+		"black", "milk", "water":
 			held = id
+			if id == "milk" and not made.water and not made.black:
+				made.first = true
 			happened.emit("pour", id)
 		"sugar":
 			made.sugar += 1
+			happened.emit("drop", id)
+		"bag":
+			made.bag = true
 			happened.emit("drop", id)
 		"lid":
 			release()
@@ -130,10 +161,12 @@ func press(id: String) -> void:
 
 
 func tick(dt: float) -> void:
+	if made.bag and made.water > 0.05 and not made.lid:
+		made.brew = minf(1.0, made.brew + dt / STANDS)
 	if not held:
 		return
 	made[held] += dt / FULL[made.cup]
-	if by_itself and level() >= (0.55 if held == "black" and order.get("milk") else 0.88):
+	if by_itself and level() >= (0.6 if held != "milk" and order.get("milk") else 0.88):
 		release()
 	elif level() >= BRIM + 0.06:
 		# It has run over the edge and down the outside. A new cup and that is all.
@@ -152,6 +185,20 @@ func faults() -> Array[String]:
 		out.append("That’s the %s one." % made.cup)
 	if level() < ENOUGH:
 		out.append("Is that all of it?")
+	if tea():
+		if made.black > 0.05:
+			made.odd = true
+			out.append("This is coffee.")
+		elif not made.bag:
+			made.odd = true
+			out.append("This is hot water.")
+		elif made.brew < STOOD:
+			out.append("It has hardly met the bag.")
+		elif made.first and order.get("milk"):
+			out.append("Milk last.")
+	elif made.water > 0.05 or made.bag:
+		made.odd = true
+		out.append("This is tea.")
 	var white: float = made.milk / maxf(0.01, level())
 	if order.get("milk", false) and white < 0.08:
 		out.append("I did say milk.")
