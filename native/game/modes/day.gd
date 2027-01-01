@@ -273,6 +273,7 @@ func _land() -> void:
 			return
 	else:
 		Daytime.move_fixture(app.save, c.uid, c.x, c.z, c.rot)
+		_moved()
 	_let_go()
 	app.sound.play("buy" if new else "place")
 	app.world.set_save(app.save)
@@ -395,3 +396,12 @@ func _outline() -> void:
 		return
 	var fp := Shop.footprint(f.kind, f.rot)
 	app.world.outline({"x": f.x, "z": f.z, "w": fp.w, "d": fp.d})
+
+
+## Somebody notices when things are not where they were.
+func _moved() -> void:
+	var s := app.save
+	var t := "moved-%d" % s.night
+	if not s.taught.has(t):
+		s.taught.assign(s.taught.filter(func(x: String) -> bool: return not x.begins_with("moved-")))
+		s.taught.append(t)

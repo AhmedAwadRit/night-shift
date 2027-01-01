@@ -1,7 +1,10 @@
 {
 "FOLK": {
   "oldman": {
-    "name": "Cardigan", "what": "The N2, withdrawn", "from": 3, "truth": "oldbus", "pace": 1.0,
+    "name": "Cardigan", "what": "The N2, withdrawn", "from": 3, "truth": "oldbus",
+			"coat": "cardigan",
+			"hint": {"coffee": "I did say, I think. Large. I may only have thought it.", "sandwich": "Something between bread, if it's no trouble."},
+			"thanks": {"coffee": "Oh, that's caught. That's caught first time.", "sandwich": "I don't know where it goes. But it's very nice to hold."}, "pace": 1.0,
     "visits": {"first": "a1", "begs": "b1", "runs": "c1", "sits": "d1", "sits2": "d9", "hook": "e1", "runs2": "f1"},
     "nodes": {
       "a1": {"say": "Good evening. A large coffee, please. Black.", "then": "a2"},
@@ -111,7 +114,11 @@
   },
 
   "headland": {
-    "name": "Taps", "what": "A lighthouse, a long way in", "from": 4, "truth": "lighthouse", "pace": 1.4,
+    "name": "Taps", "what": "A lighthouse, a long way in", "from": 4, "truth": "lighthouse",
+			"coat": "taps",
+			"ask": "They hold up their own cup.",
+			"hint": "They slide it back across the counter, quite gently.",
+			"thanks": "They hold it in both hands until it stops steaming.", "pace": 1.4,
     "visits": {"first": "a1", "please": "b1", "tea": "c1", "ships": "d1", "usual": "e1"},
     "nodes": {
       "a1": {"morse": "TEA", "note": "They say nothing. One finger knocks on the counter.", "choices": [
@@ -188,7 +195,11 @@
   },
 
   "biscuit": {
-    "name": "Anyone", "what": "A notice, missing its cat", "from": 5, "truth": "poster", "pace": 1.7,
+    "name": "Anyone", "what": "A notice, missing its cat", "from": 5, "truth": "poster",
+			"coat": "anyone",
+			"ask": {"water": "Water, please. I shan't drink it. I run.", "fishflakes": "Fish flakes. One bag. In case he's passing."},
+			"hint": {"water": "Just water. Kept well away from me.", "fishflakes": "He wouldn't come for that."},
+			"thanks": {"water": "I'll carry it. It's nice to be seen with something.", "fishflakes": "I'll leave them open by the wall."}, "pace": 1.7,
     "visits": {"first": "a1", "again": "b1", "third": "b5", "found": "c1"},
     "nodes": {
       "a1": {"say": "Hello. Has anybody found me?", "choices": [
@@ -227,7 +238,8 @@
   },
 
   "ditto": {
-    "name": "Ditto", "what": "Not decided yet", "from": 6, "truth": "ditto", "pace": 1.8,
+    "name": "Ditto", "what": "Not decided yet", "from": 6, "truth": "ditto",
+			"coat": "ditto", "pace": 1.8,
     "visits": {"first": "a1", "again": "b1"},
     "nodes": {
       "a1": {"note": "Somebody in an apron like yours. They wait for you to start.", "choices": [

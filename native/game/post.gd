@@ -36,6 +36,9 @@ static func due(s: Save, poor := false) -> Array[Letter]:
 	for sp in s.found:
 		if Data.FOUND_NOTES.has(sp) and not s.taught.has("found-" + sp):
 			out.append(Letter.new("found-" + sp, Data.FOUND_NOTES[sp]))
+	# What the people who come back leave behind. One a morning.
+	for l in Folk.letters(s).slice(0, 1):
+		out.append(Letter.new("mail-" + l.id, l.text, l.ps))
 	if not s.revealed:
 		if BOX.all(func(sp: String) -> bool: return s.found.has(sp)):
 			out.append(Letter.new("revealed", Data.REVEAL))
@@ -54,5 +57,7 @@ static func read(s: Save, l: Letter) -> void:
 	if l.id == "revealed":
 		s.revealed = true
 		s.taught.append("revealed-%d" % s.night)
+	elif l.id.begins_with("mail-"):
+		Folk.read(s, l.id.trim_prefix("mail-"))
 	elif l.id and not s.taught.has(l.id):
 		s.taught.append(l.id)

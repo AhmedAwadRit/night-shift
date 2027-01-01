@@ -73,6 +73,8 @@ func hear(e: Dictionary, n: NightMode) -> void:
 			app.sound.play("till_bell", Vector3(1.7, 1.1, e.g.z), {"gain": 0.8})
 		"punch":
 			n.punched()
+		"story":
+			n.listen(e.g)
 		"clock-in":
 			app.sound.play("ui_clock_in", null, {"delay": 0.5})
 			n.opened()
@@ -150,6 +152,15 @@ func _own_song() -> void:
 func _look(at: Vector3, view: float, secs: float) -> void:
 	focus = {"target": at, "view": view, "t": secs}
 	app.ui.hud.looking = true
+
+
+## Across the counter from somebody, for as long as it takes.
+func sit_with(g: Guest) -> void:
+	_look(Vector3(g.x - 0.2, 0.75, g.z + 0.75), 3.3, INF)
+
+
+func stand_up() -> void:
+	_look_away()
 
 
 func _look_away() -> void:

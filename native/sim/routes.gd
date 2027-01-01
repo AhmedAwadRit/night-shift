@@ -14,6 +14,8 @@ class Passenger:
 	var open: bool
 	## Lives here: gets off and needs no other bus.
 	var stays := false
+	## Which of the people in data/talk.json, or nobody in particular.
+	var folk := ""
 
 	func _init(species_: String, need_: String, line_: String, seed_ := 0, open_ := false) -> void:
 		species = species_

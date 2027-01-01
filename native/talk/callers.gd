@@ -1,0 +1,175 @@
+class_name Callers
+extends RefCounted
+## The people with a story of their own, in the rules of a night: when they come, and what follows from what was said at
+## the counter. And what the regulars come out with before they order.
+##
+## Night emits {e: "story", g} when somebody begins to talk. Whoever shows it takes g.tale (Talk) through to its end and
+## then calls told(g). Without anybody to show it, by_itself(g, rng) answers something.
+
+## Seconds somebody with a story waits. They have waited longer.
+const WAITS := 170.0
+## What they wear: the same every time. Until they have a body of their own it is one of the strangers.
+const SEEDS := {"oldman": 40, "headland": 51, "biscuit": 62, "ditto": 73}
+
+var night: Night
+var luck := RandomNumberGenerator.new()
+## What a regular said before the order: {say} or {talk, id}, by guest.
+var _small := {}
+
+
+func _init(n: Night, seed_: int) -> void:
+	night = n
+	luck.seed = hash([seed_, "stories"])
+
+
+## They come on foot, while nothing else is going on: the first of them in the longest quiet of the night.
+static func plan(s: Save, buses: Array[Routes.BusPlan], visits: Array[Footfall.Visit]) -> void:
+	var taken: Array[int] = []
+	for who in Folk.tonight(s):
+		var best := -1
+		var least := 99.0
+		for g in range(1, buses.size()):
+			if taken.has(g):
+				continue
+			var many := visits.filter(func(v: Footfall.Visit) -> bool: return v.gap == g).size()
+			var score := many - buses[g].gap / 100.0
+			if score < least:
+				least = score
+				best = g
+		if best < 0:
+			return
+		taken.append(best)
+		var v := Footfall.Visit.new()
+		v.gap = best
+		v.at = 6.0
+		for o in visits:
+			if o.gap == best:
+				v.at = maxf(v.at, o.at + 9.0)
+		v.east = who in ["headland", "biscuit"]
+		v.pax = Routes.Passenger.new("person", "freezing", "", SEEDS.get(who, 1))
+		v.pax.folk = who
+		visits.append(v)
+		buses[best].gap = maxf(buses[best].gap, v.at + 30.0)
+
+
+## Spoken to. True if they begin with something other than an order.
+func first_words(g: Guest) -> bool:
+	if g.chatted:
+		return false
+	g.chatted = true
+	var f := facts(g)
+	if g.folk:
+		g.tale = Folk.talk(night.save, g.folk, f)
+		_begin(g)
+		return true
+	var what := Folk.small_talk(night.save, g.species, f, luck)
+	if not what:
+		return false
+	_small[g.id] = what
+	if what.has("talk"):
+		g.tale = what.talk
+		_begin(g)
+		return true
+	g.says = Guest.Says.new(what.say, "chat")
+	g.answer = clampf(what.say.length() / 15.0, 1.8, 4.2)
+	Folk.heard(night.save, g.species, what)
+	night._emit({"e": "chat", "g": g})
+	return true
+
+
+func facts(g: Guest) -> Dictionary:
+	return Folk.facts(night.save, night.sight(g) > 0.45)
+
+
+func _begin(g: Guest) -> void:
+	g.says = null
+	g.ready = false
+	g.t = 0.0
+	night._emit({"e": "story", "g": g})
+
+
+## It is over: they order, or they go.
+func told(g: Guest) -> void:
+	var t := g.tale
+	g.tale = null
+	if not t or g.state != "waiting" and g.state != "stranded":
+		return
+	if not g.folk:
+		Folk.heard(night.save, g.species, _small.get(g.id, {}))
+		night._ask(g)
+		return
+	g.told = t
+	for p in t.done_of("pay"):
+		g.pays += p[0].to_float()
+	var orders := t.done_of("order")
+	if orders and _order(g, orders[-1]):
+		night._ask(g)
+		return
+	settle(g)
+	if g.pays:
+		night.save.money += g.pays
+		night.tally.tips += g.pays
+		night._emit({"e": "coin", "g": g, "x": g.x - 0.6, "z": g.z, "amount": g.pays})
+	# They never meant to buy anything, so nobody was turned away.
+	night.tally.total -= 1
+	night._emit({"e": "farewell", "g": g})
+	night._walk_off(g)
+
+
+## What is remembered of it, once they have what they asked for, or go without having asked.
+func settle(g: Guest) -> void:
+	if g.told:
+		Folk.remember(night.save, g.folk, g.told)
+		g.told = null
+
+
+func _order(g: Guest, words: PackedStringArray) -> bool:
+	var id := words[0]
+	var tea := id == "tea"
+	if tea:
+		id = "coffee"
+	var has := night.slots.any(func(s: SlotRef) -> bool: return s.state.product == id)
+	if not has:
+		# Not in this shop. Water will do, or nothing.
+		if id == "coffee" or not night.slots.any(func(s: SlotRef) -> bool: return s.state.product == "water"):
+			return false
+		id = "water"
+	var b: Dictionary = Folk.book().FOLK[g.folk]
+	var w := Data.Want.new({"item": id, "hint": "", "thanks": ""})
+	for p: Data.Want in Data.SPECIES["person"].wants.values():
+		if p.item == id:
+			w.hint = p.hint
+			w.thanks = p.thanks
+	g.line = {"water": "Something to drink, please.", "sandwich": "Something with bread, please."}.get(id, "")
+	if id == "coffee":
+		g.order = {"cup": "large" if words.has("large") else "small", "milk": words.has("milk"), "sugar": 0, "extra": "can" if words.has("can") else ""}
+		if tea:
+			g.order.drink = "tea"
+		g.line = CoffeePrep.said(g.order) + "."
+	for k: String in ["ask", "hint", "thanks"]:
+		var said: Variant = b.get(k)
+		if said is Dictionary:
+			said = said.get(words[0], said.get(id, ""))
+		if said:
+			if k == "ask":
+				g.line = said
+			else:
+				w.set(k, said)
+	g.wish = w
+	for k: String in Data.SPECIES["person"].wants:
+		if Data.SPECIES["person"].wants[k].item == id:
+			g.need = k
+	return true
+
+
+## Nobody is there to read it: any answer will do.
+func by_itself(g: Guest, rng: Rng) -> void:
+	for i in 60:
+		if not g.tale or g.tale.over:
+			break
+		var all := g.tale.choices()
+		if all:
+			g.tale.answer(rng.int(all.size()))
+		else:
+			g.tale.next()
+	told(g)
