@@ -57,3 +57,20 @@ func test_the_till_ends_on_what_is_in_it() -> void:
 	s.key("act")
 	same(r._till._money, (r.data.save as Save).money, "the till says")
 	same(snappedf(r._paid, 0.01), snappedf((r.data.result as Night.Result).bonus, 0.01), "the bonuses went in one by one")
+
+
+func test_two_fingers_on_a_trackpad_scroll_it_and_the_credits() -> void:
+	var s := _put()
+	await frames()
+	s.key("act")
+	var c := put_up([UiCredits, {}])
+	await frames()
+	# The receipt rests at its end and can only go back, the credits start at the top.
+	for which: Array in [[s.top(), "_up", -1.0], [c.top(), "_out", 1.0]]:
+		var screen: Control = which[0]
+		var before: float = screen.get(which[1])
+		var e := InputEventPanGesture.new()
+		e.position = screen.size / 2.0
+		e.delta = Vector2(0.0, which[2])
+		screen._gui_input(e)
+		check(screen.get(which[1]) - before > 1.0, "%s moves: from %s to %s" % [which[1], before, screen.get(which[1])])

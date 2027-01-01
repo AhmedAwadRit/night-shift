@@ -24,16 +24,20 @@ static var _trying := false
 
 ## True if the program is about to start again, drawing the other way. Then nothing else should happen here.
 static func again(s: Switches) -> bool:
-	if OS.get_name() != "macOS" or Engine.get_architecture_name() != "x86_64":
+	if OS.get_name() != "macOS":
 		return false
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
+	var intel := Engine.get_architecture_name() == "x86_64"
 	var chosen: String = ProjectSettings.get_setting("drawing/version", "")
 	if RenderingServer.get_current_rendering_method() != "forward_plus":
-		if chosen in ["", version]:
+		if chosen == "" or (chosen == version and intel):
 			return false
-		print("a new version: drawing the good way, to see whether it works now")
+		# Also when somebody's files have moved from an Intel Mac to a new one.
+		print("a new version, or a new Mac: drawing the good way")
 		DirAccess.remove_absolute(PLAIN)
 		return _restart()
+	if not intel:
+		return false
 	var able := RenderingServer.get_rendering_device().limit_get(OPERATIONS as RenderingDevice.Limit) & NEEDED == NEEDED
 	var fell := not s.quiet and FileAccess.file_exists(MARK)
 	if able and not fell:

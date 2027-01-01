@@ -17,10 +17,19 @@ const float KERB_Z = -3.0;
 
 float ns_ground(vec3 p) { return p.z < KERB_Z ? ROAD : 0.0; }
 
+// The number as it is, rounded, and nothing the graphics card may fold into the next sum. (Time never runs backwards, so
+// what is mixed in is always nought, but only we know that.)
+vec2 ns_just(vec2 v) { return uintBitsToFloat(floatBitsToUint(v) ^ uvec2(uint(max(-ns_time, 0.0)))); }
+
+// A number from 0 to 1 that belongs to a place. A last digit rounded otherwise makes another number altogether, and Intel's
+// graphics cards do round otherwise when left to themselves: the puddle under the sign then ended in the middle of SHIFT.
 float ns_hash(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
+	p = ns_just(p * vec2(123.34, 456.21));
+	p = ns_just(p - floor(p));
+	vec2 q = ns_just(p * ns_just(p + 45.32));
+	p = ns_just(p + ns_just(vec2(q.x + q.y)));
+	float m = ns_just(vec2(p.x * p.y)).x;
+	return m - floor(m);
 }
 
 float ns_noise(vec2 p) {

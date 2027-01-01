@@ -70,6 +70,9 @@ for name, args in RUNS.items():
         time.sleep(4)
         while alive() and time.time() - began < 420:
             time.sleep(1)
+        if alive():
+            said += ['never finished']
+            subprocess.run(['pkill', '-9', '-f', str(exe)])
         said += ['---- started again'] + plain(kept.read_text(errors='replace') if kept.exists() else 'no log')
     (out / f'{name}.txt').write_text('\n'.join(said))
     wrong = [l for l in said if re.search(r'ERROR|mvk-error|so a box|never finished', l) and not re.search('at exit|never freed|get_singleton..." is null', l)]
@@ -89,7 +92,9 @@ for name in 'window', 'after_a_fall':
         home.mkdir()
         (home / 'drawing.txt').write_text('trying')
     subprocess.run(['open', *(['--arch', 'x86_64'] if half else []), '-a', str(app)], check=False)
-    time.sleep(100)
+    time.sleep(25)
+    subprocess.run(['screencapture', '-x', str(out / f'{name}_early.png')])
+    time.sleep(150)
     say(f'{name}:', 'running' if alive() else 'NOT RUNNING')
     subprocess.run(['screencapture', '-x', str(out / f'{name}.png')])
     say('   asked to quit:', ask('osascript', '-e', 'with timeout of 15 seconds', '-e', 'tell application "Night Shift" to quit', '-e', 'end timeout') or 'yes')

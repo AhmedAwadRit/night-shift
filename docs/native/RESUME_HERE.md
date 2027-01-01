@@ -4,6 +4,12 @@ The one progress file. Last brought up to date on 1 January 2027, 11:55. What it
 
 **The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. On 1 January 2027 the owner asked for the game to be a native download and for the GitHub page to say so. Demo 9 is released (tag `demo-9`, `NightShift-Windows.zip`), `main` was moved forward to `native`, and https://ahmedawadrit.github.io/night-shift/ is now the download page out of `site/`, with the browser version kept at `/browser/`. Push `native` after each commit without asking. A new release, `main` and the page wait for a yes. To release: a file over 100 MB cannot be pushed and the browser pane uploads at most 10 MB, so demo 9 went up in 40 MB pieces on a throwaway branch whose workflow joined them, compared the checksum and ran `gh release create`. Then change the address, number and size in `site/index.html` and `README.md` and run `npm run deploy`. When the owner asks for rest, stop everything this session started.
 
+**The Mac version** (asked for on 1 January 2027, "runs on macOS 12.7.6", to be published without asking further) is the same demo 9: `NightShift-Mac.dmg` in the same release, source tag `demo-9-mac`.
+- It is made with Godot **4.6.3**, not 4.8: 4.7 and 4.8 crash on Macs with an Intel processor (godotengine/godot#123421). So nothing in `native` may need a newer Godot than 4.6. `tools/native/mac.sh` makes it, out of the last commit, on a Mac.
+- Nobody has a Mac here. `git push -f origin native:mac-build` lets GitHub build it and play it on four Macs (`.github/workflows/mac.yml`, `tools/native/mac_try.py`); what they saw lands on the branch `mac-tests`. Delete both branches afterwards.
+- Intel Macs from before about 2016 (every one whose last macOS is 12 and that has Intel HD 5000 or 6000 or Iris 5100 or 6100) cannot do sums across pixels, which Godot's good way of drawing needs. They get the plain way: `native/game/mac_start.gd`, which starts the game again once and remembers it in `drawing.cfg` beside the saves. In 4.6.3 that way could stand still for ever, so the Intel half is made by `tools/native/mac_engine.sh` with Godot's own later correction and one for a wait at closing (`mac_engine.patch`). The first start takes a minute or two there, so `dev/boot_mac.png` says so. GitHub's Intel Mac behaves like such an old one.
+- To release: a throwaway branch with a workflow that takes the tried disk image out of that run (`gh run download`), then `gh release upload`. Then number and size in `site/index.html` and `README.md`, `npm run deploy`.
+
 **To play:** `builds/demo-9/NightShift.exe` (tag `demo-9`). Older ones are beside it and stay.
 
 ## Done from the second brief
@@ -34,6 +40,7 @@ What the owner says after playing demo 9. The next release waits for a yes.
 ## Known, not yet put right
 
 - People of the bus and the poster slide one or two pixels when they run; boots can show a speck at the hem when running.
+- The Mac version has never run on macOS 12 itself, nor on a Mac somebody was sitting at; GitHub has neither. Its trackpad was never tried by hand.
 - Nobody has listened to the sound. Exclusive full screen, a real controller and touch were never tried by hand.
 
 ## How to go on

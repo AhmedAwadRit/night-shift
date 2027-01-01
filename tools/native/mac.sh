@@ -9,7 +9,7 @@
 # 4.6.3 runs from macOS 10.15 on Intel and macOS 11 on Apple's chips. Nothing in the game may
 # therefore need a newer Godot than that.
 #
-# INTEL is the file mac_engine.sh makes: Godot's half for Intel Macs, with one correction. The half
+# INTEL is the file mac_engine.sh makes: Godot's half for Intel Macs, with two corrections. The half
 # for Apple's chips is the one Godot hands out.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -48,6 +48,8 @@ s = open(p, encoding='utf8').read()
 for a, b in (('PackedStringArray("4.8"', 'PackedStringArray("4.6"'),
              # game/mac_start.gd writes down there which way of drawing this Mac can do.
              ('[application]\n', '[application]\n\nconfig/project_settings_override="user://drawing.cfg"\n'),
+             # The first start takes long on an old Intel Mac (it prepares everything it draws), so say so meanwhile.
+             ('boot_splash/show_image=false', 'boot_splash/image="res://dev/boot_mac.png"'),
              # Vulkan on every Mac: the other one, Metal, needs macOS 13 and is not for Intel.
              ('rendering_device/driver.windows="vulkan"', 'rendering_device/driver.windows="vulkan"\nrendering_device/driver.macos="vulkan"\ntextures/vram_compression/import_etc2_astc=true')):
     assert s.count(a) == 1, a
