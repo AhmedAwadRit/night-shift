@@ -173,3 +173,7 @@ somebody is.
 
 GASPAR, the lemonade company that lent the fridge and never asked for its crates back, is made
 up. So is every other name here. No outside models, pictures or textures were used.
+
+`small.py` makes the small things that hang or stand in one place (posters, clocks, what is on the counter, neon in the
+window; their prints are in `small_prints.py`) and ships them to `native/assets/models/decor`. `extra.py` makes the
+later fittings: bargain bin, open cooler, table, weighing machine, doormat and two carpets.
