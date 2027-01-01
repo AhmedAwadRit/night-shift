@@ -39,7 +39,10 @@ func _obey() -> void:
 			s._out = true
 			s.act("done", Handmade.rightly("coffee", s.prep.order))
 		return
-	if c.path:
+	if app.ui.is_open("stockroom"):
+		app.ui.screen("stockroom").act("take", {"id": "newspaper"})
+		return
+	if c.path or c.filling:
 		return
 	match say:
 		"walk":

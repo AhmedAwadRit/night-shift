@@ -31,7 +31,8 @@ func _init(a: App, after_day := false) -> void:
 func enter() -> void:
 	var s := app.save
 	if _deliver:
-		Shop.deliver(s)
+		if not app.rules.finite:
+			Shop.deliver(s)
 		app.keep(true)
 	_knew = s.met.duplicate()
 	var w := app.world
@@ -54,6 +55,8 @@ func enter() -> void:
 	coach.say.connect(hud.hint)
 	coach.reveal.connect(app.director.reveal)
 	_know(s)
+	if night.boxes:
+		coach.tip("boxes", Data.TIPS.boxes.text, Data.TIPS.boxes.secs)
 	app.sound.scene("night", s.night, Shop.count(s, "jukebox") > 0)
 	if app.auto and app.auto.skill:
 		bot = Bot.new(night, app.auto.skill, Rng.new(5))
@@ -98,7 +101,7 @@ func tick(real: float) -> void:
 			coach.lessons.mute = not app.settings.value("hints")
 		coach.update(dt + gone)
 		app.ui.hud.teach(coach.mark(), coach.can_skip())
-		app.world.mark(night)
+		app.world.mark(null if app.ui.beside() else night)
 		app.world.till(app.save.money)
 	app.world.update(dt + gone, real, clampf(_left / STEP, 0.0, 1.0))
 
@@ -218,6 +221,11 @@ func under(at: Vector2) -> Variant:
 		near.call({"kind": "stay"}, Vector3(1.4, 1, 1.4), 1.2)
 	if night.phase == "prep":
 		near.call({"kind": "punch"}, Vector3(0.15, 1.2, night.punch_clock()[1]), 1.4)
+	if night.rules.finite:
+		for b in night.boxes:
+			if night._on_top(b) and not night.clerk.crate:
+				near.call({"kind": "box", "box": b}, Vector3(b.x, b.level * 0.236 + 0.12, b.z), 1.3)
+		near.call({"kind": "computer"}, Vector3(0.2, 1.12, night.dm.d - Night.COMPUTER), 1.3)
 	if best[0] != null and best[1] < 15.0 * u:
 		return best[0]
 	var on_: Dictionary = app.world.at(at)
@@ -261,6 +269,17 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			_made(d)
 		"prep back":
 			_made({})
+		"stockroom take":
+			night.fetch_box(d.id)
+			_out_again()
+		"stockroom back":
+			_out_again()
+		"supplier order":
+			if night.send_van(d.cart):
+				app.sound.play("buy")
+				app.ui.close("supplier")
+		"supplier back":
+			app.ui.close("supplier")
 		"keepsake taken":
 			app.director.taken(d.name, self)
 		"receipt lock_up":
@@ -344,6 +363,7 @@ func make(e: Dictionary) -> void:
 	var p := Handmade.prep(e.kind, e.order, night.save.up.get("brew", 0) > 0)
 	_top = PrepBench.make(p, w.fx)
 	on_.add_child(_top)
+	on_.set_meta("bench", true)
 	app.director.work_at(PrepBench.pose(on_, _top))
 	var s: PrepScreen = app.ui.open("prep", {
 		"prep": p, "place": func(id: String) -> Vector2: return w.on_screen(_top.place(id)) if is_instance_valid(_top) else Vector2.ZERO,
@@ -361,6 +381,7 @@ func _made(how: Dictionary) -> void:
 	var b := night.bench
 	app.ui.close("prep")
 	if is_instance_valid(_top):
+		_top.get_parent().remove_meta("bench")
 		_top.queue_free()
 	_top = null
 	app.director.stand_up()
@@ -371,6 +392,53 @@ func _made(how: Dictionary) -> void:
 		night.made(b.ref, b.id, how)
 		if not night.save.taught.has("made-" + b.id):
 			night.save.taught.append("made-" + b.id)
+
+
+# ------------------------------------------------------------- goods
+
+## Behind the curtain: nobody sees the clerk, and the shelf of boxes is for whoever holds the keys.
+func search() -> void:
+	if bot:
+		return
+	var s: UiStockroom = app.ui.open("stockroom", {"save": night.save, "size": night.box_size()})
+	app.came.emit("stockroom")
+	await app.wait(0.16)
+	if is_instance_valid(s) and app.ui.is_open("stockroom") and app.world.clerk:
+		app.world.clerk.visible = false
+
+
+func _out_again() -> void:
+	night.rummaging = false
+	app.ui.close("stockroom")
+	if app.world.clerk:
+		app.world.clerk.visible = true
+
+
+## Whatever the clerk was busy with: the shop needs them now.
+func put_away() -> void:
+	if app.ui.is_open("prep"):
+		_made({})
+	if app.ui.is_open("stockroom"):
+		_out_again()
+	app.ui.close("supplier")
+
+
+func order() -> void:
+	if bot:
+		return
+	app.ui.open("supplier", {"save": night.save, "night": true, "coming": not night.van.is_empty()})
+	app.sound.play("switch")
+	app.came.emit("supplier")
+
+
+## It is heard before it is seen.
+func van(e: Dictionary) -> void:
+	if e.on:
+		coach.tip("van", Data.TIPS.van.text, Data.TIPS.van.secs)
+		return
+	app.sound.play("car_pass", Vector3(4.0, 0.5, -4.0))
+	app.sound.play("crate_set", Vector3(1.5, 0.3, night.dm.d - 0.4), {"delay": 0.5})
+	coach.notice(Data.TIPS.van.here, 6.0)
 
 
 # ------------------------------------------------------------- before opening time
@@ -403,6 +471,7 @@ func opened() -> void:
 
 ## Morning: pay out, print the receipt, lock the door.
 func close_up() -> void:
+	put_away()
 	var r := night.finish()
 	_over = true
 	app.poor = Daytime.top_up(app.save)

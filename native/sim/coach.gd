@@ -111,10 +111,10 @@ func hear(e: Dictionary) -> void:
 		"bus-honk":
 			_tip("late")
 		"empty":
-			tip("empty", Data.TIPS.empty["machine" if Shop.is_machine(e.ref.kind) else "shelf"], Data.TIPS.empty.secs)
+			tip("empty", Data.TIPS.empty["machine" if Shop.is_machine(e.ref.kind) else "shelf" if _save.finite else "uncounted"], Data.TIPS.empty.secs)
 		"crate":
 			if e.on:
-				_tip("crate")
+				tip("crate", Data.TIPS.crate["text" if _save.finite else "uncounted"], Data.TIPS.crate.secs)
 		"refuse":
 			_tip("wrong")
 		"tube":
@@ -137,6 +137,12 @@ func hear(e: Dictionary) -> void:
 		"dawn":
 			if mends and _first:
 				_lesson_over()
+
+
+## Something that has just happened, in a few words, unless the lesson is talking.
+func notice(words: String, secs := 5.0) -> void:
+	if not (lessons and lessons.words):
+		_tell(words, secs)
 
 
 func _tip(id: String) -> void:

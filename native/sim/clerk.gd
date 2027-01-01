@@ -14,8 +14,12 @@ var mopping := false
 var hands: Array[String] = []
 ## How each of those was made that was made by hand: {id, how}, the last one last. See PrepScreen for `how`.
 var made: Array[Dictionary] = []
-## Shelves a carried crate can still fill, 0 when not carrying one.
+## Shelves a carried crate can still fill, 0 when not carrying one. Where goods are counted it is the pieces left in it.
 var crate := 0
+## What is in it, where goods are counted.
+var box := ""
+## The shelf it is being emptied onto, a piece at a time.
+var filling: SlotRef = null
 var shoes := 0.1
 ## Water on them, from walking where it has just been mopped.
 var damp := 0.0

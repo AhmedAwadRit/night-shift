@@ -126,21 +126,20 @@ static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Ar
 		line.call("Grabbed in passing", Ui.euro2(t.impulse))
 	if t.coins:
 		line.call("Coin machines", Ui.euro2(t.coins))
-	if t.stock:
+	if t.stock and not save.finite:
 		line.call("Stock used", Ui.euro2(-t.stock))
-	var counted: bool = save.get("finite") == true
-	if counted:
+	if save.finite:
 		rule.call()
 		line.call("What the goods cost", Ui.euro2(-t.cost))
 		if t.waste:
-			line.call("Broken or given away", Ui.euro2(-t.waste))
+			line.call("Broken, spilt or used", Ui.euro2(-t.waste))
 		if t.van:
 			line.call("Van in the night", Ui.euro2(-t.van))
 	rule.call()
 	for g in r.goals:
 		out.append({"kind": "goal", "a": g.name, "b": "+" + Ui.euro2(g.pay) if g.done else g.missed, "done": g.done, "pay": g.pay})
 	rule.call()
-	if counted:
+	if save.finite:
 		line.call("Left over from tonight", Ui.euro2(t.profit() + r.bonus), "sum")
 	else:
 		line.call("Made tonight", Ui.euro2(r.takings - t.stock + r.bonus), "sum")

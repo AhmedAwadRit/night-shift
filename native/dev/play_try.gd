@@ -116,6 +116,7 @@ func _coffee() -> void:
 	await _snap(1.2)
 	await t.sweep()
 	kit = was
+<<<<<<< HEAD
 
 
 ## Between nights: every page of it, and the clerk in front of the mirror.
@@ -169,7 +170,7 @@ func _paper() -> void:
 	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
 	await kit.in_mode("day")
 	var s := kit.app.save
-	s.set("finite", true)
+	s.finite = true
 	var d := UiShopStandIn.result(6)
 	var t: Tally = d.result.tally
 	t.cost = 31.4
@@ -182,3 +183,5 @@ func _paper() -> void:
 	await _snap(0.6)
 	kit.app.go(TitleMode.new(kit.app))
 	await _snap(3.0)
+=======
+>>>>>>> native

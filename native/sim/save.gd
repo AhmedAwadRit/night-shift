@@ -55,6 +55,13 @@ var hung: Dictionary[String, String] = {}
 var owned: Array[String] = []
 ## What the clerk looks like, by part. Whatever isn't in here is as it was when you came.
 var look: Dictionary = {}
+## Goods are counted, and none of this means anything until they are: see Stockroom.
+var finite := false
+## Pieces behind the curtain, and pieces paid for that come before the next opening.
+var stock: Dictionary[String, int] = {}
+var ordered: Dictionary[String, int] = {}
+## Pieces in boxes about the shop, while a night is under way. On the disk they are behind the curtain.
+var loose: Dictionary[String, int] = {}
 
 
 ## The shape the browser version keeps, key for key, so that either can be read the same way.
@@ -74,6 +81,12 @@ func to_data() -> Dictionary:
 	for k: String in ["folk", "stored", "hung", "owned", "look"]:
 		if get(k):
 			out[k] = get(k).duplicate(true)
+	if finite:
+		var all := stock.duplicate()
+		for id in loose:
+			all[id] = all.get(id, 0) + loose[id]
+		out.stock = all
+		out.ordered = ordered.duplicate()
 	return out
 
 
@@ -128,6 +141,11 @@ static func from_data(d: Dictionary) -> Save:
 				s.hung[k] = d.hung[k]
 	if d.get("owned") is Array:
 		s.owned.assign(d.owned.filter(func(q: Variant) -> bool: return q is String))
+	s.finite = d.has("stock")
+	for id: String in d.get("stock", {}):
+		s.stock[id] = int(d.stock[id])
+	for id: String in d.get("ordered", {}):
+		s.ordered[id] = int(d.ordered[id])
 	return s
 
 

@@ -41,6 +41,9 @@ func frames(n := 3) -> void:
 func screens() -> Dictionary[String, Array]:
 	var sizes := [["1280x720", "1280 × 720"], ["1600x900", "1600 × 900"]]
 	var bought := UiShopStandIn.lived_in(6)
+	var counted := UiShopStandIn.lived_in(6)
+	Stockroom.open_up(counted)
+	counted.ordered = {"water": 10} as Dictionary[String, int]
 	return {
 		"title": [UiTitle, {"night": 5, "saves": 2, "records": true, "version": "2.0.0"}],
 		"title, new": [UiTitle, {}],
@@ -64,6 +67,10 @@ func screens() -> Dictionary[String, Array]:
 		"keepsake": [UiKeepsake, {"species": "moth"}],
 		"badge": [UiKeepsake, {"species": "signal"}],
 		"manual": [UiManual, {"save": UiShopStandIn.lived_in(6)}],
+		"stockroom": [UiStockroom, {"save": counted, "size": 5}],
+		"stockroom, empty": [UiStockroom, {"save": bought, "size": 5}],
+		"supplier": [UiSupplier, {"save": counted, "night": false}],
+		"supplier, at night": [UiSupplier, {"save": counted, "night": true, "coming": true}],
 		"receipt": [UiReceipt, UiShopStandIn.result(6)],
 		"are you sure": [UiAsk, {"text": "This clears the shop you have. It can’t be put back together.", "yes": "Tear it up", "red": true}],
 		"ending": [UiLines, {"lines": Data.ENDING_GO}],

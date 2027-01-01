@@ -153,6 +153,8 @@ func event(e: Variant) -> void:
 		"restock":
 			play("restock", at)
 			handle("put", field(field(ref, "state"), "product", ""), at, {"delay": 0.16, "gain": 0.8})
+		"stocked":
+			handle("put", field(e, "id", ""), at, {"delay": 0.16, "gain": 0.7})
 		"ready":
 			play("ready", at)
 		"serve":

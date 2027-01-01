@@ -40,6 +40,15 @@ const _FAN_REACH := 1.9
 const _FAN_TAKES := 0.012
 ## Where the clock that begins the night hangs, counted from the back wall, and what it says until then.
 const CLOCK_IN := 1.72
+## The old computer on its board behind the counter, the same way.
+const COMPUTER := 2.72
+## Where boxes are left by the curtain: from the west wall and from the back wall. So many on top of each other.
+const PILES: Array[Vector2] = [Vector2(1.72, 0.34), Vector2(1.28, 0.34)]
+const STACK := 3
+## Seconds for one piece from the box to the shelf.
+const PIECE := 0.17
+## How long the van takes, before opening time and after.
+const VAN := {"prep": 7.0, "shift": 40.0}
 const EARLY := 21 * 60 + 40.0
 ## Where the pavement goes out of sight at either end, and how far from the shopfront people walk on it.
 const FAR := {"west": -6.0, "east": 15.0, "path": -1.6}
@@ -151,6 +160,13 @@ var teaching := false
 ## What is being made by hand at this moment: {ref, id, order, g}, or nothing. Nobody runs out of patience over it and no
 ## bus leaves. Whoever shows it ends it with made() or by emptying this.
 var bench := {}
+## Somebody is behind the curtain, looking for a box. Ends with fetch_box() or by setting this to false.
+var rummaging := false
+## Boxes standing about the shop.
+var boxes: Array[GoodsBox] = []
+## {t, cart}: seconds until the van is here, and what is in it, as {id: pieces}.
+var van := {}
+var _piece := 0.0
 var carry: int:
 	get:
 		return 1 + save.up.get("basket", 0) + int(Shop.has(save, "frost"))
@@ -196,6 +212,9 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 	save = save_
 	rules = rules_ if rules_ else Rules.old()
 	rng = Rng.new(seed_)
+	if rules.finite:
+		Stockroom.open_up(save)
+		save.loose.clear()
 	dm = Shop.dims(save)
 	nav = Nav.new(Shop.build_grid(save))
 	grime = Grime.new(dm.w, dm.d)
@@ -230,6 +249,9 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 		for z in range(maxi(0, floori(s.z - 1.3)), mini(dm.d - 1, floori(s.z + 1.3)) + 1):
 			for x in range(maxi(0, floori(s.x - 1.3)), mini(dm.w - 1, floori(s.x + 1.3)) + 1):
 				_in_reach[z * dm.w + x].append(s)
+	if rules.finite:
+		unload(save.ordered)
+		save.ordered.clear()
 	spots.resize(dm.spots)
 	tube_at = Shop.tube_spots(dm.w, dm.d)
 	tubes.resize(tube_at.size())
@@ -456,6 +478,10 @@ func update(dt: float, inp: NightInput) -> void:
 	_shuffle(dt)
 	_move_clerk(dt, inp)
 	clerk.target = _pick_target()
+	if rules.finite:
+		_goods(dt)
+		if inp.cycle and clerk.crate:
+			set_down()
 	if inp.cycle and clerk.hands.size() > 1:
 		var h := clerk.hands
 		if inp.cycle > 0:
@@ -819,6 +845,7 @@ func _guest(g: Guest, dt: float) -> void:
 				g.patience -= patience * (0.5 if g.seat else 1.0)
 				if g.patience <= 0.0:
 					tally.walkouts += 1
+					_lose_sale(g)
 					_trust(g, -1.0)
 					_emit({"e": "walkout", "g": g})
 					if g.species == "person":
@@ -994,6 +1021,7 @@ func _ask(g: Guest) -> void:
 ## No bus to miss and nobody to blame: a shrug, and off they go.
 func _give_up(g: Guest) -> void:
 	tally.walkouts += 1
+	_lose_sale(g)
 	g.ready = false
 	_emit({"e": "walkout", "g": g})
 	_walk_off(g)
@@ -1066,6 +1094,7 @@ func _browse_buys(g: Guest) -> void:
 		var price := Data.PRODUCTS[p].price
 		save.money += price
 		tally.impulse += price
+		tally.cost += Data.PRODUCTS[p].cost
 		_emit({"e": "impulse", "g": g, "id": p, "ref": s, "price": price})
 	for c in _coins:
 		if seen.has(c) or JsMath.hypot(c.x - g.x, c.z - g.z) > 1.9:
@@ -1276,7 +1305,7 @@ func _help(g: Guest, dt: float) -> void:
 func _lowest(under: float) -> SlotRef:
 	var best: SlotRef = null
 	for s in slots:
-		if not s.state.product or Shop.is_machine(s.kind):
+		if not s.state.product or Shop.is_machine(s.kind) or rules.finite and not Stockroom.has(save, s.state.product):
 			continue
 		var f := float(s.state.qty) / Shop.cap_of(save, s.kind)
 		if f < under:
@@ -1332,6 +1361,13 @@ func frontage(s: SlotRef, x: float, z: float, staff := true) -> PackedFloat64Arr
 
 
 func _fill(s: SlotRef) -> int:
+	if rules.finite:
+		# A helper has been behind the curtain for it.
+		var got := Stockroom.fetch(save, s.state.product, Shop.cap_of(save, s.kind) - s.state.qty)
+		s.state.qty += got
+		if got:
+			_emit({"e": "restock", "ref": s, "cost": 0.0})
+		return got
 	var cost := Data.PRODUCTS[s.state.product].cost
 	var cap := Shop.cap_of(save, s.kind)
 	var n := 0
@@ -1345,6 +1381,170 @@ func _fill(s: SlotRef) -> int:
 	tally.stock += n * cost
 	_emit({"e": "restock", "ref": s, "cost": n * cost})
 	return n
+
+
+# ------------------------------------------------------------- boxes, the stockroom and the van
+
+
+func _goods(dt: float) -> void:
+	if van:
+		van.t -= dt
+		if van.t <= 0.0:
+			var n := 0
+			var cart: Dictionary = van.cart
+			for id: String in cart:
+				n += cart[id]
+			van = {}
+			unload(cart)
+			_emit({"e": "van", "on": false, "n": n})
+	var c := clerk
+	var s := c.filling
+	if not s:
+		return
+	if not c.crate or c.box != s.state.product or s.state.qty >= Shop.cap_of(save, s.kind) or JsMath.hypot(s.x - c.x, s.z - c.z) > 1.7:
+		c.filling = null
+		return
+	_piece -= dt
+	if _piece > 0.0:
+		return
+	_piece = PIECE
+	c.crate -= 1
+	s.state.qty += 1
+	_emit({"e": "stocked", "id": c.box, "ref": s, "left": c.crate})
+	if not c.crate:
+		_arms_free()
+	_count_loose()
+
+
+## Pieces that fit in a box, or on the trolley.
+func box_size() -> int:
+	return Stockroom.BOX * (2 if save.up.get("trolley", 0) else 1)
+
+
+## Out from behind the curtain with a box of this. False if there is none.
+func fetch_box(id: String) -> bool:
+	rummaging = false
+	var n := Stockroom.fetch(save, id, box_size())
+	if not n:
+		return false
+	_take_up(id, n)
+	return true
+
+
+func _lift(b: GoodsBox) -> void:
+	boxes.erase(b)
+	for o in boxes:
+		if o.x == b.x and o.z == b.z and o.level > b.level:
+			o.level -= 1
+	_take_up(b.id, b.n)
+
+
+func _take_up(id: String, n: int) -> void:
+	_empty_hands()
+	clerk.box = id
+	clerk.crate = n
+	_count_loose()
+	_emit({"e": "crate", "on": true})
+
+
+func _arms_free() -> void:
+	clerk.crate = 0
+	clerk.box = ""
+	clerk.filling = null
+	_count_loose()
+	_emit({"e": "crate", "on": false})
+
+
+## The box goes on the floor beside you, out of the way.
+func set_down() -> void:
+	var c := clerk
+	if not c.crate:
+		return
+	if rules.finite:
+		var b := GoodsBox.new(c.box, c.crate, 0.27, clampf(c.z + 0.62, 0.9, dm.d - 1.3))
+		if not _staff_side():
+			var n := nav.nearest(c.x + _fx * 0.55, c.z + _fz * 0.55, true)
+			b.x = clampf(c.x + _fx * 0.55, n.x + 0.28, n.x + 0.72)
+			b.z = clampf(c.z + _fz * 0.55, n.y + 0.28, n.y + 0.72)
+		for o in boxes:
+			if JsMath.hypot(o.x - b.x, o.z - b.z) < 0.3:
+				b.x = o.x
+				b.z = o.z
+				b.level = maxi(b.level, o.level + 1)
+		boxes.append(b)
+	_arms_free()
+
+
+func _on_top(b: GoodsBox) -> bool:
+	return not boxes.any(func(o: GoodsBox) -> bool: return o.x == b.x and o.z == b.z and o.level > b.level)
+
+
+## {id: pieces} as boxes by the curtain, with what its shelf needs most on top. What finds no room there goes behind it.
+func unload(cart: Dictionary) -> void:
+	var ids := cart.keys()
+	var full := func(id: String) -> float:
+		var s := Stockroom.shelves(save, id)
+		return float(s.out) / s.room if s.room else 2.0
+	ids.sort_custom(func(a: String, b: String) -> bool: return full.call(a) > full.call(b))
+	for id: String in ids:
+		var left: int = cart[id]
+		while left > 0:
+			_pile_up(id, mini(left, Stockroom.BOX))
+			left -= Stockroom.BOX
+	_count_loose()
+
+
+func _pile_up(id: String, n: int) -> void:
+	for p in PILES:
+		var z := dm.d - p.y
+		var high := boxes.filter(func(b: GoodsBox) -> bool: return b.x == p.x and b.z == z).size()
+		if high < STACK:
+			boxes.append(GoodsBox.new(id, n, p.x, z, high))
+			return
+	Stockroom.put(save, id, n)
+
+
+## Pays for {id: boxes} and sends for it. False if there is not enough money, or the van is out already.
+func send_van(cart: Dictionary) -> bool:
+	if van or not Stockroom.order(save, cart, true):
+		return false
+	tally.van += Stockroom.EXPRESS
+	var pieces := {}
+	for id: String in cart:
+		pieces[id] = cart[id] * Stockroom.BOX
+	van = {"t": VAN["prep" if phase == "prep" else "shift"], "cart": pieces}
+	_count_loose()
+	_emit({"e": "van", "on": true})
+	return true
+
+
+## Every box goes behind the curtain.
+func _clear_away() -> void:
+	_count_loose()
+	for id in save.loose:
+		Stockroom.put(save, id, save.loose[id])
+	boxes.clear()
+	van = {}
+	rummaging = false
+	clerk.crate = 0
+	clerk.box = ""
+	clerk.filling = null
+	_count_loose()
+
+
+func _count_loose() -> void:
+	var all := save.loose
+	all.clear()
+	for b in boxes:
+		all[b.id] = all.get(b.id, 0) + b.n
+	if clerk.crate:
+		all[clerk.box] = all.get(clerk.box, 0) + clerk.crate
+	for id: String in van.get("cart", {}):
+		all[id] = all.get(id, 0) + van.cart[id]
+
+
+func _lose_sale(g: Guest) -> void:
+	tally.lost += Data.PRODUCTS[g.want().item].price
 
 
 # ------------------------------------------------------------- when it goes wrong
@@ -1477,6 +1677,7 @@ func _knock(n: int) -> void:
 		if not s.state.qty:
 			continue
 		s.state.qty -= 1
+		tally.waste += Data.PRODUCTS[s.state.product].cost
 		var x := s.x + rng.range(-0.6, 0.6)
 		grime.splash(x, s.z + rng.range(0.4, 0.8), 0.3, 0.35, 0.0, rng)
 		_emit({"e": "knock", "id": s.state.product, "ref": s})
@@ -1537,6 +1738,8 @@ func offer(g: Guest) -> void:
 		tip = (0.5 if how.grade == "right" else 0.0) + _half((price * 0.32 * hurry + (0.6 if perfect else 0.0) + lamp) * _mult + (mini(6, streak - 1) * 0.5 if perfect else 0.0))
 	save.money += price + tip
 	tally.sales += price
+	tally.cost += Data.PRODUCTS[id].cost
+	tally.botched += int(how.grade == "wrong")
 	tally.tips += tip
 	tally.served += 1
 	if perfect:
@@ -1756,6 +1959,10 @@ func where(target: Dictionary) -> PackedFloat64Array:
 			return [target.ref.x, target.ref.z]
 		"stock":
 			return [Shop.STOCK_X, Shop.stock_z(dm.d)]
+		"box":
+			return [target.box.x, target.box.z]
+		"computer":
+			return [0.1, dm.d - COMPUTER]
 		"tube":
 			return tube_at[target.i]
 		"ice":
@@ -1817,6 +2024,13 @@ func _pick_target() -> Variant:
 		best = {"kind": "slot", "ref": slot}
 	if _nearer(Shop.STOCK_X - 0.2, Shop.stock_z(dm.d), 1.05, 0.1):
 		best = {"kind": "stock"}
+	if rules.finite:
+		if not c.crate:
+			for b in boxes:
+				if _on_top(b) and _nearer(b.x, b.z, 1.0, 0.0):
+					best = {"kind": "box", "box": b}
+		if staff and _nearer(0.15, dm.d - COMPUTER, 0.9, -0.1):
+			best = {"kind": "computer"}
 	if c.hands.has("bulb"):
 		for i in tubes.size():
 			if tubes[i] < 0.5 and _nearer(tube_at[i][0], tube_at[i][1], 1.5, -1.1):
@@ -1846,13 +2060,23 @@ func interact(target: Variant) -> void:
 	match target.kind:
 		"guest":
 			if c.crate and not target.guest.ready:
-				c.crate = 0
-				_emit({"e": "crate", "on": false})
+				set_down()
 			offer(target.guest)
 		"punch":
 			_emit({"e": "punch"})
 		"slot":
 			_use_slot(target.ref)
+		"box":
+			_lift(target.box)
+		"computer":
+			_emit({"e": "computer"})
+		"stock" when rules.finite:
+			if c.crate:
+				Stockroom.put(save, c.box, c.crate)
+				_arms_free()
+			else:
+				rummaging = true
+				_emit({"e": "stockroom"})
 		"stock":
 			if c.crate:
 				c.crate = 0
@@ -1862,10 +2086,12 @@ func interact(target: Variant) -> void:
 			_emit({"e": "crate", "on": c.crate > 0})
 		"tube":
 			_use_up("bulb")
+			tally.waste += Data.PRODUCTS.bulb.cost
 			tubes[target.i] = 1.0
 			_emit({"e": "tube", "i": target.i, "on": true})
 		"ice":
 			_use_up("salt")
+			tally.waste += Data.PRODUCTS.salt.cost
 			target.zone.t = 0.0
 			_emit({"e": "salted"})
 		"board":
@@ -1881,6 +2107,8 @@ func interact(target: Variant) -> void:
 ## Everything in your hands goes back where it lives.
 func put_down() -> void:
 	_empty_hands()
+	if rules.finite:
+		_clear_away()
 	clerk.crate = 0
 
 
@@ -1903,6 +2131,16 @@ func _use_up(id: String) -> void:
 
 func _use_slot(s: SlotRef) -> void:
 	var c := clerk
+	if c.crate and rules.finite:
+		if Shop.is_machine(s.kind):
+			set_down()
+		elif s.state.product == c.box and s.state.qty < Shop.cap_of(save, s.kind):
+			c.filling = s
+			_piece = 0.0
+			return
+		else:
+			_emit({"e": "full", "ref": s})
+			return
 	if c.crate:
 		if not s.state.product:
 			return
@@ -2013,6 +2251,7 @@ func made(s: SlotRef, id: String, how: Dictionary) -> void:
 		if c.hands[-1] == id:
 			c.hands.pop_back()
 			_how_of(id)
+			tally.waste += Data.PRODUCTS[id].cost
 		else:
 			_reshelve(c.hands.pop_back())
 	save.money = maxf(0.0, save.money - Data.PRODUCTS[id].cost)
@@ -2038,6 +2277,8 @@ func _reshelve(id: String, at: SlotRef = null) -> void:
 				at = s
 	if at and at.state.qty < (8 if at.kind == "backbar" else maxi(1, Data.FIXTURES[at.kind].cap)):
 		at.state.qty += 1
+	elif rules.finite and not (at and Shop.is_machine(at.kind)):
+		Stockroom.put(save, id, 1)
 	if rules.by_hand and at and Shop.is_machine(at.kind):
 		var all: Array = _standing.get_or_add(at, [])
 		all.append(_how_of(id))
@@ -2061,6 +2302,10 @@ func walk_to(x: float, z: float, then: Variant = null) -> bool:
 				p = frontage(then.ref, c.x, c.z)
 			"stock":
 				p = [0.6, Shop.stock_z(dm.d)]
+			"computer":
+				p = [0.62, dm.d - COMPUTER]
+			"box":
+				p = [then.box.x, then.box.z - 0.55] if then.box.z > dm.d - 0.6 else [then.box.x, then.box.z]
 			"stay":
 				p = [0.55, 1.5]
 			"punch":
@@ -2163,6 +2408,8 @@ func finish() -> Result:
 			met += 1
 			r.bonus += g.pay
 	_empty_hands()
+	if rules.finite:
+		_clear_away()
 	save.money += r.bonus
 	r.night = save.night
 	r.tally = tally

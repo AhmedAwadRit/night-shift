@@ -35,6 +35,8 @@ var _route: Array[PackedFloat64Array] = []
 var _stuck := 0.0
 ## At the machine, for so long already.
 var _busy := 0.0
+## What it has gone behind the curtain for.
+var _fetch := ""
 var _inp := NightInput.new()
 
 
@@ -56,6 +58,14 @@ func step(dt: float) -> NightInput:
 			_busy = 0.0
 			var b := _n.bench
 			_n.made(b.ref, b.id, Handmade.rightly(b.id, b.order))
+		return i
+	if _n.rummaging:
+		_busy += dt
+		if _busy > 1.5:
+			_busy = 0.0
+			_n.fetch_box(_fetch)
+		return i
+	if c.filling:
 		return i
 	# Following a mopping route.
 	if _route:
@@ -109,7 +119,12 @@ func _decide(i: NightInput) -> void:
 	for g in n.guests:
 		if g.state == "waiting" or g.state == "stranded":
 			live.append(g)
-	if n.phase == "prep" and not n.clerk.crate and _zone_dirt() <= 0.09 and not (n.save.money > 14.0 and _low(0.7)):
+	if n.rules.finite and (not live or c.crate):
+		var job := _errand(0.99 if n.phase == "prep" else 0.45)
+		if job:
+			n.walk_to(0.0, 0.0, job)
+			return
+	if n.phase == "prep" and not n.clerk.crate and _zone_dirt() <= 0.09 and (n.rules.finite or not (n.save.money > 14.0 and _low(0.7))):
 		# Everything is as it should be. Over to the clock.
 		if JsMath.hypot(c.x - 0.62, c.z - n.punch_clock()[1]) > 0.5:
 			n.walk_to(0.62, n.punch_clock()[1])
@@ -175,6 +190,13 @@ func _decide(i: NightInput) -> void:
 			return
 		if Shop.is_machine(empty.kind):
 			return
+		if n.rules.finite:
+			if Stockroom.has(n.save, id):
+				_fetch = id
+				n.walk_to(0.0, 0.0, {"kind": "stock"})
+			else:
+				_picks[g.id] = "sandwich" if id != "sandwich" else "water"
+			return
 		if n.save.money < Data.PRODUCTS[id].cost:
 			_picks[g.id] = "sandwich"
 			return
@@ -184,7 +206,7 @@ func _decide(i: NightInput) -> void:
 			n.walk_to(0.0, 0.0, {"kind": "stock"})
 		return
 	# Quiet. Tidy up, then stand at the till.
-	if c.crate:
+	if c.crate and not n.rules.finite:
 		var low := _low(0.99)
 		if low and n.save.money >= Data.PRODUCTS[low.state.product].cost:
 			n.walk_to(0.0, 0.0, {"kind": "slot", "ref": low})
@@ -195,13 +217,35 @@ func _decide(i: NightInput) -> void:
 		_route = _lanes(n.phase == "dawn")
 		if _route:
 			return
-	if n.save.money > (14.0 if n.phase == "prep" else 4.0) and _low(0.7 if n.phase == "prep" else 0.45):
+	if not n.rules.finite and n.save.money > (14.0 if n.phase == "prep" else 4.0) and _low(0.7 if n.phase == "prep" else 0.45):
 		n.walk_to(0.0, 0.0, {"kind": "stock"})
 		return
 	if JsMath.hypot(c.x - 0.5, c.z - 3.3) > 0.6:
 		n.walk_to(0.5, 3.3)
 	elif _hurry and n.bus.phase == "away":
 		i.skip = true
+
+
+## Where goods are counted: what there is to carry, as a thing to walk to, or nothing.
+func _errand(under: float) -> Dictionary:
+	var n := _n
+	var c := n.clerk
+	if c.crate:
+		for s in n.slots:
+			if s.state.product == c.box and s.state.qty < Shop.cap_of(n.save, s.kind) and n.frontage(s, c.x, c.z):
+				return {"kind": "slot", "ref": s}
+		return {"kind": "stock"}
+	for b in n.boxes:
+		if n._on_top(b):
+			return {"kind": "box", "box": b}
+	var best: SlotRef = null
+	for s in n.slots:
+		if s.state.product and not Shop.is_machine(s.kind) and Stockroom.has(n.save, s.state.product) and float(s.state.qty) / Shop.cap_of(n.save, s.kind) < under and (not best or s.state.qty < best.state.qty):
+			best = s
+	if not best:
+		return {}
+	_fetch = best.state.product
+	return {"kind": "stock"}
 
 
 ## The place with fewest left, of those less full than this.
@@ -273,6 +317,9 @@ static func day_shift(s: Save, keep := 12.0) -> Array[String]:
 		var free := Daytime.free_place(s, p)
 		if free:
 			Shop.assign(s, free, p)
+	if s.finite:
+		# Goods first: a wider mop sells nothing.
+		Stockroom.order(s, Stockroom.usual(s, 4.0))
 	for u in _WISH:
 		var lv: int = s.up.get(u, 0)
 		var steps := Data.UPGRADES[u].steps
@@ -280,5 +327,6 @@ static func day_shift(s: Save, keep := 12.0) -> Array[String]:
 			Daytime.buy_upgrade(s, u)
 	if s.night >= 3 and s.money > 260.0 and not Shop.count(s, "plant"):
 		Daytime.buy_fixture(s, "plant")
-	Shop.deliver(s)
+	if not s.finite:
+		Shop.deliver(s)
 	return Shop.missing_stock(s)

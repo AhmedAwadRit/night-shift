@@ -347,4 +347,8 @@ static func _wrong_with(d: Variant) -> String:
 	if not _all(d.get("history"), func(q: Variant) -> bool:
 		return q is Dictionary and ["night", "served", "total", "goals"].all(func(k: String) -> bool: return _is_whole(q.get(k), 0, 1e6)) and _is_number(q.get("takings"))):
 		return "the record of past nights makes no sense"
+	for k: String in ["stock", "ordered"]:
+		var q: Variant = d.get(k, {})
+		if not q is Dictionary or not q.keys().all(func(id: Variant) -> bool: return id is String and Data.PRODUCTS.has(id) and _is_whole(q[id], 0, 1e5)):
+			return "the stockroom makes no sense"
 	return ""

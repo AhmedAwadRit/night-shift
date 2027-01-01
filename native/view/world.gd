@@ -62,6 +62,8 @@ const Street := preload("res://view/street/street.gd")
 const Ice := preload("res://view/room/ice.gd")
 const PunchClock := preload("res://view/room/punch_clock.gd")
 const Hung := preload("res://view/room/hung.gd")
+const Computer := preload("res://view/room/computer.gd")
+const Boxes := preload("res://view/room/boxes.gd")
 
 const MONEY := ["#ffe14a", "#fff6c8", "#ffb21e"]
 const BULB := ["#ffffff", "#ffe9b8", "#ffd34d"]
@@ -75,6 +77,8 @@ const BREATH := 0.035
 var _save: Save
 var _shell: Shell
 var _punch: PunchClock
+var _computer: Computer
+var _boxes := Boxes.new()
 var _shell_key := ""
 var _floor_key := ""
 var _fittings: Fittings
@@ -120,7 +124,7 @@ func _init() -> void:
 	_street = Street.new(stage)
 	_street.car_coming.connect(car_coming.emit)
 	_people.name = "People"
-	for n: Node in [_street, _fittings, _hung, _people, _ice, fx, _marks]:
+	for n: Node in [_street, _fittings, _hung, _people, _ice, fx, _marks, _boxes]:
 		stage.world.add_child(n)
 
 
@@ -166,6 +170,9 @@ func _build(dm: Shop.Dims) -> void:
 	_punch = PunchClock.new()
 	_punch.position = Vector3(0.02, PunchClock.HIGH, dm.d - Night.CLOCK_IN)
 	_shell.add_child(_punch)
+	_computer = Computer.new()
+	_computer.position = Vector3(0.02, Computer.HIGH, dm.d - Night.COMPUTER)
+	_shell.add_child(_computer)
 	_shell.front.visible = _front
 	_shell.clock(_clock)
 	_shell.open(_door)
@@ -200,7 +207,8 @@ func _lay_floor() -> void:
 ## A tidy shop between nights, the clerk behind the counter. `light` is how light it is outside.
 func start_day(light := 0.24) -> void:
 	end_night()
-	planned = true
+	# Goods that are counted are shown as they are.
+	planned = not _save.finite
 	daylight = light
 	_light = light
 	_deep = 0.0
@@ -237,6 +245,7 @@ func start_night(n: Night) -> void:
 	_clock = n.clock
 	_shell.clock(_clock)
 	_punch.wait_for_it(n.phase == "prep")
+	_boxes.show_all(n.boxes, 0.0, true)
 	_get_models_in()
 
 
@@ -259,6 +268,7 @@ func end_night() -> void:
 	_dead.fill(0)
 	_failing.fill(0.0)
 	_machines.clear()
+	_boxes.clear()
 	_ice.clear()
 	fx.clear()
 	_street.clear()
@@ -357,6 +367,9 @@ func update(dt: float, shown := -1.0, between := 1.0) -> void:
 		_guests(dt, between)
 		if clerk:
 			clerk.tick(night.clerk, dt, between)
+			if clerk._crate and night.rules.finite:
+				Boxes.fill(clerk._crate, night.clerk.box, night.clerk.crate)
+		_boxes.show_all(night.boxes, dt)
 		_things()
 	elif clerk and _idle:
 		clerk.was = IDLE_AT
@@ -520,7 +533,7 @@ func _show_floor(g: Grime) -> void:
 ## the pickled things on the floor. Call it for every event, before asking for any place below.
 ## Sound, words and camera are not in here.
 func hear(e: Dictionary) -> void:
-	var v: GuestView = _views.get(e.g.id) if e.has("g") else null
+	var v: GuestView = _views.get(e.g.id) if e.get("g") else null
 	match e.e:
 		"take":
 			# The shelf is one short at once: the thing itself goes with the hand.
@@ -536,6 +549,10 @@ func hear(e: Dictionary) -> void:
 				count(e.id)
 		"restock":
 			_restock(e.ref)
+		"stocked":
+			var to := slot_place(e.ref) + Vector3(randf_range(-0.14, 0.14), 0, 0)
+			var from := clerk._crate.global_position + Vector3(0, 0.2, 0) if clerk and clerk._crate else hands_place()
+			fx.fly(e.id, from, to, 0.2, 0.3, count.bind(e.id))
 		"ready":
 			count(e.ref.state.product)
 		"impulse":
@@ -747,6 +764,9 @@ func mark(n: Night) -> void:
 			"tube":
 				where = Vector2(n.tube_at[t.i][0], n.tube_at[t.i][1])
 				size = 1.3
+			"box":
+				where = Vector2(t.box.x, t.box.z)
+				size = 0.66
 	_marks.ring(where, Vector2.ONE * size * (1.0 + sin(_seen_t * 6.0) * BREATH))
 
 
@@ -851,6 +871,10 @@ func prompt_place(target: Dictionary) -> Vector3:
 			return Vector3(1.4, 1.2, 1.42)
 		"punch":
 			return Vector3(0.2, PunchClock.HIGH, _punch.position.z)
+		"computer":
+			return Vector3(0.3, Computer.HIGH + 0.2, _computer.position.z)
+		"box":
+			return Vector3(target.box.x, (target.box.level + 1) * Boxes.HIGH, target.box.z)
 	return hands_place()
 
 

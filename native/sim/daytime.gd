@@ -110,7 +110,7 @@ static func fetch(s: Save, kind: String, x: int, z: int, rot: int) -> Placed:
 
 
 ## Everything buying and arranging can change, so that the last step can be taken back.
-const ARRANGED: Array[String] = ["money", "fixtures", "backbar", "up", "style", "nextUid", "stored", "hung", "owned", "look"]
+const ARRANGED: Array[String] = ["money", "fixtures", "backbar", "up", "style", "nextUid", "stored", "hung", "owned", "look", "stock", "ordered"]
 
 
 static func mark(s: Save) -> Dictionary:
@@ -140,6 +140,8 @@ static func back_to(s: Save, was: Dictionary) -> void:
 	s.hung = t.hung
 	s.owned = t.owned
 	s.look = t.look
+	s.stock = t.stock
+	s.ordered = t.ordered
 
 
 # ------------------------------------------------------------- small things
@@ -185,7 +187,9 @@ static func sell_fixture(s: Save, uid: int) -> float:
 	var back := Data.FIXTURES[f.kind].price
 	if not Shop.is_machine(f.kind):
 		for q in f.slots:
-			if q.product:
+			if q.product and s.finite:
+				Stockroom.put(s, q.product, q.qty)
+			elif q.product:
 				back += q.qty * Data.PRODUCTS[q.product].cost
 	s.fixtures.erase(f)
 	s.money += back

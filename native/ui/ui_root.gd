@@ -36,6 +36,8 @@ const SCREENS: Dictionary[String, GDScript] = {
 	"lines": preload("res://ui/screens/lines.gd"),
 	"talk": preload("res://talk/talk_screen.gd"),
 	"prep": preload("res://prep/prep_screen.gd"),
+	"stockroom": preload("res://ui/screens/stockroom.gd"),
+	"supplier": preload("res://ui/screens/supplier.gd"),
 }
 ## These put themselves away. Everything else waits for the game, which may want the dark first.
 const CLOSES := {
@@ -43,9 +45,9 @@ const CLOSES := {
 	"keepsake": ["taken"], "ask": ["yes", "no"],
 }
 ## These lie beside the shop rather than over it: it goes on behind them, slowly.
-const BESIDE: Array[String] = ["talk", "prep"]
+const BESIDE: Array[String] = ["talk", "prep", "stockroom", "supplier"]
 ## The rest come with a sound of their own.
-const PAPERS: Array[String] = ["saves", "records", "credits", "licences", "settings", "who", "manual"]
+const PAPERS: Array[String] = ["saves", "records", "credits", "licences", "settings", "who", "manual", "stockroom"]
 
 var layer := UiLayer.new()
 var hud := UiNightHud.new()

@@ -1378,7 +1378,7 @@ func _carry(at_once: bool) -> void:
 			var row: Array = HANDS[h.hand][0]
 			var tilt := 0.0
 			var arms: bool = _act != null and _has_arms() and not manner.carved
-			if arms and h.node == _busy_with:
+			if arms and h.node == _busy_with and _act.info.has("thing"):
 				var f := int(_act.frame(_act_t))
 				row = _act.info.thing[mini(f, _act.info.thing.size() - 1)]
 				if _act.info.has("tilt"):

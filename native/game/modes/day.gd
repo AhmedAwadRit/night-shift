@@ -32,6 +32,8 @@ func _init(a: App) -> void:
 
 func enter() -> void:
 	app.director.reset()
+	if app.rules.finite:
+		Stockroom.open_up(app.save)
 	var w := app.world
 	w.set_save(app.save)
 	w.front(false)
@@ -81,11 +83,17 @@ func _next_letter() -> void:
 func heard(screen: String, what: String, d: Dictionary) -> void:
 	if screen == "note" and what == "done":
 		_next_letter()
+	var s := app.save
+	if screen == "supplier":
+		_supply(what, d)
 	if screen != "day":
 		return
+<<<<<<< HEAD
 	var s := app.save
 	if what in ["put_out", "assign", "turn", "sell", "upgrade", "style", "sign", "store", "hang", "wear", "dye"]:
 		_step()
+=======
+>>>>>>> native
 	match what:
 		"tab":
 			_look_at_clerk(d.tab == "you")
@@ -115,6 +123,10 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 				app.shut("Night %d" % s.night, NightMode.new(app, true))
 		"notes":
 			app.open_notes()
+		"order":
+			app.ui.open("supplier", {"save": s, "night": false})
+			app.sound.play("ui_open")
+			app.came.emit("supplier")
 		"menu":
 			app.open_settings()
 		"select":
@@ -171,6 +183,7 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			_panel.refresh({"moving": null})
 
 
+<<<<<<< HEAD
 # ------------------------------------------------------------- taking it back
 
 ## Something is about to change. A step that came to nothing is not one: see _count().
@@ -225,6 +238,22 @@ func _store(f: Placed) -> void:
 	Daytime.store_fixture(app.save, f.uid)
 	_done("putback")
 	_puff(f.x + fp.w / 2.0, 0.4, f.z + fp.d / 2.0)
+=======
+func _supply(what: String, d: Dictionary) -> void:
+	if what != "back":
+		_step()
+	match what:
+		"order":
+			if Stockroom.order(app.save, d.cart):
+				app.ui.close("supplier")
+				_done("buy")
+		"cancel":
+			Stockroom.cancel(app.save)
+			_done("putback")
+			app.ui.screen("supplier").refresh({"save": app.save})
+		"back":
+			app.ui.close("supplier")
+>>>>>>> native
 
 
 func _fixture(uid: int) -> Placed:
