@@ -2,7 +2,18 @@ class_name UiHint
 extends Control
 ## A small pink note, stuck to the till: one hint at a time, in Odete's hand, because she would.
 
+## Clicked, where there is something to put aside.
+signal skipped
+
 var text := ""
+## Can be put aside: the key that does it stands in the corner.
+var can_skip := false:
+	set(v):
+		if v == can_skip:
+			return
+		can_skip = v
+		mouse_filter = MOUSE_FILTER_STOP if v else MOUSE_FILTER_IGNORE
+		lay()
 var _ink: UiInk
 var _gone := 0.0
 
@@ -34,8 +45,14 @@ func lay() -> void:
 	if not text:
 		return
 	_ink = UiInk.even(text, "hand", size.x - 17.0)
-	size.y = _ink.size.y + 24.0
+	size.y = _ink.size.y + 24.0 + (14.0 if can_skip else 0.0)
 	queue_redraw()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if can_skip and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		skipped.emit()
 
 
 func _process(dt: float) -> void:
@@ -51,3 +68,11 @@ func _draw() -> void:
 		return
 	Ui.nine(self, "pink", Rect2(Vector2.ZERO, size))
 	_ink.draw(self, Vector2(8, 11), Ui.PEN)
+	if can_skip:
+		var f := Ui.face("label")
+		var cap := UiKeys.cap("skip")
+		var y := size.y - 24.0
+		var x := size.x - 10.0 - f.wide("Skip")
+		Ui.text(self, "label", Vector2(x, y + floorf((UiKeys.HIGH - f.cap) / 2.0)), "Skip", Color(Ui.PEN, 0.75))
+		if cap:
+			UiKeys.draw(self, cap, Vector2(x - UiKeys.wide(cap) - 4.0, y), "your")

@@ -445,6 +445,16 @@
   "person": {
     "hello": ["Evening.", "Oh good, you're open.", "Hi. Long night?"],
     "chat": [
+      { "say": "Somebody's drawn a face on the timetable. It suits it." },
+      { "say": "I only came in for the light. And the other thing. Mostly the light." },
+      { "say": "The driver waved at me. I don't know him. I waved back, obviously." },
+      { "say": "I've been up since four. I couldn't tell you which four." },
+      { "say": "There's one shoe on the back seat. It's been on there since March." },
+      { "say": "Your clock's two minutes fast. Don't change it. I need them." },
+      { "say": "I'll be honest, I thought this was the chemist." },
+      { "say": "If anybody asks, I was at work." },
+      { "say": "Do you get used to the hum? I think I've got used to it just now." },
+      { "say": "I fell asleep and went round twice. It's nicer the second time." },
       {"say": "Everyone on that bus is asleep or pretending."},
       {"say": "I missed the last one by a second. He saw me. He saw me running."},
       {"say": "Is it always this quiet? No, leave it. It's nice."},

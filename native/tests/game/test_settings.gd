@@ -23,7 +23,7 @@ func test_what_is_changed_comes_back() -> void:
 	var other := {
 		"master": 0.3, "music": 0.0, "sfx": 1.0, "voices": 0.25, "ambience": 0.5, "interface": 0.1, "detail": 540, "window": "borderless", "size": "1600x900",
 		"vsync": false, "relaxed": true, "need_icons": true, "hints": false, "keys": "always", "text_size": 2, "plain_hand": true, "colours": "blue", "smaller": 1,
-		"flicker": false, "shake": false, "motion": false, "mop": "toggle", "quality": 1,
+		"flicker": false, "shake": false, "motion": false, "mop": "toggle", "quality": 1, "knows": true,
 	}
 	var s := _new()
 	s.read()

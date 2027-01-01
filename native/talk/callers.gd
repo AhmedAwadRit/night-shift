@@ -1,7 +1,7 @@
 class_name Callers
 extends RefCounted
 ## The people with a story of their own, in the rules of a night: when they come, and what follows from what was said at
-## the counter. And what the regulars come out with before they order.
+## the counter. And what the regulars come out with once they have been served.
 ##
 ## Night emits {e: "story", g} when somebody begins to talk. Whoever shows it takes g.tale (Talk) through to its end and
 ## then calls told(g). Without anybody to show it, by_itself(g, rng) answers something.
@@ -52,32 +52,79 @@ static func plan(s: Save, buses: Array[Routes.BusPlan], visits: Array[Footfall.V
 		buses[best].gap = maxf(buses[best].gap, v.at + 30.0)
 
 
-## Spoken to. True if they begin with something other than an order.
+## Spoken to. True if they begin with something other than an order. Nothing here may give away what somebody is: that is
+## for the floor to say.
 func first_words(g: Guest) -> bool:
+	if g.stays:
+		g.tale = _small[g.id].talk
+		_begin(g)
+		return true
 	if g.chatted:
 		return false
 	g.chatted = true
-	var f := facts(g)
 	if g.folk:
-		g.tale = Folk.talk(night.save, g.folk, f)
+		g.tale = Folk.talk(night.save, g.folk, facts(g))
 		_begin(g)
 		return true
-	# Not everybody, and nobody while others are waiting to be asked.
-	if luck.randf() > 0.42 or night.guests.any(func(o: Guest) -> bool: return o != g and o.state == "waiting" and o.ready):
+	if night.teaching or _others_wait(g):
 		return false
-	var what := Folk.small_talk(night.save, g.species, f, luck)
-	if not what:
+	var b := Folk.book()
+	var says := ""
+	var dice := luck.randf()
+	if g.open and dice < 0.6:
+		says = _one_of(b.REGULARS[g.species].hello)
+	elif dice < 0.1 and night.slots.any(func(s: SlotRef) -> bool: return s.state.product != "" and s.state.qty == 0 and not Shop.is_machine(s.kind)):
+		says = _one_of(b.EMPTY)
+	elif dice > 0.94 and night.save.night > 3:
+		says = _one_of(b.AGAIN)
+	if not says:
 		return false
-	_small[g.id] = what
-	if what.has("talk"):
-		g.tale = what.talk
-		_begin(g)
-		return true
-	g.says = Guest.Says.new(what.say, "chat")
-	g.answer = clampf(what.say.length() / 15.0, 1.8, 4.2)
-	Folk.heard(night.save, g.species, what)
+	g.says = Guest.Says.new(says, "chat")
+	g.answer = clampf(says.length() / 18.0, 1.4, 3.2)
 	night._emit({"e": "chat", "g": g})
 	return true
+
+
+## Served. Something for the way out, or, from somebody with no bus to catch, something to talk about: true if they stay
+## at the counter for that. Nobody has to listen.
+func last_words(g: Guest) -> bool:
+	if g.stays or g.folk or g.says and g.says.tone == "upset" or night.teaching or luck.randf() > (0.2 if g.species == "person" else 0.45):
+		return false
+	var what := Folk.small_talk(night.save, g.species, facts(g), luck)
+	if what.has("talk"):
+		if g.bus >= 0 or g.spot < 0 or _others_wait(g):
+			return false
+		_small[g.id] = what
+		g.stays = true
+		g.ready = true
+		g.says = null
+		g.state = "waiting"
+		g.t = 0.0
+		night._emit({"e": "at-counter", "g": g})
+		return true
+	if what.has("say"):
+		_small[g.id] = what
+	return false
+
+
+## On the way to the door.
+func parting(g: Guest) -> void:
+	var what: Dictionary = _small.get(g.id, {})
+	if what.has("say"):
+		_small.erase(g.id)
+		g.says = Guest.Says.new(what.say, "chat")
+		Folk.heard(night.save, g.species, what)
+		night._emit({"e": "chat", "g": g})
+	elif not g.folk:
+		Folk.of(night.save, g.species, true).last = night.save.night
+
+
+func _others_wait(g: Guest) -> bool:
+	return night.guests.any(func(o: Guest) -> bool: return o != g and (o.state == "waiting" or o.state == "stranded"))
+
+
+func _one_of(all: Array) -> String:
+	return all[luck.randi() % all.size()]
 
 
 func facts(g: Guest) -> Dictionary:
@@ -99,7 +146,10 @@ func told(g: Guest) -> void:
 		return
 	if not g.folk:
 		Folk.heard(night.save, g.species, _small.get(g.id, {}))
-		night._ask(g)
+		_small.erase(g.id)
+		# Somebody listened.
+		night._trust(g, 0.5 * t.done_of("trust").size())
+		night._depart(g)
 		return
 	g.told = t
 	for p in t.done_of("pay"):

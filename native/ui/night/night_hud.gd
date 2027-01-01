@@ -7,7 +7,7 @@ extends Control
 ##   coach.say.connect(hud.hint)
 ##   for e in night.events: hud.hear(e)
 
-## use (the prompt was clicked), hand {i}, mop {on}, notes, pause, skip.
+## use (the prompt was clicked), hand {i}, mop {on}, notes, pause, skip (also for the lesson on the pink note).
 signal action_pressed(name: String, data: Dictionary)
 
 const EDGE := 8.0
@@ -34,6 +34,12 @@ var speech := UiSpeech.new()
 var pays := UiPays.new()
 var pink := UiHint.new()
 var keys := UiRail.new()
+var tag := UiShelfTag.new()
+var way := UiWay.new()
+## The shelf the pointer is on, as the night knows it, or null.
+var hover: SlotRef = null
+## What Odete is talking about, and whether that can be put aside: see Coach.
+var lesson := {"mark": {}, "skip": false}
 
 var _strip := Control.new()
 var _lip := Control.new()
@@ -54,10 +60,11 @@ func _init() -> void:
 	_lip.draw.connect(func() -> void: Ui.nine(_lip, "rail_lip", Rect2(Vector2.ZERO, _lip.size)))
 	for r: UiRail in [hands, keys]:
 		r.bare_strip()
-	for c: Control in [speech, prompt, pays, board, _strip, hands, streak, keys, _lip, news, pink, till]:
+	for c: Control in [speech, tag, prompt, pays, way, board, _strip, hands, streak, keys, _lip, news, pink, till]:
 		add_child(c)
 	prompt.used.connect(func() -> void: act("use"))
 	hands.picked.connect(func(i: int) -> void: act("hand", {"i": i}))
+	pink.skipped.connect(func() -> void: act("skip"))
 
 
 func _ready() -> void:
@@ -80,6 +87,8 @@ func open(d: Dictionary) -> void:
 	speech.forget()
 	pays.forget()
 	pink.say("")
+	hover = null
+	lesson = {"mark": {}, "skip": false}
 	_tips.clear()
 	_used.clear()
 	till.hold(night.save.money, true)
@@ -151,6 +160,8 @@ func _process(dt: float) -> void:
 	pink.modulate.a = 0.0 if quiet else 1.0
 	if quiet:
 		prompt.visible = false
+		tag.visible = false
+		way.visible = false
 		return
 	hands.size = hands.get_combined_minimum_size()
 	hands.position = Vector2(_wide().position.x + 2.0, size.y - hands.size.y)
@@ -172,7 +183,13 @@ func _process(dt: float) -> void:
 	var keep: Array = []
 	var who := _people(n, keep)
 	_things(n, keep)
-	var o := UiPrompt.describe(n)
+	_label(n, keep)
+	var all := Rect2(4, 4, size.x - 8.0, size.y - 60.0)
+	if lesson.mark:
+		way.show_at(_spot(lesson.mark.at), lesson.mark.side, all, dt)
+	else:
+		way.visible = false
+	var o := UiPrompt.describe(n, tag.visible)
 	if UiKeys.device == "touch" and o:
 		# By the thumb, not at the thing.
 		prompt.show_for(o, Vector2(till.position.x - 20.0, size.y - 80.0), Rect2(4, 4, size.x - 8.0, size.y - 8.0))
@@ -186,6 +203,20 @@ func _process(dt: float) -> void:
 	speech.keep = keep
 	speech.icons = settings.need_icons
 	speech.refresh(who, dt)
+
+
+## The label of the shelf somebody stands at, or else of the one the pointer is on.
+func _label(n: Night, keep: Array) -> void:
+	var t: Variant = n.clerk.target
+	var at: SlotRef = t.ref if t != null and t.kind == "slot" else null
+	if hover and (not at or n.clerk.speed < 0.3) and not n.clerk.path:
+		at = hover
+	if not at or n.frozen or looking or n.phase == "over":
+		tag.visible = false
+		return
+	tag.show_for(at, n, _spot(Vector3(at.x, UiShelfTag.height(at), at.z)), Rect2(4, 4, size.x - 8.0, size.y - 60.0), keep)
+	if tag.visible:
+		keep.append([Rect2(tag.position, tag.size).grow(2.0), 14.0])
 
 
 # ------------------------------------------------------------- who is speaking, and what has to stay clear
@@ -237,7 +268,10 @@ func _things(n: Night, keep: Array) -> void:
 # ------------------------------------------------------------- the keys in the rail
 
 ## What the bell would do: hurry the next bus along, or shut up shop at dawn. Nothing if it would do nothing.
-static func skippable(n: Night) -> String:
+static func skippable(n: Night, taught := false) -> String:
+	if taught:
+		# The key belongs to the pink note for now.
+		return ""
 	if n.phase == "prep":
 		return "Order and arrange"
 	if n.phase == "dawn":
@@ -255,7 +289,7 @@ func _wants(action: String) -> bool:
 
 func _keys(n: Night) -> void:
 	var touch := UiKeys.device == "touch"
-	var skip := skippable(n)
+	var skip := skippable(n, lesson.skip)
 	var show_: Array[String] = []
 	if skip:
 		show_.append("skip")
@@ -307,6 +341,13 @@ func _unhandled_input(e: InputEvent) -> void:
 ## One instruction at a time, or nothing.
 func hint(s: String) -> void:
 	pink.say(s if settings.hints else "")
+
+
+## Every frame, from the coach: where the arrow goes, and whether the key puts the note aside.
+func teach(mark: Dictionary, skip: bool) -> void:
+	lesson.mark = mark if settings.hints else {}
+	lesson.skip = skip
+	pink.can_skip = skip
 
 
 func tell(text: String, pictures := [], warn := false, secs := 4.2) -> void:

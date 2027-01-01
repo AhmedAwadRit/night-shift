@@ -120,7 +120,7 @@ static func letter_came(s: Save, id: String) -> bool:
 
 # ------------------------------------------------------------- the regulars
 
-## What one of the regulars comes out with before the order, or "": {say} or {talk}. Not everybody, not every time.
+## What one of the regulars comes out with once they have been served: {say}, {talk, id}, or nothing.
 static func small_talk(s: Save, species: String, f: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var b: Dictionary = book().REGULARS.get(species, {})
 	if not b:
@@ -131,10 +131,6 @@ static func small_talk(s: Save, species: String, f: Dictionary, rng: RandomNumbe
 		for t: Dictionary in b.talks:
 			if s.night >= t.from and not m.heard.has(t.id) and dice < 0.5 and Talk.new(t.nodes, t.start, m.flags, f).allows(t.get("if", [])):
 				return {"talk": Talk.new(t.nodes, t.start, m.flags, f), "id": t.id}
-	if dice < 0.25 and m.visits:
-		return {"say": b.hello[rng.randi() % b.hello.size()]}
-	if dice > 0.62:
-		return {}
 	var fits: Array = b.chat.filter(func(c: Dictionary) -> bool: return not m.heard.has(c.say) and _all_true(c.get("if", []), m.flags, f))
 	if not fits:
 		# They have said everything they had to say. From the top, in a week or so.

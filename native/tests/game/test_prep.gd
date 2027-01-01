@@ -25,6 +25,8 @@ func _night_one() -> Night:
 	while app.ui.is_open("note"):
 		app.ui.stack.key("act")
 		await frames(6)
+	# Nobody to show round.
+	app.mode.ropes(false)
 	return app.mode.night
 
 

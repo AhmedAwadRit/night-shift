@@ -373,7 +373,10 @@ func _heard(screen: String, what: String, d: Dictionary) -> void:
 		return
 	match screen + " " + what:
 		"settings set":
-			settings.change(d.what, d.value)
+			if d.what == "ropes":
+				_ropes(d.value)
+			else:
+				settings.change(d.what, d.value)
 		"settings keys":
 			settings.change_keys()
 		"settings notes":
@@ -412,10 +415,22 @@ func open_settings() -> void:
 	var without: Array[String] = []
 	if switches.quiet:
 		without.append_array(["window", "size"])
+	if mode is TitleMode:
+		without.append("ropes")
 	ui.open("settings", {
-		"values": UiSettings.USUAL.merged(settings.values, true), "where": mode.name, "sizes": settings.sizes(), "without": without,
+		"values": UiSettings.USUAL.merged(settings.values, true).merged({"ropes": Lessons.wanted(save)}, true), "where": mode.name, "sizes": settings.sizes(), "without": without,
 		"start_over": mode is TitleMode and slot > 0,
 	})
+
+
+## Odete's lesson once more, or no more of it.
+func _ropes(yes: bool) -> void:
+	if mode is NightMode:
+		mode.ropes(yes)
+	elif yes:
+		Lessons.again(save)
+	else:
+		Lessons.drop(save)
 
 
 func open_notes() -> void:

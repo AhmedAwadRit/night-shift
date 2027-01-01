@@ -92,6 +92,8 @@ var tale: Talk
 var told: Talk
 ## Has said whatever they say before the order.
 var chatted := false
+## Has been served and would like a word. Goes by themself if nobody has time.
+var stays := false
 ## What they want, if it is not what their kind wants, and how: see CoffeePrep and HotdogPrep.
 var wish: Data.Want
 var order := {}

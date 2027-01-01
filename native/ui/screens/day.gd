@@ -190,7 +190,11 @@ func build() -> void:
 		var tip := UiHint.new()
 		add_child(tip)
 		tip.size.x = 164.0 + 26.0 * Ui.text_size
-		tip.text = "Drag anything to move it. Tap a shelf to change what’s on it." if UiKeys.device == "touch" else "Drag anything to move it. Click a shelf to change what’s on it."
+		if s.night == 2 and not Lessons.knows(s, "day") and not sel:
+			# The end of Odete's lesson: what each of the four pages is for.
+			tip.text = Data.LESSONS["day_" + tab]
+		else:
+			tip.text = "Drag anything to move it. Tap a shelf to change what’s on it." if UiKeys.device == "touch" else "Drag anything to move it. Click a shelf to change what’s on it."
 		tip.lay()
 		tip.visible = true
 		tip.position = Vector2(10, size.y - 30.0 - tip.size.y)
@@ -254,6 +258,9 @@ func first() -> Control:
 
 ## What was under your hand may have gone out: the next thing of its kind is where it was.
 func hand_on(name_: String) -> void:
+	# Asked for a moment ago, and the day has been left since.
+	if not is_inside_tree():
+		return
 	var at := UiScreen._named(self, name_)
 	if at:
 		at.grab_focus()

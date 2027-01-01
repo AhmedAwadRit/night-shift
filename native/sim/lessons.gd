@@ -1,0 +1,451 @@
+class_name Lessons
+extends RefCounted
+## The ropes, shown once, on the first evening. Nine stages, each a few short lines, and a line stays until what it
+## asks for has been done. While somebody stands there and something is being explained, the clocks wait
+## (Night.teaching). What has been learned is kept in the save's `taught`, as way-<stage>.
+
+const STAGES: Array[String] = ["welcome", "goods", "stock", "floor", "clock", "first", "coffee", "them", "morning"]
+## These belong to the time before opening.
+const _EARLY: Array[String] = ["welcome", "goods", "stock", "floor", "clock"]
+## Being shown them a second time.
+const AGAIN := "ropes"
+
+
+class Step:
+	## Which line of Data.LESSONS. Empty: a pause without one.
+	var say: String
+	var done: Callable
+	## Where the arrow points: {at, side}, or {} for nowhere.
+	var at := Callable()
+	## The clocks wait meanwhile.
+	var still := false
+	## At least so long, for what may already be true while it is being read.
+	var least := 0.0
+
+	func _init(say_: String, done_: Callable) -> void:
+		say = say_
+		done = done_
+
+
+## The floor gives somebody away for the first time.
+signal reveal(guest: Guest)
+## All of it has been seen, not put aside.
+signal finished
+
+var stage := ""
+## Nobody wants to hear it (the setting for Odete's hints is off).
+var mute := false
+## What she says now, and where that is.
+var words := ""
+var mark := {}
+
+var _n: Night
+var _save: Save
+var _steps: Array[Step] = []
+var _i := 0
+var _t := 0.0
+var _true := false
+## Whoever it is about.
+var _g: Guest
+## Something that went wrong in between, and how long it is said for.
+var _aside := ""
+var _aside_t := 0.0
+var _mopped := 0.0
+var _mop_t := 0.0
+var _still_t := 0.0
+var _at := Vector2.ZERO
+var _walked := 0.0
+## The shelf that was emptied for this, and how much was on it.
+var _gone: SlotRef
+var _had := 0
+var _put_aside := false
+
+
+func _init(n: Night, save: Save) -> void:
+	_n = n
+	_save = save
+
+
+## Whether there is anything left to show in this game.
+static func wanted(s: Save) -> bool:
+	return not s.taught.has("basics") and (s.night == 1 or s.taught.has(AGAIN))
+
+
+## From the start once more.
+static func again(s: Save) -> void:
+	forget(s)
+	s.taught.append(AGAIN)
+
+
+static func forget(s: Save) -> void:
+	for id: String in STAGES:
+		s.taught.erase("way-" + id)
+	s.taught.erase("basics")
+	s.taught.erase(AGAIN)
+
+
+## Enough. Nothing of it comes back by itself.
+static func drop(s: Save) -> void:
+	for id: String in STAGES:
+		_learn(s, "way-" + id)
+	_learn(s, "basics")
+	_learn(s, "look")
+	s.taught.erase(AGAIN)
+
+
+static func _learn(s: Save, id: String) -> void:
+	if not s.taught.has(id):
+		s.taught.append(id)
+
+
+static func knows(s: Save, id: String) -> bool:
+	return s.taught.has("way-" + id)
+
+
+# ------------------------------------------------------------- one after another
+
+func update(dt: float) -> void:
+	_n.teaching = false
+	words = ""
+	mark = {}
+	if mute:
+		return
+	if stage and _EARLY.has(stage) and _n.phase != "prep":
+		# Whoever has found the clock has found everything on the way to it.
+		_end()
+	if not stage:
+		_pick()
+	if not stage:
+		return
+	_watch(dt)
+	_t += dt
+	while stage and _i < _steps.size():
+		var s := _steps[_i]
+		_true = _true or s.done.call()
+		if not _true or _t < s.least:
+			break
+		_next()
+	if not stage:
+		return
+	var s := _steps[_i]
+	_n.teaching = s.still
+	if _aside_t > 0.0:
+		_aside_t -= dt
+		words = _aside
+	elif s.say:
+		words = say(s.say)
+	if s.at.is_valid():
+		mark = s.at.call()
+
+
+## May be put aside with a key. The way to the clock, and out in the morning, keep that key for what it does there.
+func can_skip() -> bool:
+	return stage != "" and words != "" and stage != "clock" and stage != "morning"
+
+
+## This stage is known already.
+func skip() -> void:
+	if not can_skip():
+		return
+	_put_aside = true
+	if stage == "stock" and _gone and not _gone.state.qty:
+		_gone.state.qty = _had
+		_save.money -= _had * Data.PRODUCTS[_gone.state.product].cost
+	_end()
+
+
+func hear(e: Dictionary) -> void:
+	match e.e:
+		"refuse":
+			if stage == "first" or stage == "coffee" or stage == "them":
+				_learn(_save, "wrong")
+				_aside = Data.TIPS.wrong.text
+				_aside_t = 6.0
+		"dawn":
+			if _n.phase == "dawn":
+				for id: String in STAGES:
+					if id != "morning":
+						_learn(_save, "way-" + id)
+				stage = ""
+				_over()
+
+
+static var touch := false
+
+
+static func say(id: String) -> String:
+	var o: Variant = Data.LESSONS[id]
+	return o["touch" if touch else "keys"] if o is Dictionary else o
+
+
+func _pick() -> void:
+	if _n.phase == "prep":
+		for id: String in _EARLY:
+			if not knows(_save, id):
+				_begin(id)
+				return
+	elif _n.phase == "dawn":
+		if not knows(_save, "morning"):
+			_begin("morning")
+	elif _n.phase == "shift":
+		for id: String in _EARLY:
+			_learn(_save, "way-" + id)
+		if not knows(_save, "first"):
+			_g = _somebody(func(g: Guest) -> bool: return g.species == "person" and (g.ready or g.state in ["coming", "entering", "browsing"]) and g.need != "freezing")
+			if _g:
+				_begin("first")
+			return
+		if not knows(_save, "coffee"):
+			_g = _somebody(func(g: Guest) -> bool: return _asked(g) and _wish(g) == "coffee")
+			if _g:
+				_begin("coffee")
+				return
+		if not knows(_save, "them"):
+			_g = _somebody(func(g: Guest) -> bool: return _asked(g) and g.species != "person")
+			if _g:
+				_begin("them")
+
+
+func _begin(id: String) -> void:
+	stage = id
+	_i = 0
+	_steps = _them_steps() if id == "them" else call("_" + id)
+	_reset()
+
+
+func _next() -> void:
+	_i += 1
+	if _i >= _steps.size():
+		_end()
+	else:
+		_reset()
+
+
+func _reset() -> void:
+	_t = 0.0
+	_true = false
+	_aside_t = 0.0
+	_mopped = _n.tally.mopped
+	_mop_t = 0.0
+	_still_t = 0.0
+	_walked = _n.clerk.dist
+
+
+func _end() -> void:
+	_learn(_save, "way-" + stage)
+	var was := stage
+	stage = ""
+	if was == "them" or (knows(_save, "them") and knows(_save, "coffee") and knows(_save, "first")):
+		_over()
+
+
+## They know how it goes: the bell for the next one works from now on.
+func _over() -> void:
+	_learn(_save, "basics")
+	_learn(_save, "look")
+	_save.taught.erase(AGAIN)
+	if not _put_aside:
+		finished.emit()
+
+
+func _watch(dt: float) -> void:
+	var c := _n.clerk
+	if c.mopping and c.speed > 0.3:
+		_mop_t += dt
+		_at = Vector2(c.x + sin(c.heading) * 0.42, c.z + cos(c.heading) * 0.42)
+	_still_t = _still_t + dt if c.speed < 0.25 and not c.mopping else 0.0
+
+
+# ------------------------------------------------------------- before opening time
+
+func _step(id: String, done: Callable, at := Callable(), least := 0.0) -> Step:
+	var s := Step.new(id, done)
+	s.at = at
+	s.least = least
+	return s
+
+
+func _welcome() -> Array[Step]:
+	return [
+		_step("walk", func() -> bool: return _n.clerk.dist - _walked > 2.5),
+		_step("counter", _n._staff_side, _spot.bind(Vector3(0.75, 0.3, _n.dm.counter * 0.5 + 0.8)), 2.2),
+		_step("curtain", func() -> bool: return Vector2(_n.clerk.x - 0.6, _n.clerk.z - Shop.stock_z(_n.dm.d)).length() < 1.15, _stockroom, 1.6),
+	]
+
+
+func _goods() -> Array[Step]:
+	var out: Array[Step] = []
+	var shelf := _place(func(r: SlotRef) -> bool: return not Shop.is_machine(r.kind) and r.kind != "fridge" and r.kind != "freezer" and r.uid >= 0)
+	var cold := _place(func(r: SlotRef) -> bool: return r.kind == "fridge")
+	var hot := _place(func(r: SlotRef) -> bool: return Shop.is_machine(r.kind))
+	if shelf:
+		out.append(_step("label", _at_one.bind(func(r: SlotRef) -> bool: return not Shop.is_machine(r.kind) and r.kind != "fridge"), _over_shelf.bind(shelf), 1.6))
+	if cold:
+		out.append(_step("cold", _at_one.bind(func(r: SlotRef) -> bool: return r.kind == "fridge"), _over_shelf.bind(cold), 1.6))
+	if hot:
+		out.append(_step("hot", _at_one.bind(func(r: SlotRef) -> bool: return Shop.is_machine(r.kind)), _over_shelf.bind(hot), 1.6))
+	if shelf:
+		out.append(_step("take", func() -> bool: return not _n.clerk.hands.is_empty(), _over_shelf.bind(shelf)))
+		# With room for two in your hands the same key takes another one instead.
+		if _n.carry == 1:
+			out.append(_step("back", func() -> bool: return _n.clerk.hands.is_empty(), _home_of_it))
+	return out
+
+
+func _stock() -> Array[Step]:
+	var low: SlotRef = null
+	for r in _n.slots:
+		if r.uid >= 0 and r.state.product and not Shop.is_machine(r.kind) and r.state.qty < Shop.cap_of(_save, r.kind) and (not low or r.state.qty < low.state.qty):
+			low = r
+	if not low or low.state.qty > 1:
+		# Nothing is missing yet, so something is, and what it costs to put back is in the till.
+		var gone := _place(func(r: SlotRef) -> bool: return r.state.product == "newspaper")
+		low = gone if gone else _place(func(r: SlotRef) -> bool: return r.uid >= 0 and not Shop.is_machine(r.kind))
+		if not low:
+			return []
+		_save.money += low.state.qty * Data.PRODUCTS[low.state.product].cost
+		_gone = low
+		_had = low.state.qty
+		low.state.qty = 0
+	return [
+		_step("crate", func() -> bool: return _n.clerk.crate > 0, _stockroom),
+		_step("fill", func() -> bool: return low.state.qty > 1, _over_shelf.bind(low)),
+	]
+
+
+func _floor() -> Array[Step]:
+	return [
+		_step("mop", func() -> bool: return _n.tally.mopped - _mopped > 1.4 or _mop_t > 4.0),
+		_step("down", func() -> bool: return _still_t > 1.0 and (_wet() > 0.15 or _t > 12.0), func() -> Dictionary: return _spot(Vector3(_at.x, 0.15, _at.y)), 1.8),
+		_step("you", func() -> bool: return true, Callable(), 4.5),
+		_step("dries", func() -> bool: return true, Callable(), 4.5),
+	]
+
+
+func _clock() -> Array[Step]:
+	return [_step("clock", func() -> bool: return _n.phase != "prep", _spot.bind(Vector3(0.2, 1.75, _n.punch_clock()[1])))]
+
+
+# ------------------------------------------------------------- once it is open
+
+func _first() -> Array[Step]:
+	var g := _g
+	var id := _wish(g)
+	var out: Array[Step] = [
+		_step("look_round", func() -> bool: return g.ready or _asked(g) or not _here(g)),
+		_step("talk", func() -> bool: return _asked(g) or not _here(g), _them.bind(g)),
+		_step("find", func() -> bool: return _n.clerk.hands.has(id) or not _here(g), func() -> Dictionary:
+			# First they may think about it.
+			return _shelf_with(id) if _t > 7.0 else {}),
+		_step("give", func() -> bool: return not _here(g), _them.bind(g)),
+		_step("paid", func() -> bool: return true, Callable(), 5.0),
+	]
+	for i in [1, 2, 3]:
+		out[i].still = true
+	return out
+
+
+func _coffee() -> Array[Step]:
+	var g := _g
+	var out: Array[Step] = [
+		_step("coffee", func() -> bool: return _n.clerk.hands.has("coffee") or not _here(g), _shelf_with.bind("coffee")),
+		_step("careful", func() -> bool: return not _here(g), _them.bind(g)),
+	]
+	for s in out:
+		s.still = true
+	return out
+
+
+## The one thing nobody is told beforehand.
+func _them_steps() -> Array[Step]:
+	var g := _g
+	# A floor that shines already gives them away without any work.
+	var clear := _n.sight(g) > 0.24
+	var look := _step("clear" if clear else "look", func() -> bool:
+		if not _here(g):
+			return true
+		if _n.sight(g) <= 0.24 or _t < (1.8 if clear else 0.6):
+			return false
+		_learn(_save, "look")
+		reveal.emit(g)
+		return true, func() -> Dictionary: return _spot(Vector3(g.x + 0.47, 0.1, g.z + 0.88)))
+	var beat := _step("", func() -> bool: return true, Callable(), 2.6)
+	var same := _step("same" if _save.night == 1 else "odd", func() -> bool: return not _here(g))
+	for s: Step in [look, beat, same]:
+		s.still = true
+	return [look, beat, same, _step("notes", func() -> bool: return true, Callable(), 8.0)]
+
+
+func _morning() -> Array[Step]:
+	return [_step("six", func() -> bool: return false)]
+
+
+# ------------------------------------------------------------- who and where
+
+func _somebody(ok: Callable) -> Guest:
+	for g in _n.guests:
+		if ok.call(g):
+			return g
+	return null
+
+
+static func _asked(g: Guest) -> bool:
+	return g.state == "waiting" and not g.ready
+
+
+## Has not been served and has not gone.
+static func _here(g: Guest) -> bool:
+	return g.state in ["riding", "coming", "entering", "browsing", "waiting", "acting"]
+
+
+static func _wish(g: Guest) -> String:
+	return g.want().item
+
+
+func _wet() -> float:
+	var c := _n.clerk
+	var most := 0.0
+	for d: Vector2 in [Vector2.ZERO, Vector2(0.47, 0.88), Vector2(-0.6, 0), Vector2(0.6, 0), Vector2(0, -0.6), Vector2(0, 0.6)]:
+		most = maxf(most, _n.grime.wet_at(c.x + d.x, c.z + d.y))
+	return most
+
+
+func _place(ok: Callable) -> SlotRef:
+	for r in _n.slots:
+		if r.state.product and ok.call(r):
+			return r
+	return null
+
+
+func _at_one(ok: Callable) -> bool:
+	var t: Variant = _n.clerk.target
+	return t != null and t.kind == "slot" and ok.call(t.ref)
+
+
+func _spot(at: Vector3) -> Dictionary:
+	return {"at": at, "side": false}
+
+
+func _stockroom() -> Dictionary:
+	return _spot(Vector3(0.1, 1.9, Shop.stock_z(_n.dm.d)))
+
+
+func _them(g: Guest) -> Dictionary:
+	return {"at": Vector3(g.x, 1.0, g.z), "side": true}
+
+
+func _over_shelf(r: SlotRef) -> Dictionary:
+	return _spot(Vector3(r.x, 2.0 if r.uid < 0 else Data.FIXTURES[r.kind].height + 0.1, r.z))
+
+
+## Where what is in your hands belongs.
+func _home_of_it() -> Dictionary:
+	return _shelf_with(_n.clerk.hands[-1]) if _n.clerk.hands else {}
+
+
+func _shelf_with(id: String) -> Dictionary:
+	var best: SlotRef = null
+	for r in _n.slots:
+		if r.state.product == id and (not best or r.state.qty > best.state.qty):
+			best = r
+	return _over_shelf(best) if best else {}
