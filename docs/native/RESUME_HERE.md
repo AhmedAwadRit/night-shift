@@ -2,7 +2,7 @@
 
 The one progress file. Last brought up to date on 1 January 2027, 11:55. What it said before is in the git history of this file.
 
-**The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. The owner said yes to putting `native` on GitHub on 1 January 2027, and it went up at dd8695d. No demo program and no tag is there. Since then the owner has said that later updates of `native` go up without asking: push after each commit, this branch only. Releasing a build still waits for a yes. When the owner asks for rest, stop everything this session started.
+**The owner's words count, in this order:** `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. On 1 January 2027 the owner asked for the game to be a native download and for the GitHub page to say so. Demo 9 is released (tag `demo-9`, `NightShift-Windows.zip`), `main` was moved forward to `native`, and https://ahmedawadrit.github.io/night-shift/ is now the download page out of `site/`, with the browser version kept at `/browser/`. Push `native` after each commit without asking. A new release, `main` and the page wait for a yes. To release: a file over 100 MB cannot be pushed and the browser pane uploads at most 10 MB, so demo 9 went up in 40 MB pieces on a throwaway branch whose workflow joined them, compared the checksum and ran `gh release create`. Then change the address, number and size in `site/index.html` and `README.md` and run `npm run deploy`. When the owner asks for rest, stop everything this session started.
 
 **To play:** `builds/demo-9/NightShift.exe` (tag `demo-9`). Older ones are beside it and stay.
 
@@ -29,7 +29,7 @@ The second brief is done. What is new, what was checked and what was not: `CHANG
 
 ## Then
 
-What the owner says after playing demo 9. A release waits for a yes.
+What the owner says after playing demo 9. The next release waits for a yes.
 
 ## Known, not yet put right
 
