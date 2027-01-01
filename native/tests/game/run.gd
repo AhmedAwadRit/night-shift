@@ -8,7 +8,7 @@ extends SceneTree
 ##
 ## Exits with 1 if anything is wrong. For many nights in a row there is program.gd.
 
-const FILES := ["post", "coach", "settings", "input", "day", "window", "way_in", "flow", "anything"]
+const FILES := ["post", "coach", "prep", "settings", "input", "day", "window", "way_in", "flow", "anything"]
 
 
 ## A mistake in a script stops the test it is in without a word, so listen for the engine's.

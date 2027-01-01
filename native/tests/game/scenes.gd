@@ -101,6 +101,8 @@ func shop(night := 8, change := Callable(), open_floor := true) -> void:
 	k.app.switches.fast = 1.0
 	k.app.switches.luck = 4
 	k.app.ui.clear()
+	# Scenes of what happens at the counter: no getting ready first, and everybody says at once what they want.
+	k.app.rules = Rules.old()
 	k.app._enter(NightMode.new(k.app))
 	n = k.app.mode.night
 	n.save.taught.assign(EVERY_SLIP)
