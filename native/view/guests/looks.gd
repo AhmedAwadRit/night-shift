@@ -19,7 +19,12 @@ const CLOTH := {
 	"moth": ["#4c572f", "#c9bd97"], "reservoir": ["#2f4c5a", "#6f98a6"], "beetroot": ["#5a3b2c", "#8d7350"], "pigeons": ["#4c515c", "#7d8592"],
 	"frost": ["#7f8b97", "#c4ced6"], "statue": ["#63675f", "#8f938b"], "fossil": ["#8a7049", "#b89a63"], "signal": ["#26344a", "#c4642c"],
 	"fossil_shirt": ["#b9b3a2", "#6b4630"],
+	"sleeper": ["#a9855a", "#c6d4dc"], "vampire": ["#3a2638", "#ecefe8"], "wax": ["#26362f", "#e9d6a4"], "backwards": ["#a24a33", "#a07a3a"],
+	"tailor": ["#4b4460", "#efc733"], "windup": ["#b32c34", "#d9a93a"],
 }
+## Those the floor shows in some other way than by another body in the same place:
+## nothing at all, the same person the right way round, the same person in bed.
+const ODD := {"vampire": "nothing", "backwards": "turned", "sleeper": "bed"}
 ## What somebody comes in once they have handed their own coat back.
 const AFTER := {"fossil": "fossil_shirt"}
 const SIZES := [1.0, 0.955, 1.04, 0.98, 1.025]
@@ -40,6 +45,8 @@ class Look:
 	var truth_paint: Array = []
 	var size := 1.0
 	var tint := Color.WHITE
+	## One of ODD, or nothing.
+	var odd := ""
 	## Tells it from the others of its kind on the scene.
 	var face := 0
 
@@ -66,6 +73,11 @@ static func of(g: Guest, there: Array[int], found: Array = []) -> Look:
 	l.face = _other(n, kinds, there)
 	l.coat = _file("people", l.kind, l.face)
 	l.coat_paint = _paint("people", l.kind, l.face)
+	l.odd = ODD.get(g.species, "")
+	if l.odd:
+		# Two of a kind are enough: these are not in a pattern of eight, and a few sizes do the rest.
+		l.size = SIZES[l.face % SIZES.size()] if l.odd != "turned" else 1.0
+		return l
 	l.truth = _file("creatures", g.species, l.face)
 	l.truth_paint = _paint("creatures", g.species, l.face)
 	if l.face > 0 and l.coat == l.kind and l.coat_paint.is_empty():
@@ -126,9 +138,18 @@ static func _picture(p: String) -> Texture2D:
 	return ImageTexture.create_from_image(im)
 
 
+## Another painting of a thing that is not a body.
+static func repaint(n: Node3D, group: String, id: String, face: int) -> void:
+	_over(n, _paint(group, id, face), Color.WHITE)
+
+
 ## Paint a body over. Eyes and mouths keep their own sheets.
 static func dress(b: Body, paint: Array, tint: Color) -> void:
-	for m: MeshInstance3D in b.model.find_children("*", "MeshInstance3D", true, false):
+	_over(b.model, paint, tint)
+
+
+static func _over(n: Node3D, paint: Array, tint: Color) -> void:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		if tint != Color.WHITE:
 			m.set_instance_shader_parameter("tint", tint)
 		if paint.is_empty() or not m.mesh:
@@ -164,7 +185,11 @@ static func files(species: String) -> PackedStringArray:
 		for i in strangers():
 			out.append(Models.path("people", "person_%d" % (i + 1)))
 		return out
+	if ODD.get(species, "") == "bed":
+		out.append(Models.path("creatures", "bed"))
 	for group: String in ["people", "creatures"]:
+		if group == "creatures" and ODD.has(species):
+			break
 		out.append(Models.path(group, species))
 		for i in range(1, faces(group, species)):
 			if Models.real(group, "%s_%d" % [species, i + 1]):

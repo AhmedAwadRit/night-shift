@@ -138,10 +138,10 @@ func lack(to: Vector3, on: Vector3, walks: bool) -> float:
 
 ## A foot without toes cannot come up on them when it is left behind. Is it that far, for a body that
 ## will have moved by `on`?
-func left_behind(to: Vector3, on: Vector3) -> bool:
+func left_behind(to: Vector3, on: Vector3, back := false) -> bool:
 	var v := to - hip - on
 	var most := thigh + shin - 0.004
-	return _heel == _toe and v.z < 0.0 and -v.y - 0.02 > sqrt(maxf(most * most - v.x * v.x - v.z * v.z, 0.0))
+	return _heel == _toe and (v.z > 0.0 if back else v.z < 0.0) and -v.y - 0.02 > sqrt(maxf(most * most - v.x * v.x - v.z * v.z, 0.0))
 
 
 ## Bend the leg so that the ankle gets to a place, with the foot turned so. Returns how far the

@@ -39,7 +39,11 @@ const PLAIN := {
 	shelf = ["label", "turn_over", "price", "label", "till", "look_bus"],   ## and in front of a shelf
 	eyes = "open",    ## the face when nothing is the matter
 	mouth = "shut",
-	blink = 4.0,      ## seconds between blinks, more or less
+	blink = 4.0,      ## seconds between blinks, more or less. Over 90: never
+	front = 0.0,      ## degrees the arms are held out in front, walking or not
+	asleep = false,   ## eyes shut whatever happens, and nothing is looked at
+	counts = false,   ## one finger goes up and down while they stand
+	ticks = 0.0,      ## so many poses a second and no more, as clockwork has. 0: as everybody
 }
 
 const WHO := {
@@ -66,6 +70,19 @@ const WHO := {
 	"taps": {stoop = -5.0, head = -3.0, ahead = -12.0, swing = 0.4, tall = 1.0, stride = 0.9, tempo = 0.9, bounce = 0.5, waddle = 1.5, wide = -0.02, fidget = 9.0, blink = 7.0, waits = "idle", own = "sweep", let_down = ["deflate", "sweep"], fidgets = ["glance", "look_bus", "glance", "shift"], shelf = ["glance", "price", "look_bus"]},
 	# Thin, light, never quite standing on the floor; smooths down what has been folded.
 	"anyone": {stoop = 1.0, head = 4.0, shoulders = 5.0, ahead = -2.0, swing = 0.7, tall = 0.4, stride = 0.86, tempo = 1.06, bounce = 1.3, sway = 1.8, wide = -0.02, fidget = 4.5, eyes = "wide", blink = 3.0, waits = "worry", own = "smooth", let_down = ["upset", "deflate"], fidgets = ["look_round", "glance", "look_down", "watch"], shelf = ["look_down", "label", "look_round", "price"]},
+	# ---- who comes later on
+	# Arms out, a little to one side, a little to the other. Somebody else is doing the walking.
+	"sleeper": {front = 58.0, asleep = true, stoop = -1.0, head = 9.0, swing = 0.0, tall = 0.2, stride = 0.74, tempo = 0.72, bounce = 0.7, waddle = 2.5, sway = 3.2, loose = 0.5, mouth = "o", blink = 99.0, waits = "idle", stands = "idle", own = "yawn", let_down = ["sigh", "deflate"], fidget = 15.0, fidgets = ["shift", "yawn", "shift"], shelf = ["shift"]},
+	# As if there were a ribbon to be cut. Everything is looked at once, from a distance, and counted.
+	"vampire": {counts = true, stoop = -6.0, head = -4.0, ahead = -13.0, swing = 0.2, tall = 1.0, stride = 0.92, tempo = 0.74, bounce = 0.4, wide = -0.02, blink = 12.0, eyes = "half", mouth = "small_smile", waits = "idle", stands = "stand_kept", own = "coins", let_down = ["sigh", "shrug"], fidget = 12.0, fidgets = ["glance", "shift", "look_round"], shelf = ["label", "price", "glance"]},
+	# Warm, and trying not to be.
+	"wax": {stoop = -2.0, head = 2.0, shoulders = 3.0, ahead = -8.0, swing = 0.35, tall = 0.7, stride = 0.84, tempo = 0.8, bounce = 0.5, waddle = 2.0, sway = 0.8, arms = 4.0, blink = 8.0, eyes = "half", waits = "idle", own = "neck", let_down = ["deflate", "sigh"], fidget = 8.0, fidgets = ["lamp", "shift", "look_down", "adjust"], shelf = ["price", "glance"]},
+	# Looks over its shoulder a great deal, which for it is straight ahead.
+	"backwards": {stoop = 2.0, swing = 0.8, tall = 0.1, stride = 0.84, waits = "idle", own = "look_round", let_down = ["shrug", "huff"], fidget = 6.0, fidgets = ["look_round", "glance", "shift", "watch"], shelf = ["price", "look_round"]},
+	# Bent a little, for the seams. The sleeves are never quite still.
+	"tailor": {stoop = 7.0, head = 6.0, shoulders = 6.0, ahead = -4.0, swing = 0.3, tall = 0.1, stride = 0.76, tempo = 1.14, bounce = 1.2, arms = 12.0, blink = 9.0, eyes = "half", mouth = "small_smile", waits = "idle", stands = "stand_small", own = "smooth", let_down = ["huff", "upset"], fidget = 3.6, fidgets = ["adjust", "glance", "look_down", "smooth"], shelf = ["turn_over", "label", "turn_over", "price"]},
+	# Seven positions a second, all of them correct.
+	"windup": {ticks = 7.0, stoop = -2.0, swing = 0.9, tall = 1.0, stride = 0.72, bounce = 0.5, waddle = 4.0, arms = 9.0, blink = 99.0, eyes = "wide", mouth = "small_smile", ahead = -11.0, waits = "idle", stands = "idle", own = "nod", let_down = ["deflate", "shrug"], fidget = 7.0, fidgets = ["glance", "nod", "glance"], shelf = ["glance", "price"]},
 	# As you do, a little later.
 	"ditto": {stoop = 3.0, head = 3.0, tall = 0.2, fidget = 9.0, eyes = "open", blink = 3.2, waits = "idle", own = "apron", echo = true, let_down = ["shrug", "shrug"], fidgets = ["shift", "glance", "yawn"], shelf = ["turn_over", "turn_over", "price", "price"]},
 }

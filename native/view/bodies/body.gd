@@ -78,6 +78,7 @@ const HANDS := {
 }
 const TWIST := 0.62               ## a leg turns this far over its foot; after that the foot turns too, where it is
 const UNDER := 0.84               ## of several things, all but the one that goes next are shown this big
+const DROOP := 0.62               ## how far forward somebody hangs who has run down
 const HELD := 0.93                ## while a pose is held the body goes on, which stretches a step. So: shorter ones
 
 var id := ""
@@ -88,6 +89,10 @@ var actions: BodyActions
 var manner := {}
 ## Do small things for no reason by themselves. Guests are told which, and when: see habits.gd
 var whims := true
+## How much life there is in them. At 0 they stand as they stood, bent forward, arms hanging: clockwork that has run down.
+var power := 1.0
+## They go this way with their back first.
+var back := false
 ## How big this one is against the plain body.
 var size := 1.0
 var _k := 1.0                           # how much of that is in the bones
@@ -187,6 +192,8 @@ var _left := PackedInt32Array()         # the left ones
 var _held := []
 var _busy_with: Node3D                  # the thing this act is about; anything else stays in the left hand
 var _head_at := Vector3()
+
+var _pointer := PackedInt32Array()      # the three joints of the finger that counts
 
 static var _scenes := {}
 static var _rolled := {}
@@ -694,7 +701,9 @@ func _show_face(dt: float) -> void:
 		var side := _aim().x - _gaze.x
 		if absf(side) > 0.35:
 			eyes = "left" if side > 0.0 else "right"
-	_blink -= dt
+	if manner.asleep:
+		eyes = "shut"
+	_blink -= dt * (1.0 if manner.blink < 90.0 else 0.0)
 	if _blink <= 0.0:
 		_shut = 2 if _rng.randf() < 0.8 else 4
 		_blink = manner.blink * _rng.randf_range(0.35, 1.7) if _rng.randf() < 0.85 else 0.25
@@ -743,7 +752,8 @@ func advance(dt: float) -> void:
 			_v = Vector3.ZERO
 	_was = position
 	_was_turn = rotation.y
-	var k := floori(_time * steps + _beat) if steps > 0.0 else _step + 1
+	var fps: float = manner.ticks if manner.ticks > 0.0 else steps
+	var k := floori(_time * fps + _beat) if fps > 0.0 else _step + 1
 	if k == _step and not _at_once:
 		# The pose is held. Only a foot on the floor has to be seen to, because the body goes on.
 		if moved:
@@ -757,7 +767,7 @@ func advance(dt: float) -> void:
 	if skeleton == null:
 		_rock()
 		return
-	_pose(1.0 / steps if steps > 0.0 else dt)
+	_pose(1.0 / fps if fps > 0.0 else dt)
 	_feet(true)
 
 
@@ -775,6 +785,8 @@ func _come_round(dt: float) -> void:
 ## foot is heard when it is seen.
 func _run(dt: float) -> void:
 	_choose()
+	if not _going:
+		dt *= power
 	_rate = 1.0
 	_long = 1.0
 	# In a bend steps are shorter, and stay so until the foot that was left outside is picked up.
@@ -789,7 +801,7 @@ func _run(dt: float) -> void:
 	elif _base:
 		_rate = manner.tempo
 	if _base:
-		_base_t = _pass(_base, _base_t, dt * _rate)
+		_base_t = _pass(_base, _base_t, dt * _rate * (-1.0 if back and _going and _base.stride > 0.0 else 1.0))
 	if _over:
 		_over_t = _pass(_over, _over_t, dt * manner.tempo)
 	if _act:
@@ -806,8 +818,10 @@ func _run(dt: float) -> void:
 
 func _pass(c: BodyActions.Clip, t: float, dt: float) -> float:
 	var end := t + dt
+	var lo := minf(t, end)
+	var hi := maxf(t, end)
 	for m in c.marks:
-		if (m[0] >= t and m[0] < end) or (c.loop and m[0] + c.seconds >= t and m[0] + c.seconds < end):
+		if (m[0] >= lo and m[0] < hi) or (c.loop and m[0] + c.seconds >= lo and m[0] + c.seconds < hi) or (c.loop and m[0] - c.seconds >= lo and m[0] - c.seconds < hi):
 			mark.emit(m[1])
 	return fposmod(end, c.seconds) if c.loop and c != _act else end
 
@@ -819,7 +833,7 @@ func _pose(dt: float) -> void:
 	var ahead := dt * 0.5 if steps > 0.0 else 0.0
 	var still := not _going
 	var legs := _base
-	var x := _base.frame(_base_t + ahead * _rate)
+	var x := _base.frame(fposmod(_base_t + ahead * _rate * (-1.0 if back and _going else 1.0), _base.seconds))
 	_hip = _mix(_base, x, _all)
 	if manner.swing != 1.0 and _base.stride > 0.0:
 		# Half a round later each arm is where the other is now: between the two is an arm that does not swing.
@@ -992,7 +1006,7 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 	var raised := at.y - _hip.y * _k
 	var later_ := frame
 	if gait and _going:
-		later_ = int(legs.frame(_base_t + dt * _rate * 0.95))
+		later_ = int(legs.frame(fposmod(_base_t + dt * _rate * 0.95 * (-1.0 if back else 1.0), _base.seconds)))
 	elif legs == _act:
 		later_ = int(legs.frame(_act_t + dt * manner.tempo * 0.95))
 	var reach := _reach()
@@ -1018,7 +1032,7 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 		l.held = legs.down[i][frame] == 1 or legs.down[i][later_] == 1 if i < legs.down.size() else true
 		if not l.held or not gait or not _going:
 			l.gone = false
-		elif l.gone or l.down and l.left_behind(_ankle(l), (_v * dt).rotated(Vector3.UP, -rotation.y) / _zoom):
+		elif l.gone or l.down and l.left_behind(_ankle(l), (_v * dt).rotated(Vector3.UP, -rotation.y) / _zoom, back):
 			l.gone = true
 			l.held = false
 		l.clear = maxf(legs.high_feet[i][frame] * _k, 0.05 if l.gone else 0.022) if not l.held and i < legs.high_feet.size() else 0.0
@@ -1027,6 +1041,8 @@ func _set_pose(legs: BodyActions.Clip, frame: int, dt: float) -> void:
 	skeleton.set_bone_pose_position(_map[hips], _root_inv * at)
 	if reach[4] > 0.0:
 		_stretch(reach)
+	if manner.counts:
+		_count()
 	_carry(false)
 
 
@@ -1051,8 +1067,8 @@ func _backbone(low: Quaternion, trunk: Quaternion, tip: float, reach: Array, dt:
 	if n == 0:
 		return
 	var d := deg_to_rad(1.0)
-	var bend: float = (manner.stoop + _bearing.x + (manner.ahead if _going and _base.stride > 0.0 else 0.0)) * d + _lean.x + reach[1].x
-	var hang: float = (manner.head + _bearing.y) * d
+	var bend: float = (manner.stoop + _bearing.x + (manner.ahead if _going and _base.stride > 0.0 else 0.0)) * d * (-0.4 if back and _going else 1.0) + _lean.x + reach[1].x + (1.0 - power) * DROOP
+	var hang: float = (manner.head + _bearing.y) * d + (1.0 - power) * 0.45
 	var jumps: bool = manner.notch > 0.0
 	_gaze = _aim() if jumps else _gaze.lerp(_aim(), 0.55)
 	if _nod > 0:
@@ -1090,7 +1106,8 @@ func _arms_off(chest: Quaternion) -> void:
 	var up := deg_to_rad(manner.shoulders + _bearing.z + (7.0 if _shiver > 0 else 0.0))
 	var placed: bool = _act.info.has("at") or _act.info.has("placed") if _act else _base.info.has("placed")
 	var out := deg_to_rad((manner.arms if not _floor.is_valid() else 0.0) + _slip * 40.0) if _over == null and not placed else 0.0
-	if absf(up) < 0.005 and absf(out) < 0.005:
+	var ahead: float = (deg_to_rad(manner.front) if _over == null and not placed and _held.is_empty() else 0.0) + (1.0 - power) * (DROOP + 0.2)
+	if absf(up) < 0.005 and absf(out) < 0.005 and absf(ahead) < 0.005:
 		return
 	for i in 2:
 		var side := 1.0 if i == 0 else -1.0
@@ -1098,8 +1115,25 @@ func _arms_off(chest: Quaternion) -> void:
 		var a := _collar[i * 2 + 1]
 		var g := Quaternion(Vector3.BACK, side * up) * chest * _q[c]
 		skeleton.set_bone_pose_rotation(_map[c], chest.inverse() * g)
-		var arm := Quaternion(Vector3.BACK, side * (out - up)) * g * _q[a]
+		var arm := Quaternion(Vector3.BACK, side * (out - up)) * Quaternion(Vector3.RIGHT, -ahead) * g * _q[a]
 		skeleton.set_bone_pose_rotation(_map[a], g.inverse() * arm)
+
+
+## One, and one, and one: a finger goes down for each. It is not for anybody to notice.
+func _count() -> void:
+	if _going or _act or _over or not _held.is_empty() or not _arm.has("r"):
+		return
+	var u := fposmod(_time * 0.72 + _beat, 1.0)
+	var down := smoothstep(0.0, 0.14, u) * (1.0 - smoothstep(0.34, 0.62, u))
+	var fore: int = _arm.r[1]
+	skeleton.set_bone_pose_rotation(fore, skeleton.get_bone_pose_rotation(fore) * Quaternion(Vector3.RIGHT, 0.16 * (1.0 - down)))
+	if _pointer.is_empty():
+		for n: String in ["index_01_r", "index_02_r", "index_03_r"]:
+			_pointer.append(actions.bones.find(n))
+	for i in 3:
+		var b := _pointer[i]
+		if b >= 0 and _map[b] >= 0:
+			skeleton.set_bone_pose_rotation(_map[b], _q[b].slerp(Quaternion.IDENTITY, 0.9) * Quaternion(Vector3.RIGHT, lerpf(-0.35 if i == 0 else 0.0, 0.30 if i == 0 else 0.1, down)))
 
 
 # ------------------------------------------------------------------ looking and whims
@@ -1107,6 +1141,8 @@ func _arms_off(chest: Quaternion) -> void:
 ## Where the head would have to turn, on top of what the action does: sideways, and down.
 func _aim() -> Vector2:
 	var ahead := clampf(wrapf(_goal - rotation.y, -PI, PI) + _spin * 0.09, -0.95, 0.95)
+	if manner.asleep or power < 0.3:
+		return Vector2(ahead * 0.3, 0.0)
 	if _look == null or _look_left <= 0.0:
 		if _going or _act:
 			return Vector2(ahead, 0.0)

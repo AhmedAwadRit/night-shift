@@ -6,6 +6,7 @@ extends RefCounted
 const DRIP := ["#8fe0ff", "#c4f2ff"]
 const FEATHER := ["#9aa8c0", "#eef0f2"]
 const BREATH := ["#ffffff", "#dff3fb"]
+const WAX := ["#e6dcc0", "#f6f0dc"]
 
 
 static func tick(v: GuestView, w: World, dt: float) -> void:
@@ -20,6 +21,12 @@ static func tick(v: GuestView, w: World, dt: float) -> void:
 			if v.next < 0.0:
 				v.next = randf_range(1.3, 2.7)
 				w.fx.burst(p + Vector3(0, 0.9, 0), {n = 1, colours = FEATHER, speed = 0.4, up = 0.4, gravity = 0.7, life = 2.0, size = 0.07, flat = true})
+		"wax":
+			if v.guest.melt > 0.05 and v.next < 0.0:
+				# From the sleeves and the hem, faster the less there is of them.
+				v.next = lerpf(1.1, 0.22, v.guest.melt)
+				var side := Vector3(cos(v.guest.heading), 0, -sin(v.guest.heading)) * randf_range(0.1, 0.3) * (1.0 if randf() < 0.5 else -1.0)
+				w.fx.burst(p + side + Vector3(0, v.tall() * randf_range(0.32, 0.5), 0), {n = 1, colours = WAX, speed = 0.03, up = 0.0, gravity = 3.0, life = 0.5, size = 0.032})
 		"frost":
 			if v.next < 0.0:
 				v.next = 1.5

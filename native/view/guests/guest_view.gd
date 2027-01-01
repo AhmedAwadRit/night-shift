@@ -6,6 +6,7 @@ extends Node3D
 const Looks := preload("res://view/guests/looks.gd")
 const Scenes := preload("res://view/guests/scenes.gd")
 const Tells := preload("res://view/guests/tells.gd")
+const WaxPool := preload("res://view/guests/wax_pool.gd")
 const Cloth := preload("res://view/guests/cloth.gd")
 const BusStep := preload("res://view/bodies/bus_step.gd")
 const Habits := preload("res://view/bodies/habits.gd")
@@ -41,6 +42,12 @@ var shape := Basis()
 var age := 0.0
 var next := 0.0
 var fired := 0
+
+## Shorter and wider than they came: a candle.
+var squash := Vector3.ONE
+## What stands around their reflection and nowhere else: a bed.
+var beside: Node3D
+var _wax: WaxPool
 
 var _coat_high := 1.6
 var _said: Guest.Says
@@ -88,6 +95,14 @@ func meet(g: Guest, w: World) -> void:
 	Looks.dress(coat, look.coat_paint, look.tint)
 	_coat_high = Stage.bounds(coat).end.y
 	truth = coat
+	if look.odd == "turned":
+		truth = _body(look.coat, false)
+		truth.begin(hash([g.seed, g.id, "coat"]))
+		coat.back = true
+	elif look.odd == "bed":
+		beside = Body.scene(Models.path("creatures", "bed"))
+		coat.add_child(beside)
+		Looks.repaint(beside, "creatures", "bed", look.face % 2)
 	if look.truth:
 		truth = _body(look.truth, true)
 		truth.begin(hash([g.seed, g.id, "truth"]))
@@ -129,7 +144,9 @@ func _body(id: String, below: bool) -> Body:
 ## Who sees which of the two.
 func _see() -> void:
 	if truth == coat:
-		Stage.show_only(coat, Stage.BOTH, true)
+		Stage.show_only(coat, Stage.ABOVE if look.odd == "nothing" else Stage.BOTH, true)
+		if beside:
+			Stage.show_only(beside, Stage.BELOW, true)
 		return
 	Stage.show_only(coat, Stage.ABOVE, true)
 	Stage.show_only(truth, Stage.BOTH if bare else Stage.BELOW, true)
@@ -142,7 +159,7 @@ func anchor() -> Vector3:
 
 ## How high they are from the floor, coat or no coat.
 func tall() -> float:
-	return high if bare or truth == coat else _coat_high
+	return (high if bare or truth == coat else _coat_high) * squash.y
 
 
 ## Between their hands.
@@ -178,6 +195,7 @@ func tick(dt: float, between: float) -> void:
 			b.turn_to(g.heading, true)
 	var acting := g.state == "acting" and g.act != null
 	place = Vector3(lerpf(was.x, g.x, between), 0.0, lerpf(was.y, g.z, between))
+	_wears_down(g, dt)
 	if BusStep.near(g):
 		_step_of_the_bus()
 	var sits := g.seat and g.state in ["stranded", "idling"] and not g.path
@@ -211,6 +229,23 @@ func tick(dt: float, between: float) -> void:
 		Tells.tick(self, world, dt)
 
 
+## A candle gets shorter; clockwork gets slower, and stops.
+func _wears_down(g: Guest, dt: float) -> void:
+	if g.melt > 0.0:
+		squash = squash.lerp(Vector3(1.0 + 0.10 * g.melt, 1.0 - 0.42 * g.melt, 1.0 + 0.10 * g.melt), 1.0 - exp(-dt * 3.0))
+		if not _wax:
+			_wax = WaxPool.new(place, g.seed * 1.7)
+			add_child(_wax)
+		_wax.tick(g.melt, g.state == "waiting", dt)
+	if g.species != "windup":
+		return
+	var runs := 1.0
+	if g.state == "waiting" and world.night.quirks and world.night.quirks.of(g) == "wind":
+		runs = 0.0 if g.wound <= 0.0 else clampf(0.3 + g.wound * 1.4, 0.0, 1.0)
+	for b in _bodies():
+		b.power = move_toward(b.power, runs, dt * (1.6 if runs > b.power else 0.9))
+
+
 func _bodies() -> Array[Body]:
 	# In full: Godot 4.6, which the Mac version is made with, does not know the kind of an array chosen with if and else.
 	var all: Array[Body] = [coat]
@@ -227,7 +262,7 @@ func _step_of_the_bus(gone := 0.0) -> void:
 	place = on.place
 	for b in _bodies():
 		var size := look.size if b == coat else 1.0
-		b.lead(on.way, on.fast / size, func(z: float) -> float: return BusStep.floor_at(z * size, kneel) / size)
+		b.lead(on.way + (PI if b.back else 0.0), on.fast / size, func(z: float) -> float: return BusStep.floor_at(z * size, kneel) / size)
 	if not _hauled and guest.state != "entering" and place.z < BusStep.POLE:
 		_hauled = true
 		act("board")
@@ -237,17 +272,31 @@ func _move(heading: float, speed: float, dt: float) -> void:
 	_put(coat, look.size, heading, speed, dt)
 	if truth != coat:
 		_in_step()
-		_put(truth, 1.0, heading, speed, dt)
+		_put(truth, 1.0, heading + (PI if coat.back else 0.0), speed, dt)
+	if beside:
+		_tuck_in(dt)
+
+
+## The bed goes where their hips are: they lie in the middle of it, however they stand.
+func _tuck_in(dt: float) -> void:
+	var s := coat.skeleton
+	var hips := s.find_bone("pelvis")
+	var off := coat.global_transform.affine_inverse() * s.global_transform * s.get_bone_global_pose(hips).origin
+	off.y = 0.0
+	beside.position = off if age < 0.2 else beside.position.lerp(off, 1.0 - exp(-dt * 9.0))
 
 
 func _put(b: Body, size: float, heading: float, speed: float, dt: float) -> void:
-	if b == coat and bare and truth != coat:
-		b.position = place / size
-		return
-	var h := b.get_parent_node_3d()
 	b.position = place / size
-	# Turned and squeezed about the place they stand on; a coat is only ever on or off.
-	h.transform = Transform3D(shape * size, place + lift - shape * place) if b == truth and (lift or shape != Basis()) else Transform3D(Basis() * size, Vector3())
+	if b == coat and bare and truth != coat:
+		return
+	# Turned and squeezed about the place they stand on; a coat is only ever on or off, or shorter.
+	var own := Basis.from_scale(squash)
+	var up := Vector3()
+	if b == truth and (lift or shape != Basis()):
+		own = shape * own
+		up = lift
+	b.get_parent_node_3d().transform = Transform3D(own * Basis.from_scale(Vector3.ONE * size), place + up - own * place)
 	b.turn_to(heading)
 	b.move(speed / size)
 	b.advance(dt)
@@ -272,7 +321,9 @@ func _in_step() -> void:
 	if bare or not coat._going or not truth._going or not coat._base or not truth._base:
 		return
 	if coat._base.stride > 0.0 and truth._base.stride > 0.0:
-		truth._base_t = coat._base_t / coat._base.seconds * truth._base.seconds
+		var u := coat._base_t / coat._base.seconds
+		# The other way round and the other way on, the same foot comes down in the same place.
+		truth._base_t = (fposmod(1.1 - u, 1.0) if coat.back else u) * truth._base.seconds
 
 
 # ------------------------------------------------------------------ what they are doing
@@ -286,7 +337,7 @@ func _doing(g: Guest, sits: bool, acting: bool, dt: float) -> void:
 		l = "talk"
 	elif acting:
 		l = "wait"
-	elif g.state in ["waiting", "stranded", "idling"]:
+	elif g.state in ["waiting", "stranded", "idling", "doorstep"]:
 		l = "wait"
 	elif g.state == "browsing" and g.speed < 0.1:
 		l = "browse"
@@ -383,7 +434,7 @@ func act(what: String, at := NOBODY) -> void:
 		var it := what if b == coat or truth.actions.has(what) else Habits.BELOW.get(what, what) as String
 		if it == "glance" or it == "shift":
 			b.whim(it)
-		elif at == NOBODY:
+		elif at == NOBODY or b.back:
 			b.act(it)
 		else:
 			b.act(it, at / size)
@@ -407,7 +458,7 @@ func _eyes(g: Guest, dt: float) -> void:
 	var c := world.clerk.place
 	var near := Vector2(c.x - place.x, c.z - place.z).length()
 	var at := NOBODY
-	if g.state == "waiting" and (g.look > -0.2 or near < 1.9 or g.get("ready") and int(age * 0.5) % 2 == 0) or g.state == "thanking":
+	if g.state == "doorstep" or g.state == "waiting" and (g.look > -0.2 or near < 1.9 or g.get("ready") and int(age * 0.5) % 2 == 0) or g.state == "thanking":
 		at = c + Vector3(0, 1.4, 0)
 	elif g.state == "stranded" and near < 2.2:
 		at = c + Vector3(0, 1.4, 0)
