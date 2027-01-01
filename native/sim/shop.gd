@@ -115,7 +115,7 @@ static func build_grid(s: Save, skip := -1) -> Nav.Grid:
 	if s.up.get("flap", 0):
 		g.put(1, 1, 2)
 	for f in s.fixtures:
-		if f.uid == skip:
+		if f.uid == skip or Data.FIXTURES[f.kind].flat:
 			continue
 		var fp := footprint(f.kind, f.rot)
 		for z in fp.d:
@@ -133,6 +133,8 @@ static func place_problem(s: Save, kind: String, x: int, z: int, rot: int, skip 
 	var fp := footprint(kind, rot)
 	if x < 0 or z < 0 or x + fp.w > w or z + fp.d > d:
 		return "outside"
+	if Data.FIXTURES[kind].flat:
+		return _flat_problem(s, Rect2i(x, z, fp.w, fp.d), skip, dm)
 	var g := build_grid(s, skip)
 	for tz in range(z, z + fp.d):
 		for tx in range(x, x + fp.w):
@@ -166,6 +168,21 @@ static func place_problem(s: Save, kind: String, x: int, z: int, rot: int, skip 
 			return "buries"
 	if _buried(Placed.new(-2, kind, x, z, rot), seen, w, d):
 		return "buries"
+	return ""
+
+
+## Carpets and mats. Nothing gets stuck on those, so all that counts is what they would cover: another one, or the
+## piece of floor that shows who is at the counter.
+static func _flat_problem(s: Save, on: Rect2i, skip: int, dm: Dims) -> String:
+	if on.position.x < 2:
+		return "counter"
+	if on.intersects(Rect2i(2, 1, 3, dm.d - 1)):
+		return "reads"
+	for f in s.fixtures:
+		if f.uid != skip and Data.FIXTURES[f.kind].flat:
+			var fp := footprint(f.kind, f.rot)
+			if on.intersects(Rect2i(f.x, f.z, fp.w, fp.d)):
+				return "taken"
 	return ""
 
 
@@ -298,6 +315,8 @@ static func charm(s: Save) -> float:
 		n[f.kind] = n.get(f.kind, 0) + 1
 		# A second rubber plant is not twice as charming.
 		c += v / n[f.kind]
+	for hook in s.hung:
+		c += Data.DECOR[s.hung[hook]].charm
 	return c
 
 

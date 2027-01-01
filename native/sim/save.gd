@@ -47,6 +47,14 @@ var seed := 1
 var taught: Array[String] = []
 ## What people remember, by who they are. See Folk.
 var folk: Dictionary = {}
+## Furniture paid for and not in the shop, by kind.
+var stored: Dictionary[String, int] = {}
+## What hangs or stands where, by place. See Data.HOOKS. A place that isn't in here is as it was when you came.
+var hung: Dictionary[String, String] = {}
+## Small things and clothes that have been paid for: "decor.ferns", "hat.cap".
+var owned: Array[String] = []
+## What the clerk looks like, by part. Whatever isn't in here is as it was when you came.
+var look: Dictionary = {}
 
 
 ## The shape the browser version keeps, key for key, so that either can be read the same way.
@@ -63,8 +71,9 @@ func to_data() -> Dictionary:
 		"name": name, "ended": ended, "revealed": revealed, "history": history.duplicate(true), "nextUid": next_uid, "seed": seed, "taught": taught.duplicate(),
 	}
 	# Nothing the browser version would not know, unless there is something in it.
-	if folk:
-		out.folk = folk.duplicate(true)
+	for k: String in ["folk", "stored", "hung", "owned", "look"]:
+		if get(k):
+			out[k] = get(k).duplicate(true)
 	return out
 
 
@@ -106,6 +115,19 @@ static func from_data(d: Dictionary) -> Save:
 	s.taught.assign(d.get("taught", []))
 	if d.get("folk") is Dictionary:
 		s.folk = d.folk.duplicate(true)
+	if d.get("look") is Dictionary:
+		s.look = d.look.duplicate(true)
+	# Whatever a newer game put in here that this one doesn't know is left out, not the whole save.
+	if d.get("stored") is Dictionary:
+		for k: Variant in d.stored:
+			if k is String and Data.FIXTURES.has(k) and int(d.stored[k]) > 0:
+				s.stored[k] = int(d.stored[k])
+	if d.get("hung") is Dictionary:
+		for k: Variant in d.hung:
+			if k is String and Data.HOOKS.has(k) and d.hung[k] is String and Data.DECOR.has(d.hung[k]):
+				s.hung[k] = d.hung[k]
+	if d.get("owned") is Array:
+		s.owned.assign(d.owned.filter(func(q: Variant) -> bool: return q is String))
 	return s
 
 

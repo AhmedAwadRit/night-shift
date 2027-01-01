@@ -784,7 +784,7 @@ func _process(dt: float) -> void:
 	now.resize(6)
 	for i in _tube_mats.size():
 		now[i] = lamps.levels[i] * lamps.power
-		_tube_mats[i].albedo_color = Color("#16302b").lerp(Color("#e8fff2"), now[i])
+		_tube_mats[i].albedo_color = Color("#16302b").lerp(Color("#e8fff2") if lamps.tint == Color.WHITE else lamps.tint.lerp(Color.WHITE, 0.35), now[i])
 	_floor_mat.set_shader_parameter("tube_level", now)
 	var early := lamps.dawn * lamps.dawn
 	RenderingServer.global_shader_parameter_set("ns_night", Vector3(0.012, 0.022, 0.028).lerp(Vector3(0.88, 0.8, 0.88), early))
