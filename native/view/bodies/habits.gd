@@ -158,7 +158,7 @@ func _bus_is() -> float:
 	return wrapf(atan2(6.1 - _v.guest.x, -3.2 - _v.guest.z) - _v.guest.heading, -PI, PI)
 
 
-## The bell stands at the far end of the counter. Who cannot get to it knocks.
+## Who can get to the bell rings it, and who cannot knocks. Where it stands on the counter now, nobody can.
 func ring() -> void:
 	var g := _v.guest
 	var counter: Node3D = _v.world._fittings.counter.model

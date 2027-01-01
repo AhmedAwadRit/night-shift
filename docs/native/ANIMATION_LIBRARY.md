@@ -144,8 +144,9 @@ nobody asked for `native/view/bodies/habits.gd`:
 - At a shelf `label` `turn_over` `price`, a look at the till or the bus, from the guest's own list
   (`shelf` in `manner.gd`). A hand never stays behind when they walk on.
 - At the counter and while stuck, their `fidgets`. The longer it takes, the more of `tap` `watch`
-  `look_bus` `sigh`; sooner for whoever nobody has spoken to yet. `hail` is the raised hand. `bell` is for
-  the last place at the counter, the only one from which the bell can be reached; the others `knock`.
+  `look_bus` `sigh`; sooner for whoever nobody has spoken to yet. `hail` is the raised hand. Then they ring:
+  `bell` if the bell is within 1.12 of them, to their left, and else `knock`. Where it stands now (0.88 to the
+  side and 0.85 ahead of the last place) nobody reaches it, so everybody knocks.
 - Refused once: `reject`. Twice: `sigh`. When it gets too much for somebody, everybody near jumps,
   each in their own time.
 - Each guest has a start, a pace and an order of their own, from their own number.
