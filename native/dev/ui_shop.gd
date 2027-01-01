@@ -107,6 +107,18 @@ static func lived_in(night: int, back: Array[String] = ["moth", "pigeons"]) -> S
 	return s
 
 
+## The same with money spent in every corner of the shop, and a few things given.
+static func bought_from(night: int) -> Save:
+	var s := lived_in(night, ["moth", "pigeons", "frost"])
+	s.owned.assign(["hat.beanie", "hair.bun", "glasses.half", "decor.ferns", "decor.radio", "decor.flip"])
+	s.look.merge({"hat": "beanie", "hair": "bun"}, true)
+	s.hung.merge({"poster_0": "ferns", "counter": "radio"}, true)
+	s.fixtures.append(Placed.new(30, "rack", 2, 5, 0, [SlotState.new("bulb", 2), SlotState.new("socks", 2)]))
+	s.stored.merge({"rug": 1, "bin": 2}, true)
+	s.up.merge({"floor": 2, "mop": 1, "basket": 1}, true)
+	return s
+
+
 static func result(night: int, met := ["moth"]) -> Dictionary:
 	var s := lived_in(night)
 	var n := Night.new(s, 5)

@@ -85,8 +85,10 @@ static func place(path: String) -> String:
 ## Pictures of the browser version's own models, until the game takes its own.
 func photos() -> void:
 	for f in DirAccess.get_files_at(STANDINS):
-		if f.ends_with(".png"):
+		if f.get_extension() == "png":
 			UiPhotos.put(f.get_basename(), ImageTexture.create_from_image(Image.load_from_file(STANDINS + f)))
+	# The pictures the game itself has taken go before anything that stands in for them.
+	App._hang_photos()
 
 
 ## The shop behind it: start, first, moth, busy, day, day1 or title. Nothing is a plain dark ground.
@@ -520,6 +522,19 @@ func page_title() -> void:
 
 func page_title_new() -> void:
 	sheet(UiTitle.new(), {}, "title")
+
+
+func page_things() -> void:
+	sheet(UiTitle.new(), {"night": 9, "saves": 2, "records": true, "version": "2.0.0"}, "title")
+	stack.hand_on_name("things")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	stack.push(UiThings.new(), {"save": UiShopStandIn.bought_from(9)})
+
+
+func page_things_none() -> void:
+	sheet(UiTitle.new(), {"night": 2, "saves": 1, "records": true, "version": "2.0.0"}, "title")
+	stack.push(UiThings.new(), {"save": UiShopStandIn.shop_on(2)})
 
 
 func page_saves() -> void:

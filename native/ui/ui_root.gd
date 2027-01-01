@@ -21,6 +21,7 @@ signal covered(yes: bool)
 const POINTER := preload("res://ui/core/pointer.gd")
 const SCREENS: Dictionary[String, GDScript] = {
 	"title": preload("res://ui/screens/title.gd"),
+	"things": preload("res://ui/screens/things.gd"),
 	"saves": preload("res://ui/screens/cards.gd"),
 	"records": preload("res://ui/screens/records.gd"),
 	"credits": preload("res://ui/screens/credits.gd"),
@@ -41,13 +42,13 @@ const SCREENS: Dictionary[String, GDScript] = {
 }
 ## These put themselves away. Everything else waits for the game, which may want the dark first.
 const CLOSES := {
-	"saves": ["back"], "records": ["back"], "credits": ["back"], "licences": ["back"], "settings": ["back"], "who": ["back"], "manual": ["back"], "note": ["done"],
+	"things": ["back"], "saves": ["back"], "records": ["back"], "credits": ["back"], "licences": ["back"], "settings": ["back"], "who": ["back"], "manual": ["back"], "note": ["done"],
 	"keepsake": ["taken"], "ask": ["yes", "no"],
 }
 ## These lie beside the shop rather than over it: it goes on behind them, slowly.
 const BESIDE: Array[String] = ["talk", "prep", "stockroom", "supplier"]
 ## The rest come with a sound of their own.
-const PAPERS: Array[String] = ["saves", "records", "credits", "licences", "settings", "who", "manual", "stockroom"]
+const PAPERS: Array[String] = ["things", "saves", "records", "credits", "licences", "settings", "who", "manual", "stockroom"]
 
 var layer := UiLayer.new()
 var hud := UiNightHud.new()

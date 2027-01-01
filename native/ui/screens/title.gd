@@ -5,7 +5,7 @@ extends UiScreen
 ##
 ## In: night (the one to continue to, 0 if there is nothing to continue), money, saves (how many places are taken),
 ## records (whether there are any), version.
-## Out: continue, new, load, clerk, records, settings, credits, quit.
+## Out: continue, new, load, things, records, settings, credits, quit.
 ##
 ## The name in large letters is not in here: it stands on the roof across the road (RoofSign). The board keeps to the
 ## lower left, so that the roof, the door and what the road makes of them stay in sight.
@@ -20,6 +20,7 @@ var _rows: Array[Dictionary] = []
 var _x := float(COLS)
 var _hold := 0.0
 var _was := ""
+var _mark := ""
 
 
 class Stop:
@@ -55,7 +56,7 @@ func lines() -> Array[Dictionary]:
 		{"id": "continue", "no": "N%d" % n if n else "", "text": "Continue to night %d" % n if n else "Continue", "off": not n},
 		{"id": "new", "no": "N1", "text": "Start the first night"},
 		{"id": "load", "no": "", "text": "Load game", "off": not data.get("saves", 0)},
-		{"id": "clerk", "no": "", "text": "Your clerk", "off": not n},
+		{"id": "things", "no": "", "text": "Your things", "off": not n},
 		{"id": "records", "no": "", "text": "Shift records", "off": not data.get("records", false)},
 		{"id": "settings", "no": "", "text": "Settings"},
 		{"id": "credits", "no": "", "text": "Credits"},
@@ -114,6 +115,11 @@ func _process(dt: float) -> void:
 	elif _hold > 0.5 and _x > home:
 		_x = maxf(home, _x - dt * 90.0)
 	var on := spot()
+	if on:
+		_mark = on
+	elif covered:
+		# The line you took stays lit while what it opened lies beside the board.
+		on = _mark
 	var key := "%s|%d" % [on, roundi(_x)]
 	if key == _was:
 		return

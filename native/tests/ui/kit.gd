@@ -52,6 +52,8 @@ func screens() -> Dictionary[String, Array]:
 	return {
 		"title": [UiTitle, {"night": 5, "saves": 2, "records": true, "version": "2.0.0"}],
 		"title, new": [UiTitle, {}],
+		"things": [UiThings, {"save": UiShopStandIn.bought_from(9)}],
+		"things, none yet": [UiThings, {"save": UiShopStandIn.shop_on(2)}],
 		"load": [UiCards, {"cards": UiShopStandIn.cards(), "now": 2}],
 		"new game": [UiCards, {"cards": UiShopStandIn.cards(), "mode": "new"}],
 		"records": [UiRecords, {"save": UiShopStandIn.lived_in(9)}],
