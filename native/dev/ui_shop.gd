@@ -48,7 +48,7 @@ static func shop_on(night: int) -> Save:
 	var s := Shop.new_save(7)
 	s.night = night
 	s.money = 128.5
-	s.taught.append_array(["basics", "late", "empty", "wrong"])
+	s.taught.append_array(["basics", "late", "empty", "wrong", UiTour.KNOWN])
 	if night > 4:
 		s.up.assign({"room": 2, "basket": 2, "floor": 2, "mop": 1, "deep": 1})
 	for sp in Data.SPECIES_IDS:

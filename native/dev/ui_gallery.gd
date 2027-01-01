@@ -540,7 +540,77 @@ func page_day_first() -> void:
 
 func page_day_one() -> void:
 	var d := _day(6)
-	d.pick((d.data.save as Save).fixtures[1].uid, 0)
+	d.pick(_rack(d).uid, 0)
+
+
+func _rack(d: UiDay) -> Placed:
+	return (d.data.save as Save).fixtures.filter(func(f: Placed) -> bool: return f.kind == "rack")[0]
+
+
+func page_day_swap() -> void:
+	var d := _day(6)
+	d.pick(_rack(d).uid, 1)
+	for i in 10:
+		await get_tree().process_frame
+	(UiScreen._named(d, "swap.1") as UiTicket).push()
+
+
+func page_day_empty() -> void:
+	var d := _day(6)
+	var f := _rack(d)
+	f.slots[0].product = ""
+	d.pick(f.uid, 0)
+
+
+func page_day_till() -> void:
+	var s := UiShopStandIn.lived_in(6)
+	for id in ["newspaper", "", "socks", "bulb"]:
+		s.backbar.append(SlotState.new(id, 2 if id else 0))
+	_day(6, {"save": s}).pick(-1, 0)
+
+
+## Odete's walk through it, at any of its steps: day_tour:0:keys shows the first. The others follow below.
+func _tour(step: String) -> void:
+	var s := Shop.new_save(7)
+	s.finite = true
+	s.night = 2
+	s.money = 61.0
+	s.met.assign(["person", "moth"])
+	var d := _day(2, {"save": s})
+	for i in 20:
+		await get_tree().process_frame
+	match step:
+		"replace":
+			d.pick(_rack(d).uid, 0)
+		"pick":
+			d.pick(_rack(d).uid, 0)
+			d.sel.swap = true
+			d._make()
+	d._tour._go(step)
+
+
+func page_tour_shelf() -> void:
+	await _tour("shelf")
+
+
+func page_tour_replace() -> void:
+	await _tour("replace")
+
+
+func page_tour_pick() -> void:
+	await _tour("pick")
+
+
+func page_tour_fittings() -> void:
+	await _tour("fittings")
+
+
+func page_tour_money() -> void:
+	await _tour("money")
+
+
+func page_tour_open() -> void:
+	await _tour("open")
 
 
 func page_day_fittings() -> void:

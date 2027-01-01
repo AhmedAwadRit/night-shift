@@ -217,7 +217,7 @@ func _process(dt: float) -> void:
 	var all := Rect2(4, 4, size.x - 8.0, size.y - 60.0)
 	# Never before her words are there, and never longer than they are.
 	if lesson.mark and pink.there():
-		way.show_at(_spot(lesson.mark.at), lesson.mark.side, all, dt)
+		way.show_at(_spot(lesson.mark.at), int(lesson.mark.side), all, dt)
 	else:
 		way.visible = false
 	# A thank-you, what can be taken next and what it cost go up at the same moment and in the same place.

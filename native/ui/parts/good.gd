@@ -28,6 +28,12 @@ var shut := false
 var dear := false
 ## Already yours: nothing left to press, and nothing wrong with it either.
 var owned := false
+## Only stands there: it is no button, but a click on it goes to the one that belongs to it.
+var still := false:
+	set(v):
+		still = v
+		focus_mode = FOCUS_NONE if v else FOCUS_ALL
+		mouse_default_cursor_shape = CURSOR_ARROW if v else CURSOR_POINTING_HAND
 ## How high the tickets on this shelf are. The shelf sets it.
 var high := 20.0
 var _press := 0.0
@@ -50,7 +56,9 @@ func _init(name_ := "", what: Variant = null, then := Callable()) -> void:
 
 func _ready() -> void:
 	mouse_entered.connect(func() -> void:
-		if not has_focus():
+		if still:
+			told.emit(info)
+		elif not has_focus():
 			grab_focus()
 			Ui.cue("ui_move"))
 	focus_entered.connect(func() -> void:

@@ -77,13 +77,22 @@ func test_a_whole_day_with_keys_alone() -> void:
 	await frames(6)
 	same(save.fixtures.size(), had + 1, "bought")
 	check(d.sel and d.sel.uid == save.fixtures[-1].uid, "it goes straight on to filling it")
+	same(called(held(s)), "swap.0", "with the button for that under your hand")
+	check(UiScreen._named(d, "p.none") == null and UiDay._first_good(d._scroll, "p.") == null, "and no list of goods before it is asked for")
 	s.key("act")
-	await frames(4)
+	await frames(6)
+	s.key("act")
+	await frames(6)
 	check(save.fixtures[-1].slots[0].product != "", "filled")
-	if _walk("side.1"):
+	same(called(held(s)), "swap.0", "back at the shelf, where you were")
+	if _walk("swap.1"):
 		s.key("act")
-		await frames(4)
+		await frames(6)
 		same(d.sel.index, 1, "the other side of it")
+		s.key("back")
+		await frames(6)
+		same(called(held(s)), "swap.1", "a way back")
+		check(d.sel and not d.sel.get("swap", false), "to the shelf and not further")
 	# Sell it again, look at another page, change the counter, and open.
 	if _walk("sell"):
 		s.key("act")
@@ -161,10 +170,106 @@ func test_pressing_what_is_there_takes_it_away() -> void:
 			break
 	d.pick(r.uid, r.index)
 	await frames(6)
-	same(called(held(s)), "here", "the hand is on what is there")
 	s.key("act")
-	await frames(4)
+	await frames(6)
+	same(r.state.product != "", true, "asking changes nothing")
+	if _walk("keep"):
+		s.key("act")
+		await frames(6)
+	check(r.state.product != "" and not d.sel.get("swap", false), "nor does keeping it")
+	s.key("act")
+	await frames(6)
+	if _walk("p.none"):
+		s.key("act")
+		await frames(6)
 	same(r.state.product, "", "gone")
+	same((UiScreen._named(d, "swap.%d" % r.index) as UiTicket).look, "need", "and its place asks for something")
+
+
+func test_a_shelf_says_what_is_on_it_and_how_much() -> void:
+	await _open()
+	var f: Placed = save.fixtures.filter(func(q: Placed) -> bool: return q.kind == "rack")[0]
+	f.slots[0].qty = 3
+	d.pick(f.uid, 0)
+	await frames(6)
+	var all := d.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is UiGood)
+	same(all.size(), f.slots.size(), "only what is on it")
+	var g: UiGood = all[0]
+	same(g.label, Data.PRODUCTS[f.slots[0].product].name, "what")
+	same(g.note, "3 of %d left" % Shop.cap_of(save, f.kind), "how much")
+	check(g.still and g.focus_mode == Control.FOCUS_NONE, "that is no button")
+	# A click on the thing itself goes to its button, and nowhere else.
+	g.push()
+	same(called(held(s)), "swap.0", "its button")
+	check(not d.sel.get("swap", false), "nothing opened by that")
+
+
+func _first_day() -> Save:
+	var v := Shop.new_save(7)
+	v.night = 2
+	v.met.assign(["person", "moth"])
+	return v
+
+
+func test_the_first_day_is_shown_around_once() -> void:
+	await _open(2, 90.0, _first_day())
+	var t := d._tour
+	if not check(t != null, "somebody shows you round"):
+		return
+	await frames(6)
+	same(t.step, "shelf", "first a shelf")
+	check(called(held(s)).begins_with("s."), "under your hand")
+	s.key("act")
+	await frames(8)
+	same(t.step, "replace", "then what is on it")
+	s.key("act")
+	await frames(8)
+	same(t.step, "pick", "then what could be")
+	check(t.note.text == UiTour.SAYS.yellow or t.note.text == UiTour.SAYS.white, "in words")
+	s.key("act")
+	await frames(8)
+	for p: String in ["fittings", "kit", "look", "you"]:
+		same(t.step, p, "then the pages")
+		if p == "fittings":
+			s.key("back")
+			await frames(6)
+		s.key("next")
+		await frames(8)
+	same(t.step, "money", "then the till")
+	t._t = UiTour.READS + 1.0
+	await frames(3)
+	same(t.step, "open", "then the door")
+	check(not save.taught.has(UiTour.KNOWN), "not over before it is")
+	s.key("open")
+	check(save.taught.has(UiTour.KNOWN) and k.heard.has("toured"), "and that was it")
+	s.clear()
+	s.push(UiDay.new(), {"save": save})
+	await frames(4)
+	same((s.top() as UiDay)._tour, null, "only once")
+
+
+func test_the_way_round_can_be_put_aside() -> void:
+	await _open(2, 90.0, _first_day())
+	await frames(4)
+	s.key("aside")
+	await frames(6)
+	check(save.taught.has(UiTour.KNOWN) and k.heard.has("toured"), "with one key")
+	check(not d._tour.way.visible and not d._tour.is_inside_tree(), "and it is gone")
+	s.key("aside")
+	same(k.heard.count("toured"), 1, "once")
+
+
+func test_the_way_round_waits_for_what_is_on_top() -> void:
+	save = _first_day()
+	s = put_up([UiDay, {"save": save}])
+	d = s.top()
+	s.push(UiNote.new(), {"title": "A letter", "text": "From Odete.", "buttons": [["close", "Close"]]})
+	await frames(10)
+	same(d._tour.step, "", "not a word")
+	s.pop()
+	await frames(6)
+	same(d._tour.step, "shelf", "until it is gone")
+	same(UiTour.wanted({"save": save, "tour": false}), false, "and not at all without hints")
 
 
 func test_esc_goes_back_one_step_at_a_time() -> void:

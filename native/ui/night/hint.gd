@@ -14,6 +14,8 @@ var can_skip := false:
 		can_skip = v
 		mouse_filter = MOUSE_FILTER_STOP if v else MOUSE_FILTER_IGNORE
 		lay()
+## Which key that is.
+var key := "skip"
 var _ink: UiInk
 var _gone := 0.0
 
@@ -75,7 +77,7 @@ func _draw() -> void:
 	_ink.draw(self, Vector2(8, 11), Ui.PEN)
 	if can_skip:
 		var f := Ui.face("label")
-		var cap := UiKeys.cap("skip")
+		var cap := UiKeys.cap(key)
 		var y := size.y - 24.0
 		var x := size.x - 10.0 - f.wide("Skip")
 		Ui.text(self, "label", Vector2(x, y + floorf((UiKeys.HIGH - f.cap) / 2.0)), "Skip", Color(Ui.PEN, 0.75))

@@ -7,7 +7,7 @@ signal changed(depth: int)
 signal action_pressed(screen: UiScreen, name: String, data: Dictionary)
 
 const MOVES := {"up": SIDE_TOP, "down": SIDE_BOTTOM, "left": SIDE_LEFT, "right": SIDE_RIGHT}
-const _ALL: Array[String] = ["up", "down", "left", "right", "back", "act", "pause", "next", "prev", "turn", "carry", "open", "notes"]
+const _ALL: Array[String] = ["up", "down", "left", "right", "back", "act", "pause", "next", "prev", "turn", "carry", "open", "notes", "aside"]
 ## Whatever the player has made of the keys, these work in a menu.
 const ALWAYS := {
 	KEY_UP: "up", KEY_DOWN: "down", KEY_LEFT: "left", KEY_RIGHT: "right", KEY_ENTER: "act", KEY_KP_ENTER: "act", KEY_SPACE: "act", KEY_ESCAPE: "back",

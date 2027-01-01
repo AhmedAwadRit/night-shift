@@ -37,6 +37,13 @@ func frames(n := 3) -> void:
 		await tree.process_frame
 
 
+## The first morning, with nothing explained yet.
+func untaught() -> Save:
+	var s := Shop.new_save(7)
+	s.night = 2
+	return s
+
+
 ## Every screen there is, by a name of its own: [class, data].
 func screens() -> Dictionary[String, Array]:
 	var sizes := [["1280x720", "1280 × 720"], ["1600x900", "1600 × 900"]]
@@ -65,6 +72,7 @@ func screens() -> Dictionary[String, Array]:
 		"settings, keys": [UiSettings, {"where": "title", "tab": "keys"}],
 		"day, shelves": [UiDay, {"save": bought}],
 		"day, fittings": [UiDay, {"save": bought, "tab": "fittings"}],
+		"day, shown round": [UiDay, {"save": untaught()}],
 		"day, improvements": [UiDay, {"save": bought, "tab": "kit"}],
 		"day, look": [UiDay, {"save": bought, "tab": "look"}],
 		"who wants what": [UiWho, {"save": UiShopStandIn.lived_in(9)}],

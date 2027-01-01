@@ -19,7 +19,7 @@ const WHY := {
 }
 const FLOOR_NEEDS := ["", "Needs ceramic tile", "Needs terrazzo", "Needs marble"]
 const NOWHERE := -2
-const NOTHING_ON_IT := "Pick something, then order a box of it."
+const NOTHING_ON_IT := "Nothing stands here yet."
 ## What the posts, the bar and the air beside it take of the bay.
 const INNER := 43.0
 ## What the slip says when something could not be done: refresh({"say": "full"}). Any other words can be handed in too.
@@ -30,7 +30,8 @@ const SAYS := {
 }
 
 var tab := "shelves"
-## The place that is open, {uid, index}. uid -1 is the shelf behind the till.
+## The fitting that is open, and which place on it: {uid, index}. uid -1 is the shelf behind the till. With swap: true the
+## list of what could stand in that place instead is open.
 var sel := {}
 ## Open inside a page: "hook.clock", one of the places for small things, or "part.hair", something about the clerk.
 var drawer := ""
@@ -42,6 +43,8 @@ var _till := UiTill.new()
 var _scroll: UiBay.List
 var _slip: Slip
 var _go: UiTicket
+## Odete, on the first day.
+var _tour: UiTour
 var _top := 0
 var _aim_first := false
 
@@ -54,8 +57,8 @@ func _init() -> void:
 
 
 func _exit_tree() -> void:
-	for c: Control in [_board, _till]:
-		if not c.get_parent():
+	for c: Control in [_board, _till, _tour]:
+		if c and not c.get_parent():
 			c.queue_free()
 
 
@@ -65,6 +68,13 @@ func open(d: Dictionary) -> void:
 	drawer = ""
 	sure = false
 	_top = 0
+	if UiTour.wanted(d) and not _tour:
+		_tour = UiTour.new(self)
+		_tour.over.connect(func() -> void:
+			act("toured")
+			# What the note in the corner says instead.
+			if is_inside_tree():
+				_make.call_deferred())
 	super(d)
 	_till.hold(data.save.money, true)
 
@@ -97,8 +107,8 @@ func moving() -> bool:
 
 func _make() -> void:
 	# The lamps and the till go on turning while everything round them is laid out anew.
-	for c: Control in [_board, _till]:
-		if c.get_parent() == self:
+	for c: Control in [_board, _till, _tour]:
+		if c and c.get_parent() == self:
 			remove_child(c)
 	var was := spot()
 	super()
@@ -118,6 +128,9 @@ func _settle(top: int, n: int, aim: bool) -> void:
 		if f:
 			f.grab_focus()
 	_scroll.scroll_vertical = top
+	var on := get_viewport().gui_get_focus_owner()
+	if sel and on and _scroll.is_ancestor_of(on):
+		_scroll.ensure_control_visible(on)
 
 
 func build() -> void:
@@ -181,7 +194,7 @@ func build() -> void:
 	move_child(tabs, bay.get_index() + 1)
 	if held:
 		_moving(col, s)
-	elif sel and _one(col, s):
+	elif sel and (_swap(col, s) if sel.get("swap", false) else _one(col, s)):
 		pass
 	elif drawer.begins_with("hook."):
 		_hook(col, s, drawer.get_slice(".", 1))
@@ -199,15 +212,13 @@ func build() -> void:
 				_look(col, s)
 			"you":
 				_you(col, s)
-	if s.night <= 3 and not held:
+	if _tour and _tour.step != "over":
+		add_child(_tour)
+	elif s.night <= 3 and not held:
 		var tip := UiHint.new()
 		add_child(tip)
 		tip.size.x = 164.0 + 26.0 * Ui.text_size
-		if s.night == 2 and not Lessons.knows(s, "day") and not sel:
-			# The end of Odete's lesson: what each of the four pages is for.
-			tip.text = Data.LESSONS["day_" + tab]
-		else:
-			tip.text = "Drag anything to move it. Tap a shelf to change what’s on it." if UiKeys.device == "touch" else "Drag anything to move it. Click a shelf to change what’s on it."
+		tip.text = "Drag anything to move it. Tap a shelf to change what’s on it." if UiKeys.device == "touch" else "Drag anything to move it. Click a shelf to change what’s on it."
 		tip.lay()
 		tip.visible = true
 		tip.position = Vector2(10, size.y - 30.0 - tip.size.y)
@@ -223,6 +234,8 @@ func _rail(s: Save, wide_: float) -> void:
 	if held:
 		_ticket(r, "Turn", "turn", "spin", func() -> void: act("spin"))
 		_ticket(r, "Never mind", "back", "cancel", func() -> void: act("cancel"))
+	elif sel and sel.get("swap", false):
+		_ticket(r, "Back", "back", "back", _no_swap)
 	elif sel:
 		_ticket(r, "Back", "back", "back", _go_tab.bind(tab))
 		if f:
@@ -257,6 +270,15 @@ func _rail(s: Save, wide_: float) -> void:
 	if sel and r.get_combined_minimum_size().x > wide_ + 2.0:
 		# Too many for one row. Back is the way on from here.
 		_go.visible = false
+	if f and r.get_combined_minimum_size().x > wide_ + 2.0:
+		var up := UiRail.new()
+		add_child(up)
+		for id: String in ["store", "sell"]:
+			var t := UiScreen._named(r, id)
+			r.remove_child(t)
+			up.add(t)
+		up.size = Vector2(wide_ + 2.0, up.get_combined_minimum_size().y)
+		up.position = Vector2(0, size.y - r.get_combined_minimum_size().y - up.size.y)
 	r.size = Vector2(wide_ + 2.0, r.get_combined_minimum_size().y)
 	r.position = Vector2(0, size.y - r.size.y)
 
@@ -278,9 +300,9 @@ func first() -> Control:
 	if moving():
 		return _go if not _go.disabled else UiScreen._named(self, "spin")
 	if sel:
-		var here := UiScreen._named(_scroll, "here")
+		var here := UiScreen._named(_scroll, "swap.%d" % sel.index) if not sel.get("swap", false) else null
 		var any := here if here else _first_good(_scroll, "p.")
-		return any if any else UiScreen._named(self, "move")
+		return any if any else UiScreen._named(self, "move" if UiScreen._named(self, "move") else "back")
 	var due := UiScreen._named(_scroll, "due")
 	return due if due else _next_good()
 
@@ -306,7 +328,7 @@ func _next_good() -> Control:
 
 static func _first_good(n: Node, called := "") -> Control:
 	for c in n.get_children():
-		if c is UiGood and not c.shut and str(c.get_meta("spot")).begins_with(called):
+		if c is UiGood and not c.shut and not c.still and str(c.get_meta("spot")).begins_with(called):
 			return c
 		var f := _first_good(c, called)
 		if f:
@@ -321,8 +343,12 @@ func _head(col: VBoxContainer, words: String, sub := "") -> void:
 	t.lead = 1.0
 	col.add_child(t)
 	if sub:
-		var u := UiWords.new(sub, "tiny", Ui.MINT, wide() - 44.0)
+		# Odete is saying so herself, with an arrow that needs the room.
+		var told := _tour != null and _tour.step != "over"
+		var u := UiWords.new("" if told else sub, "tiny", Ui.MINT, wide() - 44.0)
 		u.size_flags_horizontal = SIZE_EXPAND_FILL
+		if told:
+			u.custom_minimum_size.y = 14.0
 		col.add_child(u)
 
 
@@ -393,7 +419,7 @@ func _shelves(col: VBoxContainer, s: Save) -> void:
 			_good(a, "m." + id, p.name, "item_" + id, "Put out" if free else "Buy one %s" % Ui.euro(holder.price), "need",
 				{"name": p.name, "text": p.blurb if free else "Needs a %s to go on." % holder.name.to_lower()},
 				func() -> void: act("put_out", {"id": id}), -1.0 if free else holder.price)
-	_head(col, "On the shelves")
+	_head(col, "On your shelves", "Press one to open its shelf and swap it")
 	var b := UiShelf.new(4)
 	col.add_child(b)
 	for r in Shop.all_slots(s):
@@ -405,6 +431,15 @@ func _shelves(col: VBoxContainer, s: Save) -> void:
 			_about(id, r.kind) if id else {"name": name_, "text": NOTHING_ON_IT}, pick.bind(r.uid, r.index))
 		if not id:
 			g.tint = Ui.TEAL
+
+
+## "3 of 5 left", or where more of it is.
+func _left(r: SlotRef) -> String:
+	var s: Save = data.save
+	if r.state.qty > 0 or not s.finite:
+		return "%d of %d left" % [r.state.qty, Shop.cap_of(s, r.kind)]
+	var more := Stockroom.has(s, r.state.product)
+	return "%d at the back" % more if more else "%d ordered" % s.ordered[r.state.product] if s.ordered.get(r.state.product, 0) else "None left"
 
 
 ## What there is to say about something for sale, kept in this kind of place.
@@ -445,6 +480,9 @@ func _one(col: VBoxContainer, s: Save) -> bool:
 	head.picture = UiPhotos.take("fixture_" + f.kind if f else "upgrade_backbar_1")
 	head.title = Data.FIXTURES[f.kind].name if f else "Shelf behind the till"
 	head.words = Data.FIXTURES[f.kind].blurb if f else "An arm’s length from the counter. The best place for whatever sells most."
+	# In the largest letters what stands on it and its buttons come first.
+	if Ui.text_size == 2 and not (f and Shop.is_machine(f.kind)):
+		head.words = ""
 	head.lay()
 	col.add_child(head)
 	if f and Shop.is_machine(f.kind):
@@ -456,43 +494,108 @@ func _one(col: VBoxContainer, s: Save) -> bool:
 	if not slots:
 		return true
 	sel.index = mini(sel.index, slots.size() - 1)
-	if slots.size() > 1:
-		var sides := UiShelf.new(maxi(3, slots.size()))
-		col.add_child(sides)
-		for i in slots.size():
-			var id := slots[i].state.product
-			var g := _good(sides, "side.%d" % i, Data.PRODUCTS[id].name if id else "Empty", "item_" + id if id else "empty", "", "mint" if i == sel.index else "behind",
-				_about(id, slots[i].kind) if id else {"text": NOTHING_ON_IT}, func() -> void:
-					sel.index = i
-					Ui.cue("ui_tab")
-					_make()
-					act("select", sel.duplicate()))
-			if not id:
-				g.tint = Ui.TEAL
-	_head(col, "What goes here")
-	_range(col, s, slots[sel.index])
+	_head(col, {"fridge": "In this fridge now", "freezer": "In this freezer now"}.get(f.kind if f else "", "On this shelf now"))
+	# Each with its own button below it, and no more than three beside each other.
+	var row := 2 if slots.size() in [2, 4] else mini(3, slots.size())
+	for from in range(0, slots.size(), row):
+		var both := VBoxContainer.new()
+		both.mouse_filter = MOUSE_FILTER_IGNORE
+		both.add_theme_constant_override("separation", 1)
+		col.add_child(both)
+		var a := UiShelf.new(row)
+		both.add_child(a)
+		var b := Buttons.new(row)
+		both.add_child(b)
+		for r: SlotRef in slots.slice(from, from + row):
+			_place(a, b, r, floorf((wide() - INNER) / row))
 	if not _slip.usual.get("warn", false):
 		var now := slots[sel.index].state.product
 		_slip.usual = _about(now, slots[sel.index].kind) if now else {"text": NOTHING_ON_IT}
 	return true
 
 
-## Everything that could stand in one place: what is there, what is needed, what is not out, the rest.
+## One place: what stands there, how much of it is left, and the button that puts something else there.
+func _place(on: UiShelf, below: Buttons, r: SlotRef, room: float) -> void:
+	var id := r.state.product
+	var about := _about(id, r.kind) if id else {"name": "An empty place", "text": NOTHING_ON_IT}
+	var name_ := Data.PRODUCTS[id].name if id else "Empty"
+	var g := _good(on, "place.%d" % r.index, name_, "item_" + id if id else "empty", _left(r) if id else "", "ticket" if id else "behind", about, Callable())
+	g.still = true
+	if not id:
+		g.tint = Ui.TEAL
+	var words: Array[String] = ["Replace"]
+	if not id:
+		words = ["Put something here", "Put one here", "Fill it"]
+		while words.size() > 1 and Ui.face("label").wide(words[0]) + 12.0 > room:
+			words.pop_front()
+	var t := UiTicket.new(words[0], func() -> void:
+		sel = {"uid": r.uid, "index": r.index, "swap": true}
+		_top = 0
+		_aim_first = true
+		Ui.cue("ui_tab")
+		_make()
+		act("select", {"uid": r.uid, "index": r.index}))
+	t.align = 1
+	t.look = "ticket" if id else "need"
+	t.sound = ""
+	t.named("swap.%d" % r.index)
+	Ui.say(t, "%s: %s" % [words[0], name_], g.note)
+	t.focus_entered.connect(func() -> void: _slip.info = about)
+	g.chosen.connect(t.grab_focus)
+	below.add_child(t)
+
+
+## What could stand in one place instead of what is there. False if the place is not there any more.
+func _swap(col: VBoxContainer, s: Save) -> bool:
+	for r in Shop.all_slots(s):
+		if r.uid == sel.uid and r.index == sel.index:
+			var now := r.state.product
+			var need := Shop.wanted_by(s.night)
+			var yellow := Data.PRODUCT_IDS.any(func(id: String) -> bool: return need.has(id) and not Shop.is_stocked(s, id) and Shop.keeps_in(r.kind, id))
+			_head(col, "Instead of %s" % Data.PRODUCTS[now].name if now else "What goes here",
+				"Yellow: wanted tonight, and not out yet" if yellow else "All they’ll want from here is out already")
+			_range(col, s, r)
+			return true
+	sel = {}
+	return false
+
+
+## Nothing is changed: back to the shelf.
+func _no_swap() -> void:
+	sel.erase("swap")
+	_top = 0
+	_aim_first = true
+	Ui.cue("ui_tab")
+	_make()
+
+
+## This goes there now, or "" for nothing at all.
+func _put(at: SlotRef, id: String) -> void:
+	sel.erase("swap")
+	_top = 0
+	_aim_first = true
+	act("assign", {"uid": at.uid, "index": at.index, "id": id})
+
+
+## Everything that could stand in one place: what stands there now, what is needed, what is not out, the rest, and nothing.
 func _range(col: VBoxContainer, s: Save, at: SlotRef) -> void:
 	var need := Shop.wanted_by(s.night)
-	var ranks: Array[Array] = [[], [], [], []]
+	var ranks: Array[Array] = [[], [], []]
 	for id in Data.PRODUCT_IDS:
-		if Data.PRODUCTS[id].night <= s.night and Shop.keeps_in(at.kind, id):
+		if Data.PRODUCTS[id].night <= s.night and id != at.state.product and Shop.keeps_in(at.kind, id):
 			var out := Shop.is_stocked(s, id)
-			ranks[0 if id == at.state.product else 1 if need.has(id) and not out else 2 if not out else 3].append(id)
+			ranks[0 if need.has(id) and not out else 1 if not out else 2].append(id)
 	var a := UiShelf.new(3)
 	col.add_child(a)
-	for k in 4:
+	var now := at.state.product
+	if now:
+		_good(a, "keep", Data.PRODUCTS[now].name, "item_" + now, "Keep it", "mint", _about(now, at.kind), _no_swap)
+	for k in 3:
 		for id: String in ranks[k]:
-			var here := k == 0
-			var note := "Here now" if here else "Needed tonight" if k == 1 else "Sells itself" if k == 2 and Data.IMPULSE.has(id) else "Already out" if k == 3 else ""
-			_good(a, "here" if here else "p." + id, Data.PRODUCTS[id].name, "item_" + id, note, ["mint", "need", "ticket", "behind"][k], _about(id, at.kind),
-				func() -> void: act("assign", {"uid": at.uid, "index": at.index, "id": "" if here else id}))
+			var note := "Wanted" if k == 0 else "Sells itself" if k == 1 and Data.IMPULSE.has(id) else "Already out" if k == 2 else ""
+			_good(a, "p." + id, Data.PRODUCTS[id].name, "item_" + id, note, ["need", "ticket", "behind"][k], _about(id, at.kind), _put.bind(at, id))
+	if now:
+		_good(a, "p.none", "Nothing", "empty", "Leave it empty", "behind", {"name": "Nothing", "text": "What’s left of it goes behind the curtain." if s.finite else "What’s left of it goes back."}, _put.bind(at, "")).tint = Ui.TEAL
 
 
 # ------------------------------------------------------------- things to buy
@@ -824,6 +927,9 @@ static func _and(ids: Array[String]) -> String:
 
 
 func _open_up() -> void:
+	if _tour and _tour.going():
+		# They have found the way in by themselves.
+		_tour.stop()
 	if (Shop.missing_stock(data.save) or Stockroom.gone(data.save)) and not sure:
 		sure = true
 		Ui.cue("ui_no")
@@ -853,6 +959,9 @@ func _go_tab(t: String) -> void:
 
 
 func press(a: String) -> bool:
+	if a == "aside" and _tour and _tour.going():
+		_tour.stop()
+		return true
 	if moving():
 		match a:
 			"up", "down", "left", "right":
@@ -866,7 +975,9 @@ func press(a: String) -> bool:
 		return true
 	match a:
 		"back":
-			if sel or drawer:
+			if sel.get("swap", false):
+				_no_swap()
+			elif sel or drawer:
 				_go_tab(tab)
 			else:
 				act("menu")
@@ -895,7 +1006,7 @@ func press(a: String) -> bool:
 			if not sel and a == "turn":
 				act("order")
 				return true
-			if not sel or not _fixture(sel.uid):
+			if not sel or sel.get("swap", false) or not _fixture(sel.uid):
 				return false
 			act("turn" if a == "turn" else "move", {"uid": sel.uid})
 		_:
@@ -904,6 +1015,29 @@ func press(a: String) -> bool:
 
 
 # ------------------------------------------------------------- what is printed and pinned
+
+class Buttons:
+	extends Container
+	## As many to a row, and as wide, as the things on the shelf above them.
+	var columns := 2
+
+	func _init(n: int) -> void:
+		columns = n
+		mouse_filter = MOUSE_FILTER_IGNORE
+		size_flags_horizontal = SIZE_EXPAND_FILL
+
+	func _get_minimum_size() -> Vector2:
+		var h := 0.0
+		for c: Control in get_children():
+			h = maxf(h, c.get_combined_minimum_size().y)
+		return Vector2(columns * 30.0, h + 3.0)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			var w := floorf((size.x - 2.0 * (columns - 1)) / columns)
+			for i in get_child_count():
+				fit_child_in_rect(get_child(i), Rect2(i * (w + 2.0) + 1.0, 1.0, w - 2.0, size.y - 3.0))
+
 
 class Slip:
 	extends Control
@@ -954,7 +1088,7 @@ class Slip:
 			i.draw(self, Vector2(x, y + 1.0), Ui.RED if red else Ui.TEXT)
 			y += i.size.y + 6.0
 		if d.get("sum"):
-			Ui.text(self, Ui.fitting(["label", "small", "tiny"], d.sum, w), Vector2(x, y), d.sum, Ui.RED if warn else Ui.SOFT)
+			Ui.text(self, Ui.fitting(["small", "tiny"], d.sum, w), Vector2(x, y), d.sum, Ui.RED if warn else Ui.SOFT)
 
 
 class Due:

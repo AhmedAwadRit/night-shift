@@ -355,7 +355,7 @@ func _process(dt: float) -> void:
 	if _way and not _gone:
 		var aim := _aim()
 		if aim and _hint.visible:
-			_way.show_at(_over(aim), false, Rect2(Vector2.ZERO, size), dt)
+			_way.show_at(_over(aim), 0, Rect2(Vector2.ZERO, size), dt)
 		else:
 			_way.visible = false
 
