@@ -13,6 +13,8 @@ var world: World
 ## 0 hanging far down, 1 against the glass. Follows the rules' own, slowly.
 var close := 0.0
 var model: Node3D
+## How far it leans out towards the clerk when it is all the way up. The scene wants it straight below.
+var lean := 0.0
 
 var _skeleton: Skeleton3D
 var _far: Animation
@@ -67,6 +69,8 @@ func still(dt: float) -> void:
 
 func _bend() -> void:
 	var k := smoothstep(0.15, 0.95, close)
+	# Flat against the glass its own dirt would hide it: it leans out from under it, face first.
+	model.position.z = lean * k
 	var a := fmod(_t, _far.length)
 	var b := fmod(_t, _near.length)
 	for q: Array in _tracks:
@@ -80,6 +84,7 @@ func _bend() -> void:
 ## Every frame, from World. l: night.lodger.
 func tick(l: Lodger, clerk: Vector3, dt: float) -> void:
 	var there := l != null and l.state != "away"
+	lean = 0.62
 	_here = move_toward(_here, 1.0 if there else 0.0, dt * (0.8 if there else 1.6))
 	visible = _here > 0.0
 	_dim = 1.0

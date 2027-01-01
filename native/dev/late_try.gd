@@ -12,10 +12,12 @@ extends "res://dev/world.gd"
 #   --do NAME      all of them do this at half a second (a name as in view/bodies)
 #   --near V       so many tiles high (4.2; 0 is the play camera). --mid X,Z: round this place (3.6,3.9)
 #   --turn DEG     which way they face (20: towards the camera side)
+#   --lodger X,Z,CLOSE   what lives in the dirt has its stain there. --who none: nobody else
+#   --calm         the settings `motion` and `flicker` off
 #   --mirror       what the floor shows, by itself
 #   --half         half as big
 
-var more := {who = "sleeper,vampire,wax", at = "1", walk = false, near = 4.2, mid = "3.7,3.9", turn = 20.0, mirror = false, half = false, apart = 1.05}
+var more := {who = "sleeper,vampire,wax", at = "1", walk = false, near = 4.2, mid = "3.7,3.9", turn = 20.0, mirror = false, half = false, apart = 1.05, lodger = "", calm = false}
 var does := ""
 var all: Array[Guest] = []
 
@@ -57,7 +59,15 @@ func _ready() -> void:
 	night.clerk.z = 3.0
 	night.grime.mop(4.0, 4.0, 12.0, 2.0)
 	var mid := Vector2(float(more.mid.get_slice(",", 0)), float(more.mid.get_slice(",", 1)))
-	var names: PackedStringArray = more.who.split(",")
+	if more.calm:
+		world.calm = true
+	if more.lodger:
+		var l := night.lodger
+		var q: PackedStringArray = more.lodger.split(",")
+		l.state = "here"
+		l._settle(float(q[0]), float(q[1]))
+		l.close = float(q[2])
+	var names: PackedStringArray = more.who.split(",") if more.who != "none" else PackedStringArray()
 	for i in names.size():
 		all.append(_guest(names[i], i, mid + Vector2(1, 0).rotated(-0.35) * (i - (names.size() - 1) * 0.5) * more.apart))
 	night.guests = all
