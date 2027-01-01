@@ -29,6 +29,9 @@ func _data(which: String) -> Dictionary:
 func test_every_screen_opens_and_closes_by_its_name() -> void:
 	var r := _root()
 	for which in UiRoot.SCREENS:
+		# Those need a night around them, and have tests of their own.
+		if UiRoot.BESIDE.has(which):
+			continue
 		cover.clear()
 		var s := r.open(which, _data(which))
 		await frames(2)

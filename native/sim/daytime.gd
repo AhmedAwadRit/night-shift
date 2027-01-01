@@ -42,6 +42,8 @@ static func forecast(s: Save) -> Forecast:
 ## First free position for something, trying the east side first: {x, z, rot}, or nothing.
 static func auto_place(s: Save, kind: String) -> Dictionary:
 	var dm := Shop.dims(s)
+	if kind == "mat" and not Shop.place_problem(s, kind, 3, 0, 0):
+		return {"x": 3, "z": 0, "rot": 0}
 	var rows := [0, 1, 2, 3, 4, 5, 6, 7] if kind == "fridge" else [6, 4, 2, 7, 5, 3, 1, 0, 8, 9]
 	for x: int in [5, 7, 6, 8, 9, 10, 4, 3, 2]:
 		for z: int in rows:
@@ -74,6 +76,100 @@ static func buy_fixture(s: Save, kind: String) -> Placed:
 		return null
 	var at := auto_place(s, kind)
 	return place(s, kind, at.x, at.z, at.rot) if at else null
+
+
+# ------------------------------------------------------------- what isn't in use, and taking things back
+
+
+## Into the stockroom with it. What was on it goes back at cost.
+static func store_fixture(s: Save, uid: int) -> bool:
+	var f := _find(s, uid)
+	if not f:
+		return false
+	# Sold and bought again at once: only the goods' money stays.
+	sell_fixture(s, uid)
+	s.money -= Data.FIXTURES[f.kind].price
+	s.stored[f.kind] = s.stored.get(f.kind, 0) + 1
+	return true
+
+
+## Out of the stockroom and into the shop. Null if there is none or it can't stand there.
+static func fetch(s: Save, kind: String, x: int, z: int, rot: int) -> Placed:
+	if not s.stored.get(kind, 0):
+		return null
+	var price := Data.FIXTURES[kind].price
+	s.money += price
+	var p := place(s, kind, x, z, rot)
+	if not p:
+		s.money -= price
+		return null
+	s.stored[kind] -= 1
+	if not s.stored[kind]:
+		s.stored.erase(kind)
+	return p
+
+
+## Everything buying and arranging can change, so that the last step can be taken back.
+const ARRANGED: Array[String] = ["money", "fixtures", "backbar", "up", "style", "nextUid", "stored", "hung", "owned", "look", "stock", "ordered"]
+
+
+static func mark(s: Save) -> Dictionary:
+	var d := s.to_data()
+	var out := {}
+	for k in ARRANGED:
+		out[k] = d.get(k)
+	return out
+
+
+## As it was then. Everything else that has happened since stays.
+static func back_to(s: Save, was: Dictionary) -> void:
+	var d := s.to_data()
+	for k in ARRANGED:
+		if was[k] == null:
+			d.erase(k)
+		else:
+			d[k] = was[k]
+	var t := Save.from_data(d)
+	s.money = t.money
+	s.fixtures = t.fixtures
+	s.backbar = t.backbar
+	s.up = t.up
+	s.style = t.style
+	s.next_uid = t.next_uid
+	s.stored = t.stored
+	s.hung = t.hung
+	s.owned = t.owned
+	s.look = t.look
+	s.stock = t.stock
+	s.ordered = t.ordered
+
+
+# ------------------------------------------------------------- small things
+
+
+## Paid for, or given.
+static func has_decor(s: Save, id: String) -> bool:
+	var d := Data.DECOR[id]
+	return s.taught.has(d.has) if d.has else s.owned.has("decor." + id)
+
+
+## Hang it, paying for it the first time. "" puts back what was there when you came. Each thing exists once.
+static func hang(s: Save, hook: String, id: String) -> bool:
+	if not id:
+		return s.hung.erase(hook)
+	var d := Data.DECOR[id]
+	if d.takes != Data.HOOKS[hook].takes or hook.begins_with("poster_") and int(hook) < s.backbar.size():
+		return false
+	if not has_decor(s, id):
+		if d.has or d.night > s.night or s.money < d.price:
+			return false
+		s.money -= d.price
+		s.owned.append("decor." + id)
+	for k: String in s.hung.keys():
+		if s.hung[k] == id:
+			s.hung.erase(k)
+	s.hung[hook] = id
+	return true
 
 
 static func _find(s: Save, uid: int) -> Placed:
@@ -194,3 +290,25 @@ static func top_up(s: Save) -> bool:
 		return false
 	s.money = FLOAT
 	return true
+
+
+# ------------------------------------------------------------- what is new
+
+## Everything that can be bought for the first time today, by name: furniture first, it is what people save for.
+static func news(s: Save) -> Array[String]:
+	var out: Array[String] = []
+	for k: String in Data.FIXTURES:
+		if Data.FIXTURES[k].night == s.night:
+			out.append(Data.FIXTURES[k].name)
+	for id: String in Data.PRODUCTS:
+		if Data.PRODUCTS[id].night == s.night:
+			out.append(Data.PRODUCTS[id].name)
+	for id: String in Data.DECOR:
+		if Data.DECOR[id].night == s.night and not Data.DECOR[id].has:
+			out.append(Data.DECOR[id].name)
+	for part: String in Wardrobe.parts():
+		for id: String in Wardrobe.parts()[part].of:
+			var it: Dictionary = Wardrobe.parts()[part].of[id]
+			if it.get("night", 1) == s.night and it.get("price", 0):
+				out.append(it.name)
+	return out

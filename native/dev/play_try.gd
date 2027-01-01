@@ -116,3 +116,69 @@ func _coffee() -> void:
 	await _snap(1.2)
 	await t.sweep()
 	kit = was
+
+
+## Between nights: every page of it, and the clerk in front of the mirror.
+func _arrange() -> void:
+	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("day")
+	var s := kit.app.save
+	s.money = 900.0
+	for i in 4:
+		if kit.app.ui.is_open("note"):
+			kit.app.ui.screen("note").act("done")
+			await kit.frames(3)
+	var p: UiDay = kit.app.ui.screen("day")
+	p._go_tab("look")
+	for h: Array in [["poster_0", "reservoir"], ["poster_1", "pigeons"], ["poster_2", "n2"], ["clock", "flip"], ["counter", "radio"], ["window", "neon_open"]]:
+		kit.app.mode.heard("day", "hang", {"hook": h[0], "id": h[1]})
+	await _snap(0.5)
+	p._open_drawer("hook.poster_0")
+	await _snap(0.3)
+	p._go_tab("fittings")
+	kit.app.mode.heard("day", "store", {"uid": 4})
+	kit.app.mode.heard("day", "buy", {"kind": "rug"})
+	kit.app.mode.heard("day", "place", {})
+	await _snap(0.3)
+	# And the same shop at night, from nearer.
+	for h: Array in [["clock", "station"], ["counter", "lamp_small"], ["window", "neon_moon"]]:
+		kit.app.mode.heard("day", "hang", {"hook": h[0], "id": h[1]})
+	kit.app.go(NightMode.new(kit.app, false))
+	await _snap(2.5)
+
+
+func _you() -> void:
+	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("day")
+	kit.app.save.money = 400.0
+	for i in 4:
+		if kit.app.ui.is_open("note"):
+			kit.app.ui.screen("note").act("done")
+			await kit.frames(3)
+	var p: UiDay = kit.app.ui.screen("day")
+	p._go_tab("you")
+	await _snap(1.5)
+	p._open_drawer("part.hair")
+	kit.app.mode.heard("day", "style", {"apron": "#2f6fc0"})
+	kit.app.mode.heard("day", "spin", {})
+	await _snap(1.2)
+
+
+## The road, with the whole board, and a receipt with everything on it.
+func _paper() -> void:
+	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("day")
+	var s := kit.app.save
+	s.finite = true
+	var d := UiShopStandIn.result(6)
+	var t: Tally = d.result.tally
+	t.cost = 31.4
+	t.waste = 3.5
+	t.van = 5.0
+	t.botched = 1
+	t.lost = 6.5
+	kit.app.ui.open("receipt", {"result": d.result, "save": s, "met": ["moth", "statue"], "news": Daytime.news(s)})
+	kit.app.ui.screen("receipt").press("act")
+	await _snap(0.6)
+	kit.app.go(TitleMode.new(kit.app))
+	await _snap(3.0)

@@ -263,7 +263,7 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 		if f.kind == "heater":
 			_fans.append(PackedFloat64Array([f.x + 0.5, f.z + 0.5]))
 			grime.expect_fade(f.x + 0.5, f.z + 0.5, _FAN_REACH, _FAN_TAKES)
-		elif f.kind == "umbrellas" and JsMath.hypot(f.x + 0.5 - DOOR_X, f.z + 0.5) < 3.0:
+		elif (f.kind == "umbrellas" or f.kind == "mat") and JsMath.hypot(f.x + 0.5 - DOOR_X, f.z + 0.5) < 3.0:
 			by_door = true
 		var fp := Shop.footprint(f.kind, f.rot)
 		var cx := f.x + fp.w / 2.0
@@ -1087,7 +1087,7 @@ func _browse_buys(g: Guest) -> void:
 		seen[s] = true
 		if _upsets(p, g.species):
 			continue
-		if not rng.chance(0.62 if Shop.has(save, "fossil") else 0.4):
+		if not rng.chance((0.62 if Shop.has(save, "fossil") else 0.4) + (0.2 if s.kind == "bin" else 0.0)):
 			continue
 		s.state.qty -= 1
 		g.bought += 1

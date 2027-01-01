@@ -1,0 +1,44 @@
+{
+  "FIXTURES": {
+    "bin": {"kind": "bin", "name": "Bargain bin", "w": 1, "d": 1, "slots": 1, "keep": ["shelf"], "cap": 8, "price": 28, "night": 3, "charm": 0, "height": 0.7, "group": "fittings", "blurb": "Nobody needs it. Everybody puts a hand in."},
+    "cooler": {"kind": "cooler", "name": "Open cooler", "w": 2, "d": 1, "slots": 2, "keep": ["fridge"], "cap": 8, "price": 96, "night": 5, "charm": 0, "height": 0.9, "group": "fittings", "blurb": "Two cold products, and you can see over it."},
+    "table": {"kind": "table", "name": "Table and stools", "w": 2, "d": 1, "slots": 0, "keep": [], "cap": 0, "price": 64, "night": 3, "charm": 3, "height": 0.95, "group": "decor", "blurb": "For eating a sandwich as if it were a meal."},
+    "scales": {"kind": "scales", "name": "Weighing machine", "w": 1, "d": 1, "slots": 0, "keep": [], "cap": 0, "price": 140, "night": 6, "charm": 5, "height": 1.7, "group": "decor", "blurb": "Most people get a weight. Some get a depth."},
+    "mat": {"kind": "mat", "name": "Doormat", "w": 2, "d": 1, "slots": 0, "keep": [], "cap": 0, "price": 18, "night": 1, "charm": 1, "height": 0.02, "group": "floor", "flat": true, "blurb": "Put it at the door. Fewer muddy prints."},
+    "runner": {"kind": "runner", "name": "Bus-seat carpet", "w": 3, "d": 1, "slots": 0, "keep": [], "cap": 0, "price": 46, "night": 3, "charm": 3, "height": 0.02, "group": "floor", "flat": true, "blurb": "Left over from the old N4. It has been sat on by everyone."},
+    "rug": {"kind": "rug", "name": "Round rug", "w": 2, "d": 2, "slots": 0, "keep": [], "cap": 0, "price": 60, "night": 4, "charm": 4, "height": 0.02, "group": "floor", "flat": true, "blurb": "Warm underfoot. The floor below it keeps its own counsel."}
+  },
+  "HOOKS": {
+    "poster_0": {"name": "Behind the till, by the window", "takes": "poster"},
+    "poster_1": {"name": "Behind the till, in the middle", "takes": "poster"},
+    "poster_2": {"name": "Behind the till, by the clock", "takes": "poster"},
+    "clock": {"name": "The clock", "takes": "clock"},
+    "counter": {"name": "On the counter", "takes": "counter"},
+    "window": {"name": "In the window", "takes": "window"},
+    "light": {"name": "The light", "takes": "light"}
+  },
+  "DECOR": {
+    "ferns": {"name": "Ferns of the swamp", "takes": "poster", "price": 14, "night": 1, "charm": 1, "blurb": "A botanical print. One customer always stops at the third from the left."},
+    "reservoir": {"name": "Visit the reservoir", "takes": "poster", "price": 16, "night": 2, "charm": 1, "blurb": "From the tourist office, which closed."},
+    "moths": {"name": "Moths of the city", "takes": "poster", "price": 18, "night": 2, "charm": 1, "blurb": "Forty of them, pinned in rows. It's tactful to hang it by the window."},
+    "n2": {"name": "The N2, side view", "takes": "poster", "price": 22, "night": 4, "charm": 2, "blurb": "Every seat numbered. Somebody has circled number four."},
+    "film": {"name": "They Came by Night Bus", "takes": "poster", "price": 26, "night": 5, "charm": 2, "blurb": "A film nobody remembers seeing. It ran for years."},
+    "pigeons": {"name": "Office portrait", "takes": "poster", "price": 30, "night": 6, "charm": 2, "blurb": "Employee of the month, seven months running."},
+    "morse": {"name": "Odete's card", "takes": "poster", "price": 0, "night": 1, "charm": 1, "has": "mail-card", "blurb": "Dots and dashes. Useful, if somebody knocks."},
+    "notice": {"name": "Four clean corners", "takes": "poster", "price": 0, "night": 1, "charm": 3, "has": "keep-notice", "blurb": "The LOST notice. The cat has been filled in, in pencil."},
+    "station": {"name": "Station clock", "takes": "clock", "price": 48, "night": 3, "charm": 2, "blurb": "Two rings and a red second hand. It waits at the top of every minute."},
+    "flip": {"name": "Flip clock", "takes": "clock", "price": 62, "night": 5, "charm": 3, "blurb": "You'll hear every minute go."},
+    "loft": {"name": "Pigeon loft clock", "takes": "clock", "price": 90, "night": 7, "charm": 4, "blurb": "Something looks out of it on the hour. They take turns."},
+    "radio": {"name": "Small radio", "takes": "counter", "price": 34, "night": 2, "charm": 2, "blurb": "Gets one station. The station says hello back."},
+    "globe": {"name": "Snow globe", "takes": "counter", "price": 24, "night": 3, "charm": 2, "blurb": "A bus terminus under glass. It snows if you put it down hard."},
+    "fern": {"name": "Fern in a jar", "takes": "counter", "price": 20, "night": 1, "charm": 1, "blurb": "Doing better than the one it came from."},
+    "lamp_small": {"name": "Desk lamp", "takes": "counter", "price": 40, "night": 4, "charm": 2, "blurb": "Green glass. Somebody will want to talk about it."},
+    "bell_push": {"name": "STOPPING", "takes": "counter", "price": 0, "night": 1, "charm": 4, "has": "keep-bell_push", "blurb": "A bell push off the N2. It still works. Nothing stops."},
+    "neon_open": {"name": "Neon: OPEN", "takes": "window", "price": 75, "night": 2, "charm": 3, "blurb": "Says it to the road. From in here it says NEPO."},
+    "neon_cup": {"name": "Neon: a hot cup", "takes": "window", "price": 85, "night": 4, "charm": 3, "blurb": "The steam flickers. It's meant to. Probably."},
+    "neon_moon": {"name": "Neon: the moon", "takes": "window", "price": 110, "night": 6, "charm": 5, "blurb": "For anyone who came by it and got lost."},
+    "light_warm": {"name": "Warm tubes", "takes": "light", "price": 30, "night": 2, "charm": 1, "tint": "#ffd9a8", "blurb": "Like a kitchen with somebody in it."},
+    "light_cold": {"name": "Cold tubes", "takes": "light", "price": 30, "night": 2, "charm": 1, "tint": "#a9cfff", "blurb": "Like a swimming pool after closing."},
+    "light_rose": {"name": "Butcher's tubes", "takes": "light", "price": 44, "night": 5, "charm": 2, "tint": "#ffb0b4", "blurb": "Made to flatter ham. It flatters everyone."}
+  }
+}

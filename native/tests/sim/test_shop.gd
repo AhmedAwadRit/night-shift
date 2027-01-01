@@ -45,7 +45,9 @@ func test_never_lets_a_shelf_be_walled_in_or_the_counter_cut_off() -> void:
 		for f in s.fixtures:
 			for t in Shop.slot_tiles(f):
 				check(walk.call(t.x - 1, t.y) or walk.call(t.x + 1, t.y) or walk.call(t.x, t.y - 1) or walk.call(t.x, t.y + 1), "seed %d: %s at %s is walled in" % [seed_, f.kind, t])
-			# And nothing overlaps.
+			# And nothing overlaps, except that shelves stand on carpets.
+			if Data.FIXTURES[f.kind].flat:
+				continue
 			var fp := Shop.footprint(f.kind, f.rot)
 			for z in fp.d:
 				for x in fp.w:

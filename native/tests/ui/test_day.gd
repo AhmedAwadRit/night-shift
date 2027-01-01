@@ -89,10 +89,10 @@ func test_a_whole_day_with_keys_alone() -> void:
 		s.key("act")
 		await frames(4)
 	same(save.fixtures.size(), had, "sold")
-	s.key("prev")
-	s.key("prev")
+	for i in 3:
+		s.key("prev")
 	await frames(4)
-	same(d.tab, "look", "round to the last page")
+	same(d.tab, "look", "round by the last page to the one before")
 	if _walk("c.3"):
 		s.key("act")
 		await frames(4)
@@ -193,6 +193,7 @@ func test_every_reason_for_not_there_has_words() -> void:
 
 func test_the_sign_changes_when_you_leave_it() -> void:
 	await _open()
+	s.key("prev")
 	s.key("prev")
 	await frames(4)
 	if not _walk("sign"):

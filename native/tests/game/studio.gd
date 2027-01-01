@@ -17,6 +17,7 @@ const K := 6
 const EDGE := Color("#0b1f1b")
 const STOCK := {
 	"rack": ["pickles", "biscuits"], "stand": ["socks"], "fridge": ["milk"], "freezer": ["peas", "ice"], "coffee": ["coffee"], "grill": ["hotdog"],
+	"bin": ["socks"], "cooler": ["milk", "peas"],
 }
 
 ## How much of what somebody really is counts as their face, from the crown down. 0: all of them.
@@ -60,7 +61,12 @@ func _ready() -> void:
 func _all() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	for kind: String in Data.FIXTURES:
-		await _take("fixture_" + kind, _fitting.bind(kind), Vector2i(46, 36), 32.0, 24.0)
+		await _take("fixture_" + kind, _fitting.bind(kind), Vector2i(46, 36), 32.0, 50.0 if Data.FIXTURES[kind].flat else 24.0)
+	for id: String in Data.DECOR:
+		var poster := Data.DECOR[id].takes == "poster"
+		await _take("decor_" + id, _small_thing.bind(id), Vector2i(46, 36), 78.0 if poster else 18.0, 4.0 if poster else 12.0)
+	for hook: String in ["poster_0", "poster_1", "poster_2", "clock"]:
+		await _take("decor_no_" + hook, _old_thing.bind(hook), Vector2i(46, 36), 78.0, 4.0)
 	for id: String in Data.UPGRADES:
 		for i in Data.UPGRADES[id].steps.size():
 			await _take("upgrade_%s_%d" % [id, i + 1], _upgrade.bind(id, i), Vector2i(46, 36), 32.0, 38.0 if id in ["floor", "mat"] else 24.0)
@@ -245,6 +251,40 @@ static func _fitting(kind: String) -> Node3D:
 		var i := int(String(s.name).split("_")[1])
 		if i < goods.size():
 			_good(n, goods[i], Models.within(s, n) * Transform3D(Basis(Vector3.UP, -0.1), Vector3.ZERO))
+	return n
+
+
+static func _small_thing(id: String) -> Node3D:
+	if Data.DECOR[id].takes == "light":
+		# Two tubes in their tray. All that differs is the colour.
+		var k := Kit.new()
+		k.box(Vector3(1.5, 0.06, 0.34), "#5f6f6a", Vector3(0, 0.05, 0))
+		k.box(Vector3(1.4, 0.05, 0.07), Data.DECOR[id].tint, Vector3(0, 0, 0.09))
+		k.box(Vector3(1.4, 0.05, 0.07), Data.DECOR[id].tint, Vector3(0, 0, -0.09))
+		var n := Node3D.new()
+		n.add_child(k.done())
+		n.rotation.x = -0.9
+		n.position = Vector3(3, 1.2, 3)
+		return n
+	var at := Node3D.new()
+	var thing := Models.get_one("decor", id)
+	at.add_child(thing)
+	# Inside the building and off its floor, where the paint is as it should be.
+	thing.position = Vector3(3, 1.2, 3)
+	return at
+
+
+## What hangs there when you come.
+static func _old_thing(hook: String) -> Node3D:
+	var all := Models.get_one("shop", "shell_9x8")
+	var was := Models.part(all, hook)
+	var n := Node3D.new()
+	var t := Models.within(was, all)
+	was.get_parent().remove_child(was)
+	was.owner = null
+	n.add_child(was)
+	was.transform = Transform3D(t.basis, Vector3(3, 1.2, 3))
+	all.free()
 	return n
 
 

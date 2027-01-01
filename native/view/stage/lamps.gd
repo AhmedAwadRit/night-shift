@@ -59,6 +59,8 @@ var street := PackedFloat32Array([1, 1, 1])
 var shop := 1.0
 
 var _tubes: Array[SpotLight3D] = []
+## What the player has screwed in. White: what was there.
+var tint := Color.WHITE : set = _set_tint
 var _street: Array[SpotLight3D] = []
 var _head := SpotLight3D.new()
 var _sun := DirectionalLight3D.new()
@@ -170,7 +172,7 @@ func _tube(at: Vector2) -> SpotLight3D:
 	l.spot_attenuation = TUBE_FALL
 	l.spot_angle = TUBE_WIDE
 	l.spot_angle_attenuation = TUBE_SOFT
-	l.light_color = TUBE
+	l.light_color = _tube_colour()
 	l.light_specular = 0.5
 	l.position = Vector3(at.x, TUBE_Y, at.y)
 	l.rotation_degrees = Vector3(-90, 0, 0)
@@ -180,6 +182,17 @@ func _tube(at: Vector2) -> SpotLight3D:
 	l.shadow_blur = 1.4
 	add_child(l)
 	return l
+
+
+## Never all the way: under any tube this is still that shop at night.
+func _tube_colour() -> Color:
+	return TUBE if tint == Color.WHITE else TUBE.lerp(tint, 0.72)
+
+
+func _set_tint(c: Color) -> void:
+	tint = c
+	for l in _tubes:
+		l.light_color = _tube_colour()
 
 
 ## Where the light over the stockroom door hangs.

@@ -49,9 +49,13 @@ class FixtureDef:
 	var charm: float
 	## Tall things hide more of the floor behind them.
 	var height: float
-	## fittings or decor.
+	## fittings, decor or floor.
 	var group: String
 	var blurb: String
+	## Lies on the floor: walked over, and other things may stand on it.
+	var flat: bool
+	## The browser version has never heard of it.
+	var extra := false
 
 	func _init(j: Dictionary) -> void:
 		kind = j.kind
@@ -67,6 +71,34 @@ class FixtureDef:
 		height = j.height
 		group = j.group
 		blurb = j.blurb
+		flat = j.get("flat", false)
+
+
+## Something small with a place of its own: on the wall, on the counter, in the window, or the light itself.
+class DecorDef:
+	var id: String
+	var name: String
+	## Which kind of place it goes in: poster, clock, counter, window or light.
+	var takes: String
+	var price: float
+	var night: int
+	var charm: float
+	var blurb: String
+	## Not for sale: given to whoever has this in their save's `taught`.
+	var has: String
+	## For a light.
+	var tint: Color
+
+	func _init(id_: String, j: Dictionary) -> void:
+		id = id_
+		name = j.name
+		takes = j.takes
+		price = j.price
+		night = j.night
+		charm = j.charm
+		blurb = j.blurb
+		has = j.get("has", "")
+		tint = Color(j.get("tint", "#ffffff"))
 
 
 class Want:
@@ -261,6 +293,9 @@ static var IMPULSE: Array[String]
 # ------------------------------------------------------------- fixtures
 
 static var FIXTURES: Dictionary[String, FixtureDef]
+## Small things, and the places for them: {name, takes}.
+static var DECOR: Dictionary[String, DecorDef]
+static var HOOKS: Dictionary[String, Dictionary]
 
 # ------------------------------------------------------------- species
 
@@ -341,6 +376,13 @@ static func _static_init() -> void:
 	j = _read("fixtures")
 	for kind: String in j.FIXTURES:
 		FIXTURES[kind] = FixtureDef.new(j.FIXTURES[kind])
+	j = _read("decor")
+	for kind: String in j.FIXTURES:
+		FIXTURES[kind] = FixtureDef.new(j.FIXTURES[kind])
+		FIXTURES[kind].extra = true
+	for id: String in j.DECOR:
+		DECOR[id] = DecorDef.new(id, j.DECOR[id])
+	HOOKS.assign(j.HOOKS)
 
 	j = _read("species")
 	for id: String in j.SPECIES:

@@ -3,8 +3,9 @@ extends UiScreen
 ## The end of a shift: the till prints the whole night, a line at a time. Any press prints the rest at once. When all of
 ## it is out, the ticket that locks up comes up in the rail.
 ##
-## In: result (Night.Result), save (Save), and if there is anything to say, met: the species first seen tonight, and
-## poor: Odete had to put something in the till afterwards, so there was nothing in it.
+## In: result (Night.Result), save (Save), and if there is anything to say, met: the species first seen tonight, news:
+## what can be bought from today on, by name, and poor: Odete had to put something in the till afterwards, so there was
+## nothing in it. Where goods are counted it has what they cost on it, and what was left over.
 ## Out: lock_up.
 
 const LINE := 0.062
@@ -110,7 +111,7 @@ func open(d: Dictionary) -> void:
 
 
 ## Everything on it, from top to bottom.
-static func rows(r: Night.Result, save: Save, met := [], poor := false) -> Array[Dictionary]:
+static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Array = []) -> Array[Dictionary]:
 	var t := r.tally
 	var out: Array[Dictionary] = []
 	var line := func(a: String, b: String, kind := "line") -> void: out.append({"kind": kind, "a": a, "b": b})
@@ -125,27 +126,43 @@ static func rows(r: Night.Result, save: Save, met := [], poor := false) -> Array
 		line.call("Grabbed in passing", Ui.euro2(t.impulse))
 	if t.coins:
 		line.call("Coin machines", Ui.euro2(t.coins))
+	if t.stock and not save.finite:
+		line.call("Stock used", Ui.euro2(-t.stock))
 	if save.finite:
+		rule.call()
 		line.call("What the goods cost", Ui.euro2(-t.cost))
 		if t.waste:
 			line.call("Broken, spilt or used", Ui.euro2(-t.waste))
 		if t.van:
-			line.call("The van", Ui.euro2(-t.van))
-	elif t.stock:
-		line.call("Stock used", Ui.euro2(-t.stock))
+			line.call("Van in the night", Ui.euro2(-t.van))
 	rule.call()
 	for g in r.goals:
 		out.append({"kind": "goal", "a": g.name, "b": "+" + Ui.euro2(g.pay) if g.done else g.missed, "done": g.done, "pay": g.pay})
 	rule.call()
-	line.call("Made tonight", Ui.euro2((t.profit() if save.finite else r.takings - t.stock) + r.bonus), "sum")
+	if save.finite:
+		line.call("Left over from tonight", Ui.euro2(t.profit() + r.bonus), "sum")
+	else:
+		line.call("Made tonight", Ui.euro2(r.takings - t.stock + r.bonus), "sum")
 	line.call("In the till", Ui.euro2(0.0 if poor else save.money), "sum")
 	rule.call()
 	line.call("Right first time", "%d of %d" % [t.perfect, t.total])
+	var wrong := t.refused + t.harmed + t.botched
+	if wrong:
+		line.call("Handed over wrong", str(wrong))
+	if t.total > t.served:
+		line.call("Left with nothing", "%d, %s gone" % [t.total - t.served, Ui.euro2(t.lost)] if t.lost else str(t.total - t.served))
 	line.call("Best run", str(t.best))
 	if t.helped:
 		line.call("Stayed to help", str(t.helped))
 	if met:
 		out.append({"kind": "faces", "a": "New in your notes", "who": met.slice(0, 3)})
+	if news:
+		rule.call()
+		line.call("From today you can buy", "", "mid")
+		for n: String in news.slice(0, 4 if news.size() < 5 else 3):
+			line.call(n, "", "mid")
+		if news.size() > 4:
+			line.call("and %d more" % (news.size() - 3), "", "mid")
 	return out
 
 
@@ -166,7 +183,7 @@ func build() -> void:
 	hole.position = Vector2(_till.position.x + floorf((_till.size.x - wide()) / 2.0), 0)
 	hole.size = Vector2(wide(), _till.position.y + 4.0)
 	_roll = Roll.new()
-	_roll.rows = rows(res, save, data.get("met", []), data.get("poor", false))
+	_roll.rows = rows(res, save, data.get("met", []), data.get("poor", false), data.get("news", []))
 	_roll.n = _n
 	_roll.torn = _n >= _roll.rows.size()
 	hole.add_child(_roll)

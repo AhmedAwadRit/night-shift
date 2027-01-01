@@ -61,6 +61,7 @@ const Models := preload("res://view/room/models.gd")
 const Street := preload("res://view/street/street.gd")
 const Ice := preload("res://view/room/ice.gd")
 const PunchClock := preload("res://view/room/punch_clock.gd")
+const Hung := preload("res://view/room/hung.gd")
 const Computer := preload("res://view/room/computer.gd")
 const Boxes := preload("res://view/room/boxes.gd")
 
@@ -81,6 +82,7 @@ var _boxes := Boxes.new()
 var _shell_key := ""
 var _floor_key := ""
 var _fittings: Fittings
+var _hung := Hung.new()
 var _marks: Marks
 var _street: Street
 var _ice: Ice
@@ -122,7 +124,7 @@ func _init() -> void:
 	_street = Street.new(stage)
 	_street.car_coming.connect(car_coming.emit)
 	_people.name = "People"
-	for n: Node in [_street, _fittings, _people, _ice, fx, _marks, _boxes]:
+	for n: Node in [_street, _fittings, _hung, _people, _ice, fx, _marks, _boxes]:
 		stage.world.add_child(n)
 
 
@@ -149,6 +151,8 @@ func set_save(save: Save) -> void:
 	# Whatever is new since the last time this same shop was shown has just been put there.
 	if _fittings.set_out(save, known) or built:
 		stage.furnish(_fittings.solids())
+	_hung.set_out(save, _shell, _fittings.counter.node if _fittings.counter else null, stage)
+	stage.lamps.tint = Data.DECOR[save.hung.light].tint if save.hung.has("light") else Color.WHITE
 	_fittings.till(save.money)
 	stock()
 
@@ -376,6 +380,7 @@ func update(dt: float, shown := -1.0, between := 1.0) -> void:
 	_shell.tick(dt, power)
 	stage.power(power)
 	_fittings.tick(_t, dt, power)
+	_hung.tick(dt, _clock)
 	if _grime and _grime.changed:
 		_grime.changed = false
 		stage.set_grime(_grime.data, _grime.w, _grime.h)
@@ -883,20 +888,42 @@ func till_place() -> Vector3:
 	return Vector3(1.45, 1.05, 1.42)
 
 
+## The clerk by day: put somewhere to be looked at, turned this way. Nothing: back behind the counter.
+func pose_clerk(at := {}) -> void:
+	if not _idle or not clerk:
+		return
+	_idle.x = at.get("x", IDLE_AT.x)
+	_idle.z = at.get("z", IDLE_AT.y)
+	_idle.heading = at.get("heading", PI / 2.0)
+	clerk.was = Vector2(_idle.x, _idle.z)
+
+
+func turn_clerk(by: float) -> void:
+	if _idle:
+		_idle.heading = wrapf(_idle.heading + by, -PI, PI)
+
+
 ## The middle of the best open stretch of floor for somebody to stand on and be seen in twice:
-## {x, z, yaw}, for the staying ending.
-func clearing() -> Dictionary:
+## {x, z, yaw}, for the staying ending and for trying things on.
+func clearing(ways: Array[float] = [0.0, 14.0, 28.0, -14.0]) -> Dictionary:
 	var best := {"x": 2.6, "z": 1.8, "yaw": 0.0}
-	if not night:
+	if not _save:
 		return best
-	var dm := night.dm
+	var dm := Shop.dims(_save)
+	_open = Shop.build_grid(_save)
+	# Nobody sees themselves in a carpet.
+	for f in _save.fixtures:
+		if Data.FIXTURES[f.kind].flat:
+			var fp := Shop.footprint(f.kind, f.rot)
+			for a in fp.w * fp.d:
+				_open.put(f.x + a % fp.w, f.z + a / fp.w, 1)
 	var top := -1.0
 	var z := 1.4
 	while z < dm.d - 1.8:
 		var x := 2.5
 		while x < dm.w - 0.5:
-			if night.nav.open(floori(x), floori(z), true):
-				for yaw: float in [0.0, 14.0, 28.0, -14.0]:
+			if _clear(x, z):
+				for yaw in ways:
 					var s := _open_floor(x, z, deg_to_rad(yaw)) - Vector2(x - 4.2, z - 3.0).length() * 1.2
 					if s > top:
 						top = s
@@ -904,6 +931,13 @@ func clearing() -> Dictionary:
 			x += 0.5
 		z += 0.4
 	return best
+
+
+var _open: Nav.Grid
+
+
+func _clear(x: float, z: float) -> bool:
+	return x >= 0.0 and z >= 0.0 and x < _open.w and z < _open.d and _open.cells[floori(z) * _open.w + floori(x)] != 1
 
 
 ## From the feet towards the camera: first the floor the reflection lies on, then whatever might
@@ -915,8 +949,8 @@ func _open_floor(x: float, z: float, yaw: float) -> float:
 		for o: float in [-0.7, -0.35, 0.0, 0.35, 0.7]:
 			var px := x + sin(yaw) * t + cos(yaw) * o
 			var pz := z + cos(yaw) * t - sin(yaw) * o
-			var inside := pz < night.dm.d and px < night.dm.w
-			if night.nav.open(floori(px), floori(pz), true) if inside else t > 2.2:
+			var inside := pz < _open.d and px < _open.w
+			if _clear(px, pz) if inside else t > 2.2:
 				s += (4.0 if t <= 2.2 else 1.0) * (2.0 if absf(o) < 0.5 else 1.0)
 	return s
 

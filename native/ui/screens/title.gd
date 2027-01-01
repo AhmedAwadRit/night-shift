@@ -5,7 +5,7 @@ extends UiScreen
 ##
 ## In: night (the one to continue to, 0 if there is nothing to continue), money, saves (how many places are taken),
 ## records (whether there are any), version.
-## Out: continue, new, load, records, settings, credits, quit.
+## Out: continue, new, load, clerk, records, settings, credits, quit.
 ##
 ## The name in large letters is not in here: it stands on the roof across the road (RoofSign). The board keeps to the
 ## lower left, so that the roof, the door and what the road makes of them stay in sight.
@@ -48,19 +48,20 @@ func _init() -> void:
 	dismiss = false
 
 
-## {id, no, text, right, off} for each line.
+## {id, no, text} for each line there is something behind.
 func lines() -> Array[Dictionary]:
 	var n: int = data.get("night", 0)
 	var out: Array[Dictionary] = [
 		{"id": "continue", "no": "N%d" % n if n else "", "text": "Continue to night %d" % n if n else "Continue", "off": not n},
 		{"id": "new", "no": "N1", "text": "Start the first night"},
 		{"id": "load", "no": "", "text": "Load game", "off": not data.get("saves", 0)},
+		{"id": "clerk", "no": "", "text": "Your clerk", "off": not n},
 		{"id": "records", "no": "", "text": "Shift records", "off": not data.get("records", false)},
 		{"id": "settings", "no": "", "text": "Settings"},
 		{"id": "credits", "no": "", "text": "Credits"},
 		{"id": "quit", "no": "", "text": "Quit"},
 	]
-	return out
+	return out.filter(func(o: Dictionary) -> bool: return not o.get("off", false))
 
 
 func build() -> void:
@@ -73,7 +74,7 @@ func build() -> void:
 	_case.add_child(_lamps)
 	_lamps.fit()
 	_case.size = _lamps.size + Vector2(16, 16)
-	_case.position = Vector2(24, minf(size.y - _case.size.y - 18.0, floorf(size.y * 0.42)))
+	_case.position = Vector2(24, size.y - _case.size.y - 18.0)
 	_lamps.position = Vector2(8, 8)
 	_case.draw.connect(func() -> void:
 		for x: float in [26.0, 30.0, _case.size.x - 34.0, _case.size.x - 30.0]:
