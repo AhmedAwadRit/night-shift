@@ -201,7 +201,7 @@ func _draw() -> void:
 		x += UiKeys.draw(self, p.cap, Vector2(x, floorf(mid - 8.0)), "off" if disabled else "") + 4.0
 	if p.pic.x:
 		# The small signs are drawn white, to take the colour of the words beside them.
-		var tint := ink if picture is String and (picture as String).begins_with("small_") else Color.WHITE
+		var tint := ink if picture is String and ((picture as String).begins_with("small_") or picture == "eye") else Color.WHITE
 		Ui.stand(self, picture, Rect2(Vector2(x, floorf(mid - p.pic.y / 2.0)), p.pic), Color(0.55, 0.55, 0.5, 0.8) if disabled else tint)
 		x += p.pic.x + 4.0
 	var f: Ui.Face = p.face
