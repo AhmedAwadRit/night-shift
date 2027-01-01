@@ -3,7 +3,7 @@
 		"keys": {
 			"mop": "The day shift left the floor like this. Hold {mop} and walk to mop it.",
 			"mopped": "Clean floor shines. The part in front of the counter matters most.",
-			"clock": "We open when you say so. The punch clock is by the stockroom: press {act} there when you’re ready.",
+			"clock": "We open when you say so. The punch clock is on the wall behind the counter: press {act} there when you’re ready.",
 			"talk": "They won’t say anything by themselves. Go up to them and press {act}.",
 			"take": "They want feeding. Walk up to a shelf and press {act} to take something.",
 			"give": "Go round behind the counter and press {act} to hand it over.",
@@ -15,7 +15,7 @@
 		"touch": {
 			"mop": "The day shift left the floor like this. Tap [b]Mop[/b], then drag to clean it.",
 			"mopped": "Clean floor shines. The part in front of the counter matters most.",
-			"clock": "We open when you say so. The punch clock is by the stockroom: tap it when you’re ready.",
+			"clock": "We open when you say so. The punch clock is on the wall behind the counter: tap it when you’re ready.",
 			"talk": "They won’t say anything by themselves. Tap them.",
 			"take": "They want feeding. Tap a shelf to fetch something from it.",
 			"give": "Now tap the customer to hand over the {item}.",
@@ -49,6 +49,10 @@
 			"touch": "Somebody’s bought every newspaper. Tap the curtain: there are more behind it."
 		},
 		"fill": "Now the empty shelf. What’s left in the box goes back.",
+		"empty": {
+			"keys": "Now the empty basket. It goes back behind the curtain: {act}.",
+			"touch": "Now the empty basket. Tap the curtain: it goes back behind it."
+		},
 		"mop": {
 			"keys": "The day shift left the floor like this. Hold {mop} and walk.",
 			"touch": "The day shift left the floor like this. Tap [b]Mop[/b], then drag."
@@ -56,7 +60,7 @@
 		"down": "Stand on the wet part a moment. Look down.",
 		"you": "That’s you, down there. Good. I like to be sure.",
 		"dries": "It dries by itself, and clean stays clean a while. Don’t mop all night.",
-		"clock": "When you’re ready: the punch clock, by the curtain. Nobody comes in before that.",
+		"clock": "When you’re ready: the punch clock, on the wall behind the counter. Nobody comes in before that.",
 		"look_round": "Here’s somebody. Let them look round first.",
 		"talk": {
 			"keys": "They won’t say anything by themselves. Go up to them: {act}.",
@@ -131,7 +135,8 @@
 		},
 		"strand": {
 			"text": "That one missed the bus. They’ll tell everybody, they want money for the taxi, and it puts out a lamp. Watch the board: serve whoever’s waiting before it leaves.",
-			"secs": 9
+			"secs": 9,
+			"stays": "They’ll wait a while. Bring them what they need and they’ll lend a hand until morning."
 		},
 		"ice": {
 			"text": "It’s frozen the floor. You’ll slide on it. Road salt melts it.",
@@ -199,6 +204,22 @@
 		"meal": {
 			"text": "The box says how long and how hot. Prick the film first, or it ends up on the ceiling.",
 			"secs": 8
+		},
+		"sorry": {
+			"text": "We haven’t got what that one wants. Say so: {sorry}. They’ll go, and no lamp goes out for it.",
+			"secs": 10
+		},
+		"list": {
+			"text": "That one wants more than one thing. What they say at the end is exactly what they mean.",
+			"secs": 8
+		},
+		"basket": {
+			"text": "Your basket holds three things. Behind the counter you can stand it down and hand things out of it. Hot things go cold in there.",
+			"secs": 10
+		},
+		"no-basket": {
+			"text": "There’s only the one basket, and it’s standing about empty. Bring it back first.",
+			"secs": 7
 		}
 	},
 	"NOTICES": {

@@ -265,7 +265,10 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 	match screen + " " + what:
 		"night use":
 			if running() and night.clerk.target != null:
-				night.interact(night.clerk.target)
+				if night.orders and night.clerk.target.kind == "guest" and not night.clerk.target.guest.ready and not night.offered():
+					app.controls.press("sorry")
+				else:
+					night.interact(night.clerk.target)
 		"night hand":
 			var h := night.clerk.hands
 			if running() and d.i < h.size():
@@ -624,13 +627,14 @@ func close_up() -> void:
 	put_away()
 	var r := night.finish()
 	_over = true
+	var paid := Daytime.pay_back(app.save)
 	app.poor = Daytime.top_up(app.save)
 	app.keep(true)
 	app.ui.hud.visible = false
 	app.world.mark(null)
 	app.sound.scene("dawn")
 	app.world.lights_out()
-	app.ui.open("receipt", {"result": r, "save": app.save, "met": _met(), "news": Daytime.news(app.save), "poor": app.poor})
+	app.ui.open("receipt", {"result": r, "save": app.save, "met": _met(), "news": Daytime.news(app.save), "poor": app.poor, "paid_back": paid, "owed": app.save.owed})
 	app.came.emit("receipt")
 
 

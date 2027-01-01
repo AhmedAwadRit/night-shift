@@ -180,5 +180,57 @@
 		"birdseed": [
 			"grains"
 		]
+	},
+	"ALSO": {
+		"and": [
+			"And %s, for somebody at home.",
+			"Oh, and %s, please.",
+			"And %s, while you’re there."
+		],
+		"rest": "And %s, please.",
+		"without": "Just the rest, then.",
+		"there": "But you do have it. %s",
+		"none": [
+			"Never mind. Thanks for saying so.",
+			"Oh well. I’ll try the petrol station.",
+			"That’s all right. Another night."
+		],
+		"cold": "It’s gone cold.",
+		"things": {
+			"water": "a bottle of water",
+			"newspaper": "a newspaper",
+			"painkillers": "painkillers",
+			"socks": "a pair of socks",
+			"bulb": "a light bulb",
+			"crisps": "a bag of crisps",
+			"candles": "candles",
+			"fizz": "a fizzy drink",
+			"fishflakes": "fish flakes",
+			"salt": "a packet of salt",
+			"plantfood": "plant food",
+			"pickles": "a jar of pickled onions",
+			"birdseed": "bird seed",
+			"biscuits": "biscuits",
+			"ice": "a bag of ice",
+			"peas": "frozen peas",
+			"lolly": "an ice lolly",
+			"chocolate": "chocolate",
+			"glue": "superglue",
+			"milk": "a bottle of milk",
+			"batteries": "batteries",
+			"foil": "tin foil"
+		}
+	},
+	"STEPS": {
+		"basket": [
+			{
+				"name": "Hand basket",
+				"blurb": "Holds three things. Keep it on your arm, or stand it on the counter and hand things out of it."
+			},
+			{
+				"name": "Lined basket",
+				"blurb": "What’s hot stays hot in it."
+			}
+		]
 	}
 }

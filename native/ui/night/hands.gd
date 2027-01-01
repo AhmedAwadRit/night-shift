@@ -45,10 +45,15 @@ func _init() -> void:
 
 func refresh(n: Night) -> void:
 	var c := n.clerk
-	var key := "%s|%d|%s|%d|%d" % [",".join(c.hands), c.crate, UiKeys.device, Ui.text_size, c.made.size()]
+	# What is in the basket on the counter is shown while it is within reach.
+	var near := n.orders != null and n.orders.at_hand() != ""
+	var held: Array[String] = n.orders.inside if near else c.hands
+	var ways: Array[Dictionary] = n.orders.made if near else c.made
+	var cold := ways.filter(Orders.cold).size()
+	var key := "%s|%d|%s|%d|%d|%s|%s|%d" % [",".join(held), c.crate, UiKeys.device, Ui.text_size, ways.size(), c.empty, near, cold]
 	if key == _was:
 		return
-	var came := _was.count(",") < key.count(",") or (not _was.get_slice("|", 0) and c.hands) or (c.crate and _was.get_slice("|", 1) == "0")
+	var came := _was.count(",") < key.count(",") or (not _was.get_slice("|", 0) and held) or (c.crate and _was.get_slice("|", 1) == "0")
 	# A box being emptied is the same box.
 	if c.box and _was.get_slice("|", 1) != "0":
 		came = false
@@ -67,20 +72,30 @@ func refresh(n: Night) -> void:
 			t.under = "Set it down" if UiKeys.device != "touch" else ""
 			t.key = "cycle" if t.under else ""
 		_stand(t, came)
-	elif c.hands:
-		var made := c.made.map(func(m: Dictionary) -> String: return m.id)
-		for i in range(c.hands.size() - 1, -1, -1):
-			var id: String = c.hands[i]
+	elif c.empty:
+		var t := Held.new("Empty basket")
+		t.id = "crate"
+		t.ahead = true
+		t.under = "Back behind the curtain"
+		_stand(t, false)
+	elif held:
+		var made := ways.map(func(m: Dictionary) -> String: return m.id)
+		var gone := ways.filter(Orders.cold).map(func(m: Dictionary) -> String: return m.id)
+		for i in range(held.size() - 1, -1, -1):
+			var id: String = held[i]
 			var t := Held.new(Data.PRODUCTS[id].name)
 			t.id = id
 			if made.has(id):
 				# What was made here goes by its own name.
 				made.erase(id)
 				t.text = Handmade.word(id).capitalize() if id == "sandwich" else t.text
-			t.ahead = i == c.hands.size() - 1
-			if t.ahead and c.hands.size() > 1 and UiKeys.device != "touch":
+			t.ahead = i == held.size() - 1
+			if t.ahead and held.size() > 1 and UiKeys.device != "touch":
 				t.key = "cycle"
 				t.under = "next item"
+			if t.ahead and gone.has(id):
+				t.key = ""
+				t.under = "gone cold"
 			t.pressed.connect(func() -> void: picked.emit(i))
 			_stand(t, came and t.ahead)
 	visible = get_child_count() > 0

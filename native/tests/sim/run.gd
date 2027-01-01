@@ -9,7 +9,7 @@ extends SceneTree
 ##
 ## Exits with 1 if anything is wrong. The full comparison with the browser version is parity.gd.
 
-const FILES := ["sums", "words", "shop", "night", "saves", "replays", "campaign"]
+const FILES := ["sums", "words", "shop", "night", "orders", "saves", "replays", "campaign"]
 
 
 ## A mistake in a script stops the test it is in without a word, so listen for the engine's.

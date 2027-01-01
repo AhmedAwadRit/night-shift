@@ -13,6 +13,7 @@ var _text := ""
 var _price := ""
 var _picture := ""
 var _ok := true
+var _key := "act"
 var _was := ""
 
 
@@ -34,9 +35,17 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 	match t.kind:
 		"guest":
 			var g: Guest = t.guest
-			if not top and not g.ready and not _stopped(n, g) or g.laid:
+			top = n.offered()
+			if g.laid:
 				return {}
-			o.text = "Turn the key" if _stopped(n, g) else "Talk" if g.ready else "Give %s" % Data.PRODUCTS[top].name.to_lower()
+			if not top and not g.ready and not _stopped(n, g):
+				if not n.orders or g.tale or g.state == "paying":
+					return {}
+				o.text = "We don’t have it"
+				o.key = "sorry"
+				o.kind = "sorry"
+			else:
+				o.text = "Turn the key" if _stopped(n, g) else "Talk" if g.ready else "Give %s" % Data.PRODUCTS[top].name.to_lower()
 			o.at = Vector3(1.5 if g.state == "waiting" else g.x, 0.95, g.z)
 			if g.state != "waiting":
 				o.kind = "person"
@@ -84,14 +93,15 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 				o.text = "Swap for %s" % p.name.to_lower() if full else p.name
 				o.price = "" if machine else "%d left" % r.state.qty
 		"box":
-			o.text = "Take the %s" % Data.PRODUCTS[t.box.id].name.to_lower()
-			o.price = "%d in it" % t.box.n
+			o.text = "Take the %s" % Data.PRODUCTS[t.box.id].name.to_lower() if t.box.n else "Take the empty basket"
+			o.price = "%d in it" % t.box.n if t.box.n else ""
 			o.at = Vector3(t.box.x, t.box.level * 0.236 + 0.3, t.box.z)
 		"computer":
 			o.text = "Order goods"
 			o.at = Vector3(0.3, 1.2, n.where(t)[1])
 		"stock":
-			o.text = "Put the box away" if c.crate and n.rules.finite else "Look behind the curtain" if n.rules.finite else "Put the crate back" if c.crate else "Fetch a stock crate"
+			o.ok = c.empty or c.crate or not n.rules.orders or not n.basket_out()
+			o.text = "Put the basket back" if c.empty else "Bring the empty basket back first" if not o.ok else "Put the box away" if c.crate and n.rules.finite else "Look behind the curtain" if n.rules.finite else "Put the crate back" if c.crate else "Fetch a stock crate"
 			o.at = Vector3(Shop.STOCK_X, 1.1, Shop.stock_z(n.dm.d))
 		"tube":
 			o.text = "Fit the new bulb"
@@ -113,6 +123,14 @@ static func describe(n: Night, labelled := false) -> Dictionary:
 			o.text = "Give change" if g.short else "Take the money"
 			o.picture = "small_coin_2"
 			o.at = Vector3(1.5, 0.95, g.z)
+		"basket":
+			o.text = {"down": "Set the basket down", "in": "Into the basket", "up": "Take the basket", "full": "The basket is full"}[n.orders.at_basket()]
+			o.ok = n.orders.at_basket() != "full"
+			o.at = Vector3(Orders.PLACE.x, 1.1, Orders.PLACE.y)
+		"invite":
+			o.text = "Ask them in"
+			o.kind = "person"
+			o.at = Vector3(t.guest.x, 1.1, t.guest.z)
 		"phone":
 			o.text = "Answer"
 			o.picture = "small_phone"
@@ -154,7 +172,8 @@ func show_for(o: Dictionary, at: Vector2, inside: Rect2, keep := []) -> void:
 		_picture = o.get("picture", "")
 		var f := Ui.face("label")
 		var w := 12.0 + f.wide(_text) + (f.wide(_price) + 10.0 if _price else 0.0)
-		var cap := UiKeys.cap("act")
+		_key = o.get("key", "act")
+		var cap := UiKeys.cap(_key)
 		if cap:
 			w += UiKeys.wide(cap) + 4.0
 		if _picture:
@@ -199,7 +218,7 @@ func _around(at: Vector2, what: String) -> Array[Vector2]:
 	var above := at + Vector2(-size.x / 2.0, -size.y - 5.0)
 	var left := at + Vector2(-size.x - 6.0, -size.y / 2.0)
 	var right := at + Vector2(6.0, -size.y / 2.0)
-	if what == "guest" or what == "till":
+	if what == "guest" or what == "till" or what == "sorry":
 		return [left, above, right, below]
 	return [below, right, left, above]
 
@@ -219,7 +238,7 @@ func _draw() -> void:
 	Ui.nine(self, "ticket" if _ok else "ticket_off", Rect2(Vector2.ZERO, size))
 	var ink := Ui.TEXT if _ok else Color("#26241c")
 	var x := 6.0
-	var cap := UiKeys.cap("act")
+	var cap := UiKeys.cap(_key)
 	if cap:
 		x += UiKeys.draw(self, cap, Vector2(x, floorf((size.y - UiKeys.HIGH) / 2.0)), "your" if _ok else "off") + 4.0
 	if _picture:

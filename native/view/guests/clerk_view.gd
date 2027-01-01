@@ -17,6 +17,7 @@ const LANDS := 0.47
 const REST := 0.16
 const TAKEN := 0.34
 ## A crate off the floor and onto it: when the hands have it, and when they let go.
+const HandBasket := preload("res://view/room/hand_basket.gd")
 const LIFTS := 0.42
 const SETS := 0.46
 
@@ -45,6 +46,8 @@ var _things: Array[Node3D] = []
 var _reaching: Array = []
 var _mop: Node3D
 var _crate: Node3D
+## The hand basket, while it hangs on the arm with something in it.
+var _basket: HandBasket
 var _boxes: Dictionary[GoodsBox, Vector3] = {}
 ## A box on its way to the floor: it, from where, to where, and how far.
 var _lowered: Array = []
@@ -211,8 +214,10 @@ func tick(c: Clerk, dt: float, between: float) -> void:
 		_take_mop(c.mopping)
 	_lower(dt)
 	_fill_up(c)
-	if (c.crate > 0) != (_crate != null):
-		_take_crate(c.crate > 0)
+	_on_the_arm()
+	var loaded := c.crate > 0 or c.empty
+	if loaded != (_crate != null):
+		_take_crate(loaded)
 	_lying()
 	if world.night and world.night.phase != _phase:        # by day there is none
 		_phase = world.night.phase
@@ -290,7 +295,13 @@ func _take_crate(on: bool) -> void:
 		_crate = Models.get_one("fixtures", "crate")
 		# Whatever was being put back gets there by itself: this takes both arms.
 		body.stop()
-		if body._going:
+		if _behind_curtain() and _where_from() == Vector3.INF:
+			# Out through the strips and into both arms.
+			add_child(_crate)
+			_crate.position = _in_the_dark()
+			_crate.rotation.y = PI / 2.0
+			body.hold(_crate, "crate")
+		elif body._going:
 			body.hold(_crate, "crate")
 		else:
 			var at := _from_where()
@@ -304,6 +315,12 @@ func _take_crate(on: bool) -> void:
 		var n := _crate
 		_crate = null
 		var to := _where_now()
+		if to == Vector3.INF and n.get_parent() == body and _behind_curtain():
+			# In through the strips with it, and let go of where nobody sees.
+			body.act("give", Vector3(0.05, 0.95, place.z))
+			body.release(self, n)
+			_lowered = [n, n.transform, Transform3D(Basis(Vector3.UP, PI / 2.0), _in_the_dark()), 0.0]
+			return
 		if n.get_parent() != body or body._going or body.busy():
 			if to == Vector3.INF or n.get_parent() != body:
 				_let_go(n)
@@ -352,10 +369,25 @@ func _lying() -> void:
 
 ## Which of them has just been taken up: that is where it comes from.
 func _from_where() -> Vector3:
-	for b in _boxes:
-		if not b in world.night.boxes and _near(_boxes[b]):
-			return _boxes[b]
-	return _on_the_floor()
+	var at := _where_from()
+	return _on_the_floor() if at == Vector3.INF else at
+
+
+func _where_from() -> Vector3:
+	if world.night:
+		for b in _boxes:
+			if not b in world.night.boxes and _near(_boxes[b]):
+				return _boxes[b]
+	return Vector3.INF
+
+
+func _behind_curtain() -> bool:
+	return world._from_curtain() < 1.25
+
+
+## Where baskets are kept, behind the strips.
+func _in_the_dark() -> Vector3:
+	return Vector3(-0.72, 0.62, Shop.stock_z(world.night.dm.d))
 
 
 ## And which has just been put there. INF: none.
@@ -412,15 +444,40 @@ func _hands(c: Clerk, dt: float) -> void:
 	for n in _things:
 		if n.get_parent() == body:
 			body.release(null, n)
+		elif n.get_parent():
+			n.get_parent().remove_child(n)
 		body.hold(n)
 		Stage.show_only(n, Stage.BOTH)
 	_reaching.clear()
 
 
+## With a hand basket of one's own, what has been taken goes into it as soon as the hand is free.
+func _on_the_arm() -> void:
+	var n := world.night
+	var on := n != null and n.orders != null and Orders.owns(n.save) and not n.orders.stands and not _things.is_empty() and not _mop
+	if on and not _basket and _reaching.is_empty():
+		_basket = HandBasket.new()
+		# In both arms: hung on one, whoever looks from the other side never sees it.
+		body.hold(_basket, "crate")
+		Stage.show_only(_basket, Stage.BOTH)
+	elif not on and _basket:
+		for t in _things:
+			if t.get_parent() == _basket:
+				_basket.remove_child(t)
+				body.hold(t)
+		_let_go(_basket)
+		_basket = null
+	if _basket and _reaching.is_empty():
+		for i in _things.size():
+			if _things[i].get_parent() == body:
+				body.release(null, _things[i])
+				_basket.stow(_things[i], i)
+
+
 ## For good: everything in the hands belongs to somebody else from now on, and is where it was. For view/kills/.
 func let_go(to: Node3D) -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for n: Node3D in _things + [_mop, _crate]:
+	for n: Node3D in _things + [_mop, _crate, _basket]:
 		if not n or not is_instance_valid(n):
 			continue
 		n.set_meta("mop", n == _mop)
@@ -435,6 +492,7 @@ func let_go(to: Node3D) -> Array[Node3D]:
 	_lowered = []
 	_mop = null
 	_crate = null
+	_basket = null
 	return out
 
 

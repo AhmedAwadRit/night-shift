@@ -195,7 +195,7 @@ func _decide(i: NightInput) -> void:
 				return
 		if _trouble(not live.is_empty()):
 			return
-	if n.rules.finite and (not live or c.crate):
+	if n.rules.finite and (not live or c.crate or c.empty):
 		var job := _errand(0.99 if n.phase == "prep" else 0.45)
 		if job:
 			n.walk_to(0.0, 0.0, job)
@@ -208,6 +208,15 @@ func _decide(i: NightInput) -> void:
 			n.clock_in()
 		return
 	for g in live:
+		if n.orders and not g.ready and not g.tale and not g.laid:
+			if g.main and g.also:
+				_picks[g.id] = g.also[0]
+			if n.orders.wanted(g).any(func(id: String) -> bool: return not n.orders.in_shop(id)):
+				if JsMath.hypot(c.x - 0.52, c.z - g.z) < 0.5 or c.target and c.target.kind == "guest" and c.target.guest == g:
+					n.orders.sorry(g)
+				else:
+					n.walk_to(0.52, g.z)
+				return
 		if g.tale:
 			n.callers.by_itself(g, _rng)
 			return
@@ -322,6 +331,8 @@ func _decide(i: NightInput) -> void:
 func _errand(under: float) -> Dictionary:
 	var n := _n
 	var c := n.clerk
+	if c.empty:
+		return {"kind": "stock"}
 	if c.crate:
 		for s in n.slots:
 			if s.state.product == c.box and not Shop.is_machine(s.kind) and s.state.qty < Shop.cap_of(n.save, s.kind) and n.frontage(s, c.x, c.z):
@@ -422,7 +433,8 @@ static func day_shift(s: Save, keep := 12.0) -> Array[String]:
 		if lv < steps.size() and s.money - keep >= steps[lv].price:
 			Daytime.buy_upgrade(s, u)
 	if s.finite:
-		for kind: String in Data.CRAVINGS:
+		for id: String in Data.CRAVINGS:
+			var kind := Daytime.holder_for(id)
 			if Data.FIXTURES[kind].night <= s.night and not Shop.count(s, kind) and s.money - keep >= Data.FIXTURES[kind].price:
 				Daytime.buy_fixture(s, kind)
 	if s.night >= 3 and s.money > 260.0 and not Shop.count(s, "plant"):

@@ -14,7 +14,7 @@ signal pointed(what: String, at: Vector2)
 signal asked(what: String)
 
 const WALK := {"up": Vector2(0, 1), "down": Vector2(0, -1), "left": Vector2(-1, 0), "right": Vector2(1, 0)}
-const NIGHT: Array[String] = ["act", "mop", "cycle", "skip", "notes", "pause"]
+const NIGHT: Array[String] = ["act", "mop", "cycle", "sorry", "skip", "notes", "pause"]
 ## Held longer than this it is no tap any more, but somebody to follow.
 const LONG := 0.35
 const DEAD := 0.2
@@ -50,6 +50,7 @@ var _stick := Vector2.ZERO
 var _acts := 0
 var _cycles := 0
 var _skips := 0
+var _sorries := 0
 var _hovered := false
 
 
@@ -60,6 +61,7 @@ func release() -> void:
 	_acts = 0
 	_cycles = 0
 	_skips = 0
+	_sorries = 0
 	if hold:
 		hold = null
 		pointed.emit("off", Vector2.ZERO)
@@ -74,6 +76,8 @@ func press(what: String) -> void:
 			_cycles += 1
 		"skip":
 			_skips += 1
+		"sorry":
+			_sorries += 1
 		"mop":
 			if toggles:
 				mop_on = not mop_on
@@ -112,9 +116,11 @@ func read(yaw: float) -> NightInput:
 	i.act = _acts > 0
 	i.cycle = _cycles
 	i.skip = _skips > 0
+	i.sorry = _sorries > 0
 	_acts = 0
 	_cycles = 0
 	_skips = 0
+	_sorries = 0
 	return i
 
 

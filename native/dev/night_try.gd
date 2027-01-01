@@ -4,10 +4,11 @@ extends "res://dev/world.gd"
 #   python tools/native/gd.py shot res://dev/night_try.tscn --night 7 --what lamps,phone,fuse,glass --out x.jpg
 #
 #   --what A,B,…   mop, lamps, phone, fuse, drain, fridge, glass, money, laid, lodger, or a kind of customer
+#                  back@0.2 and fetch@0.2: a basket in and out through the curtain, so many seconds later
 #   --near V       that close, in tiles high, to where it happens (0: the play camera)
 #   --cols N       pictures in a row (2). --half: each half as big
 
-var more := {what = "lamps,phone,fuse,glass,money,laid", near = 4.2, cols = 2, half = false}
+var more := {what = "lamps,phone,fuse,glass,money,laid", near = 4.2, cols = 2, half = false, at = 0.15}
 
 
 func _read(a: PackedStringArray) -> void:
@@ -40,7 +41,8 @@ func _ready() -> void:
 	world.set_save(save)
 	var sheet: Array[Image] = []
 	for w: String in more.what.split(","):
-		sheet.append(await _one(w))
+		more.at = float(w.get_slice("@", 1)) if w.contains("@") else 0.15
+		sheet.append(await _one(w.get_slice("@", 0)))
 	var cols := mini(more.cols, sheet.size())
 	var s := sheet[0].get_size()
 	var out := Image.create_empty(s.x * cols, s.y * ceili(float(sheet.size()) / cols), false, Image.FORMAT_RGB8)
@@ -123,6 +125,36 @@ func _one(what: String) -> Image:
 			g.laid = "batteries"
 			at_ = Vector3(1.7, 1.0, g.z)
 			_pass(0.3)
+		"arm", "basket":
+			save.up.basket = 1
+			for id: String in ["water", "crisps", "newspaper"]:
+				night.clerk.hands.append(id)
+			at_ = Vector3(1.2, 1.0, 2.7)
+			night.clerk.z = 2.6
+			night.clerk.heading = PI / 2.0
+			if more.at > 1.0:
+				night.clerk.x = 3.4
+				at_ = Vector3(3.4, 0.8, 2.7)
+			_pass(0.5)
+			if what == "basket":
+				night.orders.use()
+			_pass(0.5)
+		"back", "fetch":
+			# In steps, side by side: see --at.
+			at_ = Vector3(0.6, 0.9, Shop.stock_z(night.dm.d) - 0.3)
+			night.clerk.x = 0.62
+			night.clerk.z = Shop.stock_z(night.dm.d)
+			night.clerk.heading = -PI / 2.0
+			if what == "back":
+				night._take_up("", 0)
+				_pass(1.0)
+				night.interact({"kind": "stock"})
+			else:
+				night.fetch_box("newspaper")
+			_pass(minf(more.at, 0.5))
+			if more.at > 0.5:
+				night.clerk.heading = 0.9
+				_pass(more.at - 0.5)
 		"lodger":
 			night.lodger.t = 0.0
 			_pass(0.1)

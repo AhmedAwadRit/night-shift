@@ -108,6 +108,35 @@ static func cancel(s: Save) -> float:
 	return back
 
 
+## What the supplier gives for something they have sold once already.
+const BACK := 0.8
+
+
+## How many of these would go back, up to a box of them: from behind the curtain first, then off the shelves.
+static func spare(s: Save, id: String) -> int:
+	return mini(BOX, has(s, id) + shelves(s, id).out)
+
+
+static func worth(s: Save, id: String) -> float:
+	return snappedf(spare(s, id) * Data.PRODUCTS[id].cost * BACK, 0.01)
+
+
+## A box of it goes back to the supplier, at once and for less than it cost. Returns what came into the till.
+static func send_back(s: Save, id: String) -> float:
+	var sum := worth(s, id)
+	var left := spare(s, id)
+	left -= fetch(s, id, left)
+	while left > 0:
+		var full: SlotRef = null
+		for r in Shop.all_slots(s):
+			if r.state.product == id and not Shop.is_machine(r.kind) and (not full or r.state.qty > full.state.qty):
+				full = r
+		full.state.qty -= 1
+		left -= 1
+	s.money += sum
+	return sum
+
+
 ## Boxes that would fill every shelf again, as far as the money goes: what tonight is known to need first, and of that
 ## one more behind the curtain. `keep`: what has to stay in the till.
 static func usual(s: Save, keep := 0.0) -> Dictionary:

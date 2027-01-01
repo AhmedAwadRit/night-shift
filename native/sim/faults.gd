@@ -42,7 +42,7 @@ func _init(n: Night, seed_: int) -> void:
 
 ## Where the fuse box hangs: on the west wall, between the computer and the till.
 static func box_z(dm: Shop.Dims) -> float:
-	return dm.d - 3.62
+	return dm.d - 1.56
 
 
 func step(dt: float) -> void:

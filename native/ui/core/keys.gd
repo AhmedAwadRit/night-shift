@@ -14,6 +14,7 @@ const USUAL := {
 	"act": [[KEY_E, KEY_ENTER], ["a"]],
 	"mop": [[KEY_SPACE, KEY_SHIFT], ["x", "rt", "rb"]],
 	"cycle": [[KEY_Q], ["y"]],
+	"sorry": [[KEY_F], ["b"]],
 	"skip": [[KEY_R], ["lb", "l3"]],
 	"notes": [[KEY_TAB, KEY_N], ["select"]],
 	"pause": [[KEY_ESCAPE, KEY_P], ["start"]],
@@ -22,12 +23,13 @@ const USUAL := {
 	"turn": [[KEY_R], ["x"]],
 	"carry": [[KEY_M], ["y"]],
 	"open": [[KEY_O], ["rt"]],
+	"aside": [[KEY_X], ["lt"]],
 	"back": [[KEY_ESCAPE], ["b"]],
 }
 ## What each is called where they can be changed. At night, then in the day.
 const NAMES := {
-	"up": "Walk up", "left": "Walk left", "down": "Walk down", "right": "Walk right", "act": "Use", "mop": "Mop", "cycle": "Next item",
-	"skip": "Next, please", "notes": "Who wants what", "pause": "Pause", "next": "Next shelf", "prev": "Shelf before", "turn": "Turn", "carry": "Move", "open": "To the shop",
+	"up": "Walk up", "left": "Walk left", "down": "Walk down", "right": "Walk right", "act": "Use", "mop": "Mop", "cycle": "Next item", "sorry": "We don’t have it",
+	"skip": "Next, please", "notes": "Who wants what", "pause": "Pause", "next": "Next shelf", "prev": "Shelf before", "turn": "Turn", "carry": "Move", "open": "To the shop", "aside": "Put a note away",
 }
 const PAD_BUTTONS := {
 	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y", JOY_BUTTON_LEFT_SHOULDER: "lb", JOY_BUTTON_RIGHT_SHOULDER: "rb",
@@ -114,8 +116,8 @@ static func restore(d: Dictionary) -> void:
 
 ## Whether two actions are ever wanted at the same moment. Day and night may use one key for two things.
 static func together(a: String, b: String) -> bool:
-	const DAY: Array[String] = ["next", "prev", "turn", "carry", "open"]
-	const NIGHT: Array[String] = ["mop", "cycle", "skip"]
+	const DAY: Array[String] = ["next", "prev", "turn", "carry", "open", "aside"]
+	const NIGHT: Array[String] = ["mop", "cycle", "sorry", "skip"]
 	return not ((DAY.has(a) and NIGHT.has(b)) or (NIGHT.has(a) and DAY.has(b))) and a != "back" and b != "back"
 
 

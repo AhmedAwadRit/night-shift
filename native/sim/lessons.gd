@@ -317,7 +317,7 @@ func _stock() -> Array[Step]:
 	return [
 		_step("crate", func() -> bool: return _n.clerk.crate > 0 and (not _save.finite or _n.clerk.box == low.state.product) or low.state.qty > 1, _stockroom),
 		_step("fill", func() -> bool: return low.state.qty > 1 and not _n.clerk.filling, _over_shelf.bind(low)),
-	]
+	] + ([_step("empty", func() -> bool: return not _n.clerk.empty and not _n.clerk.crate and not _n.basket_out(), _stockroom)] if _n.orders else [])
 
 
 func _floor() -> Array[Step]:

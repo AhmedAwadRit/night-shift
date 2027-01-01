@@ -60,6 +60,8 @@ var finite := false
 ## Pieces behind the curtain, and pieces paid for that come before the next opening.
 var stock: Dictionary[String, int] = {}
 var ordered: Dictionary[String, int] = {}
+## What Odete has lent, and has not had back yet. See Daytime.borrow.
+var owed := 0.0
 ## Pieces in boxes about the shop, while a night is under way. On the disk they are behind the curtain.
 var loose: Dictionary[String, int] = {}
 
@@ -87,6 +89,8 @@ func to_data() -> Dictionary:
 			all[id] = all.get(id, 0) + loose[id]
 		out.stock = all
 		out.ordered = ordered.duplicate()
+	if owed > 0.0:
+		out.owed = owed
 	return out
 
 
@@ -141,6 +145,7 @@ static func from_data(d: Dictionary) -> Save:
 				s.hung[k] = d.hung[k]
 	if d.get("owned") is Array:
 		s.owned.assign(d.owned.filter(func(q: Variant) -> bool: return q is String))
+	s.owed = clampf(float(d.owed), 0.0, 1000.0) if d.get("owed") is float or d.get("owed") is int else 0.0
 	s.finite = d.has("stock")
 	for id: String in d.get("stock", {}):
 		s.stock[id] = int(d.stock[id])

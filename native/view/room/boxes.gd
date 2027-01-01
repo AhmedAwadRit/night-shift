@@ -55,7 +55,7 @@ static func fill(crate: Node3D, id: String, n: int) -> void:
 	crate.set_meta("holds", key)
 	var usual := Models.part(crate, "crate_goods")
 	if usual:
-		usual.visible = id == ""
+		usual.visible = id == "" and n > 0
 	var goods := crate.get_node_or_null("ours") as Node3D
 	if goods and was != id:
 		crate.remove_child(goods)

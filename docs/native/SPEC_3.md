@@ -44,3 +44,10 @@ How it is taken:
 - The basket stays in the clerk's arms when it is empty and has to go back behind the curtain. It goes through the curtain, seen, not onto the floor and away.
 - Nobody can be stuck: goods can be sold back during the day, Odete lends a little to somebody who cannot afford what will be asked for tonight, and whoever wants something the shop does not have can be told so. That costs the sale and nothing else: no lamp.
 - Before opening up, the day says what will be asked for and is not there.
+
+> Also, add a purchasable upgrade of a basket, that allows the user to go pick up several items (max 3) at once for customers who have big orders OR to keep it next to them on the table and it'll help that they can pick out items from it instead of walking all the way to the machines (Do you get what i mean, if you have a better idea please suggest), instead of making the user go back and forth, but make it available by the 4th night where customers start having big orders.
+
+How it is taken:
+- A hand basket, bought during the day from night 4. It holds three things. It hangs on the arm, or it stands on the counter and things are handed out of it from there.
+- From night 4 some customers want two or three things. What they need still has to be worked out; the rest they say in plain words.
+- Suggested and told: packets and bottles can wait in the basket all night; coffee and hot food go cold in it, so they can be made ahead but not hoarded.

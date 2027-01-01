@@ -35,6 +35,8 @@ var quirks := true
 var specials := true
 ## Whoever misses their bus walks out with a bad word for the shop, and it costs money and a lamp. Nobody stays to help.
 var missed := true
+## A hand basket, orders of more than one thing, and empty baskets go back behind the curtain. See Orders.
+var orders := true
 ## On the first night the mop still stands in its corner.
 var fetch_mop := true
 
@@ -57,5 +59,6 @@ static func old() -> Rules:
 	r.quirks = false
 	r.fetch_mop = false
 	r.missed = false
+	r.orders = false
 	r.specials = false
 	return r

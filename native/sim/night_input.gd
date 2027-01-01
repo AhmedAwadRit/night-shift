@@ -10,3 +10,5 @@ var act := false
 ## Turn through what is in your hands.
 var cycle := 0
 var skip := false
+## "We haven't got that", to whoever is in front of the clerk.
+var sorry := false

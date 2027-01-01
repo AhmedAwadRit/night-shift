@@ -140,6 +140,9 @@ var laid := ""
 var awake := false
 ## Said somebody else's words before their own.
 var mixed := false
+## What they want besides, and {id, how, fresh} of what they came in for once they have it. See Orders.
+var also: Array[String] = []
+var main: Dictionary = {}
 ## Has been asked in, for somebody who cannot come in otherwise.
 var asked := false
 ## What they are dressed up as, for the convention.

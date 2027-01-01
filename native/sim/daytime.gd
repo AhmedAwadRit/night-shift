@@ -108,7 +108,7 @@ static func fetch(s: Save, kind: String, x: int, z: int, rot: int) -> Placed:
 
 
 ## Everything buying and arranging can change, so that the last step can be taken back.
-const ARRANGED: Array[String] = ["money", "fixtures", "backbar", "up", "style", "nextUid", "stored", "hung", "owned", "look", "stock", "ordered"]
+const ARRANGED: Array[String] = ["money", "fixtures", "backbar", "up", "style", "nextUid", "stored", "hung", "owned", "look", "stock", "ordered", "owed"]
 
 
 static func mark(s: Save) -> Dictionary:
@@ -140,6 +140,7 @@ static func back_to(s: Save, was: Dictionary) -> void:
 	s.look = t.look
 	s.stock = t.stock
 	s.ordered = t.ordered
+	s.owed = t.owed
 
 
 # ------------------------------------------------------------- a night that is lost
@@ -274,7 +275,10 @@ static func free_place(s: Save, id: String) -> SlotRef:
 
 ## The cheapest thing that would hold it.
 static func holder_for(id: String) -> String:
-	return "stand" if Data.PRODUCTS[id].keep == "shelf" else Data.PRODUCTS[id].keep
+	var keep := Data.PRODUCTS[id].keep
+	if keep == "shelf":
+		return "stand"
+	return keep if Data.FIXTURES.has(keep) else Data.FIXTURES.keys().filter(func(k: String) -> bool: return Data.FIXTURES[k].keep.has(keep))[0]
 
 
 ## Put a product out, buying somewhere to keep it if there is nowhere.
@@ -295,6 +299,53 @@ static func put_out(s: Save, id: String) -> Dictionary:
 					break
 	Shop.assign(s, ref, id)
 	return {"ref": ref, "bought": bought}
+
+
+# ------------------------------------------------------------- not enough money
+
+## The most Odete puts into the till at a time.
+const LENDS := 60.0
+
+
+## What it would cost to have everything that will be asked for tonight: a box of whatever is nowhere, and something to
+## put it on where there is no room.
+static func need(s: Save) -> float:
+	var sum := 0.0
+	var short := {}
+	for id in Shop.missing_stock(s):
+		if not Data.PRODUCTS[id]:
+			continue
+		if not free_place(s, id):
+			short[holder_for(id)] = short.get(holder_for(id), 0) + 1
+		if not Shop.is_machine(holder_for(id)) and not Stockroom.has(s, id) and not s.ordered.get(id, 0):
+			sum += Stockroom.box_price(id)
+	for id in Stockroom.gone(s):
+		if Shop.wanted_by(s.night, true).has(id):
+			sum += Stockroom.box_price(id)
+	for kind: String in short:
+		sum += Data.FIXTURES[kind].price * ceilf(float(short[kind]) / Data.FIXTURES[kind].slots)
+	return sum
+
+
+## What she would lend now: nothing to somebody who can manage, or who still owes her.
+static func lends(s: Save) -> float:
+	var short := need(s) - s.money
+	return minf(LENDS, ceilf(short / 5.0) * 5.0) if short > 0.01 and s.owed <= 0.0 else 0.0
+
+
+static func borrow(s: Save) -> float:
+	var sum := lends(s)
+	s.money += sum
+	s.owed += sum
+	return sum
+
+
+## In the morning she takes back half of what is in the till over twenty, until they are even. Returns how much that was.
+static func pay_back(s: Save) -> float:
+	var sum := minf(s.owed, maxf(0.0, floorf((s.money - FLOAT) * 0.5)))
+	s.money -= sum
+	s.owed -= sum
+	return sum
 
 
 static func top_up(s: Save) -> bool:

@@ -320,6 +320,9 @@ static var REGULARS: Array[String]
 ## What is made by hand and the browser version never sold, in PRODUCTS and FIXTURES but not in PRODUCT_IDS: what people
 ## say who come in for it, {lines, hint, thanks}.
 static var CRAVINGS: Dictionary
+## Words for big orders and for what the shop has not got, and what some upgrades are called now. See Orders.
+static var ALSO: Dictionary
+static var STEPS: Dictionary
 ## The nights that have something on: {name, card, short}. See Specials.
 static var SPECIALS: Dictionary
 ## Names of what is new, by night: see Unlocks. Those in the second list cost nothing.
@@ -429,6 +432,8 @@ static func _static_init() -> void:
 		FIXTURES[kind] = FixtureDef.new(j.FIXTURES[kind])
 		FIXTURES[kind].extra = true
 	CRAVINGS = j.CRAVINGS
+	ALSO = j.ALSO
+	STEPS = j.STEPS
 	for id: String in j.TAGS:
 		for t: String in j.TAGS[id]:
 			if not PRODUCTS[id].tags.has(t):
@@ -461,6 +466,10 @@ static func _static_init() -> void:
 	j = _read("upgrades")
 	for id: String in j.UPGRADES:
 		UPGRADES[id] = UpgradeDef.new(j.UPGRADES[id])
+	for id: String in STEPS:
+		for i in STEPS[id].size():
+			UPGRADES[id].steps[i].name = STEPS[id][i].name
+			UPGRADES[id].steps[i].blurb = STEPS[id][i].blurb
 	UPGRADE_IDS.assign(j.UPGRADE_IDS)
 	_spread()
 	FLOOR_GLOSS = PackedFloat64Array(j.FLOOR_GLOSS)

@@ -43,7 +43,9 @@ const _TROUBLE := {"person": 1.0, "moth": 3.6, "reservoir": 4.6, "beetroot": 5.2
 const _FAN_REACH := 1.9
 const _FAN_TAKES := 0.012
 ## Where the clock that begins the night hangs, counted from the back wall, and what it says until then.
-const CLOCK_IN := 1.72
+const CLOCK_IN := 3.62
+## Where it hung in the browser version: a hand's breadth from the curtain.
+const _CLOCK_WAS := 1.72
 ## The old computer on its board behind the counter, the same way.
 const COMPUTER := 2.72
 ## Where boxes are left by the curtain: from the west wall and from the back wall. So many on top of each other.
@@ -180,6 +182,7 @@ var inspector: Inspector
 var house: House
 var faults: Faults
 var quirks: Quirks
+var orders: Orders
 ## Where the mop still leans, as [x, z], or empty once the clerk has it.
 var mop_at := PackedFloat64Array()
 ## What is on tonight: convention, moon or nothing.
@@ -187,7 +190,7 @@ var special := ""
 var _piece := 0.0
 var carry: int:
 	get:
-		return 1 + save.up.get("basket", 0) + int(Shop.has(save, "frost"))
+		return orders.carry() if orders else 1 + save.up.get("basket", 0) + int(Shop.has(save, "frost"))
 var pace: float:
 	get:
 		return 4.2 * (1.14 if Shop.has(save, "beetroot") else 1.0)
@@ -264,6 +267,11 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 		# Going up to each of them takes a moment.
 		for b in plan:
 			b.dwell += 3.0 * b.pax.size()
+	if rules.orders:
+		orders = Orders.new(self, seed_)
+		if save.night >= Orders.FROM:
+			for b in plan:
+				b.dwell += 2.5 * b.pax.size()
 	if patient:
 		for b in plan:
 			b.dwell = JsMath.round(b.dwell * 1.5)
@@ -507,7 +515,7 @@ func resume(from: Night) -> void:
 
 ## Where the clock that begins the night hangs, as [x, z].
 func punch_clock() -> PackedFloat64Array:
-	return [0.1, dm.d - CLOCK_IN]
+	return [0.1, dm.d - (CLOCK_IN if rules.orders else _CLOCK_WAS)]
 
 
 ## Everybody who will come tonight, by bus and on foot.
@@ -560,8 +568,14 @@ func update(dt: float, inp: NightInput) -> void:
 	clerk.target = _pick_target()
 	if rules.finite:
 		_goods(dt)
-		if inp.cycle and clerk.crate:
+		if inp.cycle and (clerk.crate or clerk.empty):
 			set_down()
+	if orders:
+		orders.step(dt)
+		if inp.cycle:
+			orders.turn(inp.cycle)
+		if inp.sorry and clerk.target and clerk.target.kind == "guest":
+			orders.sorry(clerk.target.guest)
 	if inp.cycle and clerk.hands.size() > 1:
 		var h := clerk.hands
 		if inp.cycle > 0:
@@ -1149,6 +1163,9 @@ func _ask(g: Guest) -> void:
 	g.ready = false
 	g.t = 0.0
 	g.says = Guest.Says.new(quirks.put(g) if quirks and not g.folk else g.line, "ask")
+	if orders:
+		orders.more(g)
+		g.says.text = orders.words(g, g.says.text)
 	_emit({"e": "ask", "g": g})
 
 
@@ -1585,8 +1602,19 @@ func _goods(dt: float) -> void:
 	s.state.qty += 1
 	_emit({"e": "stocked", "id": c.box, "ref": s, "left": c.crate})
 	if not c.crate:
-		_arms_free()
+		if rules.orders:
+			c.empty = true
+			c.box = ""
+			c.filling = null
+			_emit({"e": "emptied"})
+		else:
+			_arms_free()
 	_count_loose()
+
+
+## The basket that goes back and forth is standing about somewhere, empty.
+func basket_out() -> bool:
+	return boxes.any(func(b: GoodsBox) -> bool: return not b.n)
 
 
 ## Pieces that fit in a box, or on the trolley.
@@ -1616,12 +1644,14 @@ func _take_up(id: String, n: int) -> void:
 	_empty_hands()
 	clerk.box = id
 	clerk.crate = n
+	clerk.empty = not n
 	_count_loose()
 	_emit({"e": "crate", "on": true})
 
 
 func _arms_free() -> void:
 	clerk.crate = 0
+	clerk.empty = false
 	clerk.box = ""
 	clerk.filling = null
 	_count_loose()
@@ -1631,7 +1661,7 @@ func _arms_free() -> void:
 ## The box goes on the floor beside you, out of the way.
 func set_down() -> void:
 	var c := clerk
-	if not c.crate:
+	if not c.crate and not c.empty:
 		return
 	if rules.finite:
 		var b := GoodsBox.new(c.box, c.crate, 0.27, clampf(c.z + 0.62, 0.9, dm.d - 1.3))
@@ -1700,6 +1730,7 @@ func _clear_away() -> void:
 	van = {}
 	rummaging = false
 	clerk.crate = 0
+	clerk.empty = false
 	clerk.box = ""
 	clerk.filling = null
 	_count_loose()
@@ -1709,7 +1740,8 @@ func _count_loose() -> void:
 	var all := save.loose
 	all.clear()
 	for b in boxes:
-		all[b.id] = all.get(b.id, 0) + b.n
+		if b.n:
+			all[b.id] = all.get(b.id, 0) + b.n
 	if clerk.crate:
 		all[clerk.box] = all.get(clerk.box, 0) + clerk.crate
 	for id: String in van.get("cart", {}):
@@ -1879,7 +1911,9 @@ func offer(g: Guest) -> void:
 		return
 	var id: String = c.hands[-1]
 	var want := g.want()
-	if id != want.item:
+	if orders and orders.takes_along(g, id):
+		return
+	if id != want.item or g.main:
 		if _upsets(id, g.species):
 			_harm(g, id, true)
 			return
@@ -1889,6 +1923,8 @@ func offer(g: Guest) -> void:
 		_lose_streak()
 		var shrug: String = Data.SHRUGS.get(g.species, {}).get(id, "")
 		g.says = Guest.Says.new(shrug + " " + want.hint if shrug and g.tries == 1 else want.hint, "hint")
+		if g.main:
+			g.says.text = orders.words(g, "")
 		_emit({"e": "refuse", "g": g, "id": id})
 		if danger:
 			danger.slip("wrong", g)
@@ -1907,6 +1943,9 @@ func offer(g: Guest) -> void:
 			# They have said how they like it, and get the one out of the fridge.
 			how = Handmade.judge(id, g.order, {"made": SandwichPrep.PACKET})
 		fresh = not m.how.is_empty() and how.grade != "wrong"
+		if orders and Orders.cold(m) and how.grade != "wrong":
+			how = {"grade": "nearly", "faults": [Data.ALSO.cold]}
+			fresh = false
 	if quirks and quirks.of(g) == "pair" and not g.so_far:
 		# One for these hands. There are others.
 		g.so_far = _price(g, id, fresh)
@@ -1915,6 +1954,8 @@ func offer(g: Guest) -> void:
 		g.t = 0.0
 		g.says = Guest.Says.new(Data.NEWCOMER_WORDS.pair, "ask")
 		_emit({"e": "half", "g": g, "id": id})
+		return
+	if orders and orders.keeps(g, id, how, fresh):
 		return
 	_takes(g, id, how, fresh)
 
@@ -2150,6 +2191,8 @@ func _move_clerk(dt: float, inp: NightInput) -> void:
 				_face(then)
 				interact(then)
 	var mop := Data.MOP[save.up.get("mop", 0)]
+	if inp.mop and c.empty:
+		set_down()
 	c.mopping = inp.mop and not c.crate and c.z > 0.0 and not mop_at
 	if inp.mop and mop_at:
 		_empty_handed += dt
@@ -2271,6 +2314,8 @@ func where(target: Dictionary) -> PackedFloat64Array:
 			return punch_clock()
 		"till":
 			return [target.guest.x, target.guest.z]
+		"basket":
+			return [Orders.PLACE.x, Orders.PLACE.y]
 		"phone":
 			return phone()
 		"card":
@@ -2331,7 +2376,7 @@ func _pick_target() -> Variant:
 				if _nearer(1.35, g.z, 1.25, -1.0):
 					best = {"kind": "till", "guest": g}
 			elif g.state == "waiting" and staff:
-				if _nearer(1.35, g.z, 1.25, -0.9 if c.hands else 0.75):
+				if _nearer(1.35, g.z, 1.25, -0.9 if offered() else 0.75):
 					best = {"kind": "guest", "guest": g}
 			elif g.state == "waiting" and quirks and quirks.of(g) in ["short", "wind"] and _nearer(g.x, g.z, 1.3, -0.6):
 				best = {"kind": "guest", "guest": g}
@@ -2347,10 +2392,12 @@ func _pick_target() -> Variant:
 			slot = s
 	if slot:
 		best = {"kind": "slot", "ref": slot}
+	if orders and staff and not c.crate and Orders.owns(save) and (orders.stands or c.hands) and _nearer(Orders.PLACE.x, Orders.PLACE.y, 1.25, 0.3):
+		best = {"kind": "basket"}
 	if _nearer(Shop.STOCK_X - 0.2, Shop.stock_z(dm.d), 1.05, 0.1):
 		best = {"kind": "stock"}
 	if rules.finite:
-		if not c.crate:
+		if not c.crate and not c.empty:
 			for b in boxes:
 				if _on_top(b) and _nearer(b.x, b.z, 1.0, 0.0):
 					best = {"kind": "box", "box": b}
@@ -2364,7 +2411,7 @@ func _pick_target() -> Variant:
 		for o in zones:
 			if o.kind == "ice" and _nearer(o.x, o.z, o.r + 0.4, -0.9):
 				best = {"kind": "ice", "zone": o}
-	if (phase == "prep" or house and house.punch) and _nearer(0.2, dm.d - CLOCK_IN, 0.95, -0.2):
+	if (phase == "prep" or house and house.punch) and _nearer(0.2, punch_clock()[1], 0.95, -0.2):
 		best = {"kind": "punch"}
 	if house:
 		if house.ringing and _nearer(PHONE_X, dm.counter + 0.62, 1.2, -0.7):
@@ -2396,9 +2443,16 @@ func interact(target: Variant) -> void:
 	var c := clerk
 	match target.kind:
 		"guest":
-			if c.crate and not target.guest.ready:
+			if (c.crate or c.empty) and not target.guest.ready:
 				set_down()
+			var drawn: bool = orders != null and not target.guest.ready and target.guest.state in ["waiting", "stranded"] and orders.reach()
 			offer(target.guest)
+			if drawn:
+				orders.back()
+		"basket":
+			if c.empty:
+				set_down()
+			orders.use()
 		"invite":
 			quirks.invite(target.guest)
 		"punch" when phase == "shift":
@@ -2406,6 +2460,8 @@ func interact(target: Variant) -> void:
 		"punch":
 			_emit({"e": "punch"})
 		"till":
+			if c.empty:
+				set_down()
 			bench = {"till": target.guest}
 			_emit({"e": "till", "g": target.guest})
 		"phone":
@@ -2427,9 +2483,11 @@ func interact(target: Variant) -> void:
 		"computer":
 			_emit({"e": "computer"})
 		"stock" when rules.finite:
-			if c.crate:
+			if c.crate or c.empty:
 				Stockroom.put(save, c.box, c.crate)
 				_arms_free()
+			elif rules.orders and basket_out():
+				_emit({"e": "no-basket"})
 			else:
 				rummaging = true
 				_emit({"e": "stockroom"})
@@ -2462,6 +2520,8 @@ func interact(target: Variant) -> void:
 
 ## Everything in your hands goes back where it lives.
 func put_down() -> void:
+	if orders:
+		orders.put_away()
 	_empty_hands()
 	if rules.finite:
 		_clear_away()
@@ -2487,6 +2547,8 @@ func _use_up(id: String) -> void:
 
 func _use_slot(s: SlotRef) -> void:
 	var c := clerk
+	if c.empty:
+		set_down()
 	if c.crate and rules.finite:
 		if Shop.is_machine(s.kind):
 			set_down()
@@ -2653,6 +2715,11 @@ func _reshelve(id: String, at: SlotRef = null) -> void:
 	_emit({"e": "putback", "id": id, "ref": at})
 
 
+## What the next customer would be given: out of the hand, or out of the basket on the counter.
+func offered() -> String:
+	return orders.offered() if orders else clerk.hands[-1] if clerk.hands else ""
+
+
 # ------------------------------------------------------------- walking by pointer
 
 
@@ -2666,6 +2733,8 @@ func walk_to(x: float, z: float, then: Variant = null) -> bool:
 				p = [0.52, then.guest.z] if then.guest.state == "waiting" and not (quirks and quirks.of(then.guest) in ["short", "wind"] and then.get("front", false)) else _beside(then.guest.x, then.guest.z)
 			"till":
 				p = [0.52, then.guest.z]
+			"basket":
+				p = [0.52, Orders.PLACE.y]
 			"phone":
 				p = [0.55, dm.counter + 0.4]
 			"card":
@@ -2684,7 +2753,7 @@ func walk_to(x: float, z: float, then: Variant = null) -> bool:
 			"stay":
 				p = [0.55, 1.5]
 			"punch":
-				p = [0.62, dm.d - CLOCK_IN]
+				p = [0.62, punch_clock()[1]]
 			"board":
 				p = [then.x, -2.4]
 	if not p:

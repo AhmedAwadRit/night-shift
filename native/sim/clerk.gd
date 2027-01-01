@@ -16,6 +16,8 @@ var hands: Array[String] = []
 var made: Array[Dictionary] = []
 ## Shelves a carried crate can still fill, 0 when not carrying one. Where goods are counted it is the pieces left in it.
 var crate := 0
+## Carrying one with nothing left in it, which still has to go back.
+var empty := false
 ## What is in it, where goods are counted.
 var box := ""
 ## The shelf it is being emptied onto, a piece at a time.

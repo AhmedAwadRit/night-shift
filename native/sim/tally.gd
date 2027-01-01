@@ -34,6 +34,8 @@ var miscounted := 0
 var rules := 0
 var mended := 0
 var lodgers := 0
+## Told that the shop hasn't got it.
+var sorry := 0
 ## What those would have paid who left with nothing.
 var lost := 0.0
 

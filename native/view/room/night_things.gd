@@ -5,6 +5,7 @@ extends Node3D
 
 const Kit := preload("res://view/room/kit.gd")
 const Models := preload("res://view/room/models.gd")
+const HandBasket := preload("res://view/room/hand_basket.gd")
 const LAMP := Vector3(0.24, 2.44, 1.35)
 const TOP := 1.03
 const GLASS_AT := Vector3(6.35, 0, -0.34)
@@ -25,6 +26,9 @@ var _door: Node3D
 var _drain: Node3D
 var _tapper: Node3D
 var _hand: Node3D
+## The hand basket on the counter, and what was in it when it was last looked at.
+var _basket: HandBasket
+var _inside := ""
 var _lift := 0.0
 var _seen := 0.0
 var _spark := 0.0
@@ -56,6 +60,8 @@ func clear() -> void:
 	_box = null
 	_drain = null
 	_tapper = null
+	_basket = null
+	_inside = ""
 	_night = null
 
 
@@ -293,6 +299,33 @@ func _money(pieces: Array) -> Node3D:
 	return n
 
 
+func _on_the_counter() -> void:
+	var o := _night.orders
+	if not o or not o.stands:
+		if _basket:
+			_basket.queue_free()
+			_basket = null
+			_inside = ""
+		return
+	var key := ",".join(o.inside) + "."
+	if _basket and key == _inside:
+		return
+	if not _basket:
+		_basket = HandBasket.new()
+		_basket.position = Vector3(Orders.PLACE.x, TOP, Orders.PLACE.y)
+		_basket.rotation.y = PI / 2.0
+		add_child(_basket)
+		_grow(_basket)
+	_inside = key
+	for n in _basket.get_children():
+		if n.has_meta("thing"):
+			n.queue_free()
+	for i in o.inside.size():
+		var n := GuestView.thing(o.inside[i])
+		n.set_meta("thing", true)
+		_basket.stow(n, i)
+
+
 func _counter() -> void:
 	var still := {}
 	for g in _night.guests:
@@ -397,6 +430,7 @@ func tick(dt: float, power: float) -> void:
 		_mop.queue_free()
 		_mop = null
 	_counter()
+	_on_the_counter()
 	if _phone:
 		_seen = maxf(0.0, _seen - dt)
 		_lift = maxf(0.0, _lift - dt * 0.5)

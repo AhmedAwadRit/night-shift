@@ -124,7 +124,7 @@ func hear(e: Dictionary) -> void:
 			if not e.on:
 				_tip("power")
 		"strand":
-			_tip("strand")
+			tip("strand", Data.TIPS.strand["text" if _n.rules.missed else "stays"], Data.TIPS.strand.secs)
 		"incident":
 			if e.species == "frost":
 				_tip("ice")
@@ -133,6 +133,16 @@ func hear(e: Dictionary) -> void:
 		"clock-in":
 			if _n.special:
 				tip("special-" + _n.special, Data.SPECIALS[_n.special].card, 11.0)
+		"ask":
+			if _n.orders and not _n.orders.wanted(e.g).all(_n.orders.in_shop):
+				_tip("sorry")
+			elif e.g.also:
+				_tip("list")
+		"take":
+			if _n.orders and Orders.owns(_save) and _n.clerk.hands.size() > 1:
+				_tip("basket")
+		"no-basket":
+			notice(Data.TIPS["no-basket"].text, Data.TIPS["no-basket"].secs)
 		"no-mop":
 			notice(Data.TIPS["no-mop"].text, Data.TIPS["no-mop"].secs)
 		"lamp":

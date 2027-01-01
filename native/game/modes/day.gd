@@ -92,7 +92,7 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 		_supply(what, d)
 	if screen != "day":
 		return
-	if what in ["put_out", "assign", "turn", "sell", "upgrade", "style", "sign", "store", "hang", "wear", "dye"]:
+	if what in ["put_out", "assign", "turn", "sell", "send_back", "borrow", "upgrade", "style", "sign", "store", "hang", "wear", "dye"]:
 		_step()
 	match what:
 		"tab":
@@ -148,6 +148,16 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			_turn(_fixture(d.uid))
 		"sell":
 			_sell(_fixture(d.uid))
+		"send_back":
+			if Stockroom.spare(s, d.id) and Stockroom.send_back(s, d.id):
+				_done("sell")
+			else:
+				app.sound.play("no")
+		"borrow":
+			if Daytime.borrow(s):
+				_done("sell")
+			else:
+				app.sound.play("no")
 		"upgrade":
 			_upgrade(d.id)
 		"style":
@@ -245,6 +255,10 @@ func _supply(what: String, d: Dictionary) -> void:
 			if Stockroom.order(app.save, d.cart):
 				app.ui.close("supplier")
 				_done("buy")
+		"send_back":
+			if Stockroom.spare(app.save, d.id) and Stockroom.send_back(app.save, d.id):
+				_done("sell")
+				app.ui.screen("supplier").refresh({"save": app.save})
 		"cancel":
 			Stockroom.cancel(app.save)
 			_done("putback")
