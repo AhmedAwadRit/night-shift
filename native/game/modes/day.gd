@@ -217,11 +217,8 @@ func _look_at_clerk(on: bool) -> void:
 
 func _dressed(pleased := true) -> void:
 	var c := app.world.clerk
-	var was := c.body.rotation.y if c else 0.0
-	app.world.redress()
-	c = app.world.clerk
 	if c:
-		c.body.turn_to(was, true)
+		c.change(app.save.look, app.save.style.apron)
 		if pleased:
 			c.cheer()
 

@@ -62,6 +62,10 @@ func _all() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	for kind: String in Data.FIXTURES:
 		await _take("fixture_" + kind, _fitting.bind(kind), Vector2i(46, 36), 32.0, 50.0 if Data.FIXTURES[kind].flat else 24.0)
+	for part: String in Wardrobe.parts():
+		for id: String in Wardrobe.parts()[part].of:
+			var cut: Vector2 = CUTS.get("%s.%s" % [part, id], CUTS.get(part, CUTS.hat))
+			await _take("look_%s_%s" % [part, id], _clerk.bind(part, id), Vector2i(46, 36), ROUND.get(part + "." + id, 14.0), 8.0, cut.y, cut.x, BESIDE.get(part + "." + id, 0.0))
 	for id: String in Data.DECOR:
 		var poster := Data.DECOR[id].takes == "poster"
 		await _take("decor_" + id, _small_thing.bind(id), Vector2i(46, 36), 78.0 if poster else 18.0, 4.0 if poster else 12.0)
@@ -139,7 +143,7 @@ func _show() -> void:
 
 ## Stands it up, looks where it is, moves in until it fills the picture, and takes it. `top`: only so much of it, from
 ## the crown down.
-func _take(name_: String, make: Callable, size: Vector2i, yaw: float, pitch: float, top := 0.0) -> void:
+func _take(name_: String, make: Callable, size: Vector2i, yaw: float, pitch: float, top := 0.0, from := 0.0, beside := 0.0) -> void:
 	if not _wanted(name_):
 		return
 	var n: Node3D = make.call()
@@ -152,7 +156,7 @@ func _take(name_: String, make: Callable, size: Vector2i, yaw: float, pitch: flo
 	await get_tree().process_frame
 	var box := Stage.bounds(n)
 	if top:
-		box = AABB(Vector3(box.position.x, box.end.y - top, box.position.z), Vector3(box.size.x, top, box.size.z))
+		box = AABB(Vector3(box.position.x, box.end.y - from - top, box.position.z), Vector3(box.size.x, top, box.size.z))
 	var mid := box.get_center()
 	var a := deg_to_rad(yaw)
 	var p := deg_to_rad(pitch)
@@ -170,7 +174,7 @@ func _take(name_: String, make: Callable, size: Vector2i, yaw: float, pitch: flo
 	var im := await _look()
 	if top:
 		var used := im.get_used_rect()
-		_cam.position += _cam.basis.x * (used.get_center().x - im.get_width() / 2.0) * _cam.size / im.get_height()
+		_cam.position += _cam.basis.x * (used.get_center().x - im.get_width() / 2.0) * _cam.size / im.get_height() + _cam.basis.x * beside
 		im = await _look()
 	if not top:
 		var used := im.get_used_rect()
@@ -251,6 +255,34 @@ static func _fitting(kind: String) -> Node3D:
 		var i := int(String(s.name).split("_")[1])
 		if i < goods.size():
 			_good(n, goods[i], Models.within(s, n) * Transform3D(Basis(Vector3.UP, -0.1), Vector3.ZERO))
+	return n
+
+
+## Which part of the clerk a picture of this is of: from how far under the crown, and how much.
+const CUTS := {
+	"hat": Vector2(-0.04, 0.5), "hair": Vector2(-0.02, 0.46), "face": Vector2(0.12, 0.32), "glasses": Vector2(0.1, 0.34),
+	"shirt": Vector2(0.38, 0.66), "apron": Vector2(0.5, 0.9), "trousers": Vector2(1.14, 0.62), "shoes": Vector2(1.5, 0.32),
+	"badge": Vector2(0.52, 0.26), "extra": Vector2(0.06, 0.5), "extra.gloves": Vector2(0.82, 0.24), "extra.watch": Vector2(0.78, 0.22),
+	"extra.scarf": Vector2(-0.04, 0.72), "extra.pin": Vector2(0.42, 0.26), "extra.pencil": Vector2(0.06, 0.34), "extra.plaster": Vector2(0.1, 0.34), "extra.none": Vector2(-0.04, 0.9),
+}
+
+
+## From another side, and off to one side of the middle.
+const ROUND := {"hair.tail": 118.0, "hair.bun": 60.0, "extra.pencil": -40.0}
+const BESIDE := {"extra.gloves": -0.17, "extra.watch": 0.26, "extra.pin": 0.1, "badge.smile": 0.02}
+
+
+static func _clerk(part: String, id: String) -> Node3D:
+	var n := Node3D.new()
+	var b := Body.make("clerk")
+	n.add_child(b)
+	b.set_process(false)
+	var look := {part: id}
+	if part in ["hair", "face", "glasses"]:
+		look.hat = "none"
+	if part == "shirt" or part == "trousers":
+		look.apron = "waist"
+	ClerkView.wear(b, look, Data.APRONS[0])
 	return n
 
 

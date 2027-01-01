@@ -34,7 +34,13 @@ static func worn(s: Save, part: String) -> String:
 static func colour(s: Save, part: String) -> String:
 	var of := colours(part)
 	var c: String = str(s.look.get(part + "_colour", ""))
-	return c if of.has(c) else of[0] if of else ""
+	return c if of.has(c) else own_colour(s, part)
+
+
+## What a part looks like when nobody has chosen a colour for it: some things have one of their own.
+static func own_colour(s: Save, part: String) -> String:
+	var of := colours(part)
+	return parts()[part].of[worn(s, part)].get("colour", of[0]) if of and parts().has(part) else of[0] if of else ""
 
 
 static func owns(s: Save, part: String, id: String) -> bool:
@@ -60,7 +66,7 @@ static func dye(s: Save, part: String, c: String) -> bool:
 	var of := colours(part)
 	if not of.has(c):
 		return false
-	if c == of[0]:
+	if c == own_colour(s, part):
 		s.look.erase(part + "_colour")
 	else:
 		s.look[part + "_colour"] = c
