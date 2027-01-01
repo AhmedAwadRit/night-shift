@@ -2,7 +2,7 @@ class_name Folk
 extends RefCounted
 ## Who comes back, and what they remember. People with a story of their own (FOLK) come on the night they said they would;
 ## the eight regulars say something now and then. All of it is in save.folk, by name:
-## {visits, last, trust, flags, next, visit, done, words, heard}. Whoever has never been there simply has no entry, so
+## {visits, last, trust, flags, next, visit, done, words, heard, seen}. Whoever has never been there simply has no entry, so
 ## older saves need nothing.
 
 static var _all := {}
@@ -83,6 +83,11 @@ static func remember(s: Save, who: String, t: Talk) -> void:
 	elif not m.done:
 		# They had to leave in the middle of it. Tomorrow, then, from the start.
 		m.next = s.night + 1
+	if t.facts.get("clean") or book().FOLK[who].seen.any(func(f: String) -> bool: return m.flags.has(f)):
+		m.seen = true
+	for p in t.done_of("keep"):
+		if not s.taught.has("keep-" + p[0]):
+			s.taught.append("keep-" + p[0])
 	for p in t.done_of("mail"):
 		post(s, p[0])
 	if who == "headland" and m.visits == 1:
@@ -90,6 +95,30 @@ static func remember(s: Save, who: String, t: Talk) -> void:
 	for f: Array in [["towed", "towed"], ["helped", "running"], ["retired", "bench"], ["found", "notice"]]:
 		if m.flags.has(f[0]):
 			post(s, f[1])
+
+
+## What the clerk has written down about somebody: one line for each thing that happened.
+static func noted(s: Save, who: String) -> Array[String]:
+	var out: Array[String] = []
+	for n: Dictionary in book().FOLK[who].notes:
+		if _all_true(n.get("if", []), of(s, who).flags, {}):
+			out.append(n.say)
+	return out
+
+
+## What is still open between the two of you, or "".
+static func open_with(s: Save, who: String) -> String:
+	var m := of(s, who)
+	return "" if m.done or not m.visits else book().FOLK[who].open.get(m.visit, "")
+
+
+## Everybody with a story who has been in.
+static func known(s: Save) -> Array[String]:
+	var out: Array[String] = []
+	for who: String in book().FOLK:
+		if of(s, who).visits:
+			out.append(who)
+	return out
 
 
 # ------------------------------------------------------------- the post

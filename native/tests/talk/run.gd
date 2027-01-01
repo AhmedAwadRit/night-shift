@@ -129,6 +129,8 @@ func _months(seed_: int) -> void:
 					t.next()
 			ok(t.over, "%s comes to an end" % w)
 			Folk.remember(s, w, t)
+			ok(Folk.noted(s, w).size() > 0 and Folk.known(s).has(w), "%s is in the notes" % w)
+			ok(Folk.of(s, w).done or Folk.open_with(s, w) != "" or Folk.of(s, w).visit in ["first", "hook"], "and what is open with %s too: %s" % [w, Folk.of(s, w).visit])
 		for sp: String in Data.SPECIES_IDS:
 			var x := Folk.small_talk(s, sp, Folk.facts(s), rng)
 			if x.has("talk"):
@@ -158,6 +160,18 @@ func _outcomes() -> void:
 	s.night = 5
 	_say(s, "oldman", [3])
 	ok(s.folk.oldman.visit == "hook" and s.taught.has("due-towed"), "twice no, and there is a lorry: %s" % s.folk.oldman)
+	ok(Folk.noted(s, "oldman").has("I said no.") and not Folk.noted(s, "oldman").has("Found him the can."), "the notes say what was said: %s" % [Folk.noted(s, "oldman")])
+	ok(Folk.open_with(s, "oldman") == "", "nobody writes down that a lorry came twice")
+	s.night = 8
+	_say(s, "oldman", [])
+	ok(s.folk.oldman.done and s.taught.has("keep-bell_push") and Daytime.has_decor(s, "bell_push"), "the bell push is there to be put on the counter: %s" % [s.taught])
+	ok(Daytime.hang(s, "counter", "bell_push") and s.hung.counter == "bell_push", "and stands on it")
+	s = Shop.new_save(1)
+	s.night = 20
+	s.fixtures.append(Placed.new(90, "cat", 3, 6, 0, []))
+	s.folk.biscuit = {"visits": 1, "last": 15, "visit": "third", "next": 18}
+	_say(s, "biscuit", [])
+	ok(s.taught.has("keep-notice") and Daytime.has_decor(s, "notice"), "the notice was left behind: %s" % [s.taught])
 	s = Shop.new_save(1)
 	s.night = 4
 	_say(s, "headland", [3, 1])

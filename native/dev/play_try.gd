@@ -182,3 +182,31 @@ func _paper() -> void:
 	await _snap(0.6)
 	kit.app.go(TitleMode.new(kit.app))
 	await _snap(3.0)
+
+
+## The notes, every page of them, for somebody who has been at it for a while.
+func _notes() -> void:
+	await kit.start(["--day", "9", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("day")
+	var s := kit.app.save
+	s.folk = {
+		"oldman": {"visits": 2, "last": 7, "flags": ["saw", "refused", "towed"], "next": 10, "visit": "hook", "seen": true},
+		"headland": {"visits": 3, "last": 8, "flags": ["sign", "asked", "milk"], "next": 11, "visit": "ships"},
+		"biscuit": {"visits": 1, "last": 5, "flags": [], "next": 8, "visit": "again", "seen": true},
+		"ditto": {"visits": 2, "last": 8, "flags": ["trick", "heard"], "done": true, "seen": true},
+		"moth": {"visits": 4, "last": 8},
+	}
+	s.taught.append_array(["mail-card", "mail-tea", "made-coffee", "made-hotdog"])
+	for i in 6:
+		if kit.app.ui.is_open("note"):
+			kit.app.ui.screen("note").act("done")
+			await kit.frames(3)
+	kit.app.ui.open("who", {"save": s, "start": "moth"})
+	await _snap(0.5)
+	kit.app.ui.stack.key("next")
+	await _snap(0.5)
+	kit.app.ui.stack.key("left")
+	kit.app.ui.stack.key("left")
+	await _snap(0.5)
+	kit.app.ui.stack.key("next")
+	await _snap(0.5)

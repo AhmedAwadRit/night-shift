@@ -5,6 +5,19 @@
 			"coat": "cardigan",
 			"hint": {"coffee": "I did say, I think. Large. I may only have thought it.", "sandwich": "Something between bread, if it's no trouble."},
 			"thanks": {"coffee": "Oh, that's caught. That's caught first time.", "sandwich": "I don't know where it goes. But it's very nice to hold."}, "pace": 1.0,
+    "seen": ["saw"],
+    "notes": [
+      {"say": "Large coffee, black, with petrol in it. There's a red can by the bins."},
+      {"if": ["saw"], "say": "Two round headlamps in the floor. One of them is out."},
+      {"if": ["plain"], "say": "Made him an ordinary one. He said it didn't do anything."},
+      {"if": ["refused"], "say": "I said no."},
+      {"if": ["helped"], "say": "Found him the can."},
+      {"if": ["retired"], "say": "Told him there's a bench at the stop."},
+      {"if": ["seat"], "say": "He's keeping a seat warm for me."},
+      {"if": ["towed"], "say": "They came for him with a lorry. It has a hook."},
+      {"if": ["bell"], "say": "Sent me his bell push. No hard feelings, he said. Twice."}
+    ],
+    "open": {"begs": "He'll ask again.", "runs": "Owes me the exact fare.", "runs2": "Out on the route once more.", "sits": "Trying the bench.", "sits2": "Still on the bench."},
     "visits": {"first": "a1", "begs": "b1", "runs": "c1", "sits": "d1", "sits2": "d9", "hook": "e1", "runs2": "f1"},
     "nodes": {
       "a1": {"say": "Good evening. A large coffee, please. Black.", "then": "a2"},
@@ -119,6 +132,16 @@
 			"ask": "They hold up their own cup.",
 			"hint": "They slide it back across the counter, quite gently.",
 			"thanks": "They hold it in both hands until it stops steaming.", "pace": 1.4,
+    "seen": ["light"],
+    "notes": [
+      {"say": "Talks with one knuckle. Short ones and long ones."},
+      {"if": ["sign"], "say": "Read the paper on the machine from top to bottom. NO TEA."},
+      {"if": ["asked"], "say": "It's tea they want. I've asked Odete about the sign."},
+      {"if": ["milk"], "say": "Milk last."},
+      {"if": ["light"], "say": "Says I keep a good light."},
+      {"if": ["one"], "say": "All home but one, they said, and looked at me."}
+    ],
+    "open": {"please": "Left without it. They'll be back.", "tea": "Left their cup on my side of the counter.", "ships": "Tea, small, milk last.", "usual": "Tea, small, milk last."},
     "visits": {"first": "a1", "please": "b1", "tea": "c1", "ships": "d1", "usual": "e1"},
     "nodes": {
       "a1": {"morse": "TEA", "note": "They say nothing. One finger knocks on the counter.", "choices": [
@@ -200,6 +223,14 @@
 			"ask": {"water": "Water, please. I shan't drink it. I run.", "fishflakes": "Fish flakes. One bag. In case he's passing."},
 			"hint": {"water": "Just water. Kept well away from me.", "fishflakes": "He wouldn't come for that."},
 			"thanks": {"water": "I'll carry it. It's nice to be seen with something.", "fishflakes": "I'll leave them open by the wall."}, "pace": 1.7,
+    "seen": [],
+    "notes": [
+      {"say": "Asks whether anybody has found them. Ginger, white front, answers to Biscuit. Doesn't, really."},
+      {"if": ["cushion"], "say": "Warm things. Cushions. Shops. He'd go in anywhere with a cushion."},
+      {"if": ["strip"], "say": "Gave me their last strip."},
+      {"if": ["found"], "say": "Somebody knows now. They asked me to take the notice down."}
+    ],
+    "open": {"again": "Still missing.", "third": "Still missing."},
     "visits": {"first": "a1", "again": "b1", "third": "b5", "found": "c1"},
     "nodes": {
       "a1": {"say": "Hello. Has anybody found me?", "choices": [
@@ -240,6 +271,13 @@
   "ditto": {
     "name": "Ditto", "what": "Not decided yet", "from": 6, "truth": "ditto",
 			"coat": "ditto", "pace": 1.8,
+    "seen": ["trick"],
+    "notes": [
+      {"say": "Says what I say. Waits for me to start."},
+      {"if": ["trick"], "say": "If I ask for a drink, that's what they're having."},
+      {"if": ["heard"], "say": "Told them they don't have to be me. They told me the same."}
+    ],
+    "open": {"again": "Practising, I think."},
     "visits": {"first": "a1", "again": "b1"},
     "nodes": {
       "a1": {"note": "Somebody in an apron like yours. They wait for you to start.", "choices": [

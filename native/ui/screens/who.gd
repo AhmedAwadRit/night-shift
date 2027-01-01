@@ -4,7 +4,9 @@ extends UiScreen
 ## answers each need, and at the bottom the nail where the thing they brought back hangs. Beside them, whoever is under
 ## your hand in full.
 ##
-## In: save, start (a species to open at). Out: back.
+## Behind it two more pages, once there is something to put on them: the people who come back, and how things are made.
+##
+## In: save, start (a species to open at), page ("who", "back" or "made"). Out: back.
 
 const NEEDS: Array[String] = ["hungry", "thirsty", "freezing", "sore", "bored"]
 const STRIP := 36.0
@@ -12,6 +14,7 @@ const CELL := 28.0
 const CARD := 232.0
 
 var who := ""
+var page := "who"
 var _card: ScrollContainer
 var _names := 58.0
 
@@ -36,13 +39,137 @@ static func listed(s: Save) -> Array[String]:
 
 func open(d: Dictionary) -> void:
 	who = d.get("start", "") if d.get("start") else ""
+	page = d.get("page", "who")
 	super(d)
+
+
+## {page: what is written on its tab}, as far as there is anything to read there.
+static func pages(s: Save) -> Dictionary:
+	var out := {"who": "Who wants what"}
+	if Folk.known(s):
+		out.back = "Who comes back"
+	if UiRecipe.known(s):
+		out.made = "How it’s made"
+	return out
 
 
 func build() -> void:
 	var s: Save = data.save
+	var all_pages := pages(s)
+	if not all_pages.has(page):
+		page = "who"
+	if all_pages.size() > 1:
+		var tabs := UiRail.new()
+		tabs.gap = 3.0
+		tabs.side = 4.0
+		add_child(tabs)
+		tabs.position = Vector2(4, 4)
+		for k: String in all_pages:
+			var t: UiTicket = tabs.add(UiTicket.new(all_pages[k], _turn.bind(k)))
+			t.toggle_mode = true
+			t.button_pressed = k == page
+			t.stays = true
+			t.sound = ""
+			t.focus_mode = FOCUS_NONE
+			t.named("p." + k)
+		tabs.size = Vector2(size.x - (CARD if page != "made" else 0.0) - 14.0, tabs.get_combined_minimum_size().y)
+	match page:
+		"back":
+			_back_again(s)
+		"made":
+			_made(s)
+		_:
+			_wants(s, all_pages.size() > 1)
+	var r := foot()
+	var close: UiTicket = r.add(UiTicket.new("Close", back))
+	close.key = "notes"
+	close.role = "strong"
+	close.focus_mode = FOCUS_NONE
+
+
+func _turn(to: String) -> void:
+	page = to
+	who = ""
+	Ui.cue("ui_page")
+	_make()
+	hand_on(who)
+
+
+func _beside() -> void:
+	_card = ScrollContainer.new()
+	_card.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_card)
+	_card.position = Vector2(size.x - CARD - 6.0, 6)
+	_card.size = Vector2(CARD, floor_y() - 10.0)
+
+
+func _back_again(s: Save) -> void:
+	var all := Folk.known(s)
+	if not all.has(who):
+		who = all[-1]
+		for f in all:
+			if Folk.of(s, f).last > Folk.of(s, who).last:
+				who = f
+	const WIDE := 66.0
+	var room := size.x - CARD - 12.0
+	var x := maxf(8.0, floorf((room - all.size() * (WIDE + 3.0)) / 2.0))
+	for i in all.size():
+		var t := UiFolkPage.Strip.new()
+		t.who = all[i]
+		t.save = s
+		t.set_meta("spot", all[i])
+		Ui.say(t, Folk.book().FOLK[all[i]].name)
+		t.focus_entered.connect(_person.bind(all[i]))
+		t.pressed.connect(_person.bind(all[i]))
+		add_child(t)
+		t.position = Vector2(x + i * (WIDE + 3.0), 40)
+		t.size = Vector2(WIDE, 112)
+	var rail := Control.new()
+	rail.mouse_filter = MOUSE_FILTER_IGNORE
+	rail.draw.connect(func() -> void: Ui.nine(rail, "rail_lip", Rect2(0, 0, all.size() * (WIDE + 3.0) + 9.0, 9)))
+	add_child(rail)
+	rail.position = Vector2(x - 6.0, 36)
+	_beside()
+	_person(who)
+
+
+func _person(f: String) -> void:
+	if who == f and _card.get_child_count() > 0 and _card.get_child(0) is UiFolkPage and (_card.get_child(0) as UiFolkPage).who == f:
+		return
+	who = f
+	for c in _card.get_children():
+		_card.remove_child(c)
+		c.queue_free()
+	var p := UiFolkPage.new(f, data.save)
+	_card.add_child(p)
+	p.lay(CARD, 176.0)
+	_card.scroll_vertical = 0
+
+
+func _made(s: Save) -> void:
+	_card = ScrollContainer.new()
+	_card.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_card.follow_focus = true
+	add_child(_card)
+	_card.position = Vector2(8, 40)
+	_card.size = Vector2(size.x - 16.0, floor_y() - 46.0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_card.add_child(row)
+	var all := UiRecipe.known(s)
+	var wide := clampf(floorf((size.x - 16.0 - 10.0 * (all.size() - 1)) / all.size()), 150.0, 196.0)
+	for id in all:
+		var c := UiRecipe.new(id)
+		c.set_meta("spot", id)
+		c.size_flags_vertical = SIZE_SHRINK_BEGIN
+		Ui.say(c, "%s. %s" % [UiRecipe.ALL[id][0], " ".join(UiRecipe.ALL[id][2])])
+		row.add_child(c)
+		c.lay(wide)
+
+
+func _wants(s: Save, tabbed: bool) -> void:
 	var all := listed(s)
-	if not who:
+	if not all.has(who):
 		who = "person"
 		for sp in all:
 			if knows(s, sp):
@@ -53,9 +180,10 @@ func build() -> void:
 	var room := size.x - CARD - 12.0
 	var x := maxf(6.0, floorf((room - wide) / 2.0))
 	var top := 40.0
-	var head := UiWords.new("Who wants what", "head", Ui.LIGHT)
-	add_child(head)
-	head.position = Vector2(x + 4.0, 9)
+	if not tabbed:
+		var head := UiWords.new("Who wants what", "head", Ui.LIGHT)
+		add_child(head)
+		head.position = Vector2(x + 4.0, 9)
 	var rows := Control.new()
 	rows.mouse_filter = MOUSE_FILTER_IGNORE
 	rows.position = Vector2(x, top)
@@ -82,21 +210,12 @@ func build() -> void:
 		t.size = Vector2(STRIP, minf(41.0 + NEEDS.size() * CELL + 42.0, floor_y() - top - 4.0))
 	add_child(rail)
 	rail.position = Vector2(x + _names - 6.0, top - 4.0)
-	_card = ScrollContainer.new()
-	_card.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(_card)
-	_card.position = Vector2(size.x - CARD - 6.0, 6)
-	_card.size = Vector2(CARD, floor_y() - 10.0)
+	_beside()
 	_show(who)
-	var r := foot()
-	var t: UiTicket = r.add(UiTicket.new("Close", back))
-	t.key = "notes"
-	t.role = "strong"
-	t.focus_mode = FOCUS_NONE
 
 
 func first() -> Control:
-	return UiScreen._named(self, who)
+	return UiScreen._named(self, who) if who and page != "made" else super()
 
 
 func _show(sp: String) -> void:
@@ -117,6 +236,11 @@ func _show(sp: String) -> void:
 func press(a: String) -> bool:
 	if a == "notes":
 		back()
+		return true
+	if a == "next" or a == "prev":
+		var all := pages(data.save).keys()
+		if all.size() > 1:
+			_turn(all[posmod(all.find(page) + (1 if a == "next" else -1), all.size())])
 		return true
 	if a == "up" or a == "down":
 		_card.scroll_vertical += -30 if a == "up" else 30
@@ -211,6 +335,9 @@ class Page:
 					_bits.append({"piece": "need_" + n, "at": Vector2(66, q - 2.0), "c": Ui.INK})
 					q = _say(Data.PRODUCTS[d.wants[n].item].name if got else "?", "label", q, 83, w - 71.0, Ui.TEXT if got else Ui.FAINT) + 7.0
 			y = maxf(y + UiFigure.H * 2.0 + 1.0, q) + 8.0
+			var last: int = Folk.of(save, species).last
+			if last and species != "person":
+				y = _say("Last in on night %d" % last, "small", y, 12, w, Ui.SOFT) + 7.0
 			if species != "person":
 				_bits.append({"trust": lv, "at": Vector2(12, y)})
 				y = _say(["Hardly knows you", "Remembers you", "Likes it here", "Trusts you"][lv], "label", y, 58, w - 46.0) + 8.0

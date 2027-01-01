@@ -82,6 +82,10 @@ func _all() -> void:
 			var name_ := "truth_" if below else "coat_"
 			await _take(name_ + sp, who, Vector2i(44, 60), 20.0, 10.0)
 			await _take(("face_" if below else "coatface_") + sp, who, Vector2i(30, 30), 20.0, 10.0, HEADS.get(sp, 0.5) if below else 0.42)
+	for f: String in Folk.book().FOLK:
+		for below: bool in [false, true]:
+			var who := _folk.bind(f, below)
+			await _take(("truth_" if below else "coat_") + f, who, Vector2i(44, 60), 20.0, 10.0)
 	# Whoever is what they look like has one face.
 	for k: String in ["face_person"]:
 		if _done.has("coatface_person"):
@@ -317,6 +321,15 @@ static func _old_thing(hook: String) -> Node3D:
 	n.add_child(was)
 	was.transform = Transform3D(t.basis, Vector3(3, 1.2, 3))
 	all.free()
+	return n
+
+
+static func _folk(f: String, below: bool) -> Node3D:
+	var n := Node3D.new()
+	var b := Body.make(Folk.book().FOLK[f]["truth" if below else "coat"], below)
+	n.add_child(b)
+	b.set_process(false)
+	b.rotation.y = 0.12
 	return n
 
 

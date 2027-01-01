@@ -44,6 +44,11 @@ func screens() -> Dictionary[String, Array]:
 	var counted := UiShopStandIn.lived_in(6)
 	Stockroom.open_up(counted)
 	counted.ordered = {"water": 10} as Dictionary[String, int]
+	var known := UiShopStandIn.lived_in(9)
+	known.folk.merge({
+		"oldman": {"visits": 2, "last": 7, "flags": ["saw", "refused", "towed"], "next": 10, "visit": "hook", "seen": true},
+		"headland": {"visits": 3, "last": 8, "flags": ["sign", "asked", "milk"], "next": 11, "visit": "ships"}}, true)
+	known.taught.append_array(["mail-card", "mail-tea", "made-coffee", "made-hotdog"])
 	return {
 		"title": [UiTitle, {"night": 5, "saves": 2, "records": true, "version": "2.0.0"}],
 		"title, new": [UiTitle, {}],
@@ -62,6 +67,8 @@ func screens() -> Dictionary[String, Array]:
 		"day, look": [UiDay, {"save": bought, "tab": "look"}],
 		"who wants what": [UiWho, {"save": UiShopStandIn.lived_in(9)}],
 		"who wants what, early": [UiWho, {"save": UiShopStandIn.lived_in(1, [])}],
+		"who comes back": [UiWho, {"save": known, "page": "back", "start": "headland"}],
+		"how it is made": [UiWho, {"save": known, "page": "made"}],
 		"note": [UiNote, {"text": Data.NOTES[1].text, "ps": Data.NOTES[1].ps, "first": true}],
 		"the longest note": [UiNote, {"text": Data.REVEAL}],
 		"keepsake": [UiKeepsake, {"species": "moth"}],

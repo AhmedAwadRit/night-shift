@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgfjjkeqh4wb8"
-path="res://.godot/imported/face_beetroot.png-8647210d77fcc095233aa246934389e5.ctex"
+uid="uid://b2xyx1ee3k2t2"
+path="res://.godot/imported/coat_oldman.png-a29affc40445c08a7a790fac6c39d1b7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/photos/face_beetroot.png"
-dest_files=["res://.godot/imported/face_beetroot.png-8647210d77fcc095233aa246934389e5.ctex"]
+source_file="res://assets/ui/photos/coat_oldman.png"
+dest_files=["res://.godot/imported/coat_oldman.png-a29affc40445c08a7a790fac6c39d1b7.ctex"]
 
 [params]
 
