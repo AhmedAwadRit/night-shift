@@ -5,7 +5,11 @@
 		"fed_up": "Forget it. I'll walk.",
 		"after": "I'll walk."
 	},
-	"NO_MORE": ["Another time, then.", "Never mind. It'll keep.", "I'll try next door."],
+	"NO_MORE": [
+		"Another time, then.",
+		"Never mind. It'll keep.",
+		"I'll try next door."
+	],
 	"GOALS": {
 		"nobody-left": {
 			"name": "Nobody missed the bus",
@@ -23,5 +27,71 @@
 			"name": "Floor %d%% clean",
 			"clean": "%d%%"
 		}
+	},
+	"MISSED": {
+		"person": [
+			"That was the last one home. One star.",
+			"I stood here. I stood HERE. I’m telling everybody.",
+			"Twelve minutes for nothing, and now I’m walking. Never again.",
+			"I want that taxi off you. And I’m writing this down.",
+			"Worst shop on the line. And it’s the only shop on the line.",
+			"My bus. That was my BUS. What were you even doing?"
+		],
+		"moth": [
+			"The bus had such good lights. You owe me those lights.",
+			"I’ll tell the others. They all come to lamps. Not to this one."
+		],
+		"reservoir": [
+			"I’ll be dry before I’m home. I shall be telling the river.",
+			"Blub. That was my bus. Nought out of ten."
+		],
+		"beetroot": [
+			"I had to be in the ground by six. Two thumbs down.",
+			"I’ve waited a whole winter with better service."
+		],
+		"pigeons": [
+			"We were on time. ALL of us were on time. We will talk about this on the roof.",
+			"Bad shop. Bad. We will tell every one of us."
+		],
+		"frost": [
+			"I’ll remember this every November.",
+			"Now I’ll have to walk, and so the whole road freezes. That’s yours."
+		],
+		"statue": [
+			"I have waited in squares with more sense of time.",
+			"Two hundred years. And it is here that I am made late."
+		],
+		"fossil": [
+			"Missed the boat once. Now the bus. I don’t forget.",
+			"Extinct, this service. Extinct."
+		],
+		"signal": [
+			"And that was the last bus. Our listeners are very disappointed.",
+			"One star. I repeat: one star. Here is the weather."
+		],
+		"sleeper": [
+			"Zzz. Dreamt I missed it. Horrible shop.",
+			"Mmh. Want my money back, mum."
+		],
+		"wax": [
+			"I haven’t enough left of me to walk home. Shame on you.",
+			"That bus was most of my evening. Most of my ELBOW."
+		],
+		"backwards": [
+			"Wonderful service. I’ll be back every night.",
+			"I caught it beautifully. Five stars."
+		],
+		"tailor": [
+			"I had a fitting. Somebody is still pinned to the table.",
+			"I have eight feet and you make me use them."
+		],
+		"windup": [
+			"I won’t get home on one w-w-winding. You’ve seen to that.",
+			"Broken. This shop. Not me."
+		],
+		"vampire": [
+			"Three hundred and twelve buses I have caught from here. This would have been one.",
+			"It gets light at six. I shall have to run. I do not run."
+		]
 	}
 }

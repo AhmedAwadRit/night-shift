@@ -18,6 +18,8 @@ class Passenger:
 	var folk := ""
 	## Comes to work, not to buy: "inspector".
 	var duty := ""
+	## Dressed up as one of those, for the convention. What they are is still what they are.
+	var costume := ""
 
 	func _init(species_: String, need_: String, line_: String, seed_ := 0, open_ := false) -> void:
 		species = species_

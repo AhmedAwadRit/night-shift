@@ -13,3 +13,34 @@ Counts before SPEC_2.md and SPEC.md where they differ.
 > 7. Add new items that the player unlocks as the night goes on, but don't make the player unlock 10 different items in one go. Also make a special "You've unlocked:" and then icons of what the player unlocks that you can put your cursor over and it gives a description of the item and whether its food/customization for the shop/player customization
 > 8. Give me more ideas on how to make the game more interactive and give it more playability and more things for the player to have to worry about and look around for. (Start with this first and then work on everything in one go).
 
+
+## Added on 2 January 2027, while this was being built (word for word)
+
+> Also, add a vampire that doesn't have a reflection (if you haven't) and special nights like a night where a convention happens so humans are dressed looking like monsters.
+>
+> Also for a miniga,e if someone is hunger, you can add a microwave that the player will have to add the food in and press the buttons and heat it depending on what it is.
+
+How it is taken:
+- **The vampire.** The floor shows nothing at all where they stand, not even the coat. (The clerk's own reflection stays what it is: an empty apron. Theirs is emptier.) With a habit of their own to learn.
+- **Special nights**, the convention first: ordinary people come in dressed up as monsters, so what stands above the floor says nothing and only the floor tells who is who.
+- **The microwave.** A meal goes in, its time and heat are on the packet, you press the buttons yourself and take it out when it rings.
+
+> Also, when someone misses their bus, don't make them stay over and help out, instead they just leave and give a bad comment, and the player loses some money (as a penalty) & one of the lamps goes off.
+
+How it is taken: whoever misses their bus walks out of the door with a bad word for the shop, money goes out of the till, and one whole lamp goes out. Nobody is staff for a night any more. (The browser version's recorded nights keep the old way, behind a rule of their own.)
+
+> Make this a little more explanatory, the top part should have a way of making the player understand thosee are the items on the selves, and theres a "replace" button that then shows the other items the player can replace with. It's a little confusing for someone who plays for the first time and the tutorial doesn't explain the shop part. Also for the second image uploaded, replace anywhere in the game that uses that font with the pixelated font. Also make the colors say the name of the color instead of just color 4
+
+(The first picture was the day's panel with a wire rack open: two goods on top, "What goes here" below. The second was the slip at the bottom of the same panel saying "Colour 4" in the smooth font.)
+
+How it is taken: the panel says "On this shelf now" over what is there, each thing has a Replace button, and only that opens the list of what could stand there instead. The first day walks a newcomer through the shop: shelves, replacing, fittings, upgrades, look, you, opening up. The smooth font goes everywhere (Odete's handwriting stays). Every colour has a name.
+
+> Also the "Begin shift" and the "Stock" are too close to each other so it's kind of difficult to differentiate between pressing the interact button, and you should make it that even if the basket is empty after putting the stock, they should return the basket, also putting back the basket in stock animation is kind of wonky cause they just set it on the floor and it disappears.
+>
+> Right now my friend had a playthrough where they didn't know about buying candles and now they're out of money, is there no sell option so that they can try to make money to buy candles? Also, wouldn't that mean that if they start the shift they'd automatically lose cause if customers that want candles walk in, they wouldn't be able to purchase it and it would cause them to lose a lamp? Can you come up with a solution for that?
+
+How it is taken:
+- The time clock hangs well away from the stockroom's curtain.
+- The basket stays in the clerk's arms when it is empty and has to go back behind the curtain. It goes through the curtain, seen, not onto the floor and away.
+- Nobody can be stuck: goods can be sold back during the day, Odete lends a little to somebody who cannot afford what will be asked for tonight, and whoever wants something the shop does not have can be told so. That costs the sale and nothing else: no lamp.
+- Before opening up, the day says what will be asked for and is not there.

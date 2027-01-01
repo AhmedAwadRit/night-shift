@@ -130,7 +130,7 @@
 			"secs": 7
 		},
 		"strand": {
-			"text": "They’ll wait a while. Bring them what they need and they’ll lend a hand until morning.",
+			"text": "That one missed the bus. They’ll tell everybody, they want money for the taxi, and it puts out a lamp. Watch the board: serve whoever’s waiting before it leaves.",
 			"secs": 9
 		},
 		"ice": {
@@ -191,6 +191,14 @@
 		"wind": {
 			"text": "It doesn’t move. There’s a keyhole in its coat. Go round to the front.",
 			"secs": 8
+		},
+		"doorstep": {
+			"text": "Somebody’s standing in the doorway and won’t come in. They’re waiting to be asked. Go to the door and press {act}.",
+			"secs": 9
+		},
+		"meal": {
+			"text": "The box says how long and how hot. Prick the film first, or it ends up on the ceiling.",
+			"secs": 8
 		}
 	},
 	"NOTICES": {
@@ -213,6 +221,7 @@
 			"wrong": "Wrong thing",
 			"harm": "That hurt them",
 			"change": "Wrong change",
+			"missed": "They missed their bus",
 			"walkout": "Nobody served them",
 			"rule": "Against the card",
 			"dirty": "Dirty corner",

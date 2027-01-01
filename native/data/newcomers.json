@@ -50,6 +50,55 @@
 				"note": "Don’t speak to them. Stand there, and they say it in their sleep."
 			}
 		},
+		"vampire": {
+			"id": "vampire",
+			"name": "Vampire",
+			"nick": "The Count",
+			"night": 5,
+			"wants": {
+				"hungry": {
+					"item": "biscuits",
+					"hint": "Something without a pulse. Round, if you have it. I like to count them.",
+					"thanks": "Twenty-four. The box says twenty-five. I shall write to them."
+				},
+				"thirsty": {
+					"item": "pickles",
+					"hint": "Something sharp, out of a jar. It takes the taste away.",
+					"thanks": "Ah. Eleven, and a small one."
+				},
+				"freezing": {
+					"item": "candles",
+					"hint": "Something that burns slowly. I never cared for electric.",
+					"thanks": "Six. A room isn’t a room without them."
+				},
+				"bored": {
+					"item": "newspaper",
+					"hint": "The page with the names on it. The black edges.",
+					"thanks": "Nobody I know. There never is, any more."
+				}
+			},
+			"harm": [
+				"grains"
+			],
+			"harmLine": "GRAINS. Oh, no. One. Two. Three. Four—",
+			"harmNote": "Nothing that comes in grains. They have to count them, every one, and they blame you.",
+			"tell": "Beautiful manners. Waits outside the door. The floor shows nothing at all.",
+			"print": "shoe",
+			"pace": 1.7,
+			"job": "stock",
+			"jobLine": "I shall count your shelves. Somebody ought to.",
+			"notes": [
+				"Looked for your other half in the floor. Nodded.",
+				"Was never young in this street. Was never old either.",
+				"Counts the change twice, and the tiles on the way out."
+			],
+			"quirk": {
+				"kind": "invited",
+				"from": 5,
+				"slip": "",
+				"note": "They can’t come in until somebody asks them in. Go to the door."
+			}
+		},
 		"wax": {
 			"id": "wax",
 			"name": "Candle",
@@ -276,6 +325,7 @@
 	},
 	"IDS": [
 		"sleeper",
+		"vampire",
 		"wax",
 		"backwards",
 		"tailor",
@@ -327,6 +377,12 @@
 		"short": "That’s %s short.",
 		"over": "That’s too much. I’m not like that.",
 		"unpaid": "My bus. Forget it.",
-		"woke": "WHERE AM I?"
+		"woke": "WHERE AM I?",
+		"doorstep": [
+			"May I come in?",
+			"I’d come in, if somebody were to ask me.",
+			"It’s rather wet out here."
+		],
+		"invited": "Most kind."
 	}
 }

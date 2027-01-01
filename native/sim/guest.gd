@@ -140,6 +140,10 @@ var laid := ""
 var awake := false
 ## Said somebody else's words before their own.
 var mixed := false
+## Has been asked in, for somebody who cannot come in otherwise.
+var asked := false
+## What they are dressed up as, for the convention.
+var costume := ""
 
 
 ## Where they will be once they get there.

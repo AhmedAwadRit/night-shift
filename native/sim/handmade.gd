@@ -10,8 +10,8 @@ const FRESH := {"sandwich": 1.0}
 
 
 ## Each has its work in prep/<id>.gd and what one works with in prep/<id>_bench.gd.
-const KINDS: Array[String] = ["coffee", "hotdog", "sandwich", "noodles", "slush", "waffle"]
-const _TITLES := {"hotdog": "Hot dog", "sandwich": "Sandwich", "noodles": "Noodles", "slush": "Slush", "waffle": "Waffle"}
+const KINDS: Array[String] = ["coffee", "hotdog", "sandwich", "noodles", "slush", "waffle", "meal"]
+const _TITLES := {"hotdog": "Hot dog", "sandwich": "Sandwich", "noodles": "Noodles", "slush": "Slush", "waffle": "Waffle", "meal": "Hot meal"}
 
 
 static func makes(id: String) -> bool:

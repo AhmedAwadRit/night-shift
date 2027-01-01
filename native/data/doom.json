@@ -51,6 +51,10 @@
 		"lodger": {
 			"end": "The floor was never so clean as where you stood.",
 			"tip": "When a lamp flickers over a far corner, go and mop there."
+		},
+		"vampire": {
+			"end": "You had about eight pints in you. They counted.",
+			"tip": "Ask them in, and never give them anything that comes in grains."
 		}
 	}
 }

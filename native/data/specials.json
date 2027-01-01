@@ -1,0 +1,12 @@
+{
+	"convention": {
+		"name": "Convention night",
+		"card": "There’s a convention on at the Depot Hotel. Half of them are in costume, and the others won’t bother with a coat. What they look like means nothing tonight. Look at the floor.",
+		"short": "Costumes. Look at the floor."
+	},
+	"moon": {
+		"name": "Full moon",
+		"card": "Full moon tonight. Nobody ordinary goes out in that. The rest of them are in a good mood and tip double.",
+		"short": "Nobody ordinary. Double tips."
+	}
+}

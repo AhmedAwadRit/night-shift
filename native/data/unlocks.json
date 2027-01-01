@@ -7,22 +7,22 @@
 			"upgrade.mop.1"
 		],
 		"3": [
+			"fixture.microwave",
 			"product.fizz",
 			"product.fishflakes",
-			"product.salt",
-			"upgrade.floor.1"
+			"product.salt"
 		],
 		"4": [
-			"fixture.noodles",
 			"product.plantfood",
 			"product.pickles",
+			"upgrade.floor.1",
 			"upgrade.basket.1"
 		],
 		"5": [
+			"fixture.noodles",
 			"product.birdseed",
 			"product.biscuits",
-			"upgrade.backbar.1",
-			"hat.beanie"
+			"upgrade.backbar.1"
 		],
 		"6": [
 			"fixture.freezer",
@@ -157,7 +157,8 @@
 			"apron.seat"
 		],
 		"28": [
-			"badge.inspector"
+			"badge.inspector",
+			"hat.beanie"
 		]
 	},
 	"FREE": [

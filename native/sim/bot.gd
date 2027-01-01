@@ -137,6 +137,10 @@ func _trouble(busy: bool) -> bool:
 	if n.mop_at:
 		n.walk_to(0.0, 0.0, {"kind": "mop"})
 		return true
+	for g in n.guests:
+		if g.state == "doorstep":
+			n.walk_to(0.0, 0.0, {"kind": "invite", "guest": g})
+			return true
 	if n.house:
 		if n.house.ringing and n.house.tonight.has("phone"):
 			if n.house.ringing == 3:

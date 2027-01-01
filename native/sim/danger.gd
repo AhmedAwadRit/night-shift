@@ -7,7 +7,7 @@ extends RefCounted
 ## and nothing in it moves any more.
 
 const ALL := 3.0
-const COSTS := {"wrong": 0.5, "harm": 1.0, "change": 0.5, "walkout": 0.5, "rule": 0.5, "dirty": 0.5, "quirk": 0.5, "lodger": 1.0}
+const COSTS := {"wrong": 0.5, "harm": 1.0, "change": 0.5, "walkout": 0.5, "rule": 0.5, "dirty": 0.5, "quirk": 0.5, "lodger": 1.0, "missed": 1.0}
 ## So many right in a row light half a lamp.
 const RUN := 4
 ## Nobody is taken on their first night. So much is always left.

@@ -316,6 +316,8 @@ static var REGULARS: Array[String]
 ## What is made by hand and the browser version never sold, in PRODUCTS and FIXTURES but not in PRODUCT_IDS: what people
 ## say who come in for it, {lines, hint, thanks}.
 static var CRAVINGS: Dictionary
+## The nights that have something on: {name, card, short}. See Specials.
+static var SPECIALS: Dictionary
 ## Names of what is new, by night: see Unlocks. Those in the second list cost nothing.
 static var UNLOCKS: Dictionary[int, Array]
 static var UNLOCKS_FREE: Array[String]
@@ -377,6 +379,8 @@ static var GAIT: Dictionary[String, Gait]
 static var HOME: Dictionary[String, String]
 ## What somebody who wanted no bus says when nobody asks them anything.
 static var NO_MORE: Array[String]
+## What they say who missed their bus, by who they are.
+static var MISSED: Dictionary
 static var GOALS: Dictionary
 ## {act}, {mop} and {notes} stand for whatever those are bound to; {item} is a product; [b] is stress.
 static var HINTS: Dictionary
@@ -419,6 +423,10 @@ static func _static_init() -> void:
 		FIXTURES[kind] = FixtureDef.new(j.FIXTURES[kind])
 		FIXTURES[kind].extra = true
 	CRAVINGS = j.CRAVINGS
+	for id: String in j.TAGS:
+		for t: String in j.TAGS[id]:
+			if not PRODUCTS[id].tags.has(t):
+				PRODUCTS[id].tags.append(t)
 
 	j = _read("species")
 	for id: String in j.SPECIES:
@@ -483,6 +491,7 @@ static func _static_init() -> void:
 	j = _read("night")
 	HOME.assign(j.HOME)
 	NO_MORE.assign(j.NO_MORE)
+	MISSED = j.MISSED
 	GOALS = j.GOALS
 
 	j = _read("coach")
@@ -496,6 +505,7 @@ static func _static_init() -> void:
 	HOUSE_WORDS = j.WORDS
 	INSPECTOR = j.INSPECTOR
 	DOOM = _read("doom").DOOM
+	SPECIALS = _read("specials")
 
 
 ## When what becomes available, all from one table.

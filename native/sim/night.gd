@@ -182,6 +182,8 @@ var faults: Faults
 var quirks: Quirks
 ## Where the mop still leans, as [x, z], or empty once the clerk has it.
 var mop_at := PackedFloat64Array()
+## What is on tonight: convention, moon or nothing.
+var special := ""
 var _piece := 0.0
 var carry: int:
 	get:
@@ -253,6 +255,9 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 			Callers.plan(save, plan, visits)
 		if rules.quirks:
 			Newcomers.plan(save.night, plan, visits, seed_)
+		if rules.specials:
+			special = Specials.of(save.night)
+			Specials.plan(special, save.night, plan, visits, seed_)
 		if rules.inspector:
 			Inspector.plan(save.night, plan, visits)
 	if rules.ask_first:
@@ -632,7 +637,7 @@ func _run_bus(dt: float, skip: bool) -> void:
 		dawn -= dt
 		if skip:
 			dawn = minf(dawn, 0.0)
-		if rules.walk_ins and guests.any(func(g: Guest) -> bool: return g.state in ["coming", "entering", "browsing", "waiting", "thanking", "acting", "paying", "inspecting"]):
+		if rules.walk_ins and guests.any(func(g: Guest) -> bool: return g.state in ["coming", "entering", "doorstep", "browsing", "waiting", "thanking", "acting", "paying", "inspecting"]):
 			# Nobody is locked up in here for the sake of closing on time.
 			dawn = maxf(dawn, 3.0)
 		if dawn <= 0.0:
@@ -712,6 +717,7 @@ func _fill_bus() -> void:
 		g.line = q.line
 		g.seed = q.seed
 		g.open = q.open
+		g.costume = q.costume
 		g.x = BUS.off
 		g.z = BUS.side
 		g.bus = -1 if q.stays else bus.i
@@ -752,6 +758,7 @@ func _send_visits() -> void:
 		g.line = v.pax.line
 		g.seed = v.pax.seed
 		g.open = v.pax.open
+		g.costume = v.pax.costume
 		g.folk = v.pax.folk
 		g.duty = v.pax.duty
 		g.side = 1 if v.east else -1
@@ -871,7 +878,15 @@ func _guest(g: Guest, dt: float) -> void:
 				g.state = "entering"
 				g.t = 0.0
 				g.path = [PackedFloat64Array([g.x, 0.45])]
+		"doorstep":
+			quirks.wait_outside(g, dt)
+			if g.bus < 0:
+				g.patience -= patience * UNASKED
+				if g.patience <= 0.0:
+					_give_up(g)
 		"entering":
+			if quirks and quirks.kept_out(g):
+				return
 			_browse_buys(g)
 			if _walk(g, dt, sp.pace):
 				if g.duty:
@@ -1258,6 +1273,9 @@ func _depart(g: Guest) -> void:
 		_idle(g)
 		return
 	if g.bus != bus.i or (bus.phase != "open" and bus.phase != "coming"):
+		if rules.missed:
+			_miss(g)
+			return
 		_start_helping(g)
 		return
 	g.state = "leaving"
@@ -1266,12 +1284,18 @@ func _depart(g: Guest) -> void:
 	g.path.append_array([PackedFloat64Array([DOOR_X + 0.34, -0.9]), PackedFloat64Array([BUS.on, -2.85]), PackedFloat64Array([BUS.on, BUS.side])])
 
 
+## Whoever has not come in yet has no way out to look for.
+func _to_door(g: Guest) -> Array[PackedFloat64Array]:
+	var none: Array[PackedFloat64Array] = []
+	return none if g.state == "doorstep" or g.z < -0.3 else _way(g.x, g.z, DOOR_X + 0.3, 0.4)
+
+
 ## Home, one way or the other along the pavement.
 func _walk_off(g: Guest) -> void:
 	_leave_spot(g)
 	g.state = "leaving"
 	g.t = 0.0
-	g.path = _way(g.x, g.z, DOOR_X + 0.3, 0.4)
+	g.path = _to_door(g)
 	g.path.append_array([PackedFloat64Array([DOOR_X + 0.3, -0.9]), PackedFloat64Array([FAR.west if rng.chance(0.5) else FAR.east, FAR.path])])
 
 
@@ -1304,11 +1328,39 @@ func _go_home(g: Guest, text: String) -> void:
 	g.state = "leaving"
 	g.t = 0.0
 	g.bus = -1
-	g.path = _way(g.x, g.z, DOOR_X + 0.3, 0.4)
+	g.path = _to_door(g)
 	g.path.append_array([PackedFloat64Array([DOOR_X + 0.3, -0.9]), PackedFloat64Array([-5.0 if rng.chance(0.5) else 14.0, -1.6])])
 
 
+## What somebody wants back for the taxi, and for having stood there.
+const TAXI := 4.0
+## The bus somebody has missed already. The lamp is for the bus, the money for each of them.
+var _missed := -1
+
+
+## The bus has gone without them. They say what they think of that and walk out.
+func _miss(g: Guest) -> void:
+	tally.stranded += 1
+	_lose_streak()
+	_trust(g, -1.0)
+	var fee := minf(TAXI, save.money)
+	save.money -= fee
+	tally.fined += fee
+	g.ready = false
+	g.mood = "upset"
+	var all: Array = Data.MISSED.get(g.species, Data.MISSED.person)
+	_go_home(g, "")
+	g.says = Guest.Says.new(all[(g.id + save.night) % all.size()], "upset")
+	_emit({"e": "strand", "g": g, "fee": fee})
+	if danger and _missed != bus.i:
+		_missed = bus.i
+		danger.slip("missed", g)
+
+
 func _strand(g: Guest) -> void:
+	if rules.missed:
+		_miss(g)
+		return
 	_leave_spot(g)
 	g.state = "stranded"
 	g.t = 0.0
@@ -1956,6 +2008,8 @@ func _sold(g: Guest, id: String, how: Dictionary, price: float, late: bool, hand
 	var tip := 0.0
 	if not late and how.grade != "wrong":
 		tip = (0.5 if how.grade == "right" else 0.0) + _half((price * 0.32 * hurry + (0.6 if perfect else 0.0) + lamp) * _mult + (mini(6, streak - 1) * 0.5 if perfect else 0.0))
+	if special == "moon":
+		tip = _half(tip * Specials.GENEROUS)
 	save.money += price + tip
 	tally.sales += price
 	tally.cost += Data.PRODUCTS[id].cost
@@ -2223,6 +2277,8 @@ func where(target: Dictionary) -> PackedFloat64Array:
 			return [0.1, dm.d - CARD]
 		"fault":
 			return [faults.now.x, faults.now.z] if faults and faults.now else [clerk.x, clerk.z]
+		"invite":
+			return [target.guest.x - 0.1, 0.7]
 		"mop":
 			return mop_at if mop_at else PackedFloat64Array([clerk.x, clerk.z])
 	return [1.4, 1.42]
@@ -2317,6 +2373,9 @@ func _pick_target() -> Variant:
 			best = {"kind": "card"}
 	if faults and faults.now and _nearer(faults.now.x, faults.now.z, 1.15, -0.5):
 		best = {"kind": "fault"}
+	for g in guests:
+		if g.state == "doorstep" and c.z > -1.4 and _nearer(g.x, 0.1 if c.z > 0.0 else g.z, 1.7, -0.7):
+			best = {"kind": "invite", "guest": g}
 	if mop_at and _nearer(mop_at[0], mop_at[1], 1.15, -0.3):
 		best = {"kind": "mop"}
 	if phase == "last" and bus.phase == "open":
@@ -2340,6 +2399,8 @@ func interact(target: Variant) -> void:
 			if c.crate and not target.guest.ready:
 				set_down()
 			offer(target.guest)
+		"invite":
+			quirks.invite(target.guest)
 		"punch" when phase == "shift":
 			house.punched()
 		"punch":

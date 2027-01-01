@@ -7,8 +7,6 @@ extends RefCounted
 ## button at it begins Night.bench {mend: kind} and emits {e: "repair", kind}; mended() ends it.
 
 const KINDS: Array[String] = ["fuse", "drain", "fridge"]
-## Where the fuse box hangs: on the west wall, this far from the street.
-const BOX_Z := 1.02
 ## Seconds before a fridge begins to lose things, and between two of them.
 const WARM := 16.0
 const THAWS := 5.0
@@ -17,6 +15,8 @@ const BELCH := 3.4
 
 ## {kind, x, z, t, ref}, or nothing.
 var now := {}
+## Where the drain is: a far corner, the same one all night.
+var drain := PackedFloat64Array()
 var _n: Night
 var _luck := RandomNumberGenerator.new()
 ## The minutes of the clock when the next ones go, and which.
@@ -30,11 +30,19 @@ func _init(n: Night, seed_: int) -> void:
 	var night := n.save.night
 	if night < 3:
 		return
+	var where := RandomNumberGenerator.new()
+	where.seed = hash([n.save.seed, "drain"])
+	drain = Lodger.far_corner(n, where)
 	var many := 1 if night < 7 else 2
 	var first := (night - 3) % KINDS.size()
 	for i in many:
 		var at := _luck.randf_range(23 * 60.0, 25.2 * 60.0) if i == 0 else _luck.randf_range(26.2 * 60.0, 28.6 * 60.0)
 		_due.append([at, KINDS[(first + i) % KINDS.size()]])
+
+
+## Where the fuse box hangs: on the west wall, between the computer and the till.
+static func box_z(dm: Shop.Dims) -> float:
+	return dm.d - 3.62
 
 
 func step(dt: float) -> void:
@@ -64,7 +72,7 @@ func step(dt: float) -> void:
 
 
 func _break(kind: String) -> void:
-	var o := {"kind": kind, "x": 0.1, "z": BOX_Z, "t": 0.0, "ref": null}
+	var o := {"kind": kind, "x": 0.1, "z": box_z(_n.dm), "t": 0.0, "ref": null}
 	match kind:
 		"fridge":
 			var cold := _n.slots.filter(func(s: SlotRef) -> bool: return (s.kind == "fridge" or s.kind == "freezer") and s.state.product and s.state.qty > 0)
@@ -77,11 +85,10 @@ func _break(kind: String) -> void:
 			o.x = at[0]
 			o.z = at[1]
 		"drain":
-			var at := Lodger.far_corner(_n, _luck)
-			if not at:
+			if not drain:
 				return
-			o.x = at[0]
-			o.z = at[1]
+			o.x = drain[0]
+			o.z = drain[1]
 		"fuse":
 			_n._emit({"e": "power", "on": false})
 	now = o

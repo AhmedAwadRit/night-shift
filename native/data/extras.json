@@ -35,6 +35,18 @@
 				"hot"
 			],
 			"blurb": "Golden for about four seconds."
+		},
+		"meal": {
+			"id": "meal",
+			"name": "Hot meal",
+			"keep": "meal",
+			"cost": 1.5,
+			"price": 5.5,
+			"night": 3,
+			"tags": [
+				"hot"
+			],
+			"blurb": "Out of a box. The box knows how long."
 		}
 	},
 	"FIXTURES": {
@@ -88,6 +100,23 @@
 			"height": 1.4,
 			"group": "fittings",
 			"blurb": "Turn it over at the right moment. There is only one."
+		},
+		"microwave": {
+			"kind": "microwave",
+			"name": "Microwave",
+			"w": 1,
+			"d": 1,
+			"slots": 1,
+			"keep": [
+				"meal"
+			],
+			"cap": 3,
+			"price": 38,
+			"night": 3,
+			"charm": 0,
+			"height": 1.35,
+			"group": "fittings",
+			"blurb": "Five dishes, each with its own time and heat. You press the buttons."
 		}
 	},
 	"CRAVINGS": {
@@ -129,6 +158,27 @@
 				"That won't make it to the bus.",
 				"Warm all the way through. Thank you."
 			]
+		},
+		"meal": {
+			"lines": [
+				"Something hot out of a box, please. I’m starving.",
+				"Have you got a microwave? I could eat a whole dinner.",
+				"A proper meal. I don’t mind if it’s out of a box."
+			],
+			"hint": "Something for the microwave. I’m really hungry.",
+			"thanks": [
+				"Hot all the way through. That’s rarer than you’d think.",
+				"I’ll eat it standing up. Lovely.",
+				"That’s the best thing in a box I’ve had all week."
+			]
 		}
+	},
+	"TAGS": {
+		"salt": [
+			"grains"
+		],
+		"birdseed": [
+			"grains"
+		]
 	}
 }

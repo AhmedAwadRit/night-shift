@@ -31,6 +31,10 @@ var house := true
 var faults := true
 ## Each customer has a way they want to be treated, and newer kinds turn up after the eighth night. See Quirks, Newcomers.
 var quirks := true
+## Every seventh night has something on. See Specials.
+var specials := true
+## Whoever misses their bus walks out with a bad word for the shop, and it costs money and a lamp. Nobody stays to help.
+var missed := true
 ## On the first night the mop still stands in its corner.
 var fetch_mop := true
 
@@ -52,4 +56,6 @@ static func old() -> Rules:
 	r.faults = false
 	r.quirks = false
 	r.fetch_mop = false
+	r.missed = false
+	r.specials = false
 	return r

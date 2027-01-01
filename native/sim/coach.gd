@@ -128,6 +128,11 @@ func hear(e: Dictionary) -> void:
 		"incident":
 			if e.species == "frost":
 				_tip("ice")
+		"doorstep":
+			_tip("doorstep")
+		"clock-in":
+			if _n.special:
+				tip("special-" + _n.special, Data.SPECIALS[_n.special].card, 11.0)
 		"no-mop":
 			notice(Data.TIPS["no-mop"].text, Data.TIPS["no-mop"].secs)
 		"lamp":

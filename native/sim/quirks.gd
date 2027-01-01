@@ -14,9 +14,10 @@ extends RefCounted
 ##   opposite  the backwards man: means the opposite of what he says
 ##   pair      the tailor: wants two of everything
 ##   wind      the tin toy: has to be wound up from the front before it can speak
+##   invited   the vampire: stands in the doorway until somebody asks them in
 ##
 ## Night emits {e: "quirk", g, species, first}, {e: "laid", g, id} for what waits on the counter to be taken, {e: "wind",
-## g, turns} and {e: "half", g, id} for the first one of a pair.
+## g, turns}, {e: "half", g, id} for the first one of a pair, {e: "doorstep", g} and {e: "invited", g}.
 
 ## Seconds until somebody asleep says it by themselves, and until a candle has run away altogether.
 const MUMBLES := 5.5
@@ -154,6 +155,45 @@ func spoken_to(g: Guest) -> bool:
 				wind(g)
 				return true
 	return false
+
+
+## In the doorway, and no further. True as long as they stay there.
+func kept_out(g: Guest) -> bool:
+	if g.asked or of(g) != "invited" or g.z > -0.5 or g.path.size() > 1:
+		return false
+	g.state = "doorstep"
+	g.t = 0.0
+	g.itch = 2.0
+	_n._emit({"e": "doorstep", "g": g})
+	return true
+
+
+## They ask now and then, in case nobody has seen them.
+func wait_outside(g: Guest, dt: float) -> void:
+	g.speed = maxf(0.0, g.speed - dt * 9.0)
+	g.heading = Night._turn(g.heading, 0.0, dt * 5.0)
+	g.itch += dt
+	if g.itch > 3.2 and not g.says:
+		var all: Array = Data.NEWCOMER_WORDS.doorstep
+		g.says = Guest.Says.new(all[g.tries % all.size()], "chat")
+		g.tries += 1
+	elif g.says and g.says.t > 3.4:
+		g.says = null
+		g.itch = -3.0
+
+
+func invite(g: Guest) -> void:
+	if g.state != "doorstep":
+		return
+	learn(g)
+	g.asked = true
+	g.tries = 0
+	g.itch = 0.0
+	g.state = "entering"
+	g.t = 0.0
+	g.path = [PackedFloat64Array([g.x, 0.45])]
+	g.says = Guest.Says.new(Data.NEWCOMER_WORDS.invited, "chat")
+	_n._emit({"e": "invited", "g": g})
 
 
 ## A turn of its key. From behind the counter there is nothing to turn.
