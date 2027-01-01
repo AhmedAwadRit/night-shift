@@ -109,7 +109,8 @@ static func of(id: String) -> Dictionary:
 
 
 ## Degrees the arms are kept off a body that is mostly foam.
-const SUITS := {"costume_moth": 10.0, "costume_reservoir": 7.0, "costume_beetroot": 22.0, "costume_pigeons": 20.0}
+const SUITS := {"costume_moth": 10.0, "costume_reservoir": 7.0, "costume_beetroot": 22.0, "costume_pigeons": 20.0, "costume_frost": 16.0,
+	"costume_statue": 14.0, "costume_fossil": 6.0, "costume_signal": 9.0, "costume_wax": 7.0, "costume_tailor": 9.0, "costume_windup": 9.0, "costume_vampire": 0.0}
 
 
 ## Somebody in something they have made themselves: their own walk, as far as it lets them.

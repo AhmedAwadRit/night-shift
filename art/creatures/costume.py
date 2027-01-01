@@ -13,8 +13,9 @@ FIT says for each of them where everything goes:
   drop     bones whose faces are left out. cut: what is left out besides, as a rule f(point, kind)
   legs     'limbs': sewn on tight. 'skirt': it hangs round both
   put      whatever is fastened in one place: {bone: (bone of the person, place, turned by (x, y, z) degrees, size)}.
-           place None: where its root comes to lie
-  arms     how thick, against how it was"""
+           place None: where its root comes to lie. size: one number, or three along what was x, y and z
+  arms, thighs        how thick, against how they were
+  shin     legs made of bones lie in front of the trousers, this far"""
 import importlib
 import pathlib
 import sys
@@ -68,7 +69,7 @@ class Fit:
         for s, k in (('l', 1), ('r', -1)):
             m = V(k, 1, 1)
             for limb, joints in (('arm', ('upperarm', 'lowerarm', 'hand', 'fingers')), ('leg', ('thigh', 'calf', 'foot', 'ball'))):
-                if f'{limb}_{s}_1' not in self.at or (limb == 'leg' and how.get('legs') != 'limbs') or how.get('no_' + limb):
+                if f'{limb}_{s}_1' not in self.at or (limb == 'leg' and how.get('legs') != 'limbs') or how.get('no_' + limb) or f'{limb}_{s}_1' in how.get('put', {}):
                     continue
                 a = [self.at[f'{limb}_{s}_{i}'] for i in (1, 2, 3)] + [self.tail[f'{limb}_{s}_3']]
                 b = [MAN[j] * m for j in joints]
@@ -77,10 +78,10 @@ class Fit:
                     d0 = unit(a[i + 1] - a[i])
                     thick = how.get('arms' if limb == 'arm' else 'thighs', 1.0)
                     S = thick * np.eye(3) + (L1 / L0 - thick) * np.outer(d0, d0)
-                    self.seat[f'{limb}_{s}_{i + 1}'] = ('limb', a[i], b[i], onto(d0, b[i + 1] - b[i]) @ S, f'{joints[i]}_{s}')
+                    self.seat[f'{limb}_{s}_{i + 1}'] = ('limb', a[i], b[i] + V(0, -how.get('shin', 0) * (limb == 'leg'), 0), onto(d0, b[i + 1] - b[i]) @ S, f'{joints[i]}_{s}')
         for b, (man, place, e, size) in how.get('put', {}).items():
             p = self.at[b]
-            self.seat[b] = ('put', p, self.trunk(p) if place is None else V(*place), turn(e) * size, man)
+            self.seat[b] = ('put', p, self.trunk(p) if place is None else V(*place), turn(e) * np.broadcast_to(size, 3), man)
         self.found = {}
 
     def trunk(self, p):
@@ -144,12 +145,23 @@ FIT = dict(
                  drop=tuple(f'wing_{i}_{s}' for i in range(7) for s in ('l1', 'l2', 'r1', 'r2')) + ('purse',), pieces=('purse',),
                  put={'bird_0': ('thigh_l', (.155, .045, .570), (0, 6, 12), 1.0), 'bird_1': ('thigh_r', (-.150, -.050, .600), (0, -7, -10), 1.0), 'bird_2': ('spine_02', (.060, -.185, .865), (-8, 4, 0), 1.0), 'bird_3': ('spine_02', (-.050, .185, .905), (6, -6, 0), 1.0),
                       'bird_4': ('spine_03', (.190, .020, 1.215), (0, 9, 0), 1.0), 'bird_5': ('spine_03', (-.195, -.010, 1.195), (0, -12, 0), 1.0), 'bird_6': ('head', (0, .035, 1.455), (7, 4, -24), 1.28)}),
+    frost=dict(z=[(.10, .14), (.66, .74), (.98, .96), (1.30, 1.19), (1.40, 1.235), (1.50, 1.335), (1.85, 1.69)], xy=dict(at=(.5, .9, 1.2, 1.5), x=(.90, .88, .84, .92), y=(.92, .90, .90, .95)), legs='limbs', hem=.17, arms=.92, thighs=.95),
+    statue=dict(z=[(0, .115), (.33, .40), (1.09, .99), (1.38, 1.185), (1.45, 1.235), (1.53, 1.335), (1.86, 1.66)], xy=.98, legs='none', hem=.0, arms=1.15, put={'arm_l_1': ('spine_03', None, (0, 6, 0), .94)}),
+    fossil=dict(z=[(0, 0), (1, 1)], legs='limbs', hem=.125, thighs=1.3, shin=.075, no_arm=True, drop=('neck', 'toe_l', 'toe_r'), keep=('head',),
+                put={'hips': ('spine_02', (0, .075, .80), (-64, 0, 0), (1.72, .78, 1.02)), 'tail_1': ('pelvis', (0, .15, .80), (7, 0, 0), .86), 'head': ('head', (0, .010, 1.440), (6, 0, 0), (1.62, 1.16, 1.22)),
+                     'arm_l_1': ('spine_03', (.085, -.175, 1.10), (-14, 0, 8), 1.1), 'arm_r_1': ('spine_03', (-.085, -.175, 1.10), (-14, 0, -8), 1.1)}),
+    signal=dict(z=[(.60, .66), (.90, .90), (1.27, 1.19), (1.37, 1.30)], xy=dict(at=(.6, 1.3), x=(1.55, 1.5), y=(1.0, 1.0)), legs='limbs', hem=.14, arms=1.5, thighs=1.55, drop=('leg_m_1',) + tuple(f'pic_{k}' for k in ('blink', 'glad', 'wide', 'snow', 'hiss', 'rain', 'glove', 'line')),
+                put={'head': ('head', (0, .0, 1.335), (3, 0, 2), .93), 'cord_1': ('pelvis', (.03, .17, .72), (0, 0, 0), .8)}),
+    wax=dict(z=[(.0, .11), (.50, .56), (.80, .84), (1.20, 1.19), (1.33, 1.33)], xy=1.0, legs='skirt', hem=.10, arms=1.1, put={'flame_1': ('head', None, (0, 5, 0), (1.05, .8, .84))}),
+    tailor=dict(z=[(.80, .74), (1.00, .96), (1.26, 1.215), (1.36, 1.335), (1.6, 1.57)], xy=1.16, legs='limbs', hem=.14, arms=1.4, thighs=1.6,
+                put={'abdomen': ('pelvis', None, (-9, 0, 0), .92), **{f'{k}rm_{s}_1': ('spine_03', None, (e, 0, f * (1 if s == 'l' else -1)), .88) for s in 'lr' for k, e, f in (('b', 5, 4), ('c', 9, -5))}}),
+    windup=dict(z=[(.10, .14), (.62, .74), (.79, .87), (1.18, 1.20), (1.24, 1.30), (1.6, 1.62)], xy=1.0, legs='none', drop=('leg_l_1', 'leg_r_1'), hem=.16, arms=1.1, put={'key': ('spine_03', None, (0, 0, 7), .95)}),
 )
 # Cloth: nothing of what light does on living things. And how much brighter it is dyed, to look right from afar
 # beside somebody who shines by themselves: (red, green, blue). LIGHTS: with a string of little lights sewn in, this strong.
 WEAVE = dict(moth=.030, reservoir=.016, beetroot=.040, pigeons=.034)
 DYE = dict(reservoir=(1.0, 1.5, 1.6), beetroot=(1.38, 1.22, 1.06))
-LIGHTS = dict(reservoir=.85)
+LIGHTS = dict(reservoir=.85, signal=.5, wax=.7, frost=.25)
 
 
 def felt(color, glow, name):
@@ -169,13 +181,17 @@ def felt(color, glow, name):
     dyed = rgb ** (1 / np.array(DYE.get(name, (1, 1, 1))))
     water = name != 'reservoir' or ((rgb[..., 2] > rgb[..., 0] * 1.25) & (rgb[..., 2] > rgb[..., 1] * .9))[..., None]
     a[..., :3] = np.where(water, dyed, rgb)
-    lights = np.where(water, dyed ** 1.2 * LIGHTS[name] * (.35, 1.0, 1.5), 0) if name in LIGHTS else None
+    lights = None
+    if name == 'reservoir':
+        lights = np.where(water, dyed ** 1.2 * LIGHTS[name] * (.35, 1.0, 1.5), 0)
+    elif name in LIGHTS:                                                # a torch behind what shone by itself
+        lights = glow * LIGHTS[name]
     return a, lights
 
 
 def make(name):
     c = importlib.import_module({'signal': 'mast'}.get(name, name))
-    how = FIT[name]
+    how = dict(FIT[name])
     fl = c.build()
     fl.pack()
     coat = c.paint(fl)

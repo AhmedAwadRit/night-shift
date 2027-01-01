@@ -2,7 +2,6 @@
 
     python art/people/costume.py                    # all of them, into native/assets/models/people/costume_*.glb
     python art/people/costume.py moth pigeons       # only these
-    python art/people/costume.py sheet=OUT moth     # and a sheet from five sides
 
 Trousers, trainers and hands are cut and painted here as for everybody else. What goes over them is
 art/creatures/costume.py: the creature itself, laid over a person's bones, in felt. Then what gives it away,
@@ -24,6 +23,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / 'art/lib')]
 
 import colour
+import dress
 import tailor as T
 from cloth import unit
 from PIL import Image
@@ -35,6 +35,13 @@ WEAR = dict(
     reservoir=dict(trousers='#4a3f38', shoes='#c23b32', hand='#3f8fa6', hem=.080, badge=('#d8503a', '#fff4e4'), ribbon='#e0b83c', hidden=.36),
     beetroot=dict(trousers='#2c3a52', shoes='#e4e0d4', hand='#8a1f4c', hem=.080, badge=('#3a8a5a', '#f4fbe8'), ribbon='#e8e2d0'),
     pigeons=dict(trousers='#5a6172', shoes='#c8503c', hand='#4a505e', hem=.085, badge=('#3a6ac0', '#eef4ff'), ribbon='#d84a6a', body='#5c6478', hidden=.62),
+    frost=dict(trousers='#3a4654', shoes='#e0ddd2', hand='#7fb4dc', hem=.085, badge=('#c8503c', '#fff4e4'), ribbon='#e8783a', hidden=.44),
+    statue=dict(trousers='#8a8a90', shoes='#d2483a', hand='#b8bcc0', hem=.080, badge=('#3a6a4a', '#f4fbe8'), ribbon='#3f78b0', hidden=.50, one_hand=True),
+    fossil=dict(trousers='#201e26', shoes='#e8e4d8', hand='#26242c', hem=.085, badge=('#d8503a', '#fff4e4'), ribbon='#d8a03a', body='#201e26', hidden=.62, hood=False),
+    signal=dict(trousers='#c8c6be', shoes='#2c3442', hand='#d8d6ce', hem=.085, badge=('#e0a83a', '#fff4e4'), ribbon='#4a9ac0', body='#c8c6be', hidden=.62, bands='#b8402c', hood=False),
+    wax=dict(trousers='#2c2a30', shoes='#d8d4c8', hand='#d8cba4', hem=.080, badge=('#4a7a9a', '#eef6ff'), ribbon='#c8503c', hidden=.34),
+    tailor=dict(trousers='#3a3444', shoes='#d2b43a', hand='#3a3440', hem=.085, badge=('#a83a5a', '#fff0f4'), ribbon='#3a9a7a', hidden=.55),
+    windup=dict(trousers='#2c3a5c', shoes='#e8e4d8', hand='#e8c8b0', hem=.085, badge=('#3a8a5a', '#f4fbe8'), ribbon='#4a86c8', hidden=.84),
 )
 
 
@@ -48,11 +55,20 @@ def under(name):
     if 'body' in k:
         p.top('coat', ease=.030, shoulder=.016, wide=.026, neck=(.088, .092), hem=.60, flare=.03, taper=.04, sleeve=(.092, .084, .070), past=.030, oval=(1.10, .86), rows=10, gap=.016, stiff=.8, squash=.5, near=.010)
         p.inside(rows=5, step=2)
-        p.head('plain')
-        p.hat('hood', tr=p.tr, droop=.004)
+        if k.get('hood', True):
+            p.head('plain')
+            p.hat('hood', tr=p.tr, droop=.004)
         look |= dict(coat=k['body'], weave='knit', lining='#3a404e', face=dict(iris=('#101018', '#202838')))
     p.hands()
-    return p, look
+    if k.get('one_hand'):                                              # the other arm is foam, and the real one is inside
+        p.parts = [q for q in p.parts if q.name != 'hand' or q.P[:, 0].mean() < 0]
+    extra = None
+    if 'bands' in k:
+        red = dress.ramp(k['bands'])
+
+        def extra(s, w, R):
+            s.cloth(red, 3.0, s.of('coat', 'trousers') & (np.floor(s.z / .105) % 2 == 0), form=.9, folds=1, mottle=.2, dither=0)
+    return p, look, extra
 
 
 # ---------------------------------------------------------------- what gives it away
@@ -130,8 +146,9 @@ def page(k):
     return a
 
 
-def extras(P, N, W, F, k, zip_=(1.30, .60), neck=1.225, low=1.0, half=.085):
-    """Zip and badge: points, normals, places on the page, weights (from whatever is nearest on the suit), faces."""
+def extras(P, W, F, k, back=None, zip_=(1.30, .60), neck=1.225, low=1.0, half=.085):
+    """Zip (or none) and badge: points, normals, places on the page, weights (from whatever is nearest on the suit), faces.
+    back: the triangles the zip is sewn to, if not to all of them."""
     tri = P[F]
     X, Nn, U, Fa = [], [], [], []
 
@@ -152,11 +169,12 @@ def extras(P, N, W, F, k, zip_=(1.30, .60), neck=1.225, low=1.0, half=.085):
         Nn.append(np.tile(n, (4, 1)))
         U.append(np.array([(x / PAGE, y / PAGE) for y in (y0, y1) for x in (x0, x1)]))
         Fa.extend([(a, a + 2, a + 3), (a, a + 3, a + 1)])
-    C, s, n, al = strip(tri, [(0, z) for z in np.linspace(zip_[0], zip_[1], 20)], .034, True, .007)
-    quad_strip(C, s, n, 0, 8, al, 128)
-    # the slider, a hand's breadth below the top: nobody can do up their own back
-    i = 2
-    card(C[i] + n[i] * .006 + np.array([0, 0, -.022]), np.array([-1.0, 0, 0]), np.array([0, 0, 1.0]), n[i], .020, .052, 34, 36, 44, 60)
+    if zip_:
+        C, s, n, al = strip(tri if back is None else P[back], [(0, z) for z in np.linspace(zip_[0], zip_[1], 20)], .034, True, .007)
+        quad_strip(C, s, n, 0, 8, al, 128)
+        # the slider, a hand's breadth below the top: nobody can do up their own back
+        i = 2
+        card(C[i] + n[i] * .006 + np.array([0, 0, -.022]), np.array([-1.0, 0, 0]), np.array([0, 0, 1.0]), n[i], .020, .052, 34, 36, 44, 60)
     # the ribbon: from the sides of the neck to the breastbone
     for side in (1, -1):
         t = np.linspace(0, 1, 9)
@@ -248,13 +266,41 @@ def add(path, pieces, pictures, lights=None):
 
 
 # Where the zip runs, where the ribbon lies.
-MARKS = dict(moth=dict(zip_=(1.28, .70), neck=1.17, low=.97, half=.100), reservoir=dict(zip_=(1.22, .34), neck=1.19, low=1.12, half=.105), beetroot=dict(zip_=(1.30, .62), neck=1.34, low=1.16, half=.17), pigeons=dict(zip_=(1.14, .68), neck=1.20, low=1.06, half=.09))
+MARKS = dict(moth=dict(zip_=(1.28, .70), neck=1.17, low=.97, half=.100), reservoir=dict(zip_=(1.22, .34), neck=1.19, low=1.12, half=.105), beetroot=dict(zip_=(1.30, .62), neck=1.34, low=1.16, half=.17), pigeons=dict(zip_=(1.14, .68), neck=1.20, low=1.06, half=.09),
+             frost=dict(zip_=(1.20, .62), neck=1.17, low=.95, half=.12), statue=dict(zip_=(1.19, .48), neck=1.20, low=1.00, half=.08), fossil=dict(zip_=(1.14, .82), neck=1.20, low=.95, half=.09), signal=dict(zip_=(1.16, .76), neck=1.20, low=1.04, half=.09),
+             wax=dict(zip_=(1.16, .30), neck=1.19, low=1.0, half=.09), tailor=dict(zip_=(1.20, .98), neck=1.20, low=1.0, half=.09), windup=dict(zip_=(1.17, .80), neck=1.18, low=.99, half=.09))
+
+
+def whole(p, names):
+    """Some parts of somebody as one body of triangles."""
+    P, W, F, n = [], [], [], 0
+    for q in p.parts:
+        if q.name in names:
+            four = q.F[q.F[:, 3] >= 0]
+            P.append(q.rest), W.append(q.W), F.append(np.vstack([q.F[:, :3], four[:, [0, 2, 3]]]) + n)
+            n += len(q.rest)
+    return np.concatenate(P), np.concatenate(W), np.concatenate(F)
+
+
+def vampire():
+    """Somebody has hired evening dress and powdered their face. The ribbon is all that gives it away."""
+    import flesh
+    import late
+    p, look, tall, extra = late.vampire()
+    path = OUT / 'costume_vampire.glb'
+    colour.paint(p, look, 'costume_vampire', path=path, tall=tall, extra=extra)
+    P, W, F = whole(p, ('coat', 'lapel', 'collar', 'inner', 'silk', 'button'))
+    X, N, U, w, f = extras(P, W, F, dict(ribbon='#c8503c', badge=('#3a6ac0', '#eef4ff')), zip_=None, neck=1.19, low=.99, half=.10)
+    add(path, [('pass', [('pass_vampire_two', X, N, U, w, f)], flesh.BONES)], {'pass_vampire': page(dict(ribbon='#c8503c', badge=('#3a6ac0', '#eef4ff')))})
+    print('wrote', path.relative_to(ROOT).as_posix(), f'{path.stat().st_size >> 10} KB')
 
 
 def make(name):
-    p, look = under(name)
+    if name == 'vampire':
+        return vampire()
+    p, look, extra = under(name)
     path = OUT / f'costume_{name}.glb'
-    colour.paint(p, look, f'costume_{name}', path=path)
+    colour.paint(p, look, f'costume_{name}', path=path, extra=extra)
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / 'suit.npz'
         subprocess.run([sys.executable, str(ROOT / 'art/creatures/costume.py'), name, str(f)], check=True)
@@ -270,12 +316,19 @@ def make(name):
         _, one, idx = np.unique(key, axis=0, return_index=True, return_inverse=True)
         v1 = v[one]
         prims.append((f'suit_{name}' + (f'_{tag}' if tag else ''), s['P'][v1], s['N'][v1], uv[one], s['W'][v1], idx.ravel().reshape(-1, 3)))
-    solid = s['F']
-    X, N, U, W, F = extras(s['P'], s['N'], s['W'], solid, WEAR[name], **MARKS[name])
-    add(path, [('suit', prims, list(s['names'])), ('pass', [(f'pass_{name}_two', X, N, U, W, F)], list(s['names']))], {f'suit_{name}': s['picture'], f'pass_{name}': page(WEAR[name])}, {f'suit_{name}': s['lights']} if 'lights' in s else None)
+    import flesh
+    P, F, back = s['P'], s['F'], None
+    W = np.zeros((len(P), len(flesh.BONES)))
+    W[:, [flesh.BONES.index(b) for b in s['names']]] = s['W']
+    if 'body' in WEAR[name]:                                           # the zip is in the pullover then
+        q, w, f = whole(p, ('coat',))
+        back = f + len(P)
+        P, W, F = np.concatenate([P, q]), np.concatenate([W, w]), np.concatenate([F, back])
+    X, N, U, W, F = extras(P, W, F, WEAR[name], back, **MARKS[name])
+    add(path, [('suit', prims, list(s['names'])), ('pass', [(f'pass_{name}_two', X, N, U, W, F)], flesh.BONES)], {f'suit_{name}': s['picture'], f'pass_{name}': page(WEAR[name])}, {f'suit_{name}': s['lights']} if 'lights' in s else None)
     print('wrote', path.relative_to(ROOT).as_posix(), f'{path.stat().st_size >> 10} KB')
 
 
 if __name__ == '__main__':
-    for who in [a for a in sys.argv[1:] if '=' not in a] or WEAR:
+    for who in [a for a in sys.argv[1:] if '=' not in a] or [*WEAR, 'vampire']:
         make(who)
