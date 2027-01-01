@@ -6,7 +6,7 @@ extends UiScreen
 ## In: save. While something is being moved or bought: moving {kind, uid (-1: not paid for yet), why ("" or a reason
 ## from Shop.place_problem)}, else null. say: a sentence for the till slip, when something could not be done.
 ## pick(uid, index) and unpick() when something, or nothing, is clicked in the shop.
-## Out: open_up, notes, menu; select {uid, index}; put_out {id}, assign {uid, index, id ("" takes it away)}, buy {kind},
+## Out: open_up, notes, menu; select {uid, index}; put_right {ids} (Errands.run), send_back {id}, borrow, toured; assign {uid, index, id ("" takes it away)}, buy {kind},
 ## upgrade {id}, move {uid}, turn {uid}, sell {uid}, style {what: value}, sign {text}; and while something is being
 ## moved step {x, z}, spin, place, cancel. Also fetch {kind} and store {uid} (the stockroom), hang {hook, id}, wear {part,
 ## id}, dye {part, colour}, undo, and tab {tab} whenever another page is opened. In: undo, how many steps can be taken back. The game changes the save, plays the sound of whatever came of it, and
@@ -299,6 +299,11 @@ func _ticket(r: UiRail, words: String, key: String, id: String, then: Callable) 
 func first() -> Control:
 	if moving():
 		return _go if not _go.disabled else UiScreen._named(self, "spin")
+	if not sel and not drawer and tab == "shelves":
+		for id: String in ["errands", "borrow"]:
+			var right := UiScreen._named(_scroll, id)
+			if right:
+				return right
 	if sel:
 		var here := UiScreen._named(_scroll, "swap.%d" % sel.index) if not sel.get("swap", false) else null
 		var any := here if here else _first_good(_scroll, "p.")
@@ -315,6 +320,8 @@ func hand_on(name_: String) -> void:
 	var at := UiScreen._named(self, name_)
 	if at:
 		at.grab_focus()
+	elif sel and first():
+		first().grab_focus()
 	elif name_.contains(".") and _next_good():
 		_next_good().grab_focus()
 	else:
@@ -403,22 +410,14 @@ static func crop(name_: String, to: Vector2) -> Variant:
 # ------------------------------------------------------------- shelves
 
 func _shelves(col: VBoxContainer, s: Save) -> void:
+	_wanted(col, s)
 	var due := Due.new(s, wide() - INNER)
 	due.told.connect(func(d: Dictionary) -> void: _slip.info = d)
 	col.add_child(due)
-	var miss := Shop.missing_stock(s)
-	if miss:
-		_head(col, "Needed tonight, not out yet")
-		var a := UiShelf.new(3)
-		col.add_child(a)
-		for id in miss:
-			var p := Data.PRODUCTS[id]
-			var kind := Daytime.holder_for(id)
-			var holder := Data.FIXTURES[kind]
-			var free := Daytime.free_place(s, id) != null
-			_good(a, "m." + id, p.name, "item_" + id, "Put out" if free else "Buy one %s" % Ui.euro(holder.price), "need",
-				{"name": p.name, "text": p.blurb if free else "Needs a %s to go on." % holder.name.to_lower()},
-				func() -> void: act("put_out", {"id": id}), -1.0 if free else holder.price)
+	if s.owed > 0.0:
+		var owes := UiWords.new("You owe Odete %s. She takes it back in the mornings." % Ui.euro(s.owed), "tiny", Ui.MINT, wide() - 44.0)
+		owes.size_flags_horizontal = SIZE_EXPAND_FILL
+		col.add_child(owes)
 	_head(col, "On your shelves", "Press one to open its shelf and swap it")
 	var b := UiShelf.new(4)
 	col.add_child(b)
@@ -431,6 +430,69 @@ func _shelves(col: VBoxContainer, s: Save) -> void:
 			_about(id, r.kind) if id else {"name": name_, "text": NOTHING_ON_IT}, pick.bind(r.uid, r.index))
 		if not id:
 			g.tint = Ui.TEAL
+
+
+## First of all, and in yellow: what somebody will ask for tonight and there is none of, with what each comes to, one
+## button that gets it, and what to do about it when the money does not reach.
+func _wanted(col: VBoxContainer, s: Save) -> void:
+	var todo := Errands.of(s)
+	if not todo:
+		return
+	var t := UiWords.new("Wanted tonight, and you’re out", "strong", Color("#ffd98a"))
+	t.lead = 1.0
+	col.add_child(t)
+	# The way out comes before the list, or a long one would push it off the page.
+	var can := Errands.afford(s)
+	var lends := Daytime.lends(s)
+	var sum := 0.0
+	for e in todo:
+		sum += e.cost
+	if can.n:
+		var words := "Get it" if todo.size() == 1 else "Get both" if can.n == 2 and todo.size() == 2 else "Get all %d" % todo.size() if can.n == todo.size() else "Get %d of them" % can.n
+		_wide_ticket(col, words, Ui.euro(can.cost) if can.cost else "", "errands", "need", func() -> void: act("put_right", {"ids": todo.map(func(e: Dictionary) -> String: return e.id)}),
+			{"text": "A shelf where one is needed, and a box of each. The boxes stand by the curtain before you open.", "sum": "There is %s in the till." % Ui.euro2(s.money)})
+	if can.n < todo.size() and sum > s.money + 0.001:
+		var short := Daytime.need(s) - s.money if lends else sum - s.money
+		var say := UiWords.new("You’re %s short for tonight. %s" % [Ui.euro(snappedf(short, 0.01)),
+			"Odete can lend it to you." if lends >= short - 0.001 else "Odete can lend you some of it." if lends else "Send back a box of something they don’t want, or tell them you don’t have it."], "small", Ui.LIGHT, wide() - 44.0)
+		say.size_flags_horizontal = SIZE_EXPAND_FILL
+		col.add_child(say)
+		if lends:
+			_wide_ticket(col, "Borrow from Odete", "+" + Ui.euro(lends), "borrow", "mint", func() -> void: act("borrow"),
+				{"text": "She takes it back in the mornings, a bit at a time, and never your last.", "sum": "No interest. Don’t tell anyone."})
+	var a := UiShelf.new(3)
+	col.add_child(a)
+	for e in todo:
+		var p := Data.PRODUCTS[e.id]
+		var parts: Array[String] = []
+		if e.holder:
+			parts.append("%s to keep it in, %s" % [_a(Data.FIXTURES[e.holder].name), Ui.euro(e.place)] if e.holder in ["fridge", "freezer"] else "%s, %s" % [_a(Data.FIXTURES[e.holder].name), Ui.euro(e.place)])
+		if e.box:
+			parts.append("a box of %d, %s" % [Stockroom.BOX, Ui.euro(e.box)])
+		var info := {"name": p.name, "text": "You need %s." % " and ".join(parts) if parts else "There is some behind the curtain. It only has to go out.", "sum": "It sells for %s." % Ui.euro(p.price)}
+		if not e.room:
+			info = {"name": p.name, "text": "Needs %s, and there is no room for one. Move or sell something first." % _a(Data.FIXTURES[e.holder].name), "warn": true}
+		var g := _good(a, "m." + e.id, p.name, "item_" + e.id, Ui.euro(e.cost) if e.cost else "Put it out", "need", info, act.bind("put_right", {"ids": [e.id]}), e.cost if e.room and e.cost else -1.0)
+		g.shut = not e.room
+
+
+static func _a(what: String) -> String:
+	what = what.to_lower()
+	return ("an " if what[0] in ["a", "e", "i", "o", "u"] else "a ") + what
+
+
+## A button as wide as the shelf.
+func _wide_ticket(col: VBoxContainer, words: String, price: String, id: String, look: String, then: Callable, info: Dictionary) -> UiTicket:
+	var t := UiTicket.new(words, then)
+	t.price = price
+	t.look = look
+	t.sound = ""
+	t.size_flags_horizontal = SIZE_EXPAND_FILL
+	t.named(id)
+	Ui.say(t, "%s, %s" % [words, price] if price else words, info.text)
+	t.focus_entered.connect(func() -> void: _slip.info = info)
+	col.add_child(t)
+	return t
 
 
 ## "3 of 5 left", or where more of it is.
@@ -506,8 +568,14 @@ func _one(col: VBoxContainer, s: Save) -> bool:
 		both.add_child(a)
 		var b := Buttons.new(row)
 		both.add_child(b)
-		for r: SlotRef in slots.slice(from, from + row):
+		var here := slots.slice(from, from + row)
+		for r: SlotRef in here:
 			_place(a, b, r, floorf((wide() - INNER) / row))
+		if s.finite and here.any(func(r: SlotRef) -> bool: return r.state.product and Stockroom.spare(s, r.state.product) > 0):
+			var back := Buttons.new(row)
+			both.add_child(back)
+			for r: SlotRef in here:
+				_give_back(back, r.state.product, r.index, floorf((wide() - INNER) / row))
 	if not _slip.usual.get("warn", false):
 		var now := slots[sel.index].state.product
 		_slip.usual = _about(now, slots[sel.index].kind) if now else {"text": NOTHING_ON_IT}
@@ -542,6 +610,32 @@ func _place(on: UiShelf, below: Buttons, r: SlotRef, room: float) -> void:
 	Ui.say(t, "%s: %s" % [words[0], name_], g.note)
 	t.focus_entered.connect(func() -> void: _slip.info = about)
 	g.chosen.connect(t.grab_focus)
+	below.add_child(t)
+
+
+## Some of it can go back to the supplier for a little less than it cost: a way out for whoever has spent everything.
+func _give_back(below: Buttons, id: String, index: int, room: float) -> void:
+	var s: Save = data.save
+	var n := Stockroom.spare(s, id) if id else 0
+	if not n:
+		var none := Control.new()
+		none.mouse_filter = MOUSE_FILTER_IGNORE
+		below.add_child(none)
+		return
+	var sum := Ui.euro(Stockroom.worth(s, id))
+	var words: Array[String] = ["Send a box back, +%s" % sum, "Send back, +%s" % sum, "Back, +%s" % sum, "+%s" % sum]
+	while words.size() > 1 and Ui.face("label").wide(words[0]) + 12.0 > room:
+		words.pop_front()
+	var t := UiTicket.new(words[0], func() -> void: act("send_back", {"id": id}))
+	t.align = 1
+	t.look = "behind"
+	t.sound = ""
+	t.named("back.%d" % index)
+	var have: int = Stockroom.has(s, id) + Stockroom.shelves(s, id).out
+	var info := {"name": "Send %d back" % n, "text": "To the supplier, for %s. You have %d, and what’s behind the curtain goes first." % [sum, have],
+		"sum": "They cost you %s." % Ui.euro(n * Data.PRODUCTS[id].cost)}
+	Ui.say(t, "Send %d of %s back for %s" % [n, Data.PRODUCTS[id].name, sum], info.text)
+	t.focus_entered.connect(func() -> void: _slip.info = info)
 	below.add_child(t)
 
 
@@ -889,10 +983,10 @@ func _delivery() -> Dictionary:
 	var miss := Shop.missing_stock(s)
 	var out := Stockroom.gone(s)
 	if sure and out:
-		return {"text": "There is no %s left anywhere, and none ordered. Press again to go anyway." % _and(out), "warn": true}
+		return {"text": "There is no %s left anywhere, and none ordered. Press again to go in without." % _and(out), "warn": true}
 	if sure and miss:
 		var what := Data.PRODUCTS[miss[0]].name.to_lower() if miss.size() == 1 else "%d things" % miss.size()
-		return {"text": "People will ask for %s you haven’t put out. Press again to go anyway." % what, "warn": true}
+		return {"text": "People will ask for %s you haven’t got out. Press again to go in without." % what, "warn": true}
 	var low := _short(s)
 	if low:
 		return {"text": "Running low on %s. Order more before you go in." % _and(low), "warn": not s.ordered}

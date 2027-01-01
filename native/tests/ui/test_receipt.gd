@@ -1,6 +1,18 @@
 extends "res://tests/ui/kit.gd"
 
 
+func test_a_loan_and_what_was_not_there_are_on_it_only_when_there_is_one() -> void:
+	var d := UiShopStandIn.result(6)
+	var r: Night.Result = d.result
+	var words := func(loan := {}) -> Array: return UiReceipt.rows(r, d.save, [], false, [], loan).map(func(q: Dictionary) -> String: return q.get("a", ""))
+	for w: String in ["Back to Odete", "Still owed to her", "Not in stock"]:
+		check(not words.call().has(w), "no %s" % w)
+	r.tally.sorry = 2
+	var all: Array = words.call({"paid_back": 8.0, "owed": 12.0})
+	for w: String in ["Back to Odete", "Still owed to her", "Not in stock"]:
+		check(all.has(w), w)
+
+
 func _put(met := []) -> UiStack:
 	var d := UiShopStandIn.result(6)
 	d.met = met

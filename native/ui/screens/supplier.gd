@@ -4,9 +4,11 @@ extends UiScreen
 ## that comes out of the printer. By day it comes before the next opening; once the clerk is in, the van brings it.
 ##
 ## In: save, night (true: with the van), coming (a van is on its way).
-## Out: order {cart: {id: boxes}}, cancel (what has been ordered and not come yet), back.
+## Out: order {cart: {id: boxes}}, send_back {id} (by day: a box of it goes back, at once), cancel (what has been ordered and not come yet), back.
 
 const LOW := "Running low"
+## Not a sheet of theirs: what one has that could go back.
+const BACK := "Send back"
 const CASE := Color("#b9b297")
 const CASE_DARK := Color("#857f68")
 const GLASS := Color("#0b211b")
@@ -19,6 +21,8 @@ var sheet := LOW
 var _list: UiBay.List
 var _paper: Paper
 var _go: UiTicket
+## Something went back: what was on the list stays there.
+var _keep := false
 
 
 func _init() -> void:
@@ -47,6 +51,8 @@ static func _sheets(s: Save) -> Array[String]:
 
 ## What is on one page.
 static func _on(k: String, s: Save) -> Array[String]:
+	if k == BACK:
+		return Stockroom.sold(s).filter(func(id: String) -> bool: return Stockroom.spare(s, id) > 0)
 	if k != LOW:
 		return Stockroom.sold(s).filter(func(id: String) -> bool: return Stockroom.SHEETS[k].has(id))
 	var left := {}
@@ -91,11 +97,12 @@ func build() -> void:
 	_list.position = Vector2(set_.position.x + 15.0, tabs.position.y + tabs.size.y + 3.0)
 	_list.size = Vector2(set_.size.x - 30.0, set_.position.y + set_.size.y - 26.0 - _list.position.y)
 	for id in _on(sheet, s):
-		var l := Line.new(id, s, cart.get(id, 0))
+		var l := Line.new(id, s, cart.get(id, 0), sheet == BACK)
 		l.changed.connect(_put.bind(id))
+		l.back.connect(_send.bind(id))
 		_list.rows.add_child(l)
 	if not _list.rows.get_child_count():
-		_list.rows.add_child(UiWords.new("Every shelf is covered.", "read", GLOW))
+		_list.rows.add_child(UiWords.new("There is nothing to send back." if sheet == BACK else "Every shelf is covered.", "read", GLOW))
 	_paper = Paper.new()
 	add_child(_paper)
 	_paper.position = Vector2(x + w - paper_w, 10)
@@ -110,6 +117,13 @@ func build() -> void:
 	b.named("back")
 	if s.ordered and not data.get("night", false):
 		r.add(UiTicket.new("Cancel what’s ordered", func() -> void: act("cancel")).named("cancel"))
+	if not data.get("night", false):
+		var out: UiTicket = r.add(UiTicket.new("Send something back" if Ui.text_size < 2 else "Send back", func() -> void: _turn_to(BACK if sheet != BACK else _sheets(data.save)[0])))
+		out.toggle_mode = true
+		out.button_pressed = sheet == BACK
+		out.stays = true
+		out.sound = ""
+		out.named("sendback")
 	var usual: UiTicket = r.add(UiTicket.new("The usual order", _usual).named("usual"))
 	var gap := Control.new()
 	gap.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -176,8 +190,16 @@ func _turn_to(k: String) -> void:
 			first().grab_focus()).call_deferred()
 
 
+## A box of it goes, and the money comes at once.
+func _send(id: String) -> void:
+	_keep = true
+	act("send_back", {"id": id})
+
+
 func refresh(d: Dictionary) -> void:
-	cart = {}
+	if not _keep:
+		cart = {}
+	_keep = false
 	super(d)
 
 
@@ -186,18 +208,22 @@ func press(a: String) -> bool:
 	match a:
 		"left", "right":
 			if on is Line:
-				on.add(1 if a == "right" else -1)
+				if not on.out:
+					on.add(1 if a == "right" else -1)
 				return true
 		"act":
 			if on is Line:
-				on.add(1)
+				if on.out:
+					on.back.emit()
+				else:
+					on.add(1)
 				return true
 		"open":
 			_order()
 			return true
 		"next", "prev":
 			var all := _sheets(data.save)
-			_turn_to(all[posmod(all.find(sheet) + (1 if a == "next" else -1), all.size())])
+			_turn_to(all[posmod(maxi(0, all.find(sheet)) + (1 if a == "next" else -1), all.size())])
 			return true
 	return super(a)
 
@@ -238,16 +264,25 @@ class Line:
 	extends Control
 	## One product: its picture, its name, what one has of it, what a box costs, and how many boxes.
 	signal changed(n: int)
+	## Send a box of it back.
+	signal back
 
+	## This is about sending it back, not about buying it.
+	var out := false
+	var _n := 0
+	var _sum := ""
 	var id := ""
 	var n := 0
 	var _have := ""
 	var _short := false
 	var _over := 0
 
-	func _init(id_: String, s: Save, n_: int) -> void:
+	func _init(id_: String, s: Save, n_: int, out_ := false) -> void:
 		id = id_
 		n = n_
+		out = out_
+		_n = Stockroom.spare(s, id)
+		_sum = Ui.euro(Stockroom.worth(s, id))
 		focus_mode = FOCUS_ALL
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		set_meta("spot", "l." + id)
@@ -271,6 +306,9 @@ class Line:
 
 	func _tell() -> void:
 		queue_redraw()
+		if out:
+			Ui.say(self, "Send %d of %s back for %s" % [_n, Data.PRODUCTS[id].name, _sum], _have)
+			return
 		Ui.say(self, "%s, %s a box of %d, sells at %s" % [Data.PRODUCTS[id].name, Ui.euro(Stockroom.box_price(id)), Stockroom.BOX, Ui.euro(Data.PRODUCTS[id].price)], "%s. %d ordered" % [_have, n])
 
 	func add(k: int) -> void:
@@ -285,6 +323,9 @@ class Line:
 
 	## Where the less and the more are.
 	func _knob(more: bool) -> Rect2:
+		if out:
+			var w := Ui.face("label").wide("Send %d back" % Stockroom.BOX) + 14.0
+			return Rect2(size.x - w - 4.0, floorf((size.y - 18.0) / 2.0), w, 18)
 		return Rect2(size.x - (24.0 if more else 66.0), floorf((size.y - 18.0) / 2.0), 20, 18)
 
 	func _gui_input(e: InputEvent) -> void:
@@ -296,6 +337,9 @@ class Line:
 		elif e is InputEventMouseButton and e.pressed and (e.button_index == MOUSE_BUTTON_LEFT or e.button_index == MOUSE_BUTTON_RIGHT):
 			accept_event()
 			grab_focus()
+			if out:
+				back.emit()
+				return
 			add(-1 if e.button_index == MOUSE_BUTTON_RIGHT or _knob(false).grow(3.0).has_point(e.position) else 1)
 
 	func _draw() -> void:
@@ -308,6 +352,13 @@ class Line:
 		var y := floorf((size.y - Ui.face("label").cap - Ui.face("tiny").cap - 5.0) / 2.0)
 		Ui.text(self, "label", Vector2(37, y), Data.PRODUCTS[id].name, Color("#e9fff0") if on else GLOW)
 		Ui.text(self, "tiny", Vector2(37, y + Ui.face("label").cap + 5.0), _have, Ui.AMBER if _short else DIM)
+		if out:
+			var k := _knob(true)
+			var hot := on
+			draw_rect(k, Color(Ui.ORANGE if hot else GLOW, 0.9), false, 1.0)
+			Ui.text(self, "label", Vector2(k.position.x, k.position.y + floorf((k.size.y - Ui.face("label").cap) / 2.0)), "Send %d back" % _n, Color("#e9fff0") if hot else GLOW, 1, k.size.x)
+			Ui.text(self, "label", Vector2(0, floorf((size.y - Ui.face("label").cap) / 2.0)), "+" + _sum, GLOW, 2, k.position.x - 8.0)
+			return
 		Ui.text(self, "label", Vector2(0, y), "%s a box" % Ui.euro2(Stockroom.box_price(id)), GLOW, 2, size.x - 76.0)
 		Ui.text(self, "tiny", Vector2(0, y + Ui.face("label").cap + 5.0), "sells at %s" % Ui.euro2(Data.PRODUCTS[id].price), DIM, 2, size.x - 76.0)
 		for more: bool in [false, true]:

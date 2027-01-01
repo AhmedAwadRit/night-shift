@@ -158,7 +158,72 @@ func test_putting_out_what_is_needed() -> void:
 		s.key("act")
 		await frames(4)
 	check(Shop.is_stocked(save, id), "%s is out" % id)
+	check(k.heard.has("put_right"), "asked for as one thing")
 	check(held(s) != null, "and something is under your hand still")
+
+
+func _beginner(money: float) -> Save:
+	var v := Shop.new_save(7)
+	Stockroom.open_up(v)
+	v.night = 3
+	v.met.assign(["person", "moth"])
+	v.taught.append(UiTour.KNOWN)
+	v.money = money
+	return v
+
+
+func test_one_button_gets_everything_that_will_be_asked_for() -> void:
+	await _open(3, 300.0, _beginner(300.0))
+	var miss := Errands.missing(save)
+	if not check(miss.size() > 1, "several things are missing: %s" % [miss]):
+		return
+	var sum := 0.0
+	for e in Errands.of(save):
+		check(e.cost > 0.0 and absf(e.cost - e.place - e.box) < 0.001, "%s costs something" % e.id)
+		sum += e.cost
+	same(called(held(s)), "errands", "it is the first thing under your hand")
+	s.key("act")
+	await frames(6)
+	same(Errands.missing(save).size(), 0, "nothing is missing any more")
+	check(absf(300.0 - save.money - sum) < 0.01, "for what it said: %s" % sum)
+	for id in miss:
+		check(Shop.is_stocked(save, id), "%s has a place" % id)
+		check(Stockroom.shelves(save, id).out + Stockroom.has(save, id) + save.ordered.get(id, 0) > 0 or Shop.is_machine(Daytime.holder_for(id)), "and there is some of %s" % id)
+	check(UiScreen._named(d, "errands") == null, "and the button is gone")
+
+
+func test_never_an_empty_shelf_for_the_last_money() -> void:
+	await _open(3, 16.0, _beginner(16.0))
+	var n := save.fixtures.size()
+	# Enough for the shelf, and not for the box.
+	check(Errands.of(save).all(func(e: Dictionary) -> bool: return e.cost > 16.0), "all of it is too dear")
+	same(Errands.run(save, Errands.missing(save)).size(), 0, "nothing is done")
+	same([save.fixtures.size(), save.money], [n, 16.0], "and nothing is spent")
+	check(UiScreen._named(d, "errands") == null, "nor offered")
+
+
+func test_nobody_is_stuck_without_money() -> void:
+	await _open(3, 2.0, _beginner(2.0))
+	same(called(held(s)), "borrow", "she can lend some")
+	var sum := Daytime.lends(save)
+	s.key("act")
+	await frames(6)
+	same([save.money, save.owed], [2.0 + sum, sum], "in the till")
+	check(UiScreen._named(d, "borrow") == null, "not twice")
+	# And what is on the shelves can go back.
+	for r in Shop.all_slots(save):
+		if r.state.product and not Shop.is_machine(r.kind):
+			d.pick(r.uid, r.index)
+			await frames(6)
+			var id := r.state.product
+			var had := [save.money, Stockroom.spare(save, id)]
+			var worth := Stockroom.worth(save, id)
+			if _walk("back.%d" % r.index):
+				s.key("act")
+				await frames(6)
+			check(had[1] > 0 and absf(save.money - had[0] - worth) < 0.01, "%d of %s for %s" % [had[1], id, worth])
+			check(held(s) != null and d.is_ancestor_of(held(s)), "something is under your hand still")
+			break
 
 
 func test_pressing_what_is_there_takes_it_away() -> void:
@@ -217,15 +282,17 @@ func test_the_first_day_is_shown_around_once() -> void:
 	if not check(t != null, "somebody shows you round"):
 		return
 	await frames(6)
-	same(t.step, "shelf", "first a shelf")
+	same([t.step, called(held(s))], ["need", "errands"], "first what is missing")
+	s.key("act")
+	await frames(8)
+	same(t.step, "shelf", "then a shelf")
 	check(called(held(s)).begins_with("s."), "under your hand")
 	s.key("act")
 	await frames(8)
 	same(t.step, "replace", "then what is on it")
 	s.key("act")
 	await frames(8)
-	same(t.step, "pick", "then what could be")
-	check(t.note.text == UiTour.SAYS.yellow or t.note.text == UiTour.SAYS.white, "in words")
+	same([t.step, t.note.text], ["pick", UiTour.SAYS.white], "then what could be")
 	s.key("act")
 	await frames(8)
 	for p: String in ["fittings", "kit", "look", "you"]:
@@ -268,7 +335,7 @@ func test_the_way_round_waits_for_what_is_on_top() -> void:
 	same(d._tour.step, "", "not a word")
 	s.pop()
 	await frames(6)
-	same(d._tour.step, "shelf", "until it is gone")
+	same(d._tour.step, "need", "until it is gone")
 	same(UiTour.wanted({"save": save, "tour": false}), false, "and not at all without hints")
 
 

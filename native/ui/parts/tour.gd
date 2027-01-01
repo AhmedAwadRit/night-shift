@@ -10,6 +10,8 @@ const KNOWN := "shop-tour"
 ## Seconds something stays that is only there to be read.
 const READS := 5.0
 const SAYS := {
+	"need": "They’ll want these tonight and there are none. [b]Get[/b] buys a box of each, and a shelf for it.",
+	"lend": "There isn’t enough in the till. Borrow it from me. You’d do the same.",
 	"back": "Back to your shelves a moment.",
 	"shelf": "This is what’s out on your shelves. Open one.",
 	"replace": "That’s one shelf, and what’s on it. [b]Replace[/b] puts something else there. Go on.",
@@ -23,7 +25,7 @@ const SAYS := {
 	"money": "That’s your money. Everything comes out of it, the next box of water too.",
 	"open": "And that’s the way in. Order first if you’re running low.",
 }
-const STEPS: Array[String] = ["shelf", "replace", "pick", "fittings", "kit", "look", "you", "money", "open"]
+const STEPS: Array[String] = ["need", "shelf", "replace", "pick", "fittings", "kit", "look", "you", "money", "open"]
 
 ## Seen, or put aside.
 signal over
@@ -73,7 +75,8 @@ func _go(s: String) -> void:
 	step = s
 	_t = 0.0
 	_aimed = ""
-	_early = _done()
+	# Nothing is missing: then there is nothing to say about it either.
+	_early = _done() and s != "need"
 
 
 func _process(dt: float) -> void:
@@ -82,6 +85,8 @@ func _process(dt: float) -> void:
 		return
 	if not step:
 		_go(STEPS[0])
+		if _done():
+			_go(STEPS[1])
 	visible = not _day.moving()
 	if not visible:
 		return
@@ -97,6 +102,8 @@ func _process(dt: float) -> void:
 
 func _done() -> bool:
 	match step:
+		"need":
+			return not _day.sel.is_empty() or _day.tab != "shelves" or not (UiScreen._named(_day, "errands") or UiScreen._named(_day, "borrow"))
 		"shelf":
 			return not _day.sel.is_empty()
 		"replace":
@@ -110,10 +117,14 @@ func _done() -> bool:
 	return _day.tab == step and _day.sel.is_empty() and _day.drawer == ""
 
 
-## {say, at, side}: the words, what they are about, and from where the arrow comes: 0 above, 1 the right, 2 below.
+## {say, at, side, tip}: the words, what they are about, from where the arrow comes (0 above, 1 the right, 2 below), and
+## for one from the right how far across it ends.
 func _now() -> Dictionary:
 	var on_shelf: bool = not _day.sel.is_empty() and _day.sel.uid != UiDay.NOWHERE
 	match step:
+		"need":
+			var get_ := UiScreen._named(_day, "errands") != null
+			return {"say": SAYS.need if get_ else SAYS.lend, "at": "errands" if get_ else "borrow", "side": 1, "tip": Vector2(0.55, 0.5)}
 		"shelf":
 			if _day.tab != "shelves":
 				return {"say": SAYS.back, "at": "t.shelves", "side": 2}
@@ -131,7 +142,7 @@ func _now() -> Dictionary:
 			var need: bool = first and first.look == "need"
 			return {"say": SAYS.yellow if need else SAYS.white, "at": str(first.get_meta("spot")) if first else "", "side": 0}
 		"money":
-			return {"say": SAYS.money, "at": "till", "side": 1}
+			return {"say": SAYS.money, "at": "till", "side": 1, "tip": Vector2(0.8, 0.66)}
 		"open":
 			return {"say": SAYS.open, "at": "open", "side": 0}
 	return {"say": SAYS[step], "at": "t." + step, "side": 2}
@@ -172,7 +183,7 @@ func _show(dt: float) -> void:
 		note.position = Vector2(maxf(8.0, x), y).round()
 		note.set_meta("shove_to", note.position)
 	if c and note.there():
-		var tip := Vector2(box.get_center().x, box.end.y if n.side == 2 else box.position.y) if n.side != 1 else box.position + box.size * Vector2(0.8, 0.66)
+		var tip := Vector2(box.get_center().x, box.end.y if n.side == 2 else box.position.y) if n.side != 1 else box.position + box.size * (n.tip as Vector2)
 		way.show_at(tip, n.side, Rect2(Vector2.ZERO, size), dt)
 	else:
 		way.visible = false

@@ -547,6 +547,48 @@ func _rack(d: UiDay) -> Placed:
 	return (d.data.save as Save).fixtures.filter(func(f: Placed) -> bool: return f.kind == "rack")[0]
 
 
+## Nothing left in the till, and what they will ask for is not there.
+func page_day_broke() -> void:
+	_day(3, {"save": _broke(9.5)})
+
+
+func page_day_wanted() -> void:
+	_day(3, {"save": _broke(70.0)})
+
+
+func _broke(money: float) -> Save:
+	var s := Shop.new_save(7)
+	Stockroom.open_up(s)
+	s.night = 3
+	s.money = money
+	s.met.assign(["person", "moth"])
+	s.taught.append(UiTour.KNOWN)
+	return s
+
+
+func page_day_back() -> void:
+	var s := _broke(9.5)
+	var d := _day(3, {"save": s})
+	d.pick(_rack(d).uid, 0)
+	for i in 10:
+		await get_tree().process_frame
+	d.hand_on("back.0")
+
+
+func page_supplier_back() -> void:
+	var s := UiShopStandIn.lived_in(6)
+	Stockroom.open_up(s)
+	var u: UiSupplier = sheet(UiSupplier.new(), {"save": s, "night": false}, "day")
+	(UiScreen._named(u, "sendback") as UiTicket).push()
+
+
+func page_receipt_loan() -> void:
+	var d := UiShopStandIn.result(6)
+	d.merge({"paid_back": 12.0, "owed": 23.0})
+	(d.result as Night.Result).tally.sorry = 2
+	(sheet(UiReceipt.new(), d, "busy") as UiReceipt).press("act")
+
+
 func page_day_swap() -> void:
 	var d := _day(6)
 	d.pick(_rack(d).uid, 1)
@@ -587,6 +629,10 @@ func _tour(step: String) -> void:
 			d.sel.swap = true
 			d._make()
 	d._tour._go(step)
+
+
+func page_tour_need() -> void:
+	await _tour("need")
 
 
 func page_tour_shelf() -> void:

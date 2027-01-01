@@ -5,7 +5,7 @@ extends UiScreen
 ##
 ## In: result (Night.Result), save (Save), and if there is anything to say, met: the species first seen tonight, news:
 ## what can be bought from today on, by name, and poor: Odete had to put something in the till afterwards, so there was
-## nothing in it. Where goods are counted it has what they cost on it, and what was left over.
+## nothing in it; paid_back and owed: what she took of her loan this morning, and what is left of it. Where goods are counted it has what they cost on it, and what was left over.
 ## Out: lock_up.
 
 const LINE := 0.062
@@ -111,7 +111,7 @@ func open(d: Dictionary) -> void:
 
 
 ## Everything on it, from top to bottom.
-static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Array = []) -> Array[Dictionary]:
+static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Array = [], loan := {}) -> Array[Dictionary]:
 	var t := r.tally
 	var out: Array[Dictionary] = []
 	var line := func(a: String, b: String, kind := "line") -> void: out.append({"kind": kind, "a": a, "b": b})
@@ -147,6 +147,10 @@ static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Ar
 		line.call("Made tonight", Ui.euro2(t.profit() + r.bonus), "sum")
 	else:
 		line.call("Made tonight", Ui.euro2(r.takings - t.stock + r.bonus), "sum")
+	if loan.get("paid_back", 0.0):
+		line.call("Back to Odete", Ui.euro2(-loan.paid_back))
+	if loan.get("owed", 0.0):
+		line.call("Still owed to her", Ui.euro2(loan.owed))
 	line.call("In the till", Ui.euro2(0.0 if poor else save.money), "sum")
 	rule.call()
 	line.call("Right first time", "%d of %d" % [t.perfect, t.total])
@@ -155,6 +159,8 @@ static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Ar
 		line.call("Handed over wrong", str(wrong))
 	if t.total > t.served:
 		line.call("Left with nothing", "%d, %s gone" % [t.total - t.served, Ui.euro2(t.lost)] if t.lost else str(t.total - t.served))
+	if t.sorry:
+		line.call("Not in stock", str(t.sorry))
 	line.call("Best run", str(t.best))
 	if t.helped:
 		line.call("Stayed to help", str(t.helped))
@@ -187,7 +193,7 @@ func build() -> void:
 	hole.position = Vector2(_till.position.x + floorf((_till.size.x - wide()) / 2.0), 0)
 	hole.size = Vector2(wide(), _till.position.y + 4.0)
 	_roll = Roll.new()
-	_roll.rows = rows(res, save, data.get("met", []), data.get("poor", false), data.get("news", []))
+	_roll.rows = rows(res, save, data.get("met", []), data.get("poor", false), data.get("news", []), data)
 	_roll.n = _n
 	_roll.torn = _n >= _roll.rows.size()
 	hole.add_child(_roll)

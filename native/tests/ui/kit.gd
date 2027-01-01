@@ -44,6 +44,16 @@ func untaught() -> Save:
 	return s
 
 
+## Next to nothing in the till, and several things missing.
+func broke() -> Save:
+	var s := untaught()
+	Stockroom.open_up(s)
+	s.night = 3
+	s.money = 2.0
+	s.taught.append(UiTour.KNOWN)
+	return s
+
+
 ## Every screen there is, by a name of its own: [class, data].
 func screens() -> Dictionary[String, Array]:
 	var sizes := [["1280x720", "1280 × 720"], ["1600x900", "1600 × 900"]]
@@ -87,6 +97,7 @@ func screens() -> Dictionary[String, Array]:
 		"stockroom": [UiStockroom, {"save": counted, "size": 5}],
 		"stockroom, empty": [UiStockroom, {"save": bought, "size": 5}],
 		"supplier": [UiSupplier, {"save": counted, "night": false}],
+		"day, nothing in the till": [UiDay, {"save": broke()}],
 		"supplier, at night": [UiSupplier, {"save": counted, "night": true, "coming": true}],
 		"unlocked": [UiUnlocked, {"night": 5, "items": UiShopStandIn.unlocked()}],
 		"unlocked, one thing": [UiUnlocked, {"night": 5, "items": UiShopStandIn.unlocked(1)}],

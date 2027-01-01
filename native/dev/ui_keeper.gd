@@ -33,6 +33,14 @@ func hear(name: String, d: Dictionary) -> void:
 				_done("buy" if r.bought else "restock")
 			else:
 				_cannot("full")
+		"put_right":
+			_done("buy" if Errands.run(save, d.ids) else "ui_no")
+		"send_back":
+			if Stockroom.spare(save, d.id) and Stockroom.send_back(save, d.id):
+				_done("sell")
+		"borrow":
+			if Daytime.borrow(save):
+				_done("sell")
 		"assign":
 			for r in Shop.all_slots(save):
 				if r.uid == d.uid and r.index == d.index:
