@@ -29,14 +29,19 @@ func test_nothing_is_made_or_lost() -> void:
 
 ## The same where sandwiches come out of the fridge and off a board.
 func test_nothing_is_lost_round_a_board() -> void:
-	var s := Shop.new_save(5)
-	s.night = 4
-	s.money = 300.0
-	s.up["basket"] = 1
-	check(Daytime.buy_fixture(s, "deli") != null, "bought")
-	# Before the fridge in every list, so that whoever looks for a place for sandwiches comes upon it first.
-	s.fixtures.push_front(s.fixtures.pop_back())
-	_counted(s)
+	for basket in 2:
+		var s := Shop.new_save(5)
+		s.night = 4
+		s.money = 300.0
+		s.up["basket"] = basket
+		check(Daytime.buy_fixture(s, "deli") != null, "bought")
+		# A box that will not all go into the fridge: the rest has no place at the board either.
+		Shop.deliver(s)
+		Stockroom.open_up(s)
+		for r in Shop.all_slots(s):
+			if r.state.product == "sandwich" and r.kind != "deli":
+				r.state.qty -= 1
+		_counted(s)
 
 
 func _counted(s: Save) -> void:
