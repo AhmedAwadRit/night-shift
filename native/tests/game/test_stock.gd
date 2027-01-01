@@ -34,6 +34,8 @@ func test_nothing_is_lost_round_a_board() -> void:
 	s.money = 300.0
 	s.up["basket"] = 1
 	check(Daytime.buy_fixture(s, "deli") != null, "bought")
+	# Before the fridge in every list, so that whoever looks for a place for sandwiches comes upon it first.
+	s.fixtures.push_front(s.fixtures.pop_back())
 	_counted(s)
 
 

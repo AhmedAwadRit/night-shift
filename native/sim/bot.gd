@@ -240,7 +240,7 @@ func _errand(under: float) -> Dictionary:
 	var c := n.clerk
 	if c.crate:
 		for s in n.slots:
-			if s.state.product == c.box and s.state.qty < Shop.cap_of(n.save, s.kind) and n.frontage(s, c.x, c.z):
+			if s.state.product == c.box and not Shop.is_machine(s.kind) and s.state.qty < Shop.cap_of(n.save, s.kind) and n.frontage(s, c.x, c.z):
 				return {"kind": "slot", "ref": s}
 		return {"kind": "stock"}
 	for b in n.boxes:
