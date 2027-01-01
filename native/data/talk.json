@@ -196,7 +196,7 @@
         {"text": "Not yet.", "to": "a3"},
         {"text": "What do you look like?", "to": "a4"}]},
       "a2": {"say": "That's kind. It isn't what it says, though.", "then": "a4"},
-      "a3": {"say": "All right. I'll ask again tomorrow. I ask most places.", "then": "a4"},
+      "a3": {"say": "All right. I'll ask again. I only ever have to come down off the wall.", "then": "a4"},
       "a4": {"say": "Ginger. White front. Answers to Biscuit. Doesn't, really.", "choices": [
         {"text": "Look at the cushion by the wall.", "if": ["@cat"], "to": "c2", "quiet": true},
         {"text": "You have quite dark hair.", "to": "a5"},
@@ -221,7 +221,7 @@
       "c6": {"say": "He's fat. Look at him. He's completely all right.", "choices": [
         {"text": "You can take him home.", "to": "c7"},
         {"text": "He can stay, if that's better.", "to": "c8"}]},
-      "c7": {"say": "I'm a notice. I haven't got a home. I've got a lamp post.", "then": "c8"},
+      "c7": {"say": "I'm a notice. I haven't got a home. I've got a wall. That one, by the clock.", "then": "c8"},
       "c8": {"say": "No, leave him there. I only needed somebody to know. You can take me down now.", "do": ["trust:3", "flag:found", "keep:notice", "pay:10", "leave", "done"]}
     }
   },
@@ -452,6 +452,6 @@
   "towed": {"text": "They took the old N2 past at lunchtime, on the back of a lorry. People stood up at the stop. I don't think they knew why."},
   "running": {"text": "Something went by at four this morning with no number on it and every light on. The cups were all facing the other way when I came in."},
   "bench": {"text": "There's an old man at the stop with a cardigan. I brought him a newspaper. He read me the timetable from the back of it, from memory."},
-  "notice": {"text": "That poster's gone from the lamp post. I nearly rang the number once. It was the cat's."}
+  "notice": {"text": "The LOST poster's gone from the wall. I nearly rang the number once. Four clean corners where it was."}
 }
 }
