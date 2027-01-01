@@ -417,6 +417,27 @@ func _hands(c: Clerk, dt: float) -> void:
 	_reaching.clear()
 
 
+## For good: everything in the hands belongs to somebody else from now on, and is where it was. For view/kills/.
+func let_go(to: Node3D) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for n: Node3D in _things + [_mop, _crate]:
+		if not n or not is_instance_valid(n):
+			continue
+		n.set_meta("mop", n == _mop)
+		if n.get_parent() == body:
+			body.release(to, n)
+		else:
+			n.reparent(to)
+		out.append(n)
+	_things.clear()
+	_names.clear()
+	_reaching.clear()
+	_lowered = []
+	_mop = null
+	_crate = null
+	return out
+
+
 func _let_go(n: Node3D) -> void:
 	_reaching = _reaching.filter(func(r: Array) -> bool: return r[0] != n)
 	if n.get_parent() == body:

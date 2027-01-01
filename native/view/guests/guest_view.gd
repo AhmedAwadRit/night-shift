@@ -203,7 +203,8 @@ func tick(dt: float, between: float) -> void:
 		_habits.tick(dt)
 	_carry(g, dt)
 	_eyes(g, dt)
-	_move(g.heading, g.speed, dt)
+	# While somebody else does it to the clerk nobody takes another step.
+	_move(g.heading, 0.0 if world.kill else g.speed, dt)
 	if _cloth:
 		_cloth.tick(dt)
 	if not bare and truth != coat:

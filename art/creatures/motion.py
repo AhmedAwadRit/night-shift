@@ -351,7 +351,7 @@ class Act:
         a = np.clip(self.t * FPS / first, 0, 1)
         b = np.clip((self.frames - 1 - self.t * FPS) / last, 0, 1)
         k = (a * a * (3 - 2 * a) * b * b * (3 - 2 * b))[:, None]
-        pose, shift = like
+        pose, shift, *_ = like
         for n in set(self.pose) | set(pose):
             p = np.broadcast_to(pose.get(n, np.array([1., 0, 0, 0])), (self.frames, 4))
             q = self.pose.get(n, p)

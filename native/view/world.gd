@@ -40,6 +40,12 @@ var fx: WorldFx
 var clerk: ClerkView
 ## The night being shown, or null.
 var night: Night
+## What is being done to the clerk just now, or null. Until it is freed the clerk, whoever does it and the
+## lamps are its business. See view/kills/kill_scene.gd.
+var kill: KillScene
+
+## What lives in the dirt, for as long as there is a night that has one. Only the floor shows it.
+var _lodger: LodgerView
 
 ## No lamp, tube, sign or street light flickers. (Setting: Flickering lamps off.)
 var calm := false : set = _set_calm
@@ -64,6 +70,8 @@ const PunchClock := preload("res://view/room/punch_clock.gd")
 const Hung := preload("res://view/room/hung.gd")
 const Computer := preload("res://view/room/computer.gd")
 const Boxes := preload("res://view/room/boxes.gd")
+const NightThings := preload("res://view/room/night_things.gd")
+const LodgerView := preload("res://view/guests/lodger_view.gd")
 
 const MONEY := ["#ffe14a", "#fff6c8", "#ffb21e"]
 const BULB := ["#ffffff", "#ffe9b8", "#ffd34d"]
@@ -84,6 +92,7 @@ var _floor_key := ""
 var _fittings: Fittings
 var _hung := Hung.new()
 var _marks: Marks
+var _tonight := NightThings.new()
 var _street: Street
 var _ice: Ice
 var _people := Node3D.new()
@@ -124,7 +133,7 @@ func _init() -> void:
 	_street = Street.new(stage)
 	_street.car_coming.connect(car_coming.emit)
 	_people.name = "People"
-	for n: Node in [_street, _fittings, _hung, _people, _ice, fx, _marks, _boxes]:
+	for n: Node in [_street, _fittings, _hung, _people, _ice, fx, _marks, _boxes, _tonight]:
 		stage.world.add_child(n)
 
 
@@ -246,11 +255,15 @@ func start_night(n: Night) -> void:
 	_shell.clock(_clock)
 	_punch.wait_for_it(n.phase == "prep")
 	_boxes.show_all(n.boxes, 0.0, true)
+	_tonight.begin(self, n)
 	_get_models_in()
 
 
 ## Everybody goes, the street is empty, nothing flies. start_night() and start_day() do it first.
 func end_night() -> void:
+	if kill:
+		kill.queue_free()
+		kill = null
 	for v: GuestView in _views.values() + _boarding:
 		v.queue_free()
 	_views.clear()
@@ -259,6 +272,7 @@ func end_night() -> void:
 	if clerk:
 		clerk.queue_free()
 		clerk = null
+	_tonight.clear()
 	night = null
 	_idle = null
 	planned = false
@@ -290,6 +304,8 @@ func _get_models_in() -> void:
 	for v in night.visits:
 		if v.pax.folk:
 			files.append_array(GuestView.Looks.files_of(v.pax.folk))
+	if night.rules.danger:
+		files.append_array(KillScene.files())
 	for path in files:
 		if not Body.from_disk and ResourceLoader.exists(path):
 			ResourceLoader.load_threaded_request(path)
@@ -363,24 +379,28 @@ func update(dt: float, shown := -1.0, between := 1.0) -> void:
 	if not _shell:
 		return
 	_due(dt)
+	if kill:
+		kill.tick(dt)
 	if night:
 		_guests(dt, between)
-		if clerk:
+		if clerk and not kill:
 			clerk.tick(night.clerk, dt, between)
 			if clerk._crate and night.rules.finite:
 				Boxes.fill(clerk._crate, night.clerk.box, night.clerk.crate)
 		_boxes.show_all(night.boxes, dt)
 		_things()
-	elif clerk and _idle:
+	elif clerk and _idle and not kill:
 		clerk.was = IDLE_AT
 		clerk.tick(_idle, dt, 1.0)
+	_lodge(dt)
 	_outside(dt, between)
 	_tubes(dt)
-	var power := night.power if night else 1.0
+	var power := (night.power if night else 1.0) * (kill.power if kill else 1.0)
 	_shell.tick(dt, power)
 	stage.power(power)
 	_fittings.tick(_t, dt, power)
 	_hung.tick(dt, _clock)
+	_tonight.tick(dt, power)
 	if _grime and _grime.changed:
 		_grime.changed = false
 		stage.set_grime(_grime.data, _grime.w, _grime.h)
@@ -429,7 +449,7 @@ func _outside(dt: float, between: float) -> void:
 	stage.rain(maxf(0.0, 1.0 - _light * 1.4) * (0.5 if _idle and not _front else 1.0))
 	_street.tick(night, _t, dt, between)
 	var near := _held_open
-	if night:
+	if night and not kill:
 		for g in night.guests:
 			if g.state != "riding" and absf(g.x - Night.DOOR_X) < 1.2 and absf(g.z) < 1.25:
 				near = true
@@ -466,7 +486,23 @@ func _tubes(dt: float) -> void:
 		_glow[i] = lerpf(_glow[i], want, 1.0 - exp(-(26.0 if out else 9.0) * dt))
 		_flick[i] = maxf(0.0, _flick[i] - dt * 2.6)
 		var buzz := 0.35 if _flick[i] > 0.0 and sin(_t * 71.0 + i * 9.0) + sin(_t * 43.0) > 0.1 else 1.0
-		stage.tube(i, _glow[i] * buzz)
+		stage.tube(i, _glow[i] * (kill.tube(i) if kill else buzz * (_lodger.dim(i, night.lodger) if _lodger and night else 1.0)))
+
+
+## Once it takes the clerk, the scene has one of its own.
+func _lodge(dt: float) -> void:
+	var l := night.lodger if night and not kill else null
+	if not l:
+		if _lodger:
+			_lodger.queue_free()
+			_lodger = null
+		return
+	if not _lodger and l.state != "away":
+		_lodger = LodgerView.new()
+		_lodger.world = self
+		stage.world.add_child(_lodger)
+	if _lodger:
+		_lodger.tick(l, clerk.place if clerk else Vector3(), dt)
 
 
 ## Machines at work, ice on the floor, the flap in the counter, the clock.
@@ -499,7 +535,8 @@ func _guests(dt: float, between: float) -> void:
 			v.meet(g, self)
 			_views[g.id] = v
 			made = true
-		v.tick(dt, between)
+		if not kill or not kill.owns(v):
+			v.tick(dt, between)
 	if _views.size() != night.guests.size():
 		for id: int in _views.keys():
 			if not _views[id].guest in night.guests:
@@ -532,8 +569,15 @@ func _show_floor(g: Grime) -> void:
 ## What an event of the rules looks like in the shop: counts, things flying, coins, the till drawer,
 ## the pickled things on the floor. Call it for every event, before asking for any place below.
 ## Sound, words and camera are not in here.
+## Where something lies on the counter for this guest.
+func serve_place(g: Guest) -> Vector3:
+	var v: GuestView = _views.get(g.id)
+	return _fittings.serve_at(g.spot, v.place.z if v else g.z)
+
+
 func hear(e: Dictionary) -> void:
 	var v: GuestView = _views.get(e.g.id) if e.get("g") else null
+	_tonight.hear(e)
 	match e.e:
 		"take":
 			# The shelf is one short at once: the thing itself goes with the hand.

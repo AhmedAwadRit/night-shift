@@ -479,4 +479,33 @@ def flutter():
     return once(soften(a, (4.5, 2.4), (2.6, 1.6)), 2, 5)
 
 
-ACTIONS = dict(idle=idle, walk=walk, wait=wait, talk=talk, sit=sit, accept=accept, happy=happy, upset=upset, startle=startle, own=own, flutter=flutter)
+def feed():
+    """Only ever once to the same person. 6.4 seconds, for native/view/kills/moth.gd, which puts the clerk
+    within its four hands. It rears up, folds everything it has round them, drinks, and opens again."""
+    a = Act(RIG, 6.4)
+    up = a.keys((0, 0), (.1, -.2), (.42, 1), (.62, 1), (.95, 0), (3.95, 0), (4.3, 1), (5.2, .7), (6.4, .4))       # reared up
+    shut = np.clip(a.keys((0, 0), (.58, 0), (.95, 1.04), (1.1, 1), (3.85, 1), (4.12, -.1), (4.5, 0), (6.4, 0)), -.1, 1.1)
+    sip = np.clip(a.keys((0, 0), (1.15, 0), (1.45, 1), (3.75, 1), (4.0, .5), (5.0, 0), (6.4, 0)), 0, 1)
+    gulp = sip * np.sin(math.tau * 1.9 * (a.t - 1.2))
+    full = a.keys((0, 0), (1.5, 0), (3.8, 1), (6.4, 1))
+    b = np.sin(math.tau * 6.2 * a.t) * a.keys((0, 0), (4.3, 0), (4.5, 1), (5.4, .5), (6.0, 0))
+    a.move('hips', (0, -.05 * shut + .05 * up, -.040 + .055 * up - .020 * shut + .008 * gulp))
+    a.turn('hips', nod(-7 * up + 6 * shut))
+    a.turn('chest', nod(-1.5 - 9 * up + 11 * shut + 2.2 * gulp))
+    a.turn('neck', nod(-3 - 8 * up + 15 * sip + 3 * gulp))
+    a.turn('head', mul(nod(-6 - 9 * up + 21 * sip + 4 * gulp), lean(9 * np.sin(a.t * 2.1) * np.clip(1 - sip - up, 0, 1))))
+    tail(a, 3 + 20 * up - 20 * sip - 5 * gulp + 9 * full, 3 * b, .05)
+    flare(a, 26 * up + 12 * sip + 6 * gulp)
+    hands(a, 'arm', (.13 * up - .055 * shut, .03 * up + .02 * shut, .20 * up + .07 * shut), (.12 * up - .050 * shut, .04 * up + .01 * shut, .17 * up + .05 * shut), -34 * up + 24 * shut, carry=False)
+    hands(a, 'mid', (.10 * up + .05 * shut, .02 * up, .07 * up - .05 * shut), None, -20 * up + 16 * shut)
+    wings(a, WL - (WL + 16) * up - (WL + 84) * shut + 1.5 * gulp + 1.6 * b, WR - (WR + 16) * up - (WR + 84) * shut + 1.5 * gulp - 1.6 * b, 16 * up - 7 * shut, None, 1.0, (6.5, 4.4))
+    for i, k in enumerate((.95, .8, .62)):
+        a.turn(f'tongue_{i + 1}', nod((-46 * k - 5 * gulp) * sip))
+    feelers(a, (AL[0] - 20 * up + 30 * sip + 6 * gulp, AL[1] + 9 * up), (AR[0] - 36 * up + 24 * sip - 6 * gulp, AR[1] + 16 * up), 20 * sip)
+    stand(a, .05 * np.clip(up, 0, 1))
+    a.mark('release', .6).mark('touch', .95)
+    a.notes.update(ends='open')
+    return soften(a, (5.0, 2.8), (3.0, 1.9))
+
+
+ACTIONS = dict(idle=idle, walk=walk, wait=wait, talk=talk, sit=sit, accept=accept, happy=happy, upset=upset, startle=startle, own=own, flutter=flutter, feed=feed)
