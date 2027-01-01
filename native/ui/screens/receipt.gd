@@ -281,3 +281,8 @@ func _gui_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_LEFT:
 			press("back")
 		accept_event()
+	elif e is InputEventPanGesture and finished():
+		# Two fingers on a Mac's trackpad. About one to a notch of a wheel.
+		_up -= e.delta.y * 22.0
+		_place()
+		accept_event()

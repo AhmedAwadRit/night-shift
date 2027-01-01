@@ -128,7 +128,9 @@ func _process(dt: float) -> void:
 ## Once pressed on the shop, a drag is the shop's wherever it goes. This comes before the interface gets anything,
 ## which would take the Enter of Alt and Enter for its own.
 func _input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or e.alt_pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER]):
+	# F11, Alt and Enter, and what a Mac has for it: control, command and F.
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or e.alt_pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER]
+			or e.ctrl_pressed and e.meta_pressed and e.keycode == KEY_F):
 		asked.emit("window")
 		get_viewport().set_input_as_handled()
 		return

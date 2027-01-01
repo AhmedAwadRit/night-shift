@@ -55,7 +55,7 @@ func _put(v: String, at: int) -> void:
 ## A key on a keyboard. True if it was for writing.
 func typed(e: InputEventKey) -> bool:
 	var k: int = e.keycode
-	if e.ctrl_pressed and not e.alt_pressed:
+	if e.is_command_or_control_pressed() and not e.alt_pressed:
 		if k == KEY_V:
 			for ch in DisplayServer.clipboard_get().strip_edges().left(MOST):
 				_letter(ch)

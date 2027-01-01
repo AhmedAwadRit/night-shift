@@ -1,0 +1,69 @@
+# Builds the Mac version on a Mac and tries it on several. Runs only when asked:
+#
+#   git push -f origin native:mac-build
+#
+# The disk image is then among the run's files, and what the trials saw on the branch mac-tests.
+name: Mac
+on:
+  push:
+    branches: [mac-build]
+permissions:
+  contents: read
+concurrency:
+  group: mac
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/native/mac.sh out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NightShift-Mac
+          path: out/NightShift-Mac.dmg
+          compression-level: 0
+          if-no-files-found: error
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: intel, on: macos-15-intel, half: '' }
+          - { name: apple, on: macos-15, half: '' }
+          - { name: rosetta, on: macos-15, half: x86_64 }
+          - { name: newest, on: macos-26, half: '' }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: tools/native
+      - uses: actions/download-artifact@v8
+        with:
+          name: NightShift-Mac
+      - run: python3 tools/native/mac_try.py NightShift-Mac.dmg seen ${{ matrix.half }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: seen-${{ matrix.name }}
+          path: seen
+  show:
+    needs: try
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: seen-*
+          path: seen
+      - run: |
+          cd seen
+          git init -q -b mac-tests
+          git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "What the Mac version looked like, run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mac-tests

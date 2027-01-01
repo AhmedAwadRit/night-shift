@@ -215,6 +215,9 @@ func small(kind: String, on: Node3D) -> Light3D:
 		l.shadow_caster_mask = CASTERS
 		l.shadow_opacity = SHADOW
 		l.shadow_bias = 0.05
+		# Macs with Intel graphics draw the better kind wrong (godotengine/godot#68875).
+		if OS.get_name() == "macOS":
+			l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 		if marks:
 			marks[i].add_child(l)
 		else:

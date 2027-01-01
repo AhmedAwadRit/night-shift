@@ -14,7 +14,8 @@ the finished game. Everybody who asks for one while another waits shares it, and
 file has changed since the last one there is none.
 `shot` is silent and runs on a desktop of its own, so nothing reaches the screen. Scripts see their arguments in OS.get_cmdline_user_args().
 NS_LIMIT is the longest a run may take, in seconds (600, or 240 for a shot; imports take
-the time they need). NS_PROJECT uses another project folder."""
+the time they need). NS_PROJECT uses another project folder,
+NS_GODOT another Godot (the Mac version is made with 4.6.3: tools/native/mac.py)."""
 import json
 import os
 import pathlib
@@ -26,7 +27,7 @@ import time
 from turns import LOCKS, ROOT, Lock, alone, slot, start
 
 # Not the _console one: that only starts this one, which would not get its priority.
-GODOT = r'C:\Users\ghost\Tools\Godot-4.8\Godot_v4.8-stable_win64.exe'
+GODOT = os.environ.get('NS_GODOT', r'C:\Users\ghost\Tools\Godot-4.8\Godot_v4.8-stable_win64.exe')
 PROJECT = os.environ.get('NS_PROJECT', str(ROOT / 'native'))
 N = 2
 ANSI = re.compile(r'\x1b\[[0-9;]*m')

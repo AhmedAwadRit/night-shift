@@ -111,4 +111,11 @@ func _gui_input(e: InputEvent) -> void:
 		press("up" if e.button_index == MOUSE_BUTTON_WHEEL_UP else "down")
 		accept_event()
 		return
+	# Two fingers on a Mac's trackpad. About one to a notch of a wheel.
+	if e is InputEventPanGesture:
+		_out += e.delta.y * 36.0
+		_by_hand = 3.0
+		_put()
+		accept_event()
+		return
 	super(e)

@@ -10,6 +10,14 @@ func _init() -> void:
 
 func _ready() -> void:
 	var s := Switches.new(OS.get_cmdline_user_args())
+	if RenderingServer.get_rendering_device() == null and DisplayServer.get_name() != "headless":
+		# Godot has fallen back on OpenGL, which cannot draw the floor. Better said than shown as an empty window.
+		var wants := "Metal" if OS.get_name() == "macOS" else "Vulkan"
+		printerr("no %s here" % wants)
+		if not s.quiet:
+			OS.alert("Night Shift needs a graphics card with %s, and this computer doesn't seem to have one that works." % wants, "Night Shift")
+		get_tree().quit(3)
+		return
 	if s.quiet:
 		OS.add_logger(Ears.new())
 	if not s.quiet and s.size == Vector2i.ZERO:

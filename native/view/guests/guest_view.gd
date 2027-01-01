@@ -211,7 +211,11 @@ func tick(dt: float, between: float) -> void:
 
 
 func _bodies() -> Array[Body]:
-	return [coat] if truth == coat else [coat, truth]
+	# In full: Godot 4.6, which the Mac version is made with, does not know the kind of an array chosen with if and else.
+	var all: Array[Body] = [coat]
+	if truth != coat:
+		all.append(truth)
+	return all
 
 
 ## Between the shop's door and the bus: straight through its doorway, over real steps. `gone` is how
