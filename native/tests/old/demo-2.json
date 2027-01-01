@@ -1,0 +1,242 @@
+{
+	"game": "Night Shift",
+	"version": 1,
+	"saved": "2027-01-01T10:24:56",
+	"minutes": -1.0,
+	"save": {
+		"v": 1,
+		"night": 6,
+		"money": 186.0,
+		"fixtures": [
+			{
+				"uid": 1,
+				"kind": "coffee",
+				"x": 0,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "coffee",
+						"qty": 1
+					}
+				]
+			},
+			{
+				"uid": 2,
+				"kind": "fridge",
+				"x": 7,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "sandwich",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 3,
+				"kind": "fridge",
+				"x": 8,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "water",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 4,
+				"kind": "rack",
+				"x": 5,
+				"z": 2,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "socks",
+						"qty": 4
+					},
+					{
+						"product": "bulb",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 5,
+				"kind": "rack",
+				"x": 5,
+				"z": 4,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "newspaper",
+						"qty": 3
+					},
+					{
+						"product": "painkillers",
+						"qty": 3
+					}
+				]
+			},
+			{
+				"uid": 6,
+				"kind": "stand",
+				"x": 5,
+				"z": 6,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "candles",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 7,
+				"kind": "rack",
+				"x": 5,
+				"z": 7,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "fishflakes",
+						"qty": 4
+					},
+					{
+						"product": "salt",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 8,
+				"kind": "stand",
+				"x": 5,
+				"z": 5,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "plantfood",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 9,
+				"kind": "rack",
+				"x": 5,
+				"z": 3,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "birdseed",
+						"qty": 4
+					},
+					{
+						"product": "biscuits",
+						"qty": 5
+					}
+				]
+			}
+		],
+		"backbar": [],
+		"up": {
+			"mop": 1,
+			"basket": 1,
+			"mat": 1,
+			"floor": 1
+		},
+		"style": {
+			"floor": "checker",
+			"floorPal": 0,
+			"wall": "dado",
+			"wallPal": 0,
+			"counter": "#c8553d",
+			"apron": "#e4572e",
+			"sign": "BAY 4",
+			"signColor": "#e4572e"
+		},
+		"trust": {
+			"moth": 17.5,
+			"reservoir": 8.0,
+			"beetroot": 6.0,
+			"pigeons": 1.5
+		},
+		"learned": [
+			"person.hungry",
+			"person.freezing",
+			"person.bored",
+			"moth.hungry",
+			"person.thirsty",
+			"moth.bored",
+			"person.sore",
+			"moth.freezing",
+			"reservoir.freezing",
+			"reservoir.hungry",
+			"reservoir.thirsty",
+			"beetroot.hungry",
+			"beetroot.thirsty",
+			"beetroot.freezing",
+			"pigeons.freezing",
+			"pigeons.hungry"
+		],
+		"burned": [],
+		"met": [
+			"person",
+			"moth",
+			"reservoir",
+			"beetroot",
+			"pigeons"
+		],
+		"found": [
+			"moth",
+			"reservoir"
+		],
+		"name": "Ines",
+		"ended": "",
+		"revealed": false,
+		"history": [
+			{
+				"night": 1,
+				"served": 7,
+				"total": 7,
+				"takings": 61.5,
+				"goals": 2
+			},
+			{
+				"night": 2,
+				"served": 10,
+				"total": 10,
+				"takings": 99.0,
+				"goals": 3
+			},
+			{
+				"night": 3,
+				"served": 13,
+				"total": 13,
+				"takings": 123.0,
+				"goals": 2
+			},
+			{
+				"night": 4,
+				"served": 14,
+				"total": 14,
+				"takings": 142.5,
+				"goals": 2
+			},
+			{
+				"night": 5,
+				"served": 16,
+				"total": 16,
+				"takings": 156.5,
+				"goals": 3
+			}
+		],
+		"nextUid": 10,
+		"seed": 4,
+		"taught": []
+	}
+}

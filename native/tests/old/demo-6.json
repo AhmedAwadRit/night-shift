@@ -1,0 +1,363 @@
+{
+	"game": "Night Shift",
+	"version": 1,
+	"saved": "2027-01-01T10:24:42",
+	"minutes": -1.0,
+	"save": {
+		"v": 1,
+		"night": 6,
+		"money": 210.5,
+		"fixtures": [
+			{
+				"uid": 1,
+				"kind": "coffee",
+				"x": 0,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "coffee",
+						"qty": 0
+					}
+				]
+			},
+			{
+				"uid": 2,
+				"kind": "fridge",
+				"x": 7,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "sandwich",
+						"qty": 3
+					}
+				]
+			},
+			{
+				"uid": 3,
+				"kind": "fridge",
+				"x": 8,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "water",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 4,
+				"kind": "rack",
+				"x": 5,
+				"z": 2,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "socks",
+						"qty": 3
+					},
+					{
+						"product": "bulb",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 5,
+				"kind": "rack",
+				"x": 5,
+				"z": 4,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "newspaper",
+						"qty": 5
+					},
+					{
+						"product": "painkillers",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 6,
+				"kind": "stand",
+				"x": 5,
+				"z": 6,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "candles",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 7,
+				"kind": "rack",
+				"x": 5,
+				"z": 7,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "fishflakes",
+						"qty": 4
+					},
+					{
+						"product": "salt",
+						"qty": 3
+					}
+				]
+			},
+			{
+				"uid": 8,
+				"kind": "stand",
+				"x": 5,
+				"z": 5,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "plantfood",
+						"qty": 3
+					}
+				]
+			},
+			{
+				"uid": 9,
+				"kind": "rack",
+				"x": 5,
+				"z": 3,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "birdseed",
+						"qty": 3
+					},
+					{
+						"product": "biscuits",
+						"qty": 4
+					}
+				]
+			}
+		],
+		"backbar": [],
+		"up": {
+			"mop": 1,
+			"basket": 1,
+			"mat": 2,
+			"floor": 1
+		},
+		"style": {
+			"floor": "checker",
+			"floorPal": 0,
+			"wall": "dado",
+			"wallPal": 0,
+			"counter": "#c8553d",
+			"apron": "#e4572e",
+			"sign": "BAY 4",
+			"signColor": "#e4572e"
+		},
+		"trust": {
+			"moth": 20.0,
+			"reservoir": 10.0,
+			"beetroot": 11.0,
+			"pigeons": 3.0
+		},
+		"learned": [
+			"person.sore",
+			"person.hungry",
+			"person.freezing",
+			"person.bored",
+			"moth.hungry",
+			"person.thirsty",
+			"moth.bored",
+			"moth.freezing",
+			"reservoir.freezing",
+			"reservoir.hungry",
+			"reservoir.thirsty",
+			"beetroot.freezing",
+			"beetroot.thirsty",
+			"beetroot.hungry",
+			"pigeons.freezing",
+			"pigeons.hungry"
+		],
+		"burned": [],
+		"met": [
+			"person",
+			"moth",
+			"reservoir",
+			"beetroot",
+			"pigeons"
+		],
+		"found": [
+			"moth",
+			"reservoir",
+			"beetroot"
+		],
+		"name": "Ines",
+		"ended": "",
+		"revealed": false,
+		"history": [
+			{
+				"night": 1,
+				"served": 9,
+				"total": 9,
+				"takings": 77.0,
+				"goals": 2
+			},
+			{
+				"night": 2,
+				"served": 14,
+				"total": 14,
+				"takings": 131.5,
+				"goals": 2
+			},
+			{
+				"night": 3,
+				"served": 17,
+				"total": 17,
+				"takings": 151.0,
+				"goals": 2
+			},
+			{
+				"night": 4,
+				"served": 19,
+				"total": 19,
+				"takings": 185.0,
+				"goals": 2
+			},
+			{
+				"night": 5,
+				"served": 23,
+				"total": 23,
+				"takings": 217.0,
+				"goals": 3
+			}
+		],
+		"nextUid": 10,
+		"seed": 4,
+		"taught": [
+			"due-card",
+			"due-towed"
+		],
+		"folk": {
+			"person": {
+				"visits": 9,
+				"last": 5,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"If anybody asks, I was at work.",
+					"I only came in for the light. And the other thing. Mostly the light.",
+					"There's one shoe on the back seat. It's been on there since March.",
+					"Is it always this quiet? No, leave it. It's nice.",
+					"Your clock's two minutes fast. Don't change it. I need them.",
+					"Do you get used to the hum? I think I've got used to it just now.",
+					"My umbrella's on the bus. It's having a better night than me.",
+					"Somebody's drawn a face on the timetable. It suits it.",
+					"I'll be honest, I thought this was the chemist."
+				]
+			},
+			"moth": {
+				"visits": 9,
+				"last": 5,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"Rain on glass with a light behind it. They should charge for that."
+				]
+			},
+			"oldman": {
+				"visits": 2,
+				"last": 5,
+				"trust": 0,
+				"flags": [
+					"refused",
+					"towed"
+				],
+				"next": 8,
+				"visit": "hook",
+				"done": false,
+				"words": {},
+				"heard": []
+			},
+			"reservoir": {
+				"visits": 3,
+				"last": 5,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"Alan's not speaking to me. He's a fish. But usually it's a different silence.",
+					"You've done the floor. I can see him in it. I can see him waving.",
+					"It's coming down out there. That's my mother's side."
+				]
+			},
+			"beetroot": {
+				"visits": 3,
+				"last": 5,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"Good rain. I nearly took my shoes off at the stop.",
+					"Carrots think they can see in the dark. They can't. They just don't mention it.",
+					"I like it in rows. Your shelves are in rows. It's very calming."
+				]
+			},
+			"headland": {
+				"visits": 1,
+				"last": 4,
+				"trust": 1,
+				"flags": [
+					"sign"
+				],
+				"next": 6,
+				"visit": "please",
+				"done": false,
+				"words": {},
+				"heard": []
+			},
+			"pigeons": {
+				"visits": 1,
+				"last": 5,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"Somebody in here wants a sandwich. It's not me. It's lower down."
+				]
+			},
+			"biscuit": {
+				"visits": 1,
+				"last": 5,
+				"trust": 1,
+				"flags": [],
+				"next": 8,
+				"visit": "again",
+				"done": false,
+				"words": {},
+				"heard": []
+			}
+		}
+	}
+}
