@@ -78,6 +78,8 @@ var _cam_to := {}
 var _cam_k := 1.0
 var _cam_secs := 1.0
 var _boxes: Array[AABB] = []
+## The same, for looking past them.
+var _hides: Array[AABB] = []
 var _covers: Array = []
 var _along: Array = []
 var _falling: Array = []
@@ -141,6 +143,9 @@ func play() -> void:
 	# The walls are only in the way of the camera.
 	_boxes.append(AABB(Vector3(-0.4, 0, -0.3), Vector3(0.35, 2.8, dm.d + 0.4)))
 	_boxes.append(AABB(Vector3(-0.4, 0, -0.4), Vector3(dm.w + 0.5, 2.7, 0.3)))
+	# A hair smaller, because people stand against it. What is thinner than that hair stays as it is.
+	for b in _boxes:
+		_hides.append(b.grow(-0.02) if b.get_shortest_axis_size() > 0.05 else b)
 	_key.light_color = Color("#ffe9c4")
 	_key.spot_angle = 30.0
 	_key.spot_range = 5.0
@@ -406,8 +411,8 @@ func _clear(target: Vector3, points: Array, high: float, yaw: float, pitch: floa
 			var eye := target + Vector3(sin(a) * cos(b), sin(b), cos(a) * cos(b)) * high / 2.0 / tan(deg_to_rad(Stage.FOV / 2.0))
 			var bad := absf(y - yaw) / 60.0 + absf(p - pitch) / 40.0
 			for q: Vector3 in points:
-				for x in _boxes:
-					if x.grow(-0.02).intersects_segment(q, eye) != null:
+				for x in _hides:
+					if x.intersects_segment(q, eye) != null:
 						bad += 3.0 / points.size()
 						break
 			if bad < least:

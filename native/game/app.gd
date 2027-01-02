@@ -246,6 +246,8 @@ func shut(word: String, m: GameMode) -> void:
 	_close_hands(true)
 	await ui.shutter.down(word)
 	_enter(m)
+	# Whoever comes from a lost night comes out of the dark, and nobody sees it get light behind this.
+	world.stage.cover(Color(0, 0, 0, 1.0 - _bright))
 	await _drawn()
 	_close_hands(false)
 	await ui.shutter.up()

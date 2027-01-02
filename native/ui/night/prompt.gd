@@ -73,14 +73,15 @@ static func _main(n: Night) -> Dictionary:
 			var full := c.hands.size() >= n.carry
 			if machine and n.rules.by_hand and (not c.crate or n.rules.finite):
 				var what := n.at_machine(r)
-				o.text = {"make": "Make a %s", "take": "Take the %s", "put": "Put the %s down"}[what] % Handmade.word(id)
+				var word := Handmade.word(id)
+				o.text = {"make": "Make %s" if _many(word) else "Make a %s", "take": "Take the %s", "put": "Put the %s down"}[what] % word
 				o.back = what == "put"
 				return o
 			if c.crate and n.rules.finite:
 				if c.filling == r:
 					return {}
 				o.ok = c.box == id and r.state.qty < cap
-				o.text = ("Put %s on the shelf" % p.name.to_lower()) if o.ok else "The shelf is full" if c.box == id else "%s goes here" % p.name
+				o.text = ("Put %s on the shelf" % p.name.to_lower()) if o.ok else "The shelf is full" if c.box == id else ("%s go here" if _many(p.name) else "%s goes here") % p.name
 				return o
 			if c.crate and not machine and r.state.qty < cap:
 				if n.save.money < p.cost:
@@ -229,3 +230,8 @@ func _draw() -> void:
 		if price:
 			draw_rect(Rect2(r.end.x - f.wide(price) - 11.0, 4, 1, size.y - 8), Color("#cbbb97") if ok else Color("#74715f"))
 			Ui.text(self, "label", Vector2(r.position.x, y), price, Ui.SOFT if ok else ink, 2, r.size.x - 6.0)
+
+
+## Batteries go here, a light bulb goes here.
+static func _many(word: String) -> bool:
+	return word.ends_with("s") and not word.ends_with("ss")

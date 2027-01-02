@@ -83,7 +83,7 @@ func _landing() -> Vector3:
 		var free := 1.0
 		for q: float in [1.0, 1.7]:
 			var c := at + d * NEAR * q
-			if c.x < 0.25 or c.z < 0.25 or g.cells[int(c.z) * w + int(c.x)] == 1:
+			if c.x < 0.25 or c.z < 0.25 or c.x >= w or c.z >= float(g.cells.size()) / w or g.cells[int(c.z) * w + int(c.x)] == 1:
 				free -= 0.6
 		var good := free + 0.25 * d.dot((from - at).normalized()) - 0.5 * absf(d.dot(Vector3(0.45, 0, 0.89)))
 		if good > most:

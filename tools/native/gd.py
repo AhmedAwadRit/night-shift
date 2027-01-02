@@ -125,7 +125,8 @@ elif mode == 'check':
     code = max(run(['--headless', '--check-only', '-s', f], 60) for f in rest)
 elif mode == 'shot':
     with slot('godot', N):
-        shot = ['--audio-driver', 'Dummy', rest[0], '--', '--quiet-window', *rest[1:]]
+        # A script (tests that need a graphics card) gets only its own arguments.
+        shot = ['--audio-driver', 'Dummy', '-s', rest[0], '--', *rest[1:]] if rest[0].endswith('.gd') else ['--audio-driver', 'Dummy', rest[0], '--', '--quiet-window', *rest[1:]]
         code = run(shot, limit)
         if code == 0xC0000005:
             print('[Godot fell over; once more, in case it read a file that was being written]', flush=True)

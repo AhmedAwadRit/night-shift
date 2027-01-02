@@ -579,3 +579,74 @@ func test_people_gone_before_it_was_shown() -> void:
 		await process_frame
 	world.end_night()
 	check(true, "")
+
+
+## The last lamp can go out wherever the clerk stands. Every scene, at every end of the shop: the moth looked for a
+## place to land outside of it.
+func _done_for(where: Array, who: Array) -> void:
+	# They are cut out of bodies as they stand, and only a graphics card knows that: gd.py shot instead of headless.
+	if DisplayServer.get_name() == "headless":
+		print("       left out without a graphics card")
+		return
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	for by: String in who:
+		for to: Vector2 in where:
+			var s := _shop(9)
+			world.set_save(s)
+			var n := Night.new(s, 5)
+			world.start_night(n)
+			for b in n.plan:
+				b.pax.resize(0)
+			var dm := Shop.dims(s)
+			var grid := Shop.build_grid(s)
+			var at := Vector2.ZERO
+			for z in dm.d:
+				for x in dm.w:
+					var c := Vector2(x + 0.5, z + 0.5)
+					if grid.cells[z * dm.w + x] != 1 and (not at or c.distance_to(to * Vector2(dm.w, dm.d)) < at.distance_to(to * Vector2(dm.w, dm.d))):
+						at = c
+			# As close to the edge as somebody can walk.
+			n.clerk.x = clampf(lerpf(at.x, to.x * dm.w, 0.3), 0.3, dm.w - 0.3)
+			n.clerk.z = clampf(lerpf(at.y, to.y * dm.d, 0.3), 0.3, dm.d - 0.3)
+			var g: Guest = null
+			if by != "lodger":
+				g = Guest.new()
+				g.id = 900
+				g.species = by
+				g.seed = 3
+				g.state = "waiting"
+				g.spot = 1
+				g.need = Data.SPECIES[by].wants.keys()[0]
+				g.x = 2.35
+				g.z = Shop.spot_z(1, n.dm)
+				g.heading = -PI / 2.0
+				n.guests = [g]
+			for i in 6:
+				world.keep()
+				world.update(1.0 / 30.0)
+			var heard := ears.heard.size()
+			var k := KillScene.make(by, world, g)
+			var ended := [false]
+			k.over.connect(func() -> void: ended[0] = true)
+			k.play()
+			var t := 0.0
+			while not ended[0] and t < 30.0:
+				world.update(1.0 / 30.0, 1.0 / 30.0, 1.0)
+				k.shot()
+				t += 1.0 / 30.0
+			check(ended[0], "%s, clerk at %.1f, %.1f: does not end" % [by, n.clerk.x, n.clerk.z])
+			check(ears.heard.size() == heard, "%s, clerk at %.1f, %.1f: %s" % [by, n.clerk.x, n.clerk.z, ears.heard.slice(heard, heard + 1)])
+			world.end_night()
+			await process_frame
+
+
+func test_done_for_at_the_near_side() -> void:
+	await _done_for([Vector2(1, 1), Vector2(0.5, 1), Vector2(0.2, 1)], KillScene.ALL)
+
+
+func test_done_for_at_the_far_side() -> void:
+	await _done_for([Vector2(1, 0), Vector2(1, 0.5), Vector2(0.5, 0)], KillScene.ALL)
+
+
+func test_done_for_at_the_counter() -> void:
+	await _done_for([Vector2(0, 0.3), Vector2(0, 0.9), Vector2(0.4, 0.5)], KillScene.ALL)
