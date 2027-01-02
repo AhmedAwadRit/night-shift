@@ -40,7 +40,7 @@ func _run() -> void:
 	var only := OS.get_cmdline_user_args()
 	for m in get_script().get_script_method_list():
 		var name: String = m.name
-		if not name.begins_with("test_") or only.size() > 0 and not name.contains(only[0]):
+		if not name.begins_with("test_") or only.size() > 0 and not Array(only).any(func(o: String) -> bool: return name.contains(o)):
 			continue
 		now = name.trim_prefix("test_").replace("_", " ")
 		var t := Time.get_ticks_msec()
@@ -214,9 +214,6 @@ class Clumsy:
 	func _wrong(g: Guest) -> String:
 		var bad: Array[String] = []
 		for r in n.slots:
-			if r.state.qty and not Data.PRODUCTS.has(r.state.product):
-				print("       ?? '%s' %s %s in %s" % [r.state.product, r.state.qty, r.kind, n.t])
-				continue
 			if r.state.qty and Night._upsets(r.state.product, g.species):
 				bad.append(r.state.product)
 		if g.tries < 2 and bad:

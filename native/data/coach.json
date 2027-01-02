@@ -274,6 +274,7 @@
 			"harm": "That hurt them",
 			"change": "Wrong change",
 			"missed": "They missed their bus",
+			"missed_all": "%d of them missed their bus",
 			"walkout": "Nobody served them",
 			"rule": "Against the card",
 			"dirty": "Dirty corner",

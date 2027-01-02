@@ -18,9 +18,18 @@ func _init() -> void:
 
 
 ## `hang` is how much of its width lies left of the place: a sale hangs all the way, because thanks go up on the right.
-func pay(at: Vector3, amount: float, extra := "", hang := 0.5) -> void:
-	_all.append({"at": at, "text": Ui.euro(amount), "extra": extra, "look": "ticket" if amount < 0.0 else "ticket_mint",
+func pay(at: Vector3, amount: float, extra := "", hang := 0.5, name_ := "") -> void:
+	_all.append({"name": name_, "sum": amount, "at": at, "text": Ui.euro(amount), "extra": extra, "look": "ticket" if amount < 0.0 else "ticket_mint",
 			"ink": Ui.RED if amount < 0.0 else Ui.TEXT, "role": "strong", "sign": "", "t": 0.0, "hang": hang})
+
+
+## More on a ticket that is up already, by its name.
+func more(name_: String, amount: float) -> void:
+	for p in _all:
+		if p.get("name", "") == name_:
+			p.sum += amount
+			p.text = Ui.euro(p.sum)
+			p.t = minf(p.t, 0.3)
 
 
 ## `good`: 1 is fine, -1 is not, 0 only says so.

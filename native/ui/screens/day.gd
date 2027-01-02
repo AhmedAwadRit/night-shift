@@ -328,7 +328,7 @@ func hand_on(name_: String) -> void:
 	if not is_inside_tree():
 		return
 	var at := UiScreen._named(self, name_)
-	if at:
+	if at and at.focus_mode != FOCUS_NONE:
 		at.grab_focus()
 	elif sel and first():
 		first().grab_focus()

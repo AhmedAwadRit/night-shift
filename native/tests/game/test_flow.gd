@@ -171,16 +171,25 @@ func _last_night(place: String, ending: String) -> void:
 	s.taught.append_array(["basics", "last"])
 	Bot.day_shift(s)
 	SaveIo.write(1, s, 1.0)
-	await start(["--title", "--saves", place, "--ending", ending])
+	await start(["--title", "--saves", place, "--ending", ending, "--skill", "expert"])
 	await on_screen("title")
 	app.ui.screen("title").act("continue")
 	await in_mode("day")
 	await _read_letters()
 	app.ui.screen("day").act("open_up")
 	await in_mode("night")
+	await read_all()
 	let_play()
+	# It can be lost like any other, and then it is the last night again.
+	for i in 6:
+		await wait_for(func() -> bool: return app.ui.is_open("doomed") or app.mode.name == "night" and app.mode.night.phase == "last" and app.mode.night.bus.phase == "open", "the last bus", 300.0)
+		if not app.ui.is_open("doomed"):
+			break
+		app.ui.screen("doomed").act("again")
+		await in_mode("night")
+		await read_all()
+		let_play()
 	var n: Night = app.mode.night
-	await wait_for(func() -> bool: return n.phase == "last" and n.bus.phase == "open", "the last bus", 300.0)
 	app.switches.fast = 3.0
 	app.mode.bot = null
 	check(app.mode.coach.text == Data.TIPS["last-bus"].text, "the coach says so: %s" % app.mode.coach.text)
@@ -214,11 +223,16 @@ func _morning_after(text: String) -> void:
 	same(app.save.night, 13, "one night further")
 	app.ui.screen("title").act("continue")
 	await in_mode("day")
+	while top() == "unlocked":
+		app.ui.stack.key("act")
+		await frames(6)
 	if check(app.ui.is_open("note"), "a letter"):
 		same(app.ui.screen("note").data.text, text, "about how it went")
 	same(await _read_letters(), 1, "and only that one")
 	app.ui.screen("day").act("open_up")
 	await in_mode("night")
+	await read_all()
 	let_play()
-	await on_screen("receipt", 240.0)
-	same(app.mode.night.phase, "over", "no last bus this time")
+	await wait_for(func() -> bool: return app.ui.is_open("receipt") or app.ui.is_open("doomed"), "the end of it", 240.0)
+	if app.ui.is_open("receipt"):
+		same(app.mode.night.phase, "over", "no last bus this time")

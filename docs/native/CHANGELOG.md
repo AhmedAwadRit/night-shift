@@ -1,5 +1,43 @@
 # What is new
 
+## Demo 10, 2 January 2027
+
+Everything from the third brief. Since demo 9:
+
+**Something to lose**
+- Three lamps hang over the counter. A wrong thing dims one, something that hurts the customer puts one out, and so does a missed bus. Three right in a row light one again. Whoever puts out the last one gets you, each in their own way, and the night begins again. After that there is a candle on the counter that pays for one mistake.
+- Fourteen of those scenes, and they are bloody.
+- Whoever misses their bus no longer helps in the shop. They leave with a bad word for it, their taxi is €4, and a lamp goes out.
+
+**The whole shop, not just the front**
+- The Lodger moves in where nobody mops. Lamps flicker over there; clean it away before it gets close.
+- An inspector comes some nights and looks into the corners.
+- The fuse box, the drain and a fridge can break, and are mended by hand.
+- Odete leaves a card by the clock with the rule for tonight.
+
+**More to do with your hands**
+- Customers pay with real money and get change back, counted out of the till.
+- A microwave with buttons, a noodle bar, a slush machine and a waffle iron, beside coffee, hot dogs and sandwiches.
+- From night 4 some people want two or three things at once. A hand basket (to buy from then on) holds three, on your arm or on the counter.
+- If you haven't got something you can say so. It costs the sale and no lamp.
+
+**Who comes in**
+- Six new kinds of customer, among them a vampire the floor shows nothing of. Everybody has a habit to learn, and it goes into your notes.
+- The night of the convention, when people come dressed as monsters, and the full moon.
+
+**By day**
+- "You've unlocked:" before the day begins, on tags that say what each thing is and what it is for.
+- A shelf says what is on it, with a Replace button under each thing. Odete shows a newcomer round the panel.
+- What will be asked for tonight and isn't there stands first. Goods can be sold back, and Odete lends to whoever can't pay for it.
+- Colours have names. The smooth letters are gone.
+- "Your clerk" on the title opens a page of its own with what you have bought, and Escape goes back to the title.
+
+**From the two recordings of 2 January**
+- Putting something back has a key of its own (F), so nothing is stuck in your hands any more when there is room for two. The stockroom takes anything as well.
+- Over the shop floor only the brackets are left. The keys stand in one line at the bottom, and what a thing is comes on a small card at the right, when you press C.
+
+**Put right as well:** the clock hangs away from the curtain; the empty basket is carried back and goes through the curtain; the first lesson has the mop where it says it is; its pink arrow only shows while the note does; on a tall window the shop is in the picture by day.
+
 ## Demo 9 for Mac, 1 January 2027
 
 The same demo, for macOS 11 and later, on Intel Macs and on those with an Apple chip. Control, Command and F fills the screen, the trackpad scrolls the receipt and the credits. Older Intel Macs draw the picture in a simpler way that looks nearly the same; the game notices by itself.

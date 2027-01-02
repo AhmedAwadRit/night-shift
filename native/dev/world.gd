@@ -366,6 +366,10 @@ static func everything(turned: int) -> Save:
 	var deep := 0
 	var uid := 10
 	var goods := Data.PRODUCT_IDS.duplicate()
+	# And what is made by hand, which is on no such list.
+	for id: String in Data.PRODUCTS:
+		if not goods.has(id):
+			goods.append(id)
 	var kinds: Array = Data.FIXTURES.keys()
 	kinds.sort_custom(func(a: String, b: String) -> bool: return Data.FIXTURES[a].height > Data.FIXTURES[b].height)
 	for kind: String in kinds:

@@ -97,7 +97,8 @@ func _store() -> void:
 func _hang() -> void:
 	var s := _rich(1, 1)
 	check(not Daytime.hang(s, "poster_0", "n2"), "the N2 on the first night")
-	s.night = 12
+	# Whenever it is that the last of them comes: see unlocks.json.
+	s.night = 60
 	var was := s.money
 	check(Daytime.hang(s, "poster_0", "n2"), "the N2")
 	same(s.money, was - Data.DECOR.n2.price, "paid once")

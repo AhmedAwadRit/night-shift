@@ -62,6 +62,10 @@ func test_a_missed_bus_says_what_it_cost() -> void:
 	same(h.news.get_child_count(), 1, "one line")
 	check(h.news.get_child(0).text.contains(Ui.euro(4.0)), "with the money: %s" % h.news.get_child(0).text)
 	same(h.news.get_child(0).mark, "small_lamp_out", "and the lamp")
+	h.hear({"e": "strand", "g": q[1].guests[1], "fee": 4.0})
+	h.hear({"e": "strand", "g": q[1].guests[2], "fee": 4.0})
+	same([h.news.get_child_count(), h.pays._all.size()], [1, 1], "the others who missed it are on the same line, and the same ticket")
+	check(h.news.get_child(0).text.contains(Ui.euro(12.0)) and h.pays._all[0].text == Ui.euro(-12.0), "with all of the money: %s" % h.news.get_child(0).text)
 	h.news.forget()
 	h.hear({"e": "strand", "g": q[1].guests[0]})
 	same(h.news.get_child(0).text, Data.NOTICES.strand, "by the old rules they only stay")
@@ -225,3 +229,10 @@ func test_putting_back_has_its_own_key() -> void:
 	n.save.found.clear()
 	o = UiPrompt.describe(n)
 	same([o.key, o.more.size()], ["sorry", 0], "with full hands there is only that")
+
+
+## Once everybody is found the board shows who is on the next bus. The newcomers were missing there.
+func test_everybody_has_a_face_in_lamps() -> void:
+	for sp: String in Data.SPECIES_IDS + Data.NEWCOMERS:
+		if check(Ui.At.FACES.has(sp), "%s has one" % sp):
+			same(Ui.At.FACES[sp].slice(1).map(func(r: String) -> int: return r.length()), [7, 7, 7, 7, 7, 7, 7], "%s, seven by seven" % sp)

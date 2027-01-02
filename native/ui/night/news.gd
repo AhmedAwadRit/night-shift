@@ -21,6 +21,12 @@ class Strip:
 		_ink = UiInk.lay(text, "label", wide - 14.0 - _before())
 		size = Vector2(wide, maxf(_ink.size.y + 15.0, 0.0) + (34.0 if pictures else 0.0))
 
+	## The same line, and more of it has happened.
+	func reword(s: String) -> void:
+		text = s
+		lay(size.x)
+		queue_redraw()
+
 	func _before() -> float:
 		return 14.0 if warn or mark else 0.0
 

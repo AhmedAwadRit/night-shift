@@ -49,6 +49,8 @@ var _strip := Control.new()
 var _lip := Control.new()
 var _used: Dictionary[String, int] = {}
 var _tips: Array[Dictionary] = []
+## Who has just missed the bus: how many, for how much, and for how long another one still belongs to them.
+var _taxis := {"n": 0, "sum": 0.0, "t": 0.0}
 var _keys_was := ""
 var _mopping := false
 var _met := ""
@@ -104,6 +106,7 @@ func open(d: Dictionary) -> void:
 	hover = null
 	lesson = {"mark": {}, "skip": false}
 	_tips.clear()
+	_taxis = {"n": 0, "sum": 0.0, "t": 0.0}
 	_used.clear()
 	till.hold(night.save.money, true)
 	board.refresh(night, true)
@@ -207,6 +210,7 @@ func _process(dt: float) -> void:
 		if _tips[i].t <= 0.0:
 			till.ring(_tips[i].what, _tips[i].sum)
 			_tips.remove_at(i)
+	_taxis.t -= dt
 	if _coming > 0.0:
 		_coming -= dt
 		speech.visible = false
@@ -517,9 +521,21 @@ func hear(e: Dictionary) -> void:
 			# They want the money for a taxi. By the old rules there is no fee, and they stay.
 			var fee: float = e.get("fee", 0.0)
 			if fee:
-				pays.pay(Vector3(e.g.x, 1.5, e.g.z), -fee)
-				till.ring("TAXI", -fee)
-				tell("%s. Taxi: %s." % [_word("lamp", "missed"), Ui.euro(fee)], [], true)
+				# Whoever got off together has missed it together: one bill for all of them.
+				if _taxis.t <= 0.0:
+					_taxis = {"n": 0, "sum": 0.0, "t": 2.0}
+				_taxis.n += 1
+				_taxis.sum += fee
+				var said := "%s. Taxi: %s." % [_word("lamp", "missed") if _taxis.n == 1 else _word("lamp", "missed_all") % _taxis.n, Ui.euro(_taxis.sum)]
+				till.ring("TAXI", -_taxis.sum)
+				if _taxis.n == 1:
+					pays.pay(Vector3(e.g.x, 1.5, e.g.z), -fee, "", 0.5, "taxi")
+					tell(said, [], true)
+					_taxis.says = news.get_child(-1)
+				else:
+					pays.more("taxi", -fee)
+					if is_instance_valid(_taxis.says):
+						_taxis.says.reword(said)
 			else:
 				tell(Data.NOTICES.strand, [], true)
 		"walkout":
