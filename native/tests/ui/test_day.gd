@@ -192,6 +192,31 @@ func test_one_button_gets_everything_that_will_be_asked_for() -> void:
 	check(UiScreen._named(d, "errands") == null, "and the button is gone")
 
 
+## The owner clicked "Get it" for a sandwich, and a fridge came.
+func test_furniture_is_bought_last() -> void:
+	var v := _beginner(300.0)
+	var fridge: SlotRef = null
+	for r in Shop.all_slots(v):
+		if r.kind == "fridge" and r.state.product == "sandwich":
+			fridge = r
+	if not check(fridge != null, "there is a place for sandwiches"):
+		return
+	# Water twice, sandwiches nowhere.
+	Shop.assign(v, fridge, "water")
+	fridge.state.qty = 3
+	v.stock.erase("sandwich")
+	var water: int = Stockroom.has(v, "water")
+	var n := v.fixtures.size()
+	await _open(3, 300.0, v)
+	var e: Dictionary = Errands.of(save).filter(func(q: Dictionary) -> bool: return q.id == "sandwich")[0]
+	same([e.instead, e.holder, snappedf(e.cost, 0.01)], ["water", "", snappedf(Stockroom.box_price("sandwich"), 0.01)], "a box, where there is water twice")
+	same(Errands.run(save, ["sandwich"]), ["sandwich"] as Array[String], "got")
+	same([save.fixtures.size(), save.ordered.get("sandwich", 0)], [n, 5], "and nothing else")
+	check(Shop.is_stocked(save, "sandwich") and Shop.is_stocked(save, "water"), "both have a place")
+	over(Stockroom.has(save, "water"), water, "what stood there is behind the curtain")
+	same(Errands.in_words([e]), "That buys a box of 5. The bottled water goes behind the curtain to make room.", "and the page says so")
+
+
 func test_never_an_empty_shelf_for_the_last_money() -> void:
 	await _open(3, 16.0, _beginner(16.0))
 	var n := save.fixtures.size()
@@ -292,9 +317,22 @@ func test_the_first_day_is_shown_around_once() -> void:
 	same(t.step, "replace", "then what is on it")
 	s.key("act")
 	await frames(8)
-	same([t.step, t.note.text], ["pick", UiTour.SAYS.white], "then what could be")
+	same(t.step, "pick", "then what could be")
+	# What is yellow, and that is what it says.
+	var yellow: bool = UiDay._first_good(d._scroll, "p.").look == "need"
+	var keep: UiGood = UiScreen._named(d, "keep")
+	same(t.note.text, UiTour.SAYS.yellow if yellow else UiTour.SAYS.keep if keep and keep.look == "need" else UiTour.SAYS.white, "what it says is what is there")
 	s.key("act")
 	await frames(8)
+	same([t.step, t.note.text], ["sell", UiTour.SAYS.sell], "then that it can be sold again")
+	t._t = UiTour.READS * 2.0
+	await frames(3)
+	same([t.step, t.note.text], ["order", UiTour.SAYS.order], "then where goods come from")
+	t._t = UiTour.READS * 2.0
+	await frames(3)
+	if not d.sel.is_empty():
+		s.key("back")
+		await frames(6)
 	for p: String in ["fittings", "kit", "look", "you"]:
 		same(t.step, p, "then the pages")
 		if p == "fittings":

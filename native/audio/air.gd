@@ -13,13 +13,12 @@ const Desk := preload("res://audio/desk.gd")
 const DOOR := Vector3(4.2, 1.0, 0.0)
 const CLOCK := Vector3(0.1, 2.3, 5.35)
 const ROAD := -5.6
-const VAN := Vector3(1.6, 1.0, -4.0)
+const VAN := Vector3(6.9, 1.0, -4.0)
 ## Small things the player may have put up: on the counter, and in the window.
 const ON_COUNTER := Vector3(1.35, 1.1, 4.5)
 const IN_WINDOW := Vector3(6.05, 1.55, 0.02)
-## Seconds before the boxes are in that the van turns up, and that its door opens.
-const DRAWS_UP := 5.6
-const OPENS := 1.1
+## Seconds before the van stands outside that it is heard.
+const DRAWS_UP := 4.4
 ## Where a bus stands, and the door people come out of.
 const BUS := Vector3(5.6, 1.0, -4.5)
 const COLD := {"fridge": ["fridge_start", "fridge_run", "fridge_stop", 2.0], "freezer": ["fridge_start", "freezer_run", "fridge_stop", 2.0]}
@@ -411,7 +410,7 @@ func _small_things(n: Variant, run: float) -> void:
 		_play("radio_hello", ON_COUNTER)
 
 
-## The van is heard before the boxes are in, and the curtain whenever the picture parts it.
+## The van is heard before it is seen, and the curtain whenever the picture parts it.
 func _goods(n: Variant) -> void:
 	var van: Variant = n.get("van")
 	var left: float = van.t if van else INF
@@ -419,11 +418,9 @@ func _goods(n: Variant) -> void:
 		_van = 0
 	elif _van < 1 and left < DRAWS_UP:
 		_van = 1
-		if left > DRAWS_UP - 1.0:
+		# It may have to wait for a bus to get out of its place, and is not heard twice.
+		if left > 0.2:
 			_play("van_in", VAN)
-	elif _van < 2 and left < OPENS:
-		_van = 2
-		_play("van_door", VAN)
 	if parted != _parted:
 		_parted = parted
 		_play("curtain", Vector3(0.2, 1.2, n.dm.d - 0.85), {} if parted else {"gain": 0.6, "pitch": 0.94})

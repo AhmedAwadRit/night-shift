@@ -7,7 +7,9 @@ extends Node
 #                 near     the bus alone            doors    its doors, close
 #                 road     from the title's side    nose, tail   its ends
 #                 stop, cars, far, high, title
+#                 van, van_play, van_back, van_load, van_nose, van_road   the wholesaler's van on the pavement
 #   --shut        doors shut                        --away   no bus     --cars   cars instead
+#   --open DEG    how far the van's rear doors stand open (0 to 100)      --unlit   its lamps out
 #   --trial       models from review/ where there are any, not the shipped ones
 #   --at X,H,Z,YAW,PITCH,V   any other place, called `here`
 
@@ -25,7 +27,14 @@ const VIEWS := {
 	far = {target = Vector3(4.3, 1.4, -9.0), yaw = 28.0, pitch = 22.0, view = 11.0},
 	high = {target = Vector3(4.1, 1.0, -4.5), yaw = 28.0, pitch = 40.0, view = 9.5},
 	title = {target = Vector3(4.4, 2.15, 0.0), yaw = 192.0, pitch = 5.0, view = 7.6},
+	van_play = {},
+	van = {target = Vector3(3.2, 0.8, -1.7), yaw = 28.0, pitch = 35.0, view = 4.0},
+	van_back = {target = Vector3(1.7, 0.9, -1.7), yaw = 236.0, pitch = 24.0, view = 3.6},
+	van_load = {target = Vector3(1.4, 1.0, -1.7), yaw = 272.0, pitch = 14.0, view = 2.4},
+	van_nose = {target = Vector3(4.2, 0.8, -1.7), yaw = 58.0, pitch = 18.0, view = 3.2},
+	van_road = {target = Vector3(3.2, 0.8, -1.7), yaw = 192.0, pitch = 12.0, view = 3.6},
 }
+const VAN := Vector3(3.2, 0.0, -1.7)
 
 var stage: Stage
 var screen := SubViewport.new()
@@ -35,6 +44,8 @@ var shut := false
 var away := false
 var cars := false
 var trial := false
+var open := 0.0
+var unlit := false
 var here := {}
 
 
@@ -52,6 +63,8 @@ func _ready() -> void:
 			"--away": away = true
 			"--cars": cars = true
 			"--trial": trial = true
+			"--open": open = float(a[i + 1])
+			"--unlit": unlit = true
 			"--at":
 				var p := a[i + 1].split_floats(",")
 				here = {target = Vector3(p[0], p[1], p[2]), yaw = p[3], pitch = p[4], view = p[5]}
@@ -88,7 +101,16 @@ func shoot(v: String) -> void:
 				var c := put("street/car_%d" % i)
 				c.position = Vector3(-2.6 + 4.6 * i, -0.12, -7.75)
 				c.rotation.y = PI
-	if not away and v != "cars" and not cars:
+	if v.begins_with("van"):
+		shell.visible = not v in ["van", "van_nose"]           # else one looks through the shop window
+		var van := put("street/van")
+		van.position = VAN
+		for i in 2:
+			(van.find_child("back_%d" % i, true, false) as Node3D).rotation.y = deg_to_rad(-open if i else open)
+		if unlit:
+			for id in ["body", "blink"]:
+				(van.find_child(id, true, false) as GeometryInstance3D).set_instance_shader_parameter("glow", 0.0)
+	elif not away and v != "cars" and not cars:
 		var bus := put("street/bus")
 		bus.position = Vector3(4.1, 0, -4.55)
 		if not shut:

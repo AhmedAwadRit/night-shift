@@ -10,22 +10,25 @@ const KNOWN := "shop-tour"
 ## Seconds something stays that is only there to be read.
 const READS := 5.0
 const SAYS := {
-	"need": "They’ll want these tonight and there are none. [b]Get[/b] buys a box of each, and a shelf for it.",
+	"need": "They’ll want this tonight and there is none. That button gets it. Under it is what you’d be paying for.",
 	"lend": "There isn’t enough in the till. Borrow it from me. You’d do the same.",
 	"back": "Back to your shelves a moment.",
 	"shelf": "This is what’s out on your shelves. Open one.",
 	"replace": "That’s one shelf, and what’s on it. [b]Replace[/b] puts something else there. Go on.",
 	"fill": "That’s one shelf, and there’s nothing on it. Put something there.",
 	"yellow": "Yellow is what somebody will want tonight. Take one of those, or keep what’s there.",
-	"white": "What they’ll want tonight would be yellow. Take anything, or keep what’s there.",
+	"keep": "Yellow is what somebody will want tonight. This is one, so keep it. Nothing else here is needed.",
+	"white": "Nobody will miss anything from here tonight. Take what you like, or keep what’s there.",
+	"sell": "Bought the wrong thing? [b]Sell[/b] pays back all you gave for it, any day. And [b]Undo[/b] takes back whatever you did last.",
+	"order": "[b]Order[/b] is where goods come from, in boxes of five. The van brings them when you go in. What you have too much of goes back there too, for a bit less.",
 	"fittings": "[b]Fittings[/b]: more shelves, fridges, machines. Have a look.",
 	"kit": "[b]Upgrades[/b]: a wider mop, a better floor, more room.",
 	"look": "[b]Look[/b]: the walls, the floor, the sign. They tip better when it’s nice.",
-	"you": "[b]You[/b]: apron, hair, a hat. Nobody’s checking. I am.",
+	"you": "[b]You[/b]: apron, hair, a hat. And yes, the floor shows the apron and nobody in it. It always has. Leave it be.",
 	"money": "That’s your money. Everything comes out of it, the next box of water too.",
 	"open": "And that’s the way in. Order first if you’re running low.",
 }
-const STEPS: Array[String] = ["need", "shelf", "replace", "pick", "fittings", "kit", "look", "you", "money", "open"]
+const STEPS: Array[String] = ["need", "shelf", "replace", "pick", "sell", "order", "fittings", "kit", "look", "you", "money", "open"]
 
 ## Seen, or put aside.
 signal over
@@ -38,6 +41,8 @@ var _t := 0.0
 ## What was already so when this step began has to be read at least.
 var _early := false
 var _aimed := ""
+## They have had a look at the supplier's list.
+var _ordered := false
 
 
 static func wanted(d: Dictionary) -> bool:
@@ -82,6 +87,7 @@ func _go(s: String) -> void:
 func _process(dt: float) -> void:
 	# Nothing of it while there is a card or a letter in front, or something in the air.
 	if step == "over" or _day.covered or not _day._built:
+		_ordered = _ordered or step == "order"
 		return
 	if not step:
 		_go(STEPS[0])
@@ -110,6 +116,10 @@ func _done() -> bool:
 			return _day.sel.get("swap", false)
 		"pick":
 			return not _day.sel.get("swap", false)
+		"sell":
+			return _t > READS * 1.6 or _t > 1.0 and _day.sel.is_empty()
+		"order":
+			return _ordered or _t > READS * 1.8
 		"money":
 			return _t > READS
 		"open":
@@ -139,8 +149,16 @@ func _now() -> Dictionary:
 			return {"say": SAYS.replace if (b as UiTicket).look == "ticket" else SAYS.fill, "at": "swap.%d" % _day.sel.index, "side": 2}
 		"pick":
 			var first := UiDay._first_good(_day._scroll, "p.")
-			var need: bool = first and first.look == "need"
-			return {"say": SAYS.yellow if need else SAYS.white, "at": str(first.get_meta("spot")) if first else "", "side": 0}
+			var keep: UiGood = UiScreen._named(_day, "keep")
+			if first and first.look == "need":
+				return {"say": SAYS.yellow, "at": str(first.get_meta("spot")), "side": 0}
+			if keep and keep.look == "need":
+				return {"say": SAYS.keep, "at": "keep", "side": 0}
+			return {"say": SAYS.white, "at": str(first.get_meta("spot")) if first else "", "side": 0}
+		"sell":
+			return {"say": SAYS.sell, "at": "sell" if on_shelf else "undo", "side": 0}
+		"order":
+			return {"say": SAYS.order, "at": "order" if _day.sel.is_empty() else "back", "side": 0}
 		"money":
 			return {"say": SAYS.money, "at": "till", "side": 1, "tip": Vector2(0.8, 0.66)}
 		"open":

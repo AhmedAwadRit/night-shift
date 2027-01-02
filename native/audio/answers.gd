@@ -15,7 +15,7 @@ const TERMINAL := Vector3(1.7, 1.1, 0.0)
 const DOOR := Vector3(4.2, 1.0, 0.0)
 const STOP := Vector3(4.4, 1.0, -3.2)
 const BUS := Vector3(5.6, 1.0, -4.5)
-const VAN := Vector3(1.6, 1.0, -4.0)
+const VAN := Vector3(6.9, 1.0, -4.0)
 
 ## What each thing for sale is, in the hand.
 const GOODS := {
@@ -196,9 +196,12 @@ func event(e: Variant) -> void:
 			# The card is down half a second after the clerk has reached for it, see World.
 			play("punch_clock", field(e, "at"), {"delay": 0.5})
 			play("unlock", DOOR, {"delay": 2.1})
-		"van":
-			if not field(e, "on", false):
-				_unload(int(field(e, "n", 5)), field(e, "at"))
+		"van-here":
+			play("van_door", VAN, {"delay": 0.15})
+		"delivered":
+			play("crate_set", Vector3(float(field(e, "x", 3.0)), 0.3, float(field(e, "z", 0.3))), {"gain": 0.65, "pitch": 1.0 + 0.05 * int(field(e, "level", 0))})
+		"van-goes":
+			play("van_out", VAN)
 		"take":
 			_from_shelf(ref, at)
 			handle("pick", field(e, "id", ""), at)
@@ -353,13 +356,6 @@ func event(e: Variant) -> void:
 				play("trust")
 		"dawn":
 			play("dawn")
-
-
-## The boxes off the van, one on the other, and it drives away. Its coming was heard already (air.gd).
-func _unload(pieces: int, at: Variant) -> void:
-	for i in clampi(ceili(pieces / 5.0), 1, 4):
-		play("crate_set", at, {"delay": 0.1 + i * 0.36, "gain": 0.65 - 0.1 * i, "pitch": 1.0 + 0.05 * i})
-	play("van_out", VAN, {"delay": 2.3})
 
 
 ## A glass door or a lid comes first, if there is one.

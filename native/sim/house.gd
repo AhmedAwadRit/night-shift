@@ -244,7 +244,7 @@ func punched() -> void:
 
 ## A bus has pulled in.
 func bus_in() -> void:
-	if tonight.has("boxes") and _n.boxes.any(func(b: GoodsBox) -> bool: return not Night.PILES.any(func(p: Vector2) -> bool: return b.x == p.x and b.z == _n.dm.d - p.y)):
+	if tonight.has("boxes") and _n.boxes.any(func(b: GoodsBox) -> bool: return not Delivery.by_door(b)):
 		_break("boxes")
 
 

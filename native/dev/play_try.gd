@@ -510,3 +510,57 @@ func _edges() -> void:
 		kit.key(at[2], false)
 		kit.key(KEY_SPACE, false)
 		await kit.frames(3)
+
+
+## The wholesaler's van: coming, boxes carried in, set down, and the same shop by day with the boxes still about.
+func _van() -> void:
+	await kit.start(["--night", "3", "--seed", "4", "--skill", "expert", "--set", "hints=false"], size)
+	await kit.in_mode("night")
+	await kit.read_all()
+	var n: Night = kit.app.mode.night
+	kit.app.save.money = 90.0
+	n.send_van({"water": 1, "socks": 1, "crisps": 2})
+	for what: String in ["comes", "out", "loads", "in", "sets", "back", "goes"]:
+		await kit.wait_for(func() -> bool: return n.porter.phase == what and (what != "comes" or n.porter.way() > 0.6) and (what != "in" or n.porter.z > -0.6) and (what != "sets" or n.porter.t > 0.2), what, 20.0)
+		await _snap(0.0)
+	await kit.wait_for(func() -> bool: return n.van.is_empty(), "all of it", 20.0)
+	await _snap(0.6)
+	kit.app.mode.rearrange()
+	await kit.in_mode("day")
+	await _snap(1.0)
+
+
+## The second evening as a new player has it: what is missing, a fridge, what could stand there, the supplier, themselves.
+func _shop() -> void:
+	await kit.start(["--day", "2", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("day")
+	await kit.read_all()
+	await _snap(0.8)
+	var p: UiDay = kit.app.ui.screen("day")
+	var s := kit.app.save
+	var fridge: SlotRef = Shop.all_slots(s).filter(func(r: SlotRef) -> bool: return r.state.product == "sandwich")[0]
+	p.sel = {"uid": fridge.uid, "index": fridge.index}
+	p._make()
+	await _snap(0.5)
+	p.sel = {"uid": fridge.uid, "index": fridge.index, "swap": true}
+	p._make()
+	await _snap(0.5)
+	p._tour._go("sell")
+	p.sel = {"uid": fridge.uid, "index": fridge.index}
+	p._make()
+	await _snap(0.8)
+	p._go_tab("shelves")
+	p._tour._go("order")
+	await _snap(0.8)
+	p._tour.stop()
+	kit.app.mode.heard("day", "order", {})
+	await _snap(0.8)
+	kit.app.ui.close("supplier")
+	p._go_tab("you")
+	await _snap(1.6)
+	# Sandwiches are out nowhere, and water is out twice.
+	p._go_tab("shelves")
+	Shop.assign(s, fridge, "water")
+	s.stock.erase("sandwich")
+	p.refresh({})
+	await _snap(0.5)

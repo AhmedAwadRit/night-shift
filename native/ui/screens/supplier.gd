@@ -1,7 +1,7 @@
 class_name UiSupplier
 extends UiScreen
 ## The wholesaler's list on the old computer: what there is, what it costs by the box, what one has already, and a list
-## that comes out of the printer. By day it comes before the next opening; once the clerk is in, the van brings it.
+## that comes out of the printer. By day the van is told to come in the evening; once the clerk is in, it comes at once.
 ##
 ## In: save, night (true: with the van), coming (a van is on its way).
 ## Out: order {cart: {id: boxes}}, send_back {id} (by day: a box of it goes back, at once), cancel (what has been ordered and not come yet), back.
@@ -396,7 +396,9 @@ class Paper:
 			_rows.resize(8)
 			_rows.append(["and %d more kinds" % rest.size(), "", "dim"])
 		if not many:
-			_rows.append(["Nothing on the list", "", "dim"])
+			# An empty list says how it is filled.
+			for words: String in ["+ puts a box of %d here." % Stockroom.BOX, "“Order” pays for it all,", "and a van brings it."]:
+				_rows.append([words, "", "dim"])
 		var goods := Stockroom.total(cart)
 		var van := Stockroom.EXPRESS if night and many else 0.0
 		_rows.append(["", "", "rule"])
@@ -408,7 +410,7 @@ class Paper:
 		_rows.append(["In the till", Ui.euro2(s.money), ""])
 		_rows.append(["Left after that", Ui.euro2(s.money - goods - van), "red" if goods + van > s.money + 0.001 else "sum"])
 		queue_redraw()
-		_note = "The van is on its way." if coming else "Not enough in the till." if goods + van > s.money + 0.001 else "It takes a minute. The boxes go by the curtain." if night else "Ordered already: %d boxes." % roundi(s.ordered.values().reduce(func(a: int, b: int) -> int: return a + b, 0) / float(Stockroom.BOX)) if s.ordered and not many else "It stands by the curtain before you open."
+		_note = "The van is on its way." if coming else "Not enough in the till." if goods + van > s.money + 0.001 else "The van takes a few seconds. The boxes go by the door." if night else "Ordered already: %d boxes." % roundi(s.ordered.values().reduce(func(a: int, b: int) -> int: return a + b, 0) / float(Stockroom.BOX)) if s.ordered and not many else "The van brings it when you go in."
 
 	var _note := ""
 

@@ -28,15 +28,20 @@ func show_all(boxes: Array[GoodsBox], dt: float, fresh := false) -> void:
 		if not _there.has(b):
 			var n := Models.get_one("fixtures", "crate")
 			add_child(n)
-			var by_curtain := b.x > 1.1 and b.x < 1.9
-			n.rotation.y = PI / 2.0 + [0.06, -0.09, 0.04][b.level % 3] if by_curtain else [0.12, -0.16, 0.07][b.level % 3]
+			var brought := Delivery.by_door(b)
+			n.rotation.y = turned(b.level) if brought else [0.12, -0.16, 0.07][b.level % 3]
 			_there[b] = n
-			_since[b] = LANDS if fresh or by_curtain else 0.0
+			_since[b] = LANDS if fresh or brought else 0.0
 		var q := _there[b]
 		_since[b] = minf(LANDS, _since[b] + dt)
 		q.visible = _since[b] >= LANDS
 		q.position = Vector3(b.x, b.level * HIGH, b.z)
 		fill(q, b.id, b.n)
+
+
+## How the driver leaves them.
+static func turned(level: int) -> float:
+	return [0.05, -0.07, 0.03][level % 3]
 
 
 func clear() -> void:

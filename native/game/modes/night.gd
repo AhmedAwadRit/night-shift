@@ -58,8 +58,6 @@ func enter() -> void:
 	coach.say.connect(hud.hint)
 	coach.reveal.connect(app.director.reveal)
 	_know(s)
-	if night.boxes:
-		coach.tip("boxes", Data.TIPS.boxes.text, Data.TIPS.boxes.secs)
 	app.sound.scene("night", s.night, Shop.count(s, "jukebox") > 0)
 	if app.auto and app.auto.skill:
 		bot = Bot.new(night, app.auto.skill, Rng.new(5))
@@ -614,18 +612,13 @@ func read(page := "") -> void:
 func search() -> void:
 	if bot:
 		return
-	var s: UiStockroom = app.ui.open("stockroom", {"save": night.save, "size": night.box_size()})
+	app.ui.open("stockroom", {"save": night.save, "size": night.box_size()})
 	app.came.emit("stockroom")
-	await app.wait(0.16)
-	if is_instance_valid(s) and app.ui.is_open("stockroom") and app.world.clerk:
-		app.world.clerk.visible = false
 
 
 func _out_again() -> void:
 	night.rummaging = false
 	app.ui.close("stockroom")
-	if app.world.clerk:
-		app.world.clerk.visible = true
 
 
 ## Whatever the clerk was busy with: the shop needs them now.
@@ -648,12 +641,14 @@ func order() -> void:
 	app.came.emit("supplier")
 
 
-## It is heard before it is seen.
+## It is heard before it is seen. What to do with what it brings is said once in full.
 func van(e: Dictionary) -> void:
 	if e.on:
 		coach.tip("van", Data.TIPS.van.text, Data.TIPS.van.secs)
-		return
-	coach.notice(Data.TIPS.van.here, 6.0)
+	elif app.save.taught.has("boxes"):
+		coach.notice(Data.TIPS.van.here, 6.0)
+	else:
+		coach.tip("boxes", Data.TIPS.boxes.text, Data.TIPS.boxes.secs)
 
 
 # ------------------------------------------------------------- before opening time
@@ -662,7 +657,7 @@ func van(e: Dictionary) -> void:
 func rearrange() -> void:
 	if not running() or night.phase != "prep" or app.changing:
 		return
-	night.put_down()
+	night.leave_as_it_is()
 	app.prepared = night
 	app.keep(true)
 	app.go(DayMode.new(app))

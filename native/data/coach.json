@@ -113,12 +113,12 @@
 	},
 	"TIPS": {
 		"van": {
-			"text": "The van’s on its way. It leaves the boxes by the curtain.",
-			"here": "That was the van. There are boxes by the curtain.",
+			"text": "The van’s on its way. The driver carries the boxes in and leaves them by the door.",
+			"here": "That was the delivery. The boxes are by the door.",
 			"secs": 6
 		},
 		"boxes": {
-			"text": "That’s the delivery, by the curtain. Carry a box to its shelf, or put it away for later.",
+			"text": "That’s the delivery, by the door. Putting it away is your job: carry each box behind the curtain, or straight to its shelf.",
 			"secs": 9
 		},
 		"earned": {
@@ -267,7 +267,7 @@
 			"floor": "Who they are, the floor knows."
 		},
 		"stock": {"name": "Stockroom", "text": "Everything that doesn’t fit on a shelf. Boxes come out of here, and empty baskets go back in."},
-		"computer": {"name": "Odete’s computer", "text": "Orders more of anything you sell. A van brings it."},
+		"computer": {"name": "Odete’s computer", "text": "Orders more of anything you sell. A van brings it, a few seconds later."},
 		"punch": {"name": "Punch clock", "text": "The night begins when you clock in, and not before."},
 		"phone": {"name": "Telephone", "text": "It only rings when it wants something."},
 		"card": {"name": "Card from Odete", "text": "Tonight’s rule is on it. It’s there for a reason."},

@@ -258,7 +258,7 @@ func kill(by: String, what: String, at: Variant = null) -> void:
 
 func event(e: Variant) -> void:
 	var what := String(Answers.field(e, "e", "")).replace("_", "-")
-	if what in ["tube", "salted", "clock-in", "van", "crate"] and _night and e is Dictionary and not (e as Dictionary).has("at"):
+	if what in ["tube", "salted", "clock-in", "crate"] and _night and e is Dictionary and not (e as Dictionary).has("at"):
 		e = (e as Dictionary).duplicate()
 		match what:
 			"tube":
@@ -269,8 +269,6 @@ func event(e: Variant) -> void:
 			"clock-in":
 				var p: PackedFloat64Array = PackedFloat64Array(_night.punch_clock())
 				e.at = Vector3(p[0], 1.2, p[1])
-			"van":
-				e.at = Vector3(1.5, 0.3, _night.dm.d - 0.4)
 			"crate":
 				_box(e)
 	_answers.event(e)

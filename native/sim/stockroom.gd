@@ -157,11 +157,11 @@ static func usual(s: Save, keep := 0.0) -> Dictionary:
 	return cart
 
 
-## What is for sale here and is nowhere: not on its shelf, not behind the curtain, not on its way.
+## What is for sale here and is nowhere: not on its shelf, not behind the curtain, not in a box on the floor, not on its way.
 static func gone(s: Save) -> Array[String]:
 	var out: Array[String] = []
 	for r in Shop.all_slots(s):
 		var id := r.state.product
-		if id and not Shop.is_machine(r.kind) and not out.has(id) and not shelves(s, id).out and not has(s, id) and not s.ordered.get(id, 0):
+		if id and not Shop.is_machine(r.kind) and not out.has(id) and not shelves(s, id).out and not has(s, id) and not s.ordered.get(id, 0) and not s.loose.get(id, 0):
 			out.append(id)
 	return out

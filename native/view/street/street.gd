@@ -41,6 +41,9 @@ const LANE := -7.75
 const CAR_FROM := 27.0
 const CAR_TO := -22.0
 const CAR_WAIT := [11.0, 38.0]
+## The van from the wholesaler's: from where, and how far its doors open.
+const VAN_FROM := -22.0
+const VAN_SWING := 1.7
 
 ## A car comes into sight. Its node, and how many seconds until it is in front of the shop.
 signal car_coming(car: Node3D, in_front: float)
@@ -76,6 +79,15 @@ var _alone := ""
 var _speed := 0.0
 var _tip := 0.0
 var _cars: Array[Dictionary] = []
+## The wholesaler's van: its node, its wheels, the two doors at the back and the lamps that flash while it stands.
+var _van: Node3D
+var _van_wheels: Array[Node3D] = []
+var _van_doors: Array[Node3D] = []
+var _van_blink: Array[GeometryInstance3D] = []
+var _van_load: Array[Node3D] = []
+var _van_way := 0.0
+var _van_phase := ""
+var _van_open := 0.0
 var _next := 9.0
 var _rng := RandomNumberGenerator.new()
 
@@ -213,6 +225,9 @@ func front(on: bool) -> void:
 func keep(n: Night) -> void:
 	_was_t = n.bus.t
 	_was_phase = n.bus.phase
+	if n.porter:
+		_van_way = n.porter.way()
+		_van_phase = n.porter.phase
 
 
 ## Nothing on the road but, sooner or later, a car.
@@ -225,11 +240,15 @@ func clear() -> void:
 	for c in _cars:
 		c.on = false
 		c.node.visible = false
+	if _van:
+		_van.visible = false
 
 
 func tick(n: Night, t: float, dt: float, between: float) -> void:
 	if n:
 		_drive(n, t, dt, between)
+		if n.porter and (n.porter.there() or _van and _van.visible):
+			_deliver(n.porter, t, dt, between)
 	elif _alone:
 		_by_itself(t, dt)
 	elif bus.visible:
@@ -285,6 +304,56 @@ func _drive(n: Night, t: float, dt: float, between: float) -> void:
 	for i in _leaves.size():
 		_leaves[i].rotation.y = (SWING if i % 2 else -SWING) * doors
 	_light(brakes, 1.0)
+
+
+## The van comes along the near lane like a bus, stands with its lamps flashing and the back open, and goes.
+func _deliver(d: Delivery, t: float, dt: float, between: float) -> void:
+	if not _van:
+		_get_van()
+	_van.visible = d.there()
+	if not d.there():
+		return
+	var k := lerpf(_van_way, d.way(), between) if d.phase == _van_phase else d.way()
+	var x := Delivery.STOP.x
+	if d.phase == "comes":
+		x = VAN_FROM + (x - VAN_FROM) * (1.0 - pow(1.0 - k, 2.4))
+	elif d.phase == "goes":
+		x += k * k * 30.0
+	var gone := x - _van.position.x
+	_van.position = Vector3(x, -0.12, Delivery.STOP.y)
+	for w in _van_wheels:
+		w.rotation.z -= gone / 0.3
+	_van_open = lerpf(_van_open, 1.0 if d.open() else 0.0, 1.0 - exp(-6.0 * dt))
+	for i in _van_doors.size():
+		_van_doors[i].rotation.y = (-VAN_SWING if i % 2 else VAN_SWING) * _van_open
+	for i in _van_load.size():
+		# What they have taken out is not in it any more. The last one goes with the last trip.
+		_van_load[i].visible = d.phase == "comes" or d.phase in ["out", "loads"] and not d.taken or i >= d.taken and d.more()
+	var lit := 1.0 if d.walks() and fmod(t, 0.9) < 0.45 else 0.12
+	for g in _van_blink:
+		g.set_instance_shader_parameter("glow", lit)
+
+
+func _get_van() -> void:
+	_van = Models.get_one("street", "van" if Models.real("street", "van") else "car_1")
+	_van.name = "Van"
+	_van.position = Vector3(VAN_FROM, -0.12, Delivery.STOP.y)
+	add_child(_van)
+	for n: Node3D in _van.find_children("wheel_*", "Node3D", true, false):
+		_van_wheels.append(n)
+	for id in ["back_0", "back_1"]:
+		var leaf := Models.part(_van, id)
+		if leaf:
+			_van_doors.append(leaf)
+	for i in 5:
+		var box := Models.part(_van, "load_%d" % i)
+		if box:
+			_van_load.append(box)
+	var flash := Models.part(_van, "blink")
+	if flash:
+		_glowing([flash], _van_blink)
+	for g: GeometryInstance3D in _van.find_children("*", "GeometryInstance3D", true, false):
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## There and back, and a moment's rest. The two are never quite together.

@@ -38,7 +38,10 @@ func enter() -> void:
 	var w := app.world
 	w.set_save(app.save)
 	w.front(false)
-	w.start_day()
+	var about: Array[GoodsBox] = []
+	if app.prepared:
+		about = app.prepared.boxes
+	w.start_day(0.24, about)
 	_panel = app.ui.open("day", {"save": app.save, "tab": "shelves", "tour": app.settings.value("hints")})
 	app.sound.scene("day", app.save.night)
 	_post = Post.due(app.save, app.poor)

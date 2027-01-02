@@ -116,6 +116,9 @@ static func mark(s: Save) -> Dictionary:
 	var out := {}
 	for k in ARRANGED:
 		out[k] = d.get(k)
+	if s.finite:
+		# Boxes standing about the shop are not behind the curtain yet.
+		out.stock = s.stock.duplicate()
 	return out
 
 

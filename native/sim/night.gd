@@ -49,13 +49,10 @@ const CLOCK_IN := 3.62
 const _CLOCK_WAS := 1.72
 ## The old computer on its board behind the counter, the same way.
 const COMPUTER := 2.72
-## Where boxes are left by the curtain: from the west wall and from the back wall. So many on top of each other.
-const PILES: Array[Vector2] = [Vector2(1.72, 0.34), Vector2(1.28, 0.34)]
+## So many boxes on top of each other.
 const STACK := 3
 ## Seconds for one piece from the box to the shelf.
 const PIECE := 0.17
-## How long the van takes, before opening time and after.
-const VAN := {"prep": 7.0, "shift": 40.0}
 const EARLY := 21 * 60 + 40.0
 ## Where the pavement goes out of sight at either end, and how far from the shopfront people walk on it.
 const FAR := {"west": -6.0, "east": 15.0, "path": -1.6}
@@ -184,8 +181,9 @@ var bench := {}
 var rummaging := false
 ## Boxes standing about the shop.
 var boxes: Array[GoodsBox] = []
-## {t, cart}: seconds until the van is here, and what is in it, as {id: pieces}.
+## {t, cart}: seconds until the van is here, and what of it has not been set down yet, as {id: pieces}. See Delivery.
 var van := {}
+var porter: Delivery
 ## What can go wrong besides customers. Each is null where the rules do without.
 var danger: Danger
 var lodger: Lodger
@@ -316,8 +314,12 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 			for x in range(maxi(0, floori(s.x - 1.3)), mini(dm.w - 1, floori(s.x + 1.3)) + 1):
 				_in_reach[z * dm.w + x].append(s)
 	if rules.finite:
-		unload(save.ordered)
-		save.ordered.clear()
+		porter = Delivery.new(self)
+		if save.ordered:
+			# Ordered by day. It turns up once there is somebody to let it in.
+			van = {"t": Delivery.AFTER, "cart": save.ordered.duplicate()}
+			save.ordered.clear()
+			_count_loose()
 	spots.resize(dm.spots)
 	tube_at = Shop.tube_spots(dm.w, dm.d)
 	tubes.resize(tube_at.size())
@@ -531,6 +533,38 @@ func resume(from: Night) -> void:
 			clerk.heading = from.clerk.heading
 	tally.stock = from.tally.stock
 	tally.mopped = from.tally.mopped
+	tally.van = from.tally.van
+	mop_at = from.mop_at
+	if from.van:
+		var cart: Dictionary = from.van.cart.duplicate()
+		for id: String in van.get("cart", {}):
+			cart[id] = cart.get(id, 0) + van.cart[id]
+		van = {"t": Delivery.AFTER, "cart": cart}
+	# Boxes stand where they stood, unless something else does by now.
+	for b in from.boxes:
+		if nav.open(floori(b.x), floori(b.z), true):
+			boxes.append(b)
+	for b in from.boxes:
+		if boxes.has(b):
+			continue
+		var at := Delivery.place(self) if b.n else {}
+		if at:
+			boxes.append(GoodsBox.new(b.id, b.n, at.x, at.z, at.level))
+		else:
+			Stockroom.put(save, b.id, b.n)
+	_count_loose()
+
+
+## The shop is going to be rearranged, and nothing in it is put away for that: whatever is in the clerk's arms is set
+## down, and if the driver is at it already, all of it stands by the door. A van that is not here yet comes afterwards.
+func leave_as_it_is() -> void:
+	if orders:
+		orders.put_away()
+	_empty_hands()
+	set_down()
+	if porter and porter.walks():
+		porter.hurry()
+	rummaging = false
 
 
 ## Where the clock that begins the night hangs, as [x, z].
@@ -692,6 +726,8 @@ func _run_bus(dt: float, skip: bool) -> void:
 	match b.phase:
 		"away":
 			b.wait -= slow
+			if porter and porter.in_the_way():
+				b.wait = maxf(b.wait, 1.3)
 			if skip and b.wait > 1.2 and (quiet() or not rules.walk_ins):
 				b.wait = maxf(1.2, _next_visit())
 			_send_visits()
@@ -1602,16 +1638,7 @@ func _fill(s: SlotRef) -> int:
 
 
 func _goods(dt: float) -> void:
-	if van:
-		van.t -= dt
-		if van.t <= 0.0:
-			var n := 0
-			var cart: Dictionary = van.cart
-			for id: String in cart:
-				n += cart[id]
-			van = {}
-			unload(cart)
-			_emit({"e": "van", "on": false, "n": n})
+	porter.step(dt)
 	var c := clerk
 	var s := c.filling
 	if not s:
@@ -1707,29 +1734,20 @@ func _on_top(b: GoodsBox) -> bool:
 	return not boxes.any(func(o: GoodsBox) -> bool: return o.x == b.x and o.z == b.z and o.level > b.level)
 
 
-## {id: pieces} as boxes by the curtain, with what its shelf needs most on top. What finds no room there goes behind it.
-func unload(cart: Dictionary) -> void:
+## Whatever its shelf needs most comes last.
+func by_need(cart: Dictionary) -> Array:
 	var ids := cart.keys()
 	var full := func(id: String) -> float:
 		var s := Stockroom.shelves(save, id)
 		return float(s.out) / s.room if s.room else 2.0
 	ids.sort_custom(func(a: String, b: String) -> bool: return full.call(a) > full.call(b))
-	for id: String in ids:
-		var left: int = cart[id]
-		while left > 0:
-			_pile_up(id, mini(left, Stockroom.BOX))
-			left -= Stockroom.BOX
-	_count_loose()
+	return ids
 
 
-func _pile_up(id: String, n: int) -> void:
-	for p in PILES:
-		var z := dm.d - p.y
-		var high := boxes.filter(func(b: GoodsBox) -> bool: return b.x == p.x and b.z == z).size()
-		if high < STACK:
-			boxes.append(GoodsBox.new(id, n, p.x, z, high))
-			return
-	Stockroom.put(save, id, n)
+## {id: pieces} as boxes by the door, without anybody bringing them. What finds no room there goes behind the curtain.
+func unload(cart: Dictionary) -> void:
+	van = {"t": 0.0, "cart": cart.duplicate()}
+	porter.hurry()
 
 
 ## Pays for {id: boxes} and sends for it. False if there is not enough money, or the van is out already.
@@ -1740,7 +1758,7 @@ func send_van(cart: Dictionary) -> bool:
 	var pieces := {}
 	for id: String in cart:
 		pieces[id] = cart[id] * Stockroom.BOX
-	van = {"t": VAN["prep" if phase == "prep" else "shift"], "cart": pieces}
+	van = {"t": Delivery.AFTER, "cart": pieces}
 	_count_loose()
 	_emit({"e": "van", "on": true})
 	return true
@@ -1753,6 +1771,7 @@ func _clear_away() -> void:
 		Stockroom.put(save, id, save.loose[id])
 	boxes.clear()
 	van = {}
+	porter = Delivery.new(self)
 	rummaging = false
 	clerk.crate = 0
 	clerk.empty = false
@@ -1989,6 +2008,9 @@ func offer(g: Guest) -> void:
 		return
 	if orders and orders.keeps(g, id, how, fresh):
 		return
+	if g.last:
+		# They had something from the list before. This is what goes over the counter now.
+		g.last = id
 	_takes(g, id, how, fresh)
 
 

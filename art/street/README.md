@@ -7,12 +7,14 @@ drives towards +x), h up, z towards the shop. Pavement 0, road −.12, kerb's ed
     python tools/native/bl.py art/street/bus.py ship       bus.glb
     python tools/native/bl.py art/street/stop.py ship      stop.glb
     python tools/native/bl.py art/street/cars.py ship      car_0.glb � car_3.glb
+    python tools/native/bl.py art/street/van.py ship       van.glb
     python tools/native/bl.py art/street/far.py ship       far.glb
     python tools/native/gd.py import                       the game reads imported copies
     python tools/native/gd.py shot <repository>/art/street/set.tscn --trial --view near --out x.png
 
 Without `ship` a model goes to `review/`, and `set.tscn --trial` shows it from there in the game's
-own light: `play near doors road nose tail mirror high stop cars far title`, `--shut`, `--away`, `--cars`.
+own light: `play near doors road nose tail mirror high stop cars far title
+van van_play van_back van_load van_nose van_road`, `--shut`, `--away`, `--cars`, `--open 97`, `--unlit`.
 
 | File | Draws |
 | --- | --- |
@@ -21,6 +23,7 @@ own light: `play near doors road nose tail mirror high stop cars far title`, `--
 | `wording.py` | every word, map and picture out here |
 | `stop.py` | shelter, pole with the 4, ticket machine, bin, lamp posts, drains, suitcase, far kerb and railing |
 | `cars.py` | saloon, van, estate, taxi: one list of measures each |
+| `van.py` | the wholesaler's van, with what it brings |
 | `far.py` | across the road, and the town behind the shop |
 
 ## The bus
@@ -53,6 +56,20 @@ camera sees it through the window, clear of the bus's door and of where people w
 
 Wheels have a radius of .3, because `street.gd` turns them so. The game sends up to four, so there are
 four: a missing one would be a plain box. Glass is painted: dark, two streaks and somebody's head.
+
+## The van
+
+`van.glb` brings what was ordered and stands before the shop, so it has more in it than the cars: 3,150
+triangles. Axes and wheels are theirs. In it:
+
+- `body`: its only `_emit` are the head and tail lamps, so `glow` on `body` dims those. `blink`: the four hazard lamps.
+- `back_0` (the shop's side) and `back_1`: origin at the hinge, foot of the door. They open outwards with
+  `rotation.y` **plus** for `back_0` and **minus** for `back_1`, up to 100°.
+- `load`, with `load_0` … `load_4`: one crate each, in the order in which they can be taken out.
+- A bent four-cornered face goes into `Faces` as two halves: the shade is measured on a copy that Blender halves its
+  own way, and what lies under that copy comes out as a dark patch.
+
+Who drives it is `art/people/driver.py`, `people/driver.glb`; not a `person_N`, or it would come in as a customer.
 
 ## Far
 

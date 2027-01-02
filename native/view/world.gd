@@ -98,7 +98,10 @@ var _ice: Ice
 var _people := Node3D.new()
 var _views: Dictionary[int, GuestView] = {}
 var _idle: Clerk
+var _porter: PorterView
 var _grime: Grime
+## The floor as it was before the clerk was put in the middle of it to be looked at.
+var _dry := PackedByteArray()
 var _machines: Array[SlotRef] = []
 var _front := false
 var _held_open := false
@@ -213,8 +216,9 @@ func _lay_floor() -> void:
 	stage.floor_look(f.kind, f.pals[st.floor_pal if st.floor_pal < f.pals.size() else 0], tier)
 
 
-## A tidy shop between nights, the clerk behind the counter. `light` is how light it is outside.
-func start_day(light := 0.24) -> void:
+## A tidy shop between nights, the clerk behind the counter. `light` is how light it is outside. `about`: boxes that stand
+## about because somebody is only rearranging things before opening time.
+func start_day(light := 0.24, about: Array[GoodsBox] = []) -> void:
 	end_night()
 	# Goods that are counted are shown as they are.
 	planned = not _save.finite
@@ -228,7 +232,9 @@ func start_day(light := 0.24) -> void:
 	var r := Rng.new(3)
 	for i in 4:
 		g.splash(r.range(2, dm.w), r.range(1, dm.d), 0.8, 0.08, 0.0, r)
+	_dry = PackedByteArray()
 	_show_floor(g)
+	_boxes.show_all(about, 0.0, true)
 	_idle = Clerk.new()
 	_idle.x = IDLE_AT.x
 	_idle.z = IDLE_AT.y
@@ -273,6 +279,9 @@ func end_night() -> void:
 		clerk.queue_free()
 		clerk = null
 	_tonight.clear()
+	if _porter:
+		_porter.queue_free()
+		_porter = null
 	night = null
 	_idle = null
 	planned = false
@@ -365,6 +374,8 @@ func keep() -> void:
 	if not night:
 		return
 	_street.keep(night)
+	if _porter and night.porter:
+		_porter.was = Vector2(night.porter.x, night.porter.z)
 	if clerk:
 		clerk.was = Vector2(night.clerk.x, night.clerk.z)
 	for id: int in _views:
@@ -392,6 +403,7 @@ func update(dt: float, shown := -1.0, between := 1.0) -> void:
 			if clerk._crate and night.rules.finite:
 				Boxes.fill(clerk._crate, night.clerk.box, night.clerk.crate)
 		_boxes.show_all(night.boxes, dt)
+		_delivered(dt, between)
 		_things()
 	elif clerk and _idle and not kill:
 		clerk.was = IDLE_AT
@@ -413,6 +425,21 @@ func update(dt: float, shown := -1.0, between := 1.0) -> void:
 	stage.close_up(_deep)
 	_stand()
 	fx.tick(dt)
+
+
+## Whoever brings the boxes, while they are out of their van.
+func _delivered(dt: float, between: float) -> void:
+	var d := night.porter
+	if not d or not d.walks():
+		if _porter:
+			_porter.queue_free()
+			_porter = null
+		return
+	if not _porter:
+		_porter = PorterView.new()
+		_people.add_child(_porter)
+		_porter.was = Vector2(d.x, d.z)
+	_porter.tick(d, dt, between)
 
 
 ## Do this in so many seconds of the shop's time, unless one of `whose` has gone by then: then
@@ -457,6 +484,8 @@ func _outside(dt: float, between: float) -> void:
 		for g in night.guests:
 			if g.state != "riding" and absf(g.x - Night.DOOR_X) < 1.2 and absf(g.z) < 1.25:
 				near = true
+		var d := night.porter
+		near = near or d and d.walks() and absf(d.z) < 1.25 and absf(d.x - Night.DOOR_X) < 1.2
 		var c := night.clerk
 		near = near or c.outside and absf(c.z) < 1.3 and absf(c.x - Night.DOOR_X) < 1.4
 		_shell.at_curtain(_from_curtain())
@@ -978,9 +1007,20 @@ func till_place() -> Vector3:
 
 
 ## The clerk by day: put somewhere to be looked at, turned this way. Nothing: back behind the counter.
+## There the floor is wet: dry lino tears a reflection to pieces, and this one is odd enough whole.
 func pose_clerk(at := {}) -> void:
 	if not _idle or not clerk:
 		return
+	if _dry:
+		_grime.data = _dry
+		_dry = PackedByteArray()
+		_grime.changed = true
+	if at:
+		_dry = _grime.data.duplicate()
+		var way := Vector2(sin(at.get("heading", 0.0)), cos(at.get("heading", 0.0)))
+		for i in 6:
+			_grime.mop(at.x + way.x * i * 0.42, at.z + way.y * i * 0.42, 0.95, 1.0)
+		_grime.changed = true
 	_idle.x = at.get("x", IDLE_AT.x)
 	_idle.z = at.get("z", IDLE_AT.y)
 	_idle.heading = at.get("heading", PI / 2.0)

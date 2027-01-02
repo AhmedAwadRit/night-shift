@@ -113,12 +113,15 @@ func test_boxes() -> void:
 	same([n.clerk.crate, n.boxes.size()], [2, 0], "and taken up again")
 	n.interact({"kind": "stock"})
 	same([n.clerk.crate, Stockroom.has(s, "water")], [0, 2], "what is left goes back")
-	n.unload({"socks": 40})
-	same([n.boxes.size(), Stockroom.has(s, "socks")], [6, 15], "no more by the curtain than there is room for")
-	n.interact({"kind": "box", "box": n.boxes[2]})
-	same(n.boxes.filter(func(b: GoodsBox) -> bool: return b.level == 2).size(), 1, "the pile is one lower")
+	n.unload({"socks": 200})
+	same(n.boxes.slice(0, 4).map(func(b: GoodsBox) -> int: return b.level), [0, 0, 0, 0], "beside each other first")
+	var put := n.boxes.size()
+	check(put >= 12 and put % Night.STACK == 0, "as many by the door as there is room for: %d" % put)
+	same(Stockroom.has(s, "socks"), 205 - put * Stockroom.BOX, "and the rest is behind the curtain")
+	n.interact({"kind": "box", "box": n.boxes[0]})
+	same(n.boxes.filter(func(b: GoodsBox) -> bool: return b.level == 2).size(), put / Night.STACK - 1, "the pile is one lower")
 	n.put_down()
-	same([n.boxes.size(), Stockroom.has(s, "socks")], [0, 45], "everything away")
+	same([n.boxes.size(), Stockroom.has(s, "socks")], [0, 205], "everything away")
 
 
 func test_ordering() -> void:
@@ -159,7 +162,8 @@ func test_moving_a_shelf_loses_nothing() -> void:
 	same([Stockroom.has(s, "sandwich"), s.money], [10, money + price], "and the sandwiches, when their fridge is sold")
 
 
-## The whole way with the keys: ordered by day, carried from the curtain to its shelf, another box from behind it.
+## The whole way with the keys: ordered by day, brought by the van, carried from the door to its shelf, another box from
+## behind the curtain.
 func test_with_the_keys() -> void:
 	await start(["--day", "3", "--seed", "4", "--skill", "expert"])
 	await in_mode("day")
@@ -192,7 +196,13 @@ func test_with_the_keys() -> void:
 	await read_all()
 	app.mode.ropes(false)
 	var n: Night = app.mode.night
-	same([n.boxes.size(), s.ordered.size()], [1, 0], "it stands by the curtain")
+	same([n.boxes.size(), s.ordered.size(), n.van.cart], [0, 0, {"water": 5}], "it is in the van")
+	app.switches.fast = 4.0
+	await wait_for(func() -> bool: return n.porter.walks(), "the driver gets out", 15.0)
+	await wait_for(func() -> bool: return app.world._porter != null, "and can be seen", 5.0)
+	await wait_for(func() -> bool: return n.boxes.size() == 1, "a box by the door", 15.0)
+	check(Delivery.by_door(n.boxes[0]) and n.van.is_empty(), "where they belong, and that was all")
+	app.switches.fast = 1.0
 	same(n.boxes[0].id, "water", "water")
 	n.walk_to(0.0, 0.0, {"kind": "box", "box": n.boxes[0]})
 	await wait_for(func() -> bool: return n.clerk.box == "water", "carried", 15.0)
@@ -213,11 +223,11 @@ func test_with_the_keys() -> void:
 	Stockroom.put(s, "socks", 10)
 	n.walk_to(0.0, 0.0, {"kind": "stock"})
 	await on_screen("stockroom", 15.0)
-	await wait_for(func() -> bool: return not app.world.clerk.visible, "nobody sees the clerk behind the curtain", 3.0)
+	await app.wait(0.4)
+	check(app.world.clerk.visible, "the clerk stands at the curtain meanwhile")
 	await tap_key(KEY_E)
 	await wait_for(func() -> bool: return not app.ui.is_open("stockroom"), "out again", 5.0)
 	same([n.clerk.box, n.clerk.crate, Stockroom.has(s, "socks")], ["socks", 5, 5], "with a box")
-	check(app.world.clerk.visible, "and there again")
 	n.walk_to(0.0, 0.0, {"kind": "computer"})
 	await on_screen("supplier", 15.0)
 	var money := s.money

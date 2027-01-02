@@ -458,9 +458,15 @@ func _wanted(col: VBoxContainer, s: Save) -> void:
 	for e in todo:
 		sum += e.cost
 	if can.n:
-		var words := "Get it" if todo.size() == 1 else "Get both" if can.n == 2 and todo.size() == 2 else "Get all %d" % todo.size() if can.n == todo.size() else "Get %d of them" % can.n
+		var words := _get_words(todo[0]) if todo.size() == 1 else "Get both" if can.n == 2 and todo.size() == 2 else "Get all %d" % todo.size() if can.n == todo.size() else "Get %d of them" % can.n
 		_wide_ticket(col, words, Ui.euro(can.cost) if can.cost else "", "errands", "need", func() -> void: act("put_right", {"ids": todo.map(func(e: Dictionary) -> String: return e.id)}),
-			{"text": "A shelf where one is needed, and a box of each. The boxes stand by the curtain before you open.", "sum": "There is %s in the till." % Ui.euro2(s.money)})
+			{"text": "What they’ll ask for tonight, with a place for it. The van brings the boxes when you go in.", "sum": "There is %s in the till." % Ui.euro2(s.money)})
+		# What the sum is for, where it cannot be missed.
+		if can.n == todo.size():
+			var what := UiWords.new(Errands.in_words(todo), "small", Ui.LIGHT, wide() - 44.0)
+			what.size_flags_horizontal = SIZE_EXPAND_FILL
+			what.name = "ErrandsSay"
+			col.add_child(what)
 	if can.n < todo.size() and sum > s.money + 0.001:
 		var short := Daytime.need(s) - s.money if lends else sum - s.money
 		var say := UiWords.new("You’re %s short for tonight. %s" % [Ui.euro(snappedf(short, 0.01)),
@@ -480,10 +486,20 @@ func _wanted(col: VBoxContainer, s: Save) -> void:
 		if e.box:
 			parts.append("a box of %d, %s" % [Stockroom.BOX, Ui.euro(e.box)])
 		var info := {"name": p.name, "text": "You need %s." % " and ".join(parts) if parts else "There is some behind the curtain. It only has to go out.", "sum": "It sells for %s." % Ui.euro(p.price)}
+		if e.instead:
+			info.text += " It goes where the %s is now." % Data.PRODUCTS[e.instead].name.to_lower()
 		if not e.room:
 			info = {"name": p.name, "text": "Needs %s, and there is no room for one. Move or sell something first." % _a(Data.FIXTURES[e.holder].name), "warn": true}
 		var g := _good(a, "m." + e.id, p.name, "item_" + e.id, Ui.euro(e.cost) if e.cost else "Put it out", "need", info, act.bind("put_right", {"ids": [e.id]}), e.cost if e.room and e.cost else -1.0)
 		g.shut = not e.room
+
+
+## For a single thing the button says what is bought, so that nobody gets a fridge who wanted a sandwich.
+static func _get_words(e: Dictionary) -> String:
+	if e.holder:
+		var what := Data.FIXTURES[e.holder].name.to_lower()
+		return "Buy %s and a box of it" % _a(what) if e.box else "Buy %s for it" % _a(what)
+	return "Order a box of it" if e.box else "Put it out"
 
 
 static func _a(what: String) -> String:
@@ -572,7 +588,7 @@ func _one(col: VBoxContainer, s: Save) -> bool:
 	for from in range(0, slots.size(), row):
 		var both := VBoxContainer.new()
 		both.mouse_filter = MOUSE_FILTER_IGNORE
-		both.add_theme_constant_override("separation", 1)
+		both.add_theme_constant_override("separation", 6)
 		col.add_child(both)
 		var a := UiShelf.new(row)
 		both.add_child(a)
@@ -654,14 +670,20 @@ func _swap(col: VBoxContainer, s: Save) -> bool:
 	for r in Shop.all_slots(s):
 		if r.uid == sel.uid and r.index == sel.index:
 			var now := r.state.product
-			var need := Shop.wanted_by(s.night)
-			var yellow := Data.PRODUCT_IDS.any(func(id: String) -> bool: return need.has(id) and not Shop.is_stocked(s, id) and Shop.keeps_in(r.kind, id))
+			var need := Shop.wanted_by(s.night, s.finite)
+			var yellow := _only_here(s, r) or Data.PRODUCT_IDS.any(func(id: String) -> bool: return need.has(id) and not Shop.is_stocked(s, id) and Shop.keeps_in(r.kind, id))
 			_head(col, "Instead of %s" % Data.PRODUCTS[now].name if now else "What goes here",
-				"Yellow: wanted tonight, and not out yet" if yellow else "All they’ll want from here is out already")
+				"Yellow: wanted tonight" if yellow else "All they’ll want from here is out already")
 			_range(col, s, r)
 			return true
 	sel = {}
 	return false
+
+
+## What stands in this place will be asked for tonight, and is out nowhere else.
+static func _only_here(s: Save, at: SlotRef) -> bool:
+	var id := at.state.product
+	return id != "" and Shop.wanted_by(s.night, s.finite).has(id) and Shop.all_slots(s).all(func(r: SlotRef) -> bool: return r.state.product != id or r.uid == at.uid and r.index == at.index)
 
 
 ## Nothing is changed: back to the shelf.
@@ -683,7 +705,7 @@ func _put(at: SlotRef, id: String) -> void:
 
 ## Everything that could stand in one place: what stands there now, what is needed, what is not out, the rest, and nothing.
 func _range(col: VBoxContainer, s: Save, at: SlotRef) -> void:
-	var need := Shop.wanted_by(s.night)
+	var need := Shop.wanted_by(s.night, s.finite)
 	var ranks: Array[Array] = [[], [], []]
 	for id in Data.PRODUCT_IDS:
 		if Data.PRODUCTS[id].night <= s.night and id != at.state.product and Shop.keeps_in(at.kind, id):
@@ -693,7 +715,11 @@ func _range(col: VBoxContainer, s: Save, at: SlotRef) -> void:
 	col.add_child(a)
 	var now := at.state.product
 	if now:
-		_good(a, "keep", Data.PRODUCTS[now].name, "item_" + now, "Keep it", "mint", _about(now, at.kind), _no_swap)
+		var wanted := _only_here(s, at)
+		var about := _about(now, at.kind)
+		if wanted:
+			about.text = "They’ll ask for this tonight, and it’s out nowhere else. " + about.text
+		_good(a, "keep", Data.PRODUCTS[now].name, "item_" + now, "Wanted. Keep it" if wanted else "Keep it", "need" if wanted else "mint", about, _no_swap)
 	for k in 3:
 		for id: String in ranks[k]:
 			var note := "Wanted" if k == 0 else "Sells itself" if k == 1 and Data.IMPULSE.has(id) else "Already out" if k == 2 else ""
@@ -866,7 +892,7 @@ func _hook(col: VBoxContainer, s: Save, hook: String) -> void:
 
 ## What there is to change, each with what it is now.
 func _you(col: VBoxContainer, s: Save) -> void:
-	_head(col, "Apron")
+	_head(col, "Apron", "All the floor has ever shown of you")
 	_dots(col, "a", Data.APRONS, s.style.apron, func(c: String) -> void: act("style", {"apron": c}))
 	if not Wardrobe.parts():
 		return
@@ -1001,7 +1027,8 @@ func _delivery() -> Dictionary:
 	if low:
 		return {"text": "Running low on %s. Order more before you go in." % _and(low), "warn": not s.ordered}
 	if s.ordered:
-		return {"text": "%d boxes will be standing by the curtain." % _boxes(s.ordered)}
+		var n := _boxes(s.ordered)
+		return {"text": "%s ordered. The van brings %s when you go in." % ["One box is" if n == 1 else "%d boxes are" % n, "it" if n == 1 else "them"]}
 	return {"text": "There is enough of everything, on the shelves or behind the curtain."}
 
 
