@@ -11,6 +11,10 @@ Another friend played. Too little time, they said, and the clues about what a cr
 - The card by the clock is the first page of the same notes, and can be read all night. Before, only until opening.
 - The first wrong guess with each kind of customer costs no light. What hurts them still costs a whole lamp.
 
+**Checked:** the tests around what changed here. In the Windows program a bot played nights 1, 2 and 7 and served everybody. GitHub's Macs played it unseen, on an Intel Mac and an Apple chip (macOS 15), with the Intel half on an Apple chip (macOS 15) and on macOS 26: title, first night, a day, a later night, and all of night 3 with everybody served.
+
+**Not checked:** whether the clues are clear and the time feels right to a person, since the bot knows the answers; macOS 11 to 14, and a real Mac with somebody at it; sound by ear; a controller and a trackpad by hand.
+
 ## Demo 11, 2 January 2027
 
 Somebody played demo 10, heard the telephone ring and had no idea where it was.

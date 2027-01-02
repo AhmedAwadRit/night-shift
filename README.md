@@ -2,7 +2,7 @@
 
 You work nights in the shop at Bay 4 of a bus terminus. The people who get off the night buses look ordinary. Mop the floor and look down.
 
-**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-10/NightShift-Windows.zip)** (169 MB) or **[for Mac](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-10/NightShift-Mac.dmg)** (195 MB), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. This is demo 10, an early version. There is blood in it.
+**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-12/NightShift-Windows.zip)** (169 MB) or **[for Mac](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-12/NightShift-Mac.dmg)** (195 MB), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. This is demo 12, an early version. There is blood in it.
 
 ![The shop with a clean floor. Ordinary people in coats stand at the counter. The floor below them shows a beetroot, a moth, a dinosaur skeleton and a creature made of water.](site/pictures/floor-clean.webp)
 
@@ -20,7 +20,11 @@ A clean floor is a mirror, and the mirror shows what your customers really are. 
 
 So you mop, look down, work out who you are serving, and fetch the right thing before their bus leaves. Mud hides the reflection, and where nobody mops for long, something moves in.
 
-Three lamps hang over the counter. A wrong item dims one. Something that hurts the customer puts one out, and so does a missed bus. Three right in a row light one again. Whoever puts out the last one gets you, each of them in their own way, and the night starts again. Those scenes are bloody.
+Odete leaves you notes about everybody: how to tell them, what hurts them, and what they like, though never outright. Reading them costs time, and guessing costs something else. Get it right first time and the bus waits a little longer.
+
+![Odete's notes, open over the darkened shop, with clues about somebody she calls Drip. Below them the departure board counts down.](site/pictures/notes.webp)
+
+Three lamps hang over the counter. A wrong item dims one, except the first time with each kind of customer. Something that hurts the customer puts one out, and so does a missed bus. Three right in a row light one again. Whoever puts out the last one gets you, each of them in their own way, and the night starts again. Those scenes are bloody.
 
 Coffee, hot dogs, sandwiches, noodles, slush and waffles you make yourself, the way they were asked for. People pay in notes and coins, and you count out the change.
 
@@ -46,7 +50,7 @@ Spend what you made. Choose what goes on every shelf, drag the fittings around, 
 | Put it back, or say you haven't got it | F | Click the words |
 | Look closer at something | C | Click the words |
 | Switch what you are holding | Q | Click it |
-| Who wants what | Tab | The button |
+| Odete's notes | Tab | The button |
 | Pause | Esc | The button |
 
 Controllers should work, but nobody has played with one in their hands yet. Saved games are kept in `%APPDATA%\Night Shift` on Windows and in `~/Library/Application Support/Night Shift` on a Mac.

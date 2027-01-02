@@ -314,7 +314,7 @@ func _odete() -> void:
 	app.mode.read()
 	await _snap(1.0)
 	print("read for a second: %.1f s less" % (was - n.bus.left))
-	app.ui.screen("who")._show("reservoir")
+	app.ui.screen("who").hand_on("reservoir")
 	await _snap(0.3)
 	app.ui.screen("who")._turn("tonight")
 	await _snap(0.3)
