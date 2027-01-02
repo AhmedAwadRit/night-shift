@@ -20,7 +20,7 @@ REPO = 'https://api.github.com/repos/AhmedAwadRit/night-shift/releases/'
 PAGE = 'https://ahmedawadrit.github.io/night-shift/'
 AGENT = 'NightShiftNews (https://github.com/AhmedAwadRit/night-shift, 1)'
 # Out of site/pictures. One that shows what is new; a night in the shop if there is none.
-PICTURES = {'demo-12': 'notes'}
+PICTURES = {'demo-12': 'notes', 'demo-13': 'start'}
 ORANGE = 0xE86A32
 
 

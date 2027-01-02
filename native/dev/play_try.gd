@@ -405,7 +405,10 @@ func _start() -> void:
 		print(what, " ", (Time.get_ticks_usec() - was) / 1000, " ms")
 		if what[1].part == "hair" and what[0] == "wear":
 			s.act("spin", {"by": 2.2})
+		await kit.frames(4)
+		s.hand_on("b.woman")
 		await _snap(1.2)
+		await _snap(0.5)
 	s.act("done")
 	await _snap(1.2)
 	app.ui.screen("note").act("done")

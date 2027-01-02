@@ -2,7 +2,7 @@
 
 You work nights in the shop at Bay 4 of a bus terminus. The people who get off the night buses look ordinary. Mop the floor and look down.
 
-**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-12/NightShift-Windows.zip)** (169 MB) or **[for Mac](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-12/NightShift-Mac.dmg)** (195 MB), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. This is demo 12, an early version. There is blood in it.
+**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-13/NightShift-Windows.zip)** (169 MB) or **[for Mac](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-13/NightShift-Mac.dmg)** (195 MB), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. This is demo 13, an early version. There is blood in it.
 
 ![The shop with a clean floor. Ordinary people in coats stand at the counter. The floor below them shows a beetroot, a moth, a dinosaur skeleton and a creature made of water.](site/pictures/floor-clean.webp)
 
@@ -16,6 +16,10 @@ This demo has only been played by a computer so far: on one Windows 10 PC, and o
 
 ## How it plays
 
+Before the first night you choose who is on: a man or a woman, hair and skin.
+
+![Before the first night. The clerk, a woman with ginger hair in a bob, stands by the counter in an orange apron. Beside her a panel asks who's on tonight.](site/pictures/start.webp)
+
 A clean floor is a mirror, and the mirror shows what your customers really are. That matters, because they all say the same ordinary things and mean different ones. "I could eat" from a person is a cheese sandwich. From a moth it is wool socks.
 
 So you mop, look down, work out who you are serving, and fetch the right thing before their bus leaves. Mud hides the reflection, and where nobody mops for long, something moves in.
@@ -26,7 +30,7 @@ Odete leaves you notes about everybody: how to tell them, what hurts them, and w
 
 Three lamps hang over the counter. A wrong item dims one, except the first time with each kind of customer. Something that hurts the customer puts one out, and so does a missed bus. Three right in a row light one again. Whoever puts out the last one gets you, each of them in their own way, and the night starts again. Those scenes are bloody.
 
-Coffee, hot dogs, sandwiches, noodles, slush and waffles you make yourself, the way they were asked for. People pay in notes and coins, and you count out the change.
+Coffee, hot dogs, sandwiches, noodles, slush and waffles you make yourself, the way they were asked for. People pay in notes and coins, and you count out the change. By day there is a calculator to buy that does the sums.
 
 ![The sandwich counter from close by, with an empty board. The order says brown bread, cheese, pickle.](site/pictures/sandwich.webp)
 
