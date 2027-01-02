@@ -1,5 +1,22 @@
 # What is new
 
+## Demo 14, built on 2 January 2027, not released yet
+
+The owner's fourth brief, fourteen points (`SPEC_4.md`).
+
+- A microwave on the counter from the second night on. Some of those who want something to eat or to drink say they want it hot, some say cold. Cold is the way it comes off the shelf. Hot goes into the microwave first, for the time that hangs on its door: too short and it is cold in the middle, too long and it is too hot to hold. Done right it brings €1 more. What can be bought from night 3 on is called "Meal microwave" now.
+- What is ordered comes in a van, six seconds or so after it was sent for. The driver gets out and sets the boxes down beside each other by the door. From there you carry them to a shelf or behind the curtain yourself.
+- Boxes that stand on the floor stay there while you order and arrange.
+- The tutorial makes a coffee with you, orders a box, waits for the van and puts it away, sells back what was bought by mistake, puts one of the three lamps out and lights it again while it says what they are, and explains the floor: customers see what is in front of the counter, never what is behind it.
+- Whatever is made by hand says each step the first three times, and again whenever nothing happens for a while. Cup sizes, lids and the rest have their names beside them. The lids are a stack beside the cups, and the milk is poured over the cup and no longer through the machine.
+- Customers mind a dirty floor from the second night on. They say so when they come in, and if it is bad some of them turn round at the door. The receipt says how many.
+- "Get it" says what it buys, and takes a place that is free before it buys furniture. What is wanted tonight is yellow where the note says it is. The description and "Replace" stand apart.
+- The empty apron in the floor lies the right way round under "You", and nobody vanishes at the stock.
+
+**Checked:** all tests, the recorded nights of the browser version, which still come out the same, and the first evening played from beginning to end as a test. Pictures of every lesson, every machine and the microwave.
+
+**Not checked:** how hard the evenings feel with a floor that counts and with hot orders, to a person; sound by ear; a controller and a trackpad by hand; the Mac version of this demo.
+
 ## Demo 13, 2 January 2027
 
 Eight things the owner found while playing.
@@ -13,9 +30,9 @@ Eight things the owner found while playing.
 - The pavement at the stop is whole: it goes on beside the shop and fades into the dark.
 - The fuse box hangs clear of the stock door.
 
-**Checked:** the tests around what changed here, and the recorded nights of the browser version, which still come out the same. Pictures of all three sizes of the shop, and of the new screens in all three sizes of lettering.
+**Checked:** the tests around what changed here, and the recorded nights of the browser version, which still come out the same. Pictures of all three sizes of the shop, and of the new screens in all three sizes of lettering. The Mac version on two of GitHub's Macs, an Intel one (macOS 15) and an Apple chip (macOS 26).
 
-**Not checked:** sound by ear; a controller and a trackpad by hand; a real Mac with somebody at it.
+**Not checked:** an Apple chip with macOS 15, and the Intel half on an Apple chip, because no such Mac was free that day; sound by ear; a controller and a trackpad by hand; a real Mac with somebody at it.
 
 ## Demo 12, 2 January 2027
 

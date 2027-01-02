@@ -222,6 +222,12 @@ func _on(what: String, id: String) -> void:
 			get_tree().create_timer(0.34).timeout.connect(func() -> void: act("done", how))
 	if what == "stop" or what == "spill" or what == "clear":
 		_look()
+	elif what == "ring":
+		# It is done by itself. What the hand lay on was for stopping it.
+		_look()
+		if not at:
+			at = prep.next()
+		_tell()
 
 
 func _say(s: String) -> void:

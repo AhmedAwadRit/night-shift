@@ -259,3 +259,50 @@ func test_a_walk_comes_to_an_end() -> void:
 				n.update(1.0 / 30.0, inp)
 				secs += 1.0 / 30.0
 			check(secs < 5.0, "from %s to %s in %.1f s" % [from, to, secs])
+
+
+## Something to eat off the shelf, asked for hot: to the microwave, the time from its door, and over the counter.
+func test_hot_with_the_keys() -> void:
+	await start(["--night", "2", "--seed", "4"])
+	await in_mode("night")
+	await read_all()
+	var n: Night = app.mode.night
+	n.clock_in()
+	n.visits.clear()
+	n.bus.wait = 900.0
+	var g := _guest("person", "hungry")
+	g.id = 901
+	g.line = "I could eat something."
+	g.bus = -1
+	g.patience = 900.0
+	g.state = "waiting"
+	g.x = Shop.SPOT_X
+	g.z = Shop.spot_z(0, n.dm)
+	n.spots[0] = g
+	n.guests.append(g)
+	Warmth.plan(n, g)
+	n._ask(g)
+	same(g.warm, "hot", "the first who asks wants it hot")
+	n.clerk.hands.append("sandwich")
+	n.clerk.made.clear()
+	n.clerk.x = 0.56
+	n.clerk.z = Warmth.place(n.dm)[1] - 0.05
+	n.clerk.heading = PI / 2.0
+	await wait_for(func() -> bool: return n.clerk.target and n.clerk.target.kind == "oven", "the microwave is within reach", 5.0)
+	await tap_key(KEY_E)
+	if not await on_screen("prep"):
+		return
+	var s: PrepScreen = app.ui.screen("prep")
+	var pressed: Array[String] = []
+	while not s.prep.finished and pressed.size() < 12:
+		await wait_for(func() -> bool: return s.at != "" and (s.prep.next() != "" or s.prep.finished), "something to do", 30.0)
+		same(s.at, s.prep.next(), "the hand lies on what comes next")
+		pressed.append(s.at)
+		await tap_key(KEY_E)
+		await frames(2)
+	same(pressed, ["in", "half", "power", "start", "take"] as Array[String], "in, forty seconds, start, out")
+	await wait_for(func() -> bool: return not app.ui.is_open("prep"), "back in the shop", 5.0)
+	same(n.clerk.made.size(), 1, "one that is hot")
+	same(roundi(n.clerk.made[0].get("warm", 0.0)) if n.clerk.made else 0, 40, "for as long as it says on the door")
+	n.interact({"kind": "guest", "guest": g})
+	check(g.warmed, "and that is how they wanted it")
