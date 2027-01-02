@@ -10,7 +10,7 @@ The one progress file. Last brought up to date on 2 January 2027. What it said b
 - Intel Macs from before about 2016 (every one whose last macOS is 12 and that has Intel HD 5000 or 6000 or Iris 5100 or 6100) cannot do sums across pixels, which Godot's good way of drawing needs. They get the plain way. The Intel half of Godot is made by `tools/native/mac_engine.sh` with three corrections (`mac_engine.patch`): it asks the card before it prepares anything, the plain way no longer stands still for ever (Godot's own later correction), and closing doesn't wait for ever. A Mac that falls over all the same gets the plain way from the next start on: `native/game/mac_start.gd`, remembered in `drawing.cfg` beside the saves. The first start takes a minute or two there, so `dev/boot_mac.png` says so. GitHub's Intel Mac behaves like such an old one.
 - To release both: push the tag, then a throwaway branch `release-upload` with the Windows zip in pieces of 40 MB and a workflow that joins them, takes the tried disk image out of that run (`gh run download`) and makes the release (`gh release create`). Delete the branch afterwards. Then number and size in `site/index.html` and `README.md`, `npm run deploy`.
 
-**To play:** `builds/demo-11/NightShift.exe` (tag `demo-11`, only here, not released, no Mac version yet): demo 10 with a telephone that can be found, after a friend of the owner could not. **Released** is demo 10 (`builds/demo-10/NightShift.exe`, tag `demo-10`), on 2 January 2027 for Windows and Mac, after the owner said "Yes, publish both"; the page and `main` are of the same day. That yes was for demo 10 only. Demos 1 to 9 were deleted from `builds/` the same day, as the owner asked; the tags stay, and demo 9 can be downloaded from GitHub.
+**To play:** `builds/demo-12/NightShift.exe` (tag `demo-12`, only here, not released, no Mac version yet). Demo 11 was demo 10 with a telephone that can be found, after a friend of the owner could not; demo 12 adds what a second friend said: good service makes the bus wait (`Night.EARNS`), calmer first four nights, Odete's notes with a clue for everything (`clue` in species.json and newcomers.json) that cost time to read, and a free first wrong guess. The owner chose each of these from four questions. **Released** is demo 10 (`builds/demo-10/NightShift.exe`, tag `demo-10`), on 2 January 2027 for Windows and Mac, after the owner said "Yes, publish both"; the page and `main` are of the same day. That yes was for demo 10 only. Demos 1 to 9 were deleted from `builds/` the same day, as the owner asked; the tags stay, and demo 9 can be downloaded from GitHub.
 
 ## Done from the second brief
 
@@ -35,7 +35,7 @@ The second brief is done, and so is the third (demo 10): lamps and losing a nigh
 
 ## Then
 
-Releasing demo 11 waits for a yes. Then what the owner and their friends say. The next release, the page and `main` need a new yes. Parcels (somebody leaves one, somebody else fetches it) were explained to the owner and left out until they say so.
+Releasing demo 12 waits for a yes. Then what the owner and their friends say. The next release, the page and `main` need a new yes. Parcels (somebody leaves one, somebody else fetches it) were explained to the owner and left out until they say so.
 
 ## Known, not yet put right
 
