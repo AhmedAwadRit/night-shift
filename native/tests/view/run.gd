@@ -214,6 +214,9 @@ class Clumsy:
 	func _wrong(g: Guest) -> String:
 		var bad: Array[String] = []
 		for r in n.slots:
+			if r.state.qty and not Data.PRODUCTS.has(r.state.product):
+				print("       ?? '%s' %s %s in %s" % [r.state.product, r.state.qty, r.kind, n.t])
+				continue
 			if r.state.qty and Night._upsets(r.state.product, g.species):
 				bad.append(r.state.product)
 		if g.tries < 2 and bad:

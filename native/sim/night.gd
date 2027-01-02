@@ -166,6 +166,8 @@ var streak := 0
 var frozen := false
 ## Somebody is being shown something: no bus, no patience and nobody new until they have got it.
 var teaching := false
+## How often the player has looked closer at something.
+var looked := 0
 ## What is being made by hand at this moment: {ref, id, order, g}, or nothing. Nobody runs out of patience over it and no
 ## bus leaves. Whoever shows it ends it with made() or by emptying this.
 var bench := {}
@@ -582,6 +584,8 @@ func update(dt: float, inp: NightInput) -> void:
 			orders.turn(inp.cycle)
 		if inp.sorry and clerk.target and clerk.target.kind == "guest":
 			orders.sorry(clerk.target.guest)
+	if inp.sorry:
+		put_back(clerk.target)
 	if inp.cycle and clerk.hands.size() > 1:
 		var h := clerk.hands
 		if inp.cycle > 0:
@@ -2728,6 +2732,39 @@ func _reshelve(id: String, at: SlotRef = null) -> void:
 	elif mine:
 		_how_of(id)
 	_emit({"e": "putback", "id": id, "ref": at})
+
+
+## Which of the things in the clerk's hands belongs here, or nothing: on the shelf it came off, or with everything else
+## of its kind behind the curtain. What was made by hand belongs to its machine.
+func goes_back(t: Variant) -> String:
+	var c := clerk
+	if t == null or c.crate or c.empty or not c.hands:
+		return ""
+	if t.kind == "stock":
+		return c.hands[-1] if rules.finite and _by_hand(c.hands[-1]) < c.hands.count(c.hands[-1]) else ""
+	if t.kind != "slot":
+		return ""
+	var id: String = t.ref.state.product
+	if not id or not c.hands.has(id):
+		return ""
+	if rules.by_hand:
+		var mine := _by_hand(id)
+		return id if (mine > 0 if Shop.is_machine(t.ref.kind) else c.hands.count(id) > mine) else ""
+	return id
+
+
+## One of them back where it belongs, however much room is left in the hands. True if there was one.
+func put_back(t: Variant) -> bool:
+	var id := goes_back(t)
+	if not id:
+		return false
+	clerk.hands.remove_at(clerk.hands.rfind(id))
+	if t.kind == "stock":
+		Stockroom.put(save, id, 1)
+		_emit({"e": "putback", "id": id, "ref": null})
+	else:
+		_reshelve(id, t.ref)
+	return true
 
 
 ## What the next customer would be given: out of the hand, or out of the basket on the counter.

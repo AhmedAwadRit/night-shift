@@ -397,6 +397,8 @@ static var HINTS: Dictionary
 static var LESSONS: Dictionary
 static var TIPS: Dictionary
 static var NOTICES: Dictionary
+## What the inspect key says about things that are not for sale.
+static var LOOK: Dictionary
 
 # ------------------------------------------------------------- what can go wrong
 
@@ -517,6 +519,7 @@ static func _static_init() -> void:
 	LESSONS = j.LESSONS
 	TIPS = j.TIPS
 	NOTICES = j.NOTICES
+	LOOK = j.LOOK
 
 	j = _read("house")
 	HOUSE = j.HOUSE

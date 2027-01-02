@@ -51,3 +51,15 @@ How it is taken:
 - A hand basket, bought during the day from night 4. It holds three things. It hangs on the arm, or it stands on the counter and things are handed out of it from there.
 - From night 4 some customers want two or three things. What they need still has to be worked out; the rest they say in plain words.
 - Suggested and told: packets and bottles can wait in the basket all night; coffee and hot food go cold in it, so they can be made ahead but not hoarded.
+
+(2 Jan 2027, with two screen recordings of demo 9 on a Mac)
+
+> 1st video: Found this glitch, if i get the feature for carrying two items and i accidentally pick an item i can put it back so then im just stuck with an item
+>
+> 2nd video: also The HUD get clustry so easily, i think its better to just keep that grid to show what u are locked on, but doesnt show what it is or the stats, unless the player clicks an inspect button and when it shows up it should be a small pop up to the right of the screen
+
+What the recordings show: with room for two and one bottle in hand, the fridge offers only "Take one"; taking a second makes it "Put back", and round it goes, so the last one can never be put back. And every shelf walked past throws up a label with its name, sort, price and stock.
+
+How it is taken:
+- Putting back has a key of its own, offered wherever something in the hands belongs, whether or not there is room for more. Taking stays what it was.
+- Over the shop floor only the grid is left. What the keys do stands in one fixed line at the bottom. What a thing is, and its price and stock, comes only with the inspect key: a small card at the right edge, gone again with the same key or when walking away.

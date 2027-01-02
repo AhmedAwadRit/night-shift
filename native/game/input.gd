@@ -10,11 +10,11 @@ extends Node
 signal tapped(at: Vector2)
 ## down, move and up while pressed on the shop, hover without pressing, off when it is over something else.
 signal pointed(what: String, at: Vector2)
-## notes or pause, and window for the whole screen and back.
+## notes, pause or inspect, and window for the whole screen and back.
 signal asked(what: String)
 
 const WALK := {"up": Vector2(0, 1), "down": Vector2(0, -1), "left": Vector2(-1, 0), "right": Vector2(1, 0)}
-const NIGHT: Array[String] = ["act", "mop", "cycle", "sorry", "skip", "notes", "pause"]
+const NIGHT: Array[String] = ["act", "mop", "cycle", "sorry", "inspect", "skip", "notes", "pause"]
 ## Held longer than this it is no tap any more, but somebody to follow.
 const LONG := 0.35
 const DEAD := 0.2
@@ -81,7 +81,7 @@ func press(what: String) -> void:
 		"mop":
 			if toggles:
 				mop_on = not mop_on
-		"notes", "pause":
+		"notes", "pause", "inspect":
 			asked.emit(what)
 
 

@@ -143,3 +143,34 @@ func _settled() -> void:
 	await _letters()
 	await kit.tap_key(KEY_X)
 	await _snap(3.0)
+
+
+## Room for two, one bottle too many: taken and put back with the keys, and looked at closer.
+func _putback() -> void:
+	await kit.start(["--night", "4", "--seed", "4", "--skill", "expert"], size)
+	await kit.in_mode("night")
+	await _letters()
+	var n: Night = (kit.app.mode as NightMode).night
+	n.save.found.append("frost")
+	var r: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.state.product == "water")[0]
+	r.state.qty = maxi(r.state.qty, 4)
+	var at := n.frontage(r, n.clerk.x, n.clerk.z)
+	n.walk_to(at[0], at[1])
+	for i in 400:
+		await kit.frames(1)
+		if n.clerk.target != null and n.clerk.target.kind == "slot" and n.clerk.target.ref == r and not n.clerk.path:
+			break
+	var say := func(what: String) -> void: print("  %s: in hand %s, on the shelf %d, keys %s" % [what, n.clerk.hands, r.state.qty, kit.app.ui.hud.prompt._items.map(func(i: Dictionary) -> String: return i.text)])
+	await kit.frames(4)
+	say.call("there")
+	for k: Array in [[KEY_E, "one"], [KEY_E, "two"], [KEY_F, "one back"], [KEY_F, "both back"], [KEY_E, "one again"]]:
+		await kit.tap_key(k[0])
+		await kit.frames(12)
+		say.call(k[1])
+	await _snap(0.5)
+	await kit.tap_key(KEY_C)
+	await _snap(0.5)
+	n.walk_to(0.8, n.dm.d - 1.0)
+	await _snap(2.5)
+	await kit.tap_key(KEY_C)
+	await _snap(0.5)

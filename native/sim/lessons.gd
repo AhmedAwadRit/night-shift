@@ -283,7 +283,7 @@ func _goods() -> Array[Step]:
 	var cold := _place(func(r: SlotRef) -> bool: return r.kind == "fridge")
 	var hot := _place(func(r: SlotRef) -> bool: return Shop.is_machine(r.kind))
 	if shelf:
-		out.append(_step("label", _at_one.bind(func(r: SlotRef) -> bool: return not Shop.is_machine(r.kind) and r.kind != "fridge"), _over_shelf.bind(shelf), 1.6))
+		out.append(_step("label", func() -> bool: return _n.looked > 0, _over_shelf.bind(shelf), 1.6))
 	if cold:
 		out.append(_step("cold", _at_one.bind(func(r: SlotRef) -> bool: return r.kind == "fridge"), _over_shelf.bind(cold), 1.6))
 	if hot:

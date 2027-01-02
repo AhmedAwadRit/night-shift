@@ -36,14 +36,20 @@
 		},
 		"counter": "That’s the counter. You go behind it, they stay in front. Mostly.",
 		"curtain": "The stockroom’s behind the curtain. Go and see.",
-		"label": "Stop at a shelf and its label tells you what’s there.",
+		"label": {
+			"keys": "Stop at a shelf, and {inspect} tells you what’s on it.",
+			"touch": "Tap a shelf to stand at it, then [b]Inspect[/b]. It tells you what’s on it."
+		},
 		"cold": "Drinks and sandwiches live in the cold.",
 		"hot": "And the coffee’s behind the counter. You’ll stop smelling it by Friday.",
 		"take": {
 			"keys": "Take something off a shelf: {act}.",
 			"touch": "Tap a shelf to take something off it."
 		},
-		"back": "Now put it back where it was. Same way.",
+		"back": {
+			"keys": "Now put it back where it was: {sorry}.",
+			"touch": "Now put it back where it was."
+		},
 		"crate": {
 			"keys": "Somebody’s bought every newspaper. There are more behind the curtain: {act}.",
 			"touch": "Somebody’s bought every newspaper. Tap the curtain: there are more behind it."
@@ -221,6 +227,30 @@
 			"text": "There’s only the one basket, and it’s standing about empty. Bring it back first.",
 			"secs": 7
 		}
+	},
+	"LOOK": {
+		"bare": "Nothing is kept here yet. What goes here is decided by day.",
+		"empty": "It goes back behind the curtain.",
+		"guest": {
+			"waiting": "At the counter",
+			"stranded": "Missed the bus",
+			"paying": "Money’s on the counter",
+			"browsing": "Just looking",
+			"other": "On the way out",
+			"floor": "Who they are, the floor knows."
+		},
+		"stock": {"name": "Stockroom", "text": "Everything that doesn’t fit on a shelf. Boxes come out of here, and empty baskets go back in."},
+		"computer": {"name": "Odete’s computer", "text": "Orders more of anything you sell. A van brings it."},
+		"punch": {"name": "Punch clock", "text": "The night begins when you clock in, and not before."},
+		"phone": {"name": "Telephone", "text": "It only rings when it wants something."},
+		"card": {"name": "Card from Odete", "text": "Tonight’s rule is on it. It’s there for a reason."},
+		"basket": {"name": "Hand basket", "text": "Holds three things. Put it on the counter and you can hand things out of it."},
+		"mop": {"name": "Mop", "text": "For the floor. All of it, not just the part in front of the counter."},
+		"fuse": {"name": "Fuse box", "text": "Something’s blown. No light and no hot machines until it’s mended."},
+		"drain": {"name": "Drain", "text": "It’s coming back up. It spreads until somebody clears it."},
+		"fridge": {"name": "Broken fridge", "text": "It’s getting warm in there."},
+		"ice": {"name": "Ice", "text": "People slip on it. Salt helps."},
+		"tube": {"name": "Dead lamp", "text": "It wants a new bulb."}
 	},
 	"NOTICES": {
 		"broke": "No money for stock",

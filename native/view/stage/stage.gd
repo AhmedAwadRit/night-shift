@@ -833,6 +833,8 @@ func _aim() -> void:
 	var size := _unit * drawn.y * near / _far_off
 	for c: Camera3D in [_cam, _mcam]:
 		c.near = near
+		# On an upright window it stands a long way off.
+		c.far = maxf(FAR, _far_off + 40.0)
 		c.size = size
 	_cam.frustum_offset = _shift * _unit * near / _far_off
 	_mcam.frustum_offset = Vector2(_shift.x, -_shift.y) * _unit * near / _far_off

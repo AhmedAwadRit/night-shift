@@ -58,6 +58,8 @@ func _obey() -> void:
 			n.walk_to(0.8, n.dm.d - 0.9)
 		"label":
 			n.walk_to(5.5, 3.4)
+			if c.target != null and c.target.kind == "slot" and not n.looked:
+				app.controls.press("inspect")
 		"cold":
 			n.walk_to(7.5, 1.4)
 		"hot":

@@ -7,7 +7,7 @@ extends Control
 ##   coach.say.connect(hud.hint)
 ##   for e in night.events: hud.hear(e)
 
-## use (the prompt was clicked), hand {i}, mop {on}, notes, pause, skip (also for the lesson on the pink note).
+## use, sorry and inspect (their tickets were clicked), hand {i}, mop {on}, notes, pause, skip (also for the lesson on the pink note).
 signal action_pressed(name: String, data: Dictionary)
 
 const EDGE := 8.0
@@ -36,12 +36,12 @@ var speech := UiSpeech.new()
 var pays := UiPays.new()
 var pink := UiHint.new()
 var keys := UiRail.new()
-var tag := UiShelfTag.new()
+var look := UiLook.new()
 var way := UiWay.new()
 var bulbs := UiBulbs.new()
 var under := UiUnder.new()
-## The shelf the pointer is on, as the night knows it, or null.
-var hover: SlotRef = null
+## What the pointer is on, as the night knows it, or null.
+var hover: Variant = null
 ## What Odete is talking about, and whether that can be put aside: see Coach.
 var lesson := {"mark": {}, "skip": false}
 
@@ -68,9 +68,9 @@ func _init() -> void:
 	_lip.draw.connect(func() -> void: Ui.nine(_lip, "rail_lip", Rect2(Vector2.ZERO, _lip.size)))
 	for r: UiRail in [hands, keys]:
 		r.bare_strip()
-	for c: Control in [speech, tag, prompt, pays, way, board, bulbs, _strip, hands, streak, keys, _lip, news, pink, till, under, _cry]:
+	for c: Control in [speech, pays, way, board, bulbs, _strip, hands, streak, keys, _lip, prompt, news, pink, till, look, under, _cry]:
 		add_child(c)
-	prompt.used.connect(func() -> void: act("use"))
+	prompt.used.connect(func(key: String) -> void: act("use" if key == "act" else key))
 	hands.picked.connect(func(i: int) -> void: act("hand", {"i": i}))
 	pink.skipped.connect(func() -> void: act("skip"))
 
@@ -95,6 +95,8 @@ func open(d: Dictionary) -> void:
 	speech.forget()
 	pays.forget()
 	pink.say("")
+	look.visible = false
+	look.about = ""
 	_hush()
 	under.visible = false
 	if night.danger:
@@ -184,7 +186,7 @@ func _process(dt: float) -> void:
 	pink.modulate.a = 0.0 if quiet else 1.0
 	if quiet:
 		prompt.visible = false
-		tag.visible = false
+		look.visible = false
 		way.visible = false
 		under.visible = false
 		return
@@ -213,7 +215,7 @@ func _process(dt: float) -> void:
 	var keep: Array = []
 	var who := _people(n, keep)
 	_things(n, keep)
-	_label(n, keep)
+	_card(n, keep, dt)
 	var all := Rect2(4, 4, size.x - 8.0, size.y - 60.0)
 	# Never before her words are there, and never longer than they are.
 	if lesson.mark and pink.there():
@@ -228,18 +230,16 @@ func _process(dt: float) -> void:
 	for c: Control in [speech, pays]:
 		c.modulate.a = 0.0 if right_below else 1.0
 	if right_below:
-		tag.visible = false
+		look.visible = false
 		way.visible = false
 		under.text = _word("lodger", "under")
 		under.show_at(n.lodger.x, n.lodger.z, Vector3(n.clerk.x, 1.9, n.clerk.z), n.lodger.t / Lodger.REACH, _spot, all, dt)
 	else:
 		under.visible = false
-	var o := {} if right_below else UiPrompt.describe(n, tag.visible)
-	if UiKeys.device == "touch" and o:
-		# By the thumb, not at the thing.
-		prompt.show_for(o, Vector2(till.position.x - 20.0, size.y - 80.0), Rect2(4, 4, size.x - 8.0, size.y - 8.0))
+	if right_below:
+		prompt.visible = false
 	else:
-		prompt.show_for(o, _spot(o.at) if o else Vector2.ZERO, Rect2(4, 4, size.x - 8.0, size.y - 60.0), keep)
+		_deeds(n, UiPrompt.describe(n))
 	if prompt.visible:
 		keep.append([Rect2(prompt.position, prompt.size).grow(3.0), 9.0])
 	speech.keep = keep
@@ -247,22 +247,86 @@ func _process(dt: float) -> void:
 	speech.refresh(who, dt)
 
 
-## The label of the shelf somebody stands at, or else of the one the pointer is on.
-func _label(n: Night, keep: Array) -> void:
+## The line of keys at the bottom: what they would do with the thing in the brackets, and what would tell more about it.
+func _deeds(n: Night, o: Dictionary) -> void:
 	var t: Variant = n.clerk.target
-	var at: SlotRef = t.ref if t != null and t.kind == "slot" else null
-	if hover and (not at or n.clerk.speed < 0.3) and not n.clerk.path:
-		at = hover
-	if not at or n.frozen or looking or n.phase == "over":
-		tag.visible = false
+	if t != null and not n.frozen and n.phase != "over" and not look.visible and _asks(n) and UiLook.describe(n, t):
+		if not o:
+			o = {"text": "", "more": []}
+		o.more.append({"text": "Inspect", "key": "inspect"})
+	var a := _wide()
+	if UiKeys.device == "touch":
+		# By the thumb.
+		prompt.show_for(o, till.position.x - 6.0 - prompt.size.x / 2.0, size.y - 46.0, Rect2(4, 4, size.x - 8.0, size.y - 8.0))
 		return
-	# What somebody says matters more than what is on a shelf: where the words are now, the label is not.
-	var clear := keep.duplicate()
-	for r in speech.rects():
-		clear.append([r, 10.0])
-	tag.show_for(at, n, _spot(Vector3(at.x, UiShelfTag.height(at), at.z)), Rect2(4, 4, size.x - 8.0, size.y - 60.0), clear)
-	if tag.visible:
-		keep.append([Rect2(tag.position, tag.size).grow(2.0), 14.0])
+	# Between what is in the hands and the till, or over the hands if that is too narrow.
+	var from := hands.position.x + hands.size.x + 4.0 if hands.visible else a.position.x + 4.0
+	var to := (pink.position.x if pink.visible and pink._gone <= 0.0 else till.position.x) - 4.0
+	var foot := size.y - 30.0
+	if prompt.size.x > to - from:
+		from = a.position.x + 4.0
+		foot = minf(foot, hands.position.y - 4.0)
+	prompt.show_for(o, a.get_center().x, foot, Rect2(from, 4, maxf(1.0, to - from), size.y - 8.0))
+
+
+## Whether to say which key inspects: until it has been used a few times, on whichever night that is.
+func _asks(n: Night) -> bool:
+	return UiKeys.device == "touch" or settings.keys == "always" or settings.keys != "never" and not n.save.taught.has("inspect")
+
+
+## What is being inspected: what the pointer is on, or else what is in the brackets.
+func _subject(n: Night) -> Variant:
+	var on: bool = hover != null and UiKeys.device == "keys" and not (hover.has("guest") and hover.guest.state in ["gone", "riding"])
+	return hover if on and not n.clerk.path else n.clerk.target
+
+
+## The inspect key: up with the card, or down with it. True if there is something to be read now.
+func inspect() -> bool:
+	if not night or quiet or looking or night.frozen:
+		return false
+	var t: Variant = _subject(night)
+	if look.visible and look.about in [UiLook.id_of(t), UiLook.id_of(night.clerk.target)]:
+		look.away()
+		return false
+	if not UiLook.describe(night, t):
+		t = night.clerk.target
+	var d := UiLook.describe(night, t)
+	if not d:
+		return false
+	look.visible = false
+	look.about = UiLook.id_of(t)
+	_hang(d, t, 0.0)
+	return true
+
+
+func _card(n: Night, keep: Array, dt: float) -> void:
+	if not look.about:
+		look.visible = false
+		return
+	if n.frozen or looking or n.phase == "over":
+		look.away()
+		return
+	var d := {}
+	var on: Variant = null
+	for t: Variant in [n.clerk.target, _subject(n)]:
+		if UiLook.id_of(t) == look.about:
+			d = UiLook.describe(n, t)
+			on = t
+			break
+	_hang(d, on, dt)
+	if look.visible:
+		keep.append([look.rect().grow(2.0), 14.0])
+
+
+func _hang(d: Dictionary, t: Variant, dt: float) -> void:
+	var foot := till.position.y - news.high()
+	if pink.visible and pink._gone <= 0.0:
+		foot = minf(foot, pink.position.y)
+	var off := Rect2()
+	if t != null:
+		var p := night.where(t)
+		off = _body(p[0], p[1], 1.5)
+	look.show_for(d, look.about, _wide().end.x - EDGE, size.y * 0.26, foot, off, dt)
 
 
 # ------------------------------------------------------------- who is speaking, and what has to stay clear

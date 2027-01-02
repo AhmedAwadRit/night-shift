@@ -3,7 +3,8 @@ extends "res://tests/sim/kit.gd"
 
 ## Where the games and settings of a test are kept. Emptied before each.
 ## Where these games are kept. Two runs at once must not share one.
-static var place := "user://tests/game"
+## A folder for this run alone: two runs side by side would take each other's saves away.
+static var place := "user://tests/game-%d" % OS.get_process_id()
 
 var tree: SceneTree
 ## A complaint of the engine's that belongs to this test.

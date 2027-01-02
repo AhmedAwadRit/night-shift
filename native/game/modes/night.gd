@@ -76,6 +76,7 @@ func leave() -> void:
 	kill = null
 	app.ui.hud.visible = false
 	app.ui.close("receipt")
+	app.ui.close("doomed")
 	app.world.mark(null)
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
@@ -193,7 +194,7 @@ func pointed(what: String, at: Vector2) -> void:
 	if what == "hover" or what == "off":
 		var t: Variant = under(at) if what == "hover" and running() and not night.frozen else null
 		var hot := t != null
-		app.ui.hud.hover = t.ref if hot and t.kind == "slot" else null
+		app.ui.hud.hover = t
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hot else Input.CURSOR_ARROW)
 
 
@@ -204,6 +205,10 @@ func asked(what: String) -> void:
 		app.open_settings()
 	elif what == "notes":
 		app.open_notes()
+	elif what == "inspect" and app.ui.hud.inspect():
+		night.looked += 1
+		if night.looked >= 3 and not app.save.taught.has("inspect"):
+			app.save.taught.append("inspect")
 
 
 ## The usable thing at a point of the screen: people and small jobs first, then whatever it is on, then whatever it
@@ -266,10 +271,7 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 	match screen + " " + what:
 		"night use":
 			if running() and night.clerk.target != null:
-				if night.orders and night.clerk.target.kind == "guest" and not night.clerk.target.guest.ready and not night.offered():
-					app.controls.press("sorry")
-				else:
-					night.interact(night.clerk.target)
+				night.interact(night.clerk.target)
 		"night hand":
 			var h := night.clerk.hands
 			if running() and d.i < h.size():
@@ -278,8 +280,10 @@ func heard(screen: String, what: String, d: Dictionary) -> void:
 			app.controls.mop_on = d.on
 		"night skip":
 			app.controls.press("skip")
-		"night notes", "night pause":
+		"night notes", "night pause", "night inspect":
 			asked(what)
+		"night sorry":
+			app.controls.press("sorry")
 		"talk over":
 			_heard_out()
 		"prep done":

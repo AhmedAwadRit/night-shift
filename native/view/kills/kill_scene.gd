@@ -31,6 +31,8 @@ const COVER := preload("res://view/kills/cover.gdshader")
 const KINDS := {frost = 0, blood = 1, wax = 2, thread = 3, glow = 4, wet = 5, marble = 6, snow = 7, pale = 8}
 ## How high the counter is. Its own box goes as far up as the till.
 const DESK := 1.03
+## Nobody else stands nearer to the clerk than this.
+const ROOM := 1.25
 const ALL := ["moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil", "signal", "vampire", "wax", "tailor", "windup", "person", "lodger"]
 ## What the joints of a creature are called in somebody who is one of us.
 const HUMAN := {"hips": "spine_01", "chest": "spine_03", "neck": "neck_01", "arm_l_1": "upperarm_l", "arm_l_2": "lowerarm_l", "arm_l_3": "hand_l", "arm_r_1": "upperarm_r", "arm_r_2": "lowerarm_r", "arm_r_3": "hand_r", "leg_l_1": "thigh_l", "leg_l_2": "calf_l", "leg_l_3": "foot_l", "leg_r_1": "thigh_r", "leg_r_2": "calf_r", "leg_r_3": "foot_r"}
@@ -201,6 +203,7 @@ func tick(dt: float) -> void:
 	if view and is_instance_valid(view) and not view.is_queued_for_deletion():
 		_guest(dt)
 		_bend()
+	_step_back(dt)
 	blood.tick(dt)
 	loose.tick(dt)
 	for c: Array in _covers:
@@ -580,6 +583,9 @@ func perch(far := 0.8) -> Vector3:
 	d = d.normalized() if d.length() > 0.1 else Vector3(1, 0, 0)
 	var p := at + d * far
 	p.y = top(p)
+	if p.y > 0.0 and p.y != DESK:
+		# Not in a freezer and not on a shelf. Next to the clerk there is room.
+		return beside(far + 0.12)
 	if p.y == DESK:
 		p.x = clampf(p.x, _boxes[0].position.x + 0.2, _boxes[0].end.x - 0.15)
 	return p
@@ -600,7 +606,7 @@ func beside(far := 0.85) -> Vector3:
 		var good := -d.dot(Vector3(0.47, 0, 0.88)) + 0.25 * d.dot((from - at).normalized())
 		for b in _boxes:
 			if b.grow(0.3).has_point(Vector3(p.x, 0.5, p.z)):
-				good -= 0.3
+				good -= 0.3 if not b.grow(0.16).has_point(Vector3(p.x, 0.5, p.z)) else 1.2
 		if good > most:
 			most = good
 			best = p
@@ -717,6 +723,37 @@ func _fall() -> void:
 			f[1].scale = Vector3.ONE
 			mark("apron")
 	_falling = _falling.filter(func(f: Array) -> bool: return not f[1].has_meta("lies"))
+
+
+## Whoever else is in the shop wants no part of it: they get out of the way, and go on looking.
+func _step_back(dt: float) -> void:
+	var g := PackedByteArray()
+	var dm := Shop.dims(world._save)
+	for v: GuestView in world._views.values():
+		if v == view or not v.visible or v.is_queued_for_deletion():
+			continue
+		var p := Vector2(v.guest.x, v.guest.z)
+		var off := p - Vector2(at.x, at.z)
+		if off.length() > ROOM:
+			if v.get_meta("stepping", false):
+				v.guest.speed = 0.0
+				v.set_meta("stepping", false)
+			continue
+		if g.is_empty():
+			g = Shop.build_grid(world._save).cells
+		off = off.normalized() if off.length() > 0.05 else Vector2(0.3, 1).normalized()
+		for turn: float in [0.0, 0.6, -0.6, 1.2, -1.2]:
+			var to := p + off.rotated(turn) * dt * 1.2
+			var ahead := p + off.rotated(turn) * 0.3
+			if ahead.x < 0.2 or ahead.y < 0.2 or ahead.x > dm.w - 0.2 or ahead.y > dm.d - 0.2 or g[int(ahead.y) * dm.w + int(ahead.x)] == 1:
+				continue
+			v.guest.x = to.x
+			v.guest.z = to.y
+			v.was = to
+			v.guest.speed = 1.2
+			v.guest.heading = atan2(at.x - to.x, at.z - to.y)
+			v.set_meta("stepping", true)
+			break
 
 
 func face_to(p: Vector3, q: Vector3) -> float:

@@ -139,7 +139,7 @@ func test_nothing_else_while_it_is_right_below() -> void:
 	await frames(2)
 	check(h.under.visible and h.under.text == Data.NOTICES.lodger.under, "the sign is up")
 	check(Rect2(Vector2.ZERO, h.size).encloses(h.under.rect()), "and all of it on the screen")
-	check(not h.prompt.visible and not h.tag.visible and h.speech.modulate.a == 0.0, "and nothing else to be read")
+	check(not h.prompt.visible and not h.look.visible and h.speech.modulate.a == 0.0, "and nothing else to be read")
 	n.lodger.state = "away"
 	await frames(2)
 	check(not h.under.visible and h.prompt.visible and h.speech.modulate.a == 1.0, "and then all of it is back")
@@ -181,3 +181,47 @@ func test_a_word_while_everything_else_is_put_away() -> void:
 	h.visible = true
 	await frames(2)
 	check(h.board.visible and h._lip.visible and not h._cry.visible, "the next night has everything again")
+
+
+## Over the shop there is only the grid. What a thing is comes with the inspect key, at the right edge.
+func test_inspecting() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	var n: Night = q[1]
+	var r: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.uid >= 0 and s.state.product and not Shop.is_machine(s.kind))[0]
+	n.clerk.hands.clear()
+	n.clerk.target = {"kind": "slot", "ref": r}
+	await frames(2)
+	check(not h.look.visible, "nothing about it unasked")
+	same(h.prompt._items.map(func(i: Dictionary) -> String: return i.text), ["Take one", "Inspect"], "only what the keys do")
+	check(h.prompt.position.y > h.size.y - 70.0, "and that at the bottom")
+	check(h.inspect(), "asked")
+	await frames(2)
+	check(h.look.visible and h.look._d.name == Data.PRODUCTS[r.state.product].name, "now it says what it is")
+	check(h.look.position.x > h.size.x * 0.6 and Rect2(Vector2.ZERO, h.size).encloses(h.look.rect()), "at the right edge, all of it")
+	check(h.look.size.x < h.size.x * 0.34 and h.look.size.y < h.size.y * 0.4, "and small: %s" % h.look.size)
+	check(not h.inspect() and not h.look.visible, "the same key again and it is gone")
+	h.inspect()
+	n.clerk.target = null
+	await frames(200)
+	check(not h.look.visible, "gone when the clerk has turned away")
+	for t: Dictionary in [{"kind": "stock"}, {"kind": "computer"}, {"kind": "punch"}, {"kind": "guest", "guest": n.guests[0]}]:
+		n.clerk.target = t
+		check(h.inspect(), "%s can be looked at" % t.kind)
+		h.inspect()
+
+
+func test_putting_back_has_its_own_key() -> void:
+	var q := _hud()
+	var n: Night = q[1]
+	var r: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.uid >= 0 and s.state.product and not Shop.is_machine(s.kind))[0]
+	n.save.up["basket"] = 1
+	n.clerk.crate = 0
+	n.clerk.hands.assign([r.state.product])
+	n.clerk.target = {"kind": "slot", "ref": r}
+	var o := UiPrompt.describe(n)
+	same([o.text, o.more.map(func(m: Dictionary) -> String: return m.key)], ["Take one", ["sorry"]], "one more, or this one back")
+	n.save.up["basket"] = 0
+	n.save.found.clear()
+	o = UiPrompt.describe(n)
+	same([o.key, o.more.size()], ["sorry", 0], "with full hands there is only that")

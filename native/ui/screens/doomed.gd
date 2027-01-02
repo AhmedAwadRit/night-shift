@@ -85,7 +85,7 @@ class Card:
 
 	func lay(why: String, tip: String, w: float) -> void:
 		_why = UiInk.lay(why, "story", w - 36.0)
-		_tip = UiInk.lay(tip, "hand", w - 36.0 - 54.0)
+		_tip = UiInk.lay(tip, "hand", w - 36.0 - 78.0)
 		size = Vector2(w, _top() + _why.size.y + 14.0 + maxf(_tip.size.y, 40.0) + 18.0)
 
 	func _top() -> float:

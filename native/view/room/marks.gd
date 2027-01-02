@@ -67,12 +67,17 @@ static func _rect(st: SurfaceTool, a: Vector2, b: Vector2) -> void:
 
 # ------------------------------------------------------------------ brackets
 
-## Round a patch of floor, from its middle. Nothing if there is no size.
-func ring(middle: Vector2, size: Vector2) -> void:
+## Round a patch of floor, from its middle. Nothing if there is no size. `up`: on top of something that high.
+func ring(middle: Vector2, size: Vector2, up := 0.0) -> void:
 	_brackets.visible = size.x > 0.0
 	if _brackets.visible:
-		_brackets.position = Vector3(middle.x, UP[2], middle.y)
-		_brackets.scale = Vector3(size.x, 1, size.y)
+		_brackets.transform = Transform3D(Basis.from_scale(Vector3(size.x, 1, size.y)), Vector3(middle.x, up + UP[2], middle.y))
+
+
+## The same round something that hangs on the west wall: `size` is how high and how wide.
+func ring_wall(middle: Vector3, size: Vector2) -> void:
+	_brackets.visible = true
+	_brackets.transform = Transform3D(Basis(Vector3(0, size.x, 0), Vector3(1, 0, 0), Vector3(0, 0, size.y)), middle)
 
 
 # ------------------------------------------------------------------ placing

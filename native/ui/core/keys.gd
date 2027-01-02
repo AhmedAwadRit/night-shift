@@ -12,9 +12,10 @@ const USUAL := {
 	"down": [[KEY_S, KEY_DOWN], ["down"]],
 	"right": [[KEY_D, KEY_RIGHT], ["right"]],
 	"act": [[KEY_E, KEY_ENTER], ["a"]],
-	"mop": [[KEY_SPACE, KEY_SHIFT], ["x", "rt", "rb"]],
+	"mop": [[KEY_SPACE, KEY_SHIFT], ["x", "rt"]],
 	"cycle": [[KEY_Q], ["y"]],
 	"sorry": [[KEY_F], ["b"]],
+	"inspect": [[KEY_C], ["rb", "r3"]],
 	"skip": [[KEY_R], ["lb", "l3"]],
 	"notes": [[KEY_TAB, KEY_N], ["select"]],
 	"pause": [[KEY_ESCAPE, KEY_P], ["start"]],
@@ -28,8 +29,8 @@ const USUAL := {
 }
 ## What each is called where they can be changed. At night, then in the day.
 const NAMES := {
-	"up": "Walk up", "left": "Walk left", "down": "Walk down", "right": "Walk right", "act": "Use", "mop": "Mop", "cycle": "Next item", "sorry": "We don’t have it",
-	"skip": "Next, please", "notes": "Who wants what", "pause": "Pause", "next": "Next shelf", "prev": "Shelf before", "turn": "Turn", "carry": "Move", "open": "To the shop", "aside": "Put a note away",
+	"up": "Walk up", "left": "Walk left", "down": "Walk down", "right": "Walk right", "act": "Use", "mop": "Mop", "cycle": "Next item", "sorry": "Put back, or say no",
+	"inspect": "Inspect", "skip": "Next, please", "notes": "Who wants what", "pause": "Pause", "next": "Next shelf", "prev": "Shelf before", "turn": "Turn", "carry": "Move", "open": "To the shop", "aside": "Put a note away",
 }
 const PAD_BUTTONS := {
 	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y", JOY_BUTTON_LEFT_SHOULDER: "lb", JOY_BUTTON_RIGHT_SHOULDER: "rb",
@@ -117,7 +118,7 @@ static func restore(d: Dictionary) -> void:
 ## Whether two actions are ever wanted at the same moment. Day and night may use one key for two things.
 static func together(a: String, b: String) -> bool:
 	const DAY: Array[String] = ["next", "prev", "turn", "carry", "open", "aside"]
-	const NIGHT: Array[String] = ["mop", "cycle", "sorry", "skip"]
+	const NIGHT: Array[String] = ["mop", "cycle", "sorry", "inspect", "skip"]
 	return not ((DAY.has(a) and NIGHT.has(b)) or (NIGHT.has(a) and DAY.has(b))) and a != "back" and b != "back"
 
 

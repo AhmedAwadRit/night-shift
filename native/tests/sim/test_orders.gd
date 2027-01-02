@@ -268,3 +268,28 @@ func test_saturdays() -> void:
 	check(dressed >= 3, "%d in costume" % dressed)
 	for p in _night(13).everybody():
 		check(p.species != "person" or p.folk or p.duty, "nobody ordinary under a full moon")
+
+
+## With room for two and one in hand the button took another one, and round it went: nothing could be put back.
+func test_putting_back_with_room_to_spare() -> void:
+	var n := _night(4, func(s: Save) -> void: s.up["basket"] = 1)
+	var r: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.uid >= 0 and s.state.qty > 2 and not Shop.is_machine(s.kind))[0]
+	var id := r.state.product
+	var was := r.state.qty
+	n.clerk.hands.clear()
+	n._use_slot(r)
+	n._use_slot(r)
+	same([n.clerk.hands.size(), r.state.qty], [2, was - 2], "two taken")
+	check(n.put_back({"kind": "slot", "ref": r}) and n.put_back({"kind": "slot", "ref": r}), "both back, one after the other")
+	same([n.clerk.hands.size(), r.state.qty], [0, was], "and all is as it was")
+	check(not n.put_back({"kind": "slot", "ref": r}), "nothing left to put back")
+	# Not the one on top, and not where it does not belong.
+	var other: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.uid >= 0 and s.state.qty and s.state.product != id and not Shop.is_machine(s.kind))[0]
+	n.clerk.hands.assign([id, other.state.product])
+	same(n.goes_back({"kind": "slot", "ref": r}), id, "the one that belongs here")
+	n.put_back({"kind": "slot", "ref": r})
+	same(n.clerk.hands, [other.state.product], "the other one stays")
+	check(not n.put_back({"kind": "slot", "ref": r}), "that one lives somewhere else")
+	var behind := Stockroom.has(n.save, other.state.product)
+	check(n.put_back({"kind": "stock"}), "but the stockroom takes anything")
+	same(Stockroom.has(n.save, other.state.product), behind + 1, "and has it now")

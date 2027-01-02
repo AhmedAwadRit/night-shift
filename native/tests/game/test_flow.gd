@@ -14,6 +14,7 @@ func _receipt() -> void:
 		await in_mode("night")
 		await read_all()
 		same(app.save.night, night, "the same night again")
+		check(not app.ui.is_open("doomed"), "the card is gone once it has begun")
 		let_play()
 	await on_screen("receipt", 5.0)
 	await _press_until(func() -> bool: return app.mode.name != "night" or app.changing, "locked up")

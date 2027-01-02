@@ -19,6 +19,7 @@ const WHO := {
 	"plant": "_plant", "coffee": "_coffee", "grill": "_grill", "heater": "_heater", "aquarium": "_aquarium",
 	"jukebox": "_jukebox", "claw": "_claw", "cat": "_cat", "fridge": "_fridge", "backbar": "_backbar",
 	"counter": "_counter", "photobooth": "_photobooth", "gumball": "_gumball",
+	"noodles": "_noodles", "waffle": "_waffle", "slush": "_slush",
 }
 
 
@@ -130,6 +131,34 @@ static func _grill(model: Node3D, fx: WorldFx) -> Callable:
 		if next[0] < 0.0 and power > 0.5 and not o.node.has_meta("bench") and o.busy > 0.4:
 			next[0] = 0.5
 			fx.puff(o.node.to_global(Vector3(sin(t * 7.0) * 0.25, 1.2, 0.0)))
+
+
+## The broth is never off the boil.
+static func _noodles(model: Node3D, fx: WorldFx) -> Callable:
+	return _steams(model, fx, "water", Vector2(0.5, 1.1))
+
+
+## Warm iron, and more of it when somebody has just used it.
+static func _waffle(model: Node3D, fx: WorldFx) -> Callable:
+	return _steams(model, fx, "light_0", Vector2(2.4, 4.6))
+
+
+## Round and round, or it would be a block of ice.
+static func _slush(model: Node3D, _fx: WorldFx) -> Callable:
+	var all: Array[Node] = model.find_children("auger_*", "Node3D", true, false)
+	return func(_o, _t: float, dt: float, power: float) -> void:
+		for i in all.size():
+			(all[i] as Node3D).rotation.z += dt * (1.5 if i else -1.3) * power
+
+
+static func _steams(model: Node3D, fx: WorldFx, from: String, every: Vector2) -> Callable:
+	var at := Models.part(model, from)
+	var next := [randf() * every.y]
+	return func(o, _t: float, dt: float, power: float) -> void:
+		next[0] -= dt * (1.0 + 2.0 * o.used)
+		if at and next[0] < 0.0 and power > 0.5 and not o.node.has_meta("bench"):
+			next[0] = randf_range(every.x, every.y)
+			fx.puff(at.global_position + Vector3(randf_range(-0.05, 0.05), 0.12 if from == "water" else -0.12, randf_range(-0.03, 0.03)), "#c9d8d2", 0.035)
 
 
 static func _heater(model: Node3D, _fx: WorldFx) -> Callable:

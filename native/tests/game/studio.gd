@@ -18,10 +18,11 @@ const EDGE := Color("#0b1f1b")
 const STOCK := {
 	"rack": ["pickles", "biscuits"], "stand": ["socks"], "fridge": ["milk"], "freezer": ["peas", "ice"], "coffee": ["coffee"], "grill": ["hotdog"],
 	"bin": ["socks"], "cooler": ["milk", "peas"], "deli": ["sandwich"],
+	"microwave": ["meal", "meal"], "noodles": ["noodles", "noodles"], "slush": ["slush", "slush"], "waffle": ["waffle", "waffle", "waffle"],
 }
 
 ## How much of what somebody really is counts as their face, from the crown down. 0: all of them.
-const HEADS := {"pigeons": 0.0, "beetroot": 0.0, "moth": 0.85, "frost": 1.0, "signal": 0.72, "fossil": 0.5}
+const HEADS := {"pigeons": 0.0, "beetroot": 0.0, "moth": 0.85, "frost": 1.0, "signal": 0.72, "fossil": 0.5, "sleeper": 0.0, "wax": 1.1}
 
 var _screen := SubViewport.new()
 var _cam := Camera3D.new()
@@ -74,9 +75,9 @@ func _all() -> void:
 	for id: String in Data.UPGRADES:
 		for i in Data.UPGRADES[id].steps.size():
 			await _take("upgrade_%s_%d" % [id, i + 1], _upgrade.bind(id, i), Vector2i(46, 36), 32.0, 38.0 if id in ["floor", "mat"] else 24.0)
-	for sp: String in Data.SPECIES_IDS:
+	for sp: String in Data.SPECIES_IDS + Data.NEWCOMERS:
 		for below: bool in [false, true]:
-			if below and sp == "person":
+			if below and sp in ["person", "vampire"]:
 				continue
 			var who := _somebody.bind(sp, below)
 			var name_ := "truth_" if below else "coat_"
@@ -335,6 +336,15 @@ static func _folk(f: String, below: bool) -> Node3D:
 
 static func _somebody(sp: String, below: bool) -> Node3D:
 	var n := Node3D.new()
+	if below and sp == "sleeper":
+		# In the floor they have not got up yet.
+		n.add_child(Models.get_one("creatures", "bed"))
+		return n
+	if below and sp == "backwards":
+		var who := _somebody(sp, false)
+		who.rotation.y = PI
+		n.add_child(who)
+		return n
 	var b := Body.make("person_1" if sp == "person" else sp, below)
 	n.add_child(b)
 	b.set_process(false)

@@ -813,13 +813,17 @@ func mark(n: Night) -> void:
 	var t: Variant = n.clerk.target if n else null
 	var where := Vector2()
 	var size := 0.0
+	var up := 0.0
+	var at := Vector2()
 	if t != null:
+		var p := n.where(t)
+		at = Vector2(p[0], p[1])
 		match t.kind:
 			"slot":
 				if t.ref.uid >= 0:
 					where = Vector2(t.ref.x, t.ref.z)
 					size = 1.04
-			"guest":
+			"guest", "till", "invite":
 				var v: GuestView = _views.get(t.guest.id)
 				where = Vector2(v.place.x, v.place.z) if v else Vector2(t.guest.x, t.guest.z)
 				size = 0.72
@@ -829,7 +833,27 @@ func mark(n: Night) -> void:
 			"box":
 				where = Vector2(t.box.x, t.box.z)
 				size = 0.66
-	_marks.ring(where, Vector2.ONE * size * (1.0 + sin(_seen_t * 6.0) * BREATH))
+			"ice":
+				where = Vector2(t.zone.x, t.zone.z)
+				size = 0.9
+			"mop":
+				where = at
+				size = 0.56
+			"fault":
+				where = at
+				size = 0.0 if n.faults.now.get("kind", "") == "fuse" else 1.0
+			"phone", "basket":
+				where = at
+				size = 0.56
+				up = 1.03
+	var breath := 1.0 + sin(_seen_t * 6.0) * BREATH
+	if t != null and size == 0.0:
+		# What hangs on the wall: how high its middle is, how high and how wide it is.
+		var on: Vector3 = {"slot": Vector3(1.72, 0.62, 0.96), "stock": Vector3(1.04, 2.0, 1.0), "punch": Vector3(1.38, 0.62, 0.44), "computer": Vector3(1.16, 0.56, 0.62), "card": Vector3(1.5, 0.42, 0.34), "fault": Vector3(1.4, 0.56, 0.46)}.get(t.kind, Vector3.ZERO)
+		if on:
+			_marks.ring_wall(Vector3(0.1 if t.kind != "slot" else 0.3, on.x, at.y), Vector2(on.y, on.z) * breath)
+			return
+	_marks.ring(where, Vector2.ONE * size * breath, up)
 
 
 ## Brackets round a piece of floor: {x, z, w, d} in tiles. Empty for none.
