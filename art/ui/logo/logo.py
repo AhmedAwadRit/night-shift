@@ -3,7 +3,8 @@ its reflection should be, stands SHIFT: every letter is somebody else down there
 
     python art/ui/logo/logo.py
 
-writes  art/ui/logo/out/            the logo for everywhere outside the game: 320, 160 and 80 wide, in one colour, in one line
+writes  art/ui/logo/out/            the logo for everywhere outside the game: 320, 160 and 80 wide, in one colour, in one line,
+                                    and the icon with room round it for places that cut a circle out of it
         native/assets/ui/icon.*     the program's icon, 16 to 256, each small size drawn for itself
         native/assets/ui/logo/      what the letters on the roof are made from (native/ui/logo/roof_sign.gd)"""
 import math
@@ -244,25 +245,26 @@ ICONS = {
 }
 
 
-def icon_big(n):
-    """32 and up: the same two letters, cut wide."""
+def icon_big(n, room=0):
+    """32 and up: the same two letters, cut wide. With `room`, that much wider and higher, and all its corners."""
     from letters import Cut
     c = {
         32: Cut(24, 13, 6, 3, 3, 5, 9, 1, 1, 0, 3, 0),
         48: Cut(36, 19, 9, 5, 5, 7, 14, 2, 1, 0, 4, 0),
         64: Cut(48, 26, 12, 6, 7, 10, 18, 3, 2, 0, 5, 0),
     }[n]
-    px = np.zeros((n, n, 4), 'uint8')
+    w = n + room
+    px = np.zeros((w, w, 4), 'uint8')
     px[:] = (*rgb('#0c2523'), 255)
-    x = (n - c.w) // 2
-    y = (n - 2 * c.h - c.line) // 2
+    x = (w - c.w) // 2
+    y = (w - 2 * c.h - c.line) // 2
     m = y + c.h
-    rows = np.linspace(0, 1, n - m)
-    for r in range(m, n):
+    rows = np.linspace(0, 1, w - m)
+    for r in range(m, w):
         px[r] = (*rgb('#0a1b1d' if rows[r - m] < 0.6 else '#081517'), 255)
     shapes = c.letter('N'), c.letter('S').over()
     # Its light on the wall behind.
-    g = np.zeros((n, n))
+    g = np.zeros((w, w))
     g[y:m, x:x + c.w] = shapes[0].a
     g = blur(g, n / 20) + blur(g, n / 9) * 0.6
     for lo, col in ((0.12, '#173029'), (0.3, '#2b3427'), (0.55, '#4a3b25')):
@@ -272,7 +274,7 @@ def icon_big(n):
     s = max(1, n // 32)
     for yy, xx in zip(*np.nonzero(shapes[0].a)):
         for k in range(1, s + 1):
-            if y + yy + k < m and x + xx + k < n:
+            if y + yy + k < m and x + xx + k < w:
                 px[y + yy + k, x + xx + k] = (*rgb('#0b2b29'), 255)
     f = face(shapes[0], [LIT[0], LIT[2], LIT[4]] if n > 32 else [LIT[1], LIT[4]], (0.5, 1.5, 2.6))
     q = f[..., 3] > 0
@@ -286,10 +288,10 @@ def icon_big(n):
         col = WET[min(5, int(k * 5.4))]
         z = 0 if k < 0.3 else round(math.sin(r // 2 * 1.7) * n / 40)
         for xx in np.nonzero(shapes[1].a[r])[0]:
-            if 0 <= x + xx + z < n:
+            if 0 <= x + xx + z < w:
                 px[m + c.line + r, x + xx + z] = (*rgb(col), 255)
     # Corners a tin sign has lost.
-    for i in range(max(1, n // 24)):
+    for i in range(0 if room else max(1, n // 24)):
         for j in range(max(1, n // 24) - i):
             for a, b in ((i, j), (i, n - 1 - j), (n - 1 - i, j), (n - 1 - i, n - 1 - j)):
                 px[a, b] = 0
@@ -331,6 +333,7 @@ def main():
     save(one(SIGN), out / 'night_shift_one_colour.png')
     save(one_line(SIGN), out / 'night_shift_one_line.png')
     save(one_line(HALF), out / 'night_shift_one_line_small.png')
+    save(icon_big(64, 20).repeat(12, 0).repeat(12, 1), out / 'night_shift_round.png')
     i = icons()
     i[256].save(GAME / 'icon.png', optimize=True)
     i[256].save(GAME / 'icon.ico', format='ICO', sizes=[(n, n) for n in i], append_images=[i[n] for n in i if n != 256])

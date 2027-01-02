@@ -1,0 +1,37 @@
+# Posts the newest release in the Discord channel: patch notes, a picture, both downloads. Runs only when asked, after the
+# release is out, and posts once each time:
+#
+#   git push -f origin native:announce        and afterwards   git push origin --delete announce
+#
+# The webhook's address is a secret of the repository. It goes by one of the names below and is never printed.
+name: Announce
+on:
+  push:
+    branches: [announce]
+permissions:
+  contents: read
+concurrency:
+  group: announce
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          A_DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          A_DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          A_WEBHOOK: ${{ secrets.WEBHOOK }}
+          A_WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          A_SECRET_WEBHOOK: ${{ secrets.SECRET_WEBHOOK }}
+          A_WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          A_DISCORD: ${{ secrets.DISCORD }}
+          A_DISCORD_URL: ${{ secrets.DISCORD_URL }}
+          A_NIGHT_SHIFT_WEBHOOK: ${{ secrets.NIGHT_SHIFT_WEBHOOK }}
+          A_NIGHTSHIFT_WEBHOOK: ${{ secrets.NIGHTSHIFT_WEBHOOK }}
+          A_NIGHT_SHIFT: ${{ secrets.NIGHT_SHIFT }}
+          A_NIGHTSHIFT: ${{ secrets.NIGHTSHIFT }}
+        run: |
+          for n in ${!A_*}; do if [ -n "${!n}" ]; then echo "the address is in ${n#A_}"; export WEBHOOK="${!n}"; break; fi; done
+          python3 tools/native/announce.py --send
