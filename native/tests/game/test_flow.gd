@@ -237,3 +237,34 @@ func _morning_after(text: String) -> void:
 	await wait_for(func() -> bool: return app.ui.is_open("receipt") or app.ui.is_open("doomed"), "the end of it", 240.0)
 	if app.ui.is_open("receipt"):
 		same(app.mode.night.phase, "over", "no last bus this time")
+
+
+## Somebody who played demo 9 goes on in this one: everything that is new comes to them at once, in the eighth night.
+func test_a_game_from_demo_9_goes_on() -> void:
+	var place := clean()
+	var f := FileAccess.open(place.path_join("slot_1.json"), FileAccess.WRITE)
+	f.store_string(FileAccess.get_file_as_string("res://tests/old/demo-9.json"))
+	f.close()
+	await start(["--title", "--saves", place, "--skill", "decent"])
+	await on_screen("title")
+	app.ui.screen("title").act("continue")
+	await in_mode("day")
+	same([app.save.night, app.save.money], [8, 227.0], "the same night and the same money")
+	var seen: Array[String] = []
+	for i in 60:
+		if not top() in ["note", "unlocked"]:
+			break
+		if seen.is_empty() or seen[-1] != top():
+			seen.append(top())
+		if top() == "unlocked":
+			check(app.ui.screen("unlocked").data.size() > 0, "something is on the tags")
+		app.ui.stack.key("act")
+		await frames(6)
+	print("         first came: %s" % [seen])
+	same(top(), "day", "then the day")
+	app.ui.screen("day").act("open_up")
+	await in_mode("night")
+	await read_all()
+	same(app.mode.night.danger.lamps, 3.0, "three lamps")
+	let_play()
+	await wait_for(func() -> bool: return app.ui.is_open("receipt") or app.ui.is_open("doomed"), "the end of the night", 90.0)

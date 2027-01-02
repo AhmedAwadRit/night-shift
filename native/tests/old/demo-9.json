@@ -1,0 +1,508 @@
+{
+	"game": "Night Shift",
+	"version": 1,
+	"saved": "2027-01-02T10:42:15",
+	"minutes": -1.0,
+	"save": {
+		"v": 1,
+		"night": 8,
+		"money": 227.0,
+		"fixtures": [
+			{
+				"uid": 1,
+				"kind": "coffee",
+				"x": 0,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "coffee",
+						"qty": 1
+					}
+				]
+			},
+			{
+				"uid": 2,
+				"kind": "fridge",
+				"x": 7,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "sandwich",
+						"qty": 3
+					}
+				]
+			},
+			{
+				"uid": 3,
+				"kind": "fridge",
+				"x": 8,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "water",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 4,
+				"kind": "rack",
+				"x": 5,
+				"z": 2,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "socks",
+						"qty": 4
+					},
+					{
+						"product": "bulb",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 5,
+				"kind": "rack",
+				"x": 5,
+				"z": 4,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "newspaper",
+						"qty": 2
+					},
+					{
+						"product": "painkillers",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 6,
+				"kind": "stand",
+				"x": 5,
+				"z": 6,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "candles",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 7,
+				"kind": "rack",
+				"x": 5,
+				"z": 7,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "fishflakes",
+						"qty": 5
+					},
+					{
+						"product": "salt",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 8,
+				"kind": "stand",
+				"x": 5,
+				"z": 5,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "plantfood",
+						"qty": 4
+					}
+				]
+			},
+			{
+				"uid": 9,
+				"kind": "rack",
+				"x": 5,
+				"z": 3,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "birdseed",
+						"qty": 3
+					},
+					{
+						"product": "biscuits",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 10,
+				"kind": "freezer",
+				"x": 5,
+				"z": 0,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "ice",
+						"qty": 3
+					},
+					{
+						"product": "peas",
+						"qty": 5
+					}
+				]
+			},
+			{
+				"uid": 11,
+				"kind": "grill",
+				"x": 7,
+				"z": 6,
+				"rot": 0,
+				"slots": [
+					{
+						"product": "hotdog",
+						"qty": 0
+					}
+				]
+			}
+		],
+		"backbar": [
+			{
+				"product": "glue",
+				"qty": 3
+			},
+			{
+				"product": null,
+				"qty": 0
+			}
+		],
+		"up": {
+			"mop": 1,
+			"mat": 1,
+			"basket": 1,
+			"floor": 1,
+			"backbar": 2
+		},
+		"style": {
+			"floor": "checker",
+			"floorPal": 0,
+			"wall": "dado",
+			"wallPal": 0,
+			"counter": "#c8553d",
+			"apron": "#e4572e",
+			"sign": "BAY 4",
+			"signColor": "#e4572e"
+		},
+		"trust": {
+			"moth": 24.0,
+			"reservoir": 11.0,
+			"beetroot": 14.0,
+			"pigeons": 11.5,
+			"frost": 7.0,
+			"statue": 2.0,
+			"fossil": 4.5
+		},
+		"learned": [
+			"person.sore",
+			"person.hungry",
+			"person.freezing",
+			"person.bored",
+			"moth.hungry",
+			"person.thirsty",
+			"moth.bored",
+			"moth.freezing",
+			"reservoir.freezing",
+			"reservoir.hungry",
+			"reservoir.thirsty",
+			"beetroot.freezing",
+			"beetroot.thirsty",
+			"beetroot.hungry",
+			"pigeons.freezing",
+			"pigeons.hungry",
+			"pigeons.bored",
+			"frost.freezing",
+			"frost.sore",
+			"statue.sore",
+			"fossil.bored",
+			"statue.bored",
+			"fossil.hungry"
+		],
+		"burned": [
+			"frost"
+		],
+		"met": [
+			"person",
+			"moth",
+			"reservoir",
+			"beetroot",
+			"pigeons",
+			"frost",
+			"statue",
+			"fossil"
+		],
+		"found": [
+			"moth",
+			"beetroot",
+			"reservoir",
+			"frost",
+			"pigeons"
+		],
+		"name": "",
+		"ended": "",
+		"revealed": false,
+		"history": [
+			{
+				"night": 1,
+				"served": 9,
+				"total": 9,
+				"takings": 73.0,
+				"goals": 2
+			},
+			{
+				"night": 2,
+				"served": 14,
+				"total": 14,
+				"takings": 117.0,
+				"goals": 2
+			},
+			{
+				"night": 3,
+				"served": 17,
+				"total": 17,
+				"takings": 132.0,
+				"goals": 2
+			},
+			{
+				"night": 4,
+				"served": 19,
+				"total": 19,
+				"takings": 173.0,
+				"goals": 2
+			},
+			{
+				"night": 5,
+				"served": 23,
+				"total": 23,
+				"takings": 202.5,
+				"goals": 3
+			},
+			{
+				"night": 6,
+				"served": 23,
+				"total": 23,
+				"takings": 187.5,
+				"goals": 3
+			},
+			{
+				"night": 7,
+				"served": 26,
+				"total": 26,
+				"takings": 199.0,
+				"goals": 2
+			}
+		],
+		"nextUid": 12,
+		"seed": 9,
+		"taught": [
+			"due-card",
+			"due-towed",
+			"due-tea"
+		],
+		"folk": {
+			"person": {
+				"visits": 9,
+				"last": 7,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"My umbrella's on the bus. It's having a better night than me.",
+					"I only came in for the light. And the other thing. Mostly the light.",
+					"Everyone on that bus is asleep or pretending.",
+					"I fell asleep and went round twice. It's nicer the second time.",
+					"If anybody asks, I was at work.",
+					"Your clock's two minutes fast. Don't change it. I need them.",
+					"I missed the last one by a second. He saw me. He saw me running.",
+					"Is it always this quiet? No, leave it. It's nice.",
+					"Do you get used to the hum? I think I've got used to it just now."
+				]
+			},
+			"moth": {
+				"visits": 8,
+				"last": 7,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": []
+			},
+			"oldman": {
+				"visits": 2,
+				"last": 5,
+				"trust": 0,
+				"flags": [
+					"refused",
+					"towed"
+				],
+				"next": 8,
+				"visit": "hook",
+				"done": false,
+				"words": {},
+				"heard": [],
+				"seen": true
+			},
+			"reservoir": {
+				"visits": 4,
+				"last": 7,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": []
+			},
+			"beetroot": {
+				"visits": 6,
+				"last": 7,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"There was a man on the bus with a fork. It was only for his pasta. Still.",
+					"Good rain. I nearly took my shoes off at the stop."
+				]
+			},
+			"headland": {
+				"visits": 2,
+				"last": 6,
+				"trust": 1,
+				"flags": [
+					"asked"
+				],
+				"next": 8,
+				"visit": "tea",
+				"done": false,
+				"words": {},
+				"heard": [],
+				"seen": true
+			},
+			"pigeons": {
+				"visits": 5,
+				"last": 7,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"I don't shed. That was here before."
+				]
+			},
+			"biscuit": {
+				"visits": 1,
+				"last": 5,
+				"trust": 1,
+				"flags": [],
+				"next": 8,
+				"visit": "again",
+				"done": false,
+				"words": {},
+				"heard": [],
+				"seen": true
+			},
+			"frost": {
+				"visits": 5,
+				"last": 7,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"You've got a freezer. I'm not asking. I'm just standing near it.",
+					"It ought to be snowing, this. Somebody isn't trying.",
+					"Eighteen ninety-five. That was a proper one. You could walk to work on me.",
+					"I did your window on the way in. It's a fern. I only know ferns.",
+					"Somebody lent me a coat on the bus. I gave it back. It was horrible. It was a lovely coat."
+				]
+			},
+			"ditto": {
+				"visits": 1,
+				"last": 6,
+				"trust": 1,
+				"flags": [
+					"trick"
+				],
+				"next": 9,
+				"visit": "again",
+				"done": false,
+				"words": {
+					"hello": "What can I get you?"
+				},
+				"heard": [],
+				"seen": true
+			},
+			"statue": {
+				"visits": 2,
+				"last": 7,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"Your floor is very clean. I can see up my own tunic.",
+					"It is raining. I will have a streak. I have had it since the railways."
+				]
+			},
+			"fossil": {
+				"visits": 2,
+				"last": 7,
+				"trust": 0,
+				"flags": [],
+				"next": 0,
+				"visit": "first",
+				"done": false,
+				"words": {},
+				"heard": [
+					"My nephew's in petrol. Well. All of them are.",
+					"Do you still do ferns? No. You had such good ferns."
+				]
+			}
+		},
+		"stock": {
+			"plantfood": 6,
+			"bulb": 6,
+			"fishflakes": 7,
+			"sandwich": 7,
+			"painkillers": 6,
+			"candles": 4,
+			"birdseed": 7,
+			"ice": 7,
+			"peas": 7,
+			"glue": 5,
+			"socks": 4,
+			"salt": 4,
+			"biscuits": 1
+		},
+		"ordered": {}
+	}
+}

@@ -38,6 +38,12 @@ Everything from the third brief. Since demo 9:
 
 **Put right as well:** the clock hangs away from the curtain; the empty basket is carried back and goes through the curtain; the first lesson has the mop where it says it is; its pink arrow only shows while the note does; on a tall window the shop is in the picture by day.
 
+**Found in the last round and put right:** after a lost night the shop stayed black; the moth's scene broke when the clerk stood at the front edge; the title stopped with errors once all newcomers were found; several people missing one bus covered the screen with money tags, and now it is one line and one bill.
+
+**Checked:** every test of the rules, the handwork, the interface, the display and the sound, all right, and the whole game from the title to both endings. Every loss scene with the clerk in nine places of the shop. Games kept by demo 2, 6 and 9 open and go on; one from demo 9 was carried on from the title. In the Windows program itself a bot played the first five nights of a new game and nights 10 to 12 of another, without a complaint. The recordings' key presses were repeated.
+
+**Not checked:** the Mac version, which has not been made yet; sound by ear; a controller and a trackpad by hand; how hard nights 7 to 14 feel to a person. A bot of middling skill loses about one in four of them.
+
 ## Demo 9 for Mac, 1 January 2027
 
 The same demo, for macOS 11 and later, on Intel Macs and on those with an Apple chip. Control, Command and F fills the screen, the trackpad scrolls the receipt and the credits. Older Intel Macs draw the picture in a simpler way that looks nearly the same; the game notices by itself.

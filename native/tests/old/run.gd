@@ -3,7 +3,7 @@ extends SceneTree
 ##
 ##   python tools/native/gd.py headless res://tests/old/run.gd
 ##
-## The files beside this one were written by the code of those demos after five nights, demo 6 by its own rules.
+## The files beside this one were written by the code of those demos after five nights and more, demos 6 and 9 by their own rules.
 
 var wrong := 0
 
@@ -17,7 +17,7 @@ func ok(yes: bool, what: String) -> void:
 func _init() -> void:
 	SaveIo.dir = "user://tests/old"
 	DirAccess.make_dir_recursive_absolute(SaveIo.dir)
-	for dir: String in ["demo-2", "demo-6"]:
+	for dir: String in ["demo-2", "demo-6", "demo-9"]:
 		SaveIo.erase(1)
 		var text := FileAccess.get_file_as_string("res://tests/old/%s.json" % dir)
 		FileAccess.open(SaveIo.dir + "/slot_1.json", FileAccess.WRITE).store_string(text)
