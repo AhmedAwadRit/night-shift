@@ -35,6 +35,8 @@ The second brief is done, and so is the third (demo 10): lamps and losing a nigh
 
 ## Then
 
+**Every release is posted in the owner's Discord channel** (asked for on 2 January 2027, "from now on", so no new yes for the post itself once a release is out): name its picture in `PICTURES` in `tools/native/announce.py`, look at what it would say with `python tools/native/announce.py`, save, then `git push -f origin native:announce` once, and delete that branch. It takes the part of the release's text that begins with "## New". Discord takes no files as large as the game, so the post links to them. Demo 12 was posted the same day. The round logo for it: `art/ui/logo/out/night_shift_round.png`.
+
 What the owner and their friends say about demo 12. The next release, the page and `main` need a new yes. Parcels (somebody leaves one, somebody else fetches it) were explained to the owner and left out until they say so.
 
 ## Known, not yet put right
