@@ -78,7 +78,7 @@ def _named(o, name):
 
 def _empty(w=26, h=13):
     p = paper(w, h, 'bone', 3)
-    p.text((w - wide('GONE')) // 2, 4, 'GONE', ('red', 2))
+    p.text((w - wide('EMPTY')) // 2, 4, 'EMPTY', ('red', 2))
     return p
 
 

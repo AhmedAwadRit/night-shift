@@ -871,6 +871,10 @@ func page_change_coins() -> void:
 	till_({"bill": {"price": 2.5, "given": 5.5, "pieces": [2.0, 2.0, 1.0, 0.5], "due": 3.0}, "who": "Pigeons", "line": "We had a whip-round."}, [0.5, 0.5, 1.0, 2.0, 5.0, 5.0, 20.0, 1.0, 2.0])
 
 
+func page_change_calculator() -> void:
+	till_({"bill": {"price": 7.5, "given": 20.0, "pieces": [20.0], "due": 12.5}, "who": "Moth", "line": "Keep the light on for me.", "calculator": true}, [0.5, 2.0])
+
+
 func till_(d: Dictionary, put: Array) -> void:
 	var n := night_on("busy", 9)
 	var s: UiChange = sheet(UiChange.new(), d, "busy", n)

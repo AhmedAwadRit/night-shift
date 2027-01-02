@@ -192,12 +192,12 @@ func test_inspecting() -> void:
 	var q := _hud()
 	var h: UiNightHud = q[0]
 	var n: Night = q[1]
-	var r: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.uid >= 0 and s.state.product and not Shop.is_machine(s.kind))[0]
+	var r: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.kind == "rack" and s.state.product)[0]
 	n.clerk.hands.clear()
 	n.clerk.target = {"kind": "slot", "ref": r}
 	await frames(2)
 	check(not h.look.visible, "nothing about it unasked")
-	same(h.prompt._items.map(func(i: Dictionary) -> String: return i.text), ["Take one", "Inspect"], "only what the keys do")
+	same(h.prompt._items.map(func(i: Dictionary) -> String: return i.text), ["Take one", "Check shelf"], "only what the keys do")
 	check(h.prompt.position.y > h.size.y - 70.0, "and that at the bottom")
 	check(h.inspect(), "asked")
 	await frames(2)
@@ -228,7 +228,7 @@ func test_putting_back_has_its_own_key() -> void:
 	n.save.up["basket"] = 0
 	n.save.found.clear()
 	o = UiPrompt.describe(n)
-	same([o.key, o.more.size()], ["sorry", 0], "with full hands there is only that")
+	same([o.key, o.more.size()], ["act", 0], "with full hands there is only that, and it is the same key")
 
 
 ## The line of keys has room of its own from the first picture on: it was put down by the width of the one before it, and lay

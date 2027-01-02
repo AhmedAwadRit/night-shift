@@ -214,7 +214,7 @@ def build():
         x = c * .47
         o = [cut.sheet('snow', 'snow', w=.7, h=.52, at=T.at(x, FLOOR + .012, 0))]
         for face, z in ((0, -.262), (180, .262)):
-            o.append(paper.upright('gone', 'gone', T.at(x, .6, z), face=face, w=21 / SOUTH[0], h=12 / SOUTH[1], lean=10))
+            o.append(paper.upright('gone', 'gone', T.at(x, .6, z), face=face, w=25 / SOUTH[0], h=12 / SOUTH[1], lean=10))
         gone.append(weld(o, f'empty_{i}', origin=(0, 0, 0)))
     return [weld(big + bits + ps, 'freezer'), note], gone, slots('freezer')
 

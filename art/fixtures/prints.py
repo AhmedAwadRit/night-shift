@@ -297,10 +297,10 @@ def liner():
 
 def gone():
     """Hung in a place when the last one has been sold. Orange, because it needs somebody."""
-    p = Pix(21, 12, ('orange', 3))
-    p.rect(0, 0, 21, 1, ('orange', 4)).rect(0, 11, 21, 1, ('orange', 1)).rect(20, 1, 1, 10, ('orange', 2))
-    hand(p, 3, 4, 'GONE', ('petrol', 0), 11)
-    p.rect(9, 0, 3, 2, ('slate', 4))
+    p = Pix(25, 12, ('orange', 3))
+    p.rect(0, 0, 25, 1, ('orange', 4)).rect(0, 11, 25, 1, ('orange', 1)).rect(24, 1, 1, 10, ('orange', 2))
+    hand(p, 3, 4, 'EMPTY', ('petrol', 0), 11)
+    p.rect(11, 0, 3, 2, ('slate', 4))
     return p
 
 

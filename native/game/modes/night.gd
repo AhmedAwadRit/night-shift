@@ -492,7 +492,7 @@ func count(g: Guest) -> void:
 	if bot:
 		return
 	var s := night.save
-	app.ui.open("change", {"bill": g.bill, "who": Folk.book().FOLK[g.folk].name if g.folk else Data.SPECIES[g.species].name if s.met.has(g.species) else "", "line": "", "first": not s.taught.has("change")})
+	app.ui.open("change", {"bill": g.bill, "who": Folk.book().FOLK[g.folk].name if g.folk else Data.SPECIES[g.species].name if s.met.has(g.species) else "", "line": "", "first": not s.taught.has("change"), "calculator": s.up.get("calculator", 0) > 0})
 	app.came.emit("change")
 
 

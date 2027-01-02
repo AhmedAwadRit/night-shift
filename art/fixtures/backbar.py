@@ -173,7 +173,7 @@ def build():
         hang(q, u2)
     # sold out
     # Folded cards, turned to the camera. Flat against the edge they were read as orange stripes.
-    e = [paper.upright('gone', 'gone', T.at(.185, h + .108, z), face=f, w=17 / SOUTH[0], h=9 / SOUTH[1], lean=10) for h, z, f in ((DECKS[0], .2, 40), (DECKS[1], .12, 33))]
+    e = [paper.upright('gone', 'gone', T.at(.185, h + .108, z), face=f, w=21 / SOUTH[0], h=9 / SOUTH[1], lean=10) for h, z, f in ((DECKS[0], .2, 40), (DECKS[1], .12, 33))]
     tray = paper.sheet('tray', 'crushed', w=.42, h=.2, at=(0, 0, 0))
     lip = [paper.upright('lip', 'card', (0, -.1, .022), w=.42, h=.044, lean=-12), paper.upright('lip', 'card_dark', (0, .1, .026), w=.42, h=.05, lean=6), paper.upright('lip', 'card', (.211, 0, .022), face=90, w=.2, h=.044, lean=-8), paper.upright('lip', 'card_dark', (-.209, 0, .022), face=90, w=.2, h=.044, lean=8)]
     for q in [tray, *lip]:

@@ -191,7 +191,7 @@ def gone_cards(paper, name, at, reach, tiles, lift=0.0):
     """Sold out: one card for whoever stands in front, one for either side. at: where the
     front one stands; reach: how far the others are from the middle, (across, back)."""
     x, h, z = at
-    o = [paper.upright('gone', 'gone', tiles.at(x, h, z), w=21 / SOUTH[0], h=12 / SOUTH[1], lean=8)]
+    o = [paper.upright('gone', 'gone', tiles.at(x, h, z), w=25 / SOUTH[0], h=12 / SOUTH[1], lean=8)]
     for k in (1, -1) if reach else ():
         o.append(paper.upright('gone', 'gone', tiles.at(x + k * reach[0], h, z - reach[1]), face=90 * k, w=12 / EAST[0], h=12 / SOUTH[1], lean=8))
     return o

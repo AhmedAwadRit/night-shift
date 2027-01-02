@@ -55,7 +55,7 @@ var _mop_t := 0.0
 var _still_t := 0.0
 var _at := Vector2.ZERO
 var _walked := 0.0
-## The shelf that was emptied for this, and how much was on it.
+## The shelf that is empty for this, and how much was on it, if it was made so.
 var _gone: SlotRef
 var _had := 0
 var _put_aside := false
@@ -110,6 +110,8 @@ func update(dt: float) -> void:
 	mark = {}
 	if mute:
 		return
+	if not _gone and _n.phase == "prep" and not knows(_save, "stock"):
+		_run_out()
 	if stage and _EARLY.has(stage) and _n.phase != "prep":
 		# Whoever has found the clock has found everything on the way to it.
 		_end()
@@ -148,13 +150,45 @@ func skip() -> void:
 	if not can_skip():
 		return
 	_put_aside = true
-	if stage == "stock" and _gone and not _gone.state.qty:
-		if _save.finite:
-			_gone.state.qty = Stockroom.fetch(_save, _gone.state.product, _had)
-		else:
-			_gone.state.qty = _had
-			_save.money -= _had * Data.PRODUCTS[_gone.state.product].cost
+	if stage == "stock":
+		give_back()
 	_end()
+
+
+## One shelf has run out before the evening begins, so that there is one to see: what was on it is behind the curtain,
+## or what it costs to put back is in the till.
+func _run_out() -> void:
+	for r in _n.slots:
+		if r.uid >= 0 and r.state.product and not Shop.is_machine(r.kind) and not r.state.qty:
+			# There is one already.
+			_gone = r
+			return
+	var r := _place(func(q: SlotRef) -> bool: return q.state.product == "newspaper" and q.uid >= 0)
+	if not r:
+		r = _place(func(q: SlotRef) -> bool: return q.uid >= 0 and not Shop.is_machine(q.kind))
+	if not r:
+		return
+	_gone = r
+	_had = r.state.qty
+	if _save.finite:
+		Stockroom.put(_save, r.state.product, _had)
+	else:
+		_save.money += _had * Data.PRODUCTS[r.state.product].cost
+	r.state.qty = 0
+	_n._emit({"e": "sold-out", "id": r.state.product, "ref": r})
+
+
+## Nobody wants to be shown how to fill it: then it is as it was.
+func give_back() -> void:
+	if not _gone or not _had or _gone.state.qty:
+		return
+	if _save.finite:
+		_gone.state.qty = Stockroom.fetch(_save, _gone.state.product, _had)
+	else:
+		_gone.state.qty = _had
+		_save.money -= _had * Data.PRODUCTS[_gone.state.product].cost
+	_had = 0
+	_n._emit({"e": "sold-out", "id": _gone.state.product, "ref": _gone})
 
 
 func hear(e: Dictionary) -> void:
@@ -191,6 +225,8 @@ func _pick() -> void:
 		if not knows(_save, "morning"):
 			_begin("morning")
 	elif _n.phase == "shift":
+		if not knows(_save, "stock"):
+			give_back()
 		for id: String in _EARLY:
 			_learn(_save, "way-" + id)
 		if not knows(_save, "first"):
@@ -279,7 +315,7 @@ func _welcome() -> Array[Step]:
 
 func _goods() -> Array[Step]:
 	var out: Array[Step] = []
-	var shelf := _place(func(r: SlotRef) -> bool: return not Shop.is_machine(r.kind) and r.kind != "fridge" and r.kind != "freezer" and r.uid >= 0)
+	var shelf := _place(func(r: SlotRef) -> bool: return not Shop.is_machine(r.kind) and r.kind != "fridge" and r.kind != "freezer" and r.uid >= 0 and r.state.qty > 0)
 	var cold := _place(func(r: SlotRef) -> bool: return r.kind == "fridge")
 	var hot := _place(func(r: SlotRef) -> bool: return Shop.is_machine(r.kind))
 	if shelf:
@@ -297,24 +333,11 @@ func _goods() -> Array[Step]:
 
 
 func _stock() -> Array[Step]:
-	var low: SlotRef = null
-	for r in _n.slots:
-		if r.uid >= 0 and r.state.product and not Shop.is_machine(r.kind) and r.state.qty < Shop.cap_of(_save, r.kind) and (not low or r.state.qty < low.state.qty):
-			low = r
-	if not low or low.state.qty > 1:
-		# Nothing is missing yet, so something is, and what it costs to put back is in the till or behind the curtain.
-		var gone := _place(func(r: SlotRef) -> bool: return r.state.product == "newspaper")
-		low = gone if gone else _place(func(r: SlotRef) -> bool: return r.uid >= 0 and not Shop.is_machine(r.kind))
-		if not low:
-			return []
-		if _save.finite:
-			Stockroom.put(_save, low.state.product, low.state.qty)
-		else:
-			_save.money += low.state.qty * Data.PRODUCTS[low.state.product].cost
-		_gone = low
-		_had = low.state.qty
-		low.state.qty = 0
+	var low := _gone
+	if not low:
+		return []
 	var out: Array[Step] = [
+		_step("gone", func() -> bool: return _at_one(func(r: SlotRef) -> bool: return r == low) or _n.clerk.crate > 0 or low.state.qty > 1, _over_shelf.bind(low), 2.4),
 		_step("crate", func() -> bool: return _n.clerk.crate > 0 and (not _save.finite or _n.clerk.box == low.state.product) or low.state.qty > 1, _stockroom),
 		_step("fill", func() -> bool: return low.state.qty > 1 and not _n.clerk.filling, _over_shelf.bind(low)),
 	]

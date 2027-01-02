@@ -68,6 +68,8 @@ func _obey() -> void:
 			_go(_shelf(n, func(r: SlotRef) -> bool: return r.state.product == "socks"))
 		"back":
 			_go(_shelf(n, func(r: SlotRef) -> bool: return r.state.product == "socks"))
+		"gone":
+			n.walk_to(5.5, 3.4)
 		"crate", "empty":
 			_go({"kind": "stock"})
 		"fill":
@@ -129,9 +131,9 @@ func test_done_as_told() -> void:
 	app.controls.mop_on = false
 	same(n.phase, "dawn", "the night comes to its end")
 	print("       ", " ".join(_lines))
-	for id: String in ["walk", "corner", "counter", "curtain", "label", "cold", "hot", "take", "back", "crate", "fill", "mop", "down", "you", "dries", "clock", "look_round", "talk", "find", "give", "till", "paid", "coffee", "careful", "look", "same", "notes"]:
+	for id: String in ["walk", "corner", "counter", "curtain", "label", "cold", "hot", "take", "back", "gone", "crate", "fill", "mop", "down", "you", "dries", "clock", "look_round", "talk", "find", "give", "till", "paid", "coffee", "careful", "look", "same", "notes"]:
 		same(_lines.count(id), 1, "%s, once" % id)
-	for id: String in ["corner", "counter", "label", "take", "crate", "fill", "clock", "talk", "till", "coffee", "look"]:
+	for id: String in ["corner", "counter", "label", "take", "gone", "crate", "fill", "clock", "talk", "till", "coffee", "look"]:
 		check(_marks.has(id), "an arrow for %s" % id)
 	check(app.save.taught.has("basics"), "and that is the lesson")
 	check(app.settings.value("knows"), "which is remembered for the next game")

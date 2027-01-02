@@ -31,8 +31,8 @@ static func describe(n: Night) -> Dictionary:
 		var which: String = "it" if n.clerk.hands.count(id) == n.clerk.hands.size() else Data.PRODUCTS[id].name.to_lower()
 		var put := {"text": ("Put %s back" if t.kind == "slot" else "Put %s away") % which, "key": "sorry"}
 		if not o or o.get("back", false):
-			# One key for it, whether or not there is room for more.
-			return {"text": put.text, "price": "", "ok": true, "kind": t.kind, "picture": "", "key": "sorry", "more": []}
+			# With full hands the key that takes things puts them back as well. The other one does so at any time.
+			return {"text": put.text, "price": "", "ok": true, "kind": t.kind, "picture": "", "key": "act" if o else "sorry", "more": []}
 		o.more = [put]
 	return o
 

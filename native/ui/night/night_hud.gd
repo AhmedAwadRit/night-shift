@@ -266,10 +266,10 @@ func _process(dt: float) -> void:
 ## The line of keys at the bottom: what they would do with the thing in the brackets, and what would tell more about it.
 func _deeds(n: Night, o: Dictionary) -> void:
 	var t: Variant = n.clerk.target
-	if t != null and not n.frozen and n.phase != "over" and not look.visible and _asks(n) and UiLook.describe(n, t):
+	if t != null and not n.frozen and n.phase != "over" and not look.visible and _asks(n, t) and UiLook.describe(n, t):
 		if not o:
 			o = {"text": "", "more": []}
-		o.more.append({"text": "Inspect", "key": "inspect"})
+		o.more.append({"text": UiLook.verb(t), "key": "inspect"})
 	prompt.take(o)
 	var a := _wide()
 	if UiKeys.device == "touch":
@@ -290,9 +290,10 @@ func _deeds(n: Night, o: Dictionary) -> void:
 	prompt.show_for(a.get_center().x, foot, Rect2(from, 4, maxf(1.0, to - from), size.y - 8.0))
 
 
-## Whether to say which key inspects: until it has been used a few times, on whichever night that is.
-func _asks(n: Night) -> bool:
-	return UiKeys.device == "touch" or settings.keys == "always" or settings.keys != "never" and not n.save.taught.has("inspect")
+## Whether to say which key looks closer: always at a shelf or a machine, and at anything else until it has been used a
+## few times, on whichever night that is.
+func _asks(n: Night, t: Dictionary) -> bool:
+	return UiKeys.device == "touch" or settings.keys == "always" or settings.keys != "never" and (t.kind == "slot" or not n.save.taught.has("inspect"))
 
 
 ## What is being inspected: what the pointer is on, or else what is in the brackets.

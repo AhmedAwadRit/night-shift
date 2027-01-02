@@ -347,3 +347,76 @@ func _odete() -> void:
 	n.clerk.hands.assign(["sandwich"])
 	n.offer(b)
 	await _snap(0.5)
+
+
+## The edges of the room: mopping against the east wall, the south one and the north one, the pavement beside the shop,
+## and the fuse box by the stockroom's door.
+## The ropes: a shelf that has run out, what the keys do at one, and how to put something back.
+func _ropes() -> void:
+	await kit.start(["--night", "1", "--seed", "4"], size)
+	var app := kit.app
+	await kit.in_mode("night")
+	await kit.read_all()
+	var n: Night = app.mode.night
+	var l: Lessons = app.mode.coach.lessons
+	await _snap(1.0)
+	var at := func(id: String) -> void:
+		var r: SlotRef = n.slots.filter(func(q: SlotRef) -> bool: return q.state.product == id)[0]
+		n.clerk.x = r.x
+		n.clerk.z = r.z + 0.95
+		n.clerk.heading = PI
+	l._begin("goods")
+	at.call("socks")
+	await _snap(0.8)
+	while l.stage == "goods" and l._steps[l._i].say != "take":
+		l._next()
+	await kit.tap_key(KEY_E)
+	await _snap(1.2)
+	await kit.tap_key(KEY_E)
+	await kit.frames(20)
+	print("hands after E twice: ", n.clerk.hands, ", stage ", l.stage)
+	l._begin("stock")
+	n.clerk.x = 3.4
+	await _snap(1.0)
+	at.call("newspaper")
+	await _snap(3.0)
+
+
+## The calculator on the counter, in each size of the shop, and beside the till on the screen.
+func _sums() -> void:
+	for room: int in [0, 2]:
+		await kit.start(["--night", "4", "--seed", "4"], size)
+		var app := kit.app
+		await kit.in_mode("night")
+		await kit.read_all()
+		app.mode.ropes(false)
+		var n: Night = app.mode.night
+		n.save.up["calculator"] = 1
+		n.save.up["room"] = room
+		app.world.set_save(n.save)
+		n.clerk.x = 0.6
+		n.clerk.z = 2.0
+		await _snap(0.8)
+
+
+func _edges() -> void:
+	await kit.start(["--night", "2", "--seed", "4"], size)
+	var app := kit.app
+	await kit.in_mode("night")
+	await kit.read_all()
+	app.mode.ropes(false)
+	var n: Night = app.mode.night
+	n.mop_at = []
+	for at: Array in [[n.dm.w - 0.5, 2.6, KEY_D], [6.5, n.dm.d - 0.5, KEY_S], [5.5, 0.6, KEY_W]]:
+		n.clerk.x = at[0]
+		n.clerk.z = at[1]
+		await kit.frames(4)
+		kit.key(KEY_SPACE)
+		kit.key(at[2])
+		await get_tree().create_timer(0.9).timeout
+		for i in 2:
+			await _snap(0.21)
+			print("mop head at ", app.world.clerk.body.mop_head().snapped(Vector3.ONE * 0.01), " clerk ", Vector2(n.clerk.x, n.clerk.z).snapped(Vector2.ONE * 0.01))
+		kit.key(at[2], false)
+		kit.key(KEY_SPACE, false)
+		await kit.frames(3)

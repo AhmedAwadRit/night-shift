@@ -39,8 +39,8 @@
 		"counter": "That’s the counter. You go behind it, they stay in front. Mostly.",
 		"curtain": "The stockroom’s behind the curtain. Go and see.",
 		"label": {
-			"keys": "Stop at a shelf, and {inspect} tells you what’s on it.",
-			"touch": "Tap a shelf to stand at it, then [b]Inspect[/b]. It tells you what’s on it."
+			"keys": "Stop at a shelf, and {inspect} tells you what’s on it and how many are left.",
+			"touch": "Tap a shelf to stand at it, then [b]Check shelf[/b]. It tells you what’s on it and how many are left."
 		},
 		"cold": "Drinks and sandwiches live in the cold.",
 		"hot": "And the coffee’s behind the counter. You’ll stop smelling it by Friday.",
@@ -49,14 +49,15 @@
 			"touch": "Tap a shelf to take something off it."
 		},
 		"back": {
-			"keys": "Now put it back where it was: {sorry}.",
-			"touch": "Now put it back where it was."
+			"keys": "Now put it back where it was: {act} again, at the same shelf.",
+			"touch": "Now tap the same shelf again to put it back."
 		},
+		"gone": "Somebody’s bought every newspaper. See the little [b]EMPTY[/b] tag? That’s how a shelf looks when it has run out. Go and stand at it.",
 		"crate": {
-			"keys": "Somebody’s bought every newspaper. There are more behind the curtain: {act}.",
-			"touch": "Somebody’s bought every newspaper. Tap the curtain: there are more behind it."
+			"keys": "Nobody can buy what isn’t there. There are more newspapers behind the curtain: {act}.",
+			"touch": "Nobody can buy what isn’t there. Tap the curtain: there are more newspapers behind it."
 		},
-		"fill": "Now the empty shelf. What’s left in the box goes back.",
+		"fill": "Now the shelf with the [b]EMPTY[/b] tag. What’s left in the box goes back.",
 		"empty": {
 			"keys": "Now the empty basket. It goes back behind the curtain: {act}.",
 			"touch": "Now the empty basket. Tap the curtain: it goes back behind it."
@@ -167,6 +168,10 @@
 		"no-mop": {
 			"text": "The mop’s still in its corner, by the window. Fetch it first.",
 			"secs": 5
+		},
+		"calculator": {
+			"text": "Sums are hard at this hour. By day there’s a calculator to buy, under Upgrades. It tells you how much to give back.",
+			"secs": 9
 		},
 		"lamp": {
 			"text": "See the lamps over the counter? That mistake cost you light. When the last one’s out, whoever put it out comes and gets you.",

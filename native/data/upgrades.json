@@ -82,6 +82,19 @@
 				}
 			]
 		},
+		"calculator": {
+			"id": "calculator",
+			"group": "kit",
+			"base": "Sums in your head",
+			"steps": [
+				{
+					"name": "Calculator",
+					"price": 60,
+					"night": 2,
+					"blurb": "Tells you how much change to give back. You still count it out yourself."
+				}
+			]
+		},
 		"mat": {
 			"id": "mat",
 			"group": "floor",
@@ -198,5 +211,5 @@
 			]
 		}
 	},
-	"UPGRADE_IDS": ["floor", "mop", "basket", "mat", "backbar", "deep", "flap", "brew", "trolley", "room"]
+	"UPGRADE_IDS": ["floor", "mop", "basket", "calculator", "mat", "backbar", "deep", "flap", "brew", "trolley", "room"]
 }

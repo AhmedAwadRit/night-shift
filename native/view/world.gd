@@ -342,6 +342,7 @@ func front(on: bool) -> void:
 		return
 	_front = on
 	_street.front(on)
+	stage.beside(not on)
 	if _shell:
 		_shell.front.visible = on
 		stage.still(_shell.still() + [_street.stop])
@@ -602,6 +603,8 @@ func hear(e: Dictionary) -> void:
 			fx.fly(e.id, from, to, 0.2, 0.3, count.bind(e.id))
 		"ready":
 			count(e.ref.state.product)
+		"sold-out":
+			count(e.id)
 		"impulse":
 			var from := slot_place(e.ref)
 			count(e.id)

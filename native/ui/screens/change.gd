@@ -2,8 +2,10 @@ class_name UiChange
 extends UiScreen
 ## The till. Somebody has put money down; the drawer comes out towards you, and you count what they get back into the
 ## rubber tray. What it costs and what they gave stands on the till. What they are owed stands nowhere: that is the work.
+## Until there is a calculator beside the till. It knows.
 ##
-## In: bill {price, given, pieces, due}, who (what to call them, or nothing), line (what they say), first (show how).
+## In: bill {price, given, pieces, due}, who (what to call them, or nothing), line (what they say), first (show how),
+## calculator (there is one).
 ## Out: done {back}, back (left as it is, the money stays on the counter).
 ## Mouse and touch: press what you want in the tray, press it there to take it back. Keys: 1 to 6 for what is in the
 ## drawer, Backspace takes the last one back, the action key gives. Pad: choose and press, X gives, Y takes one back.
@@ -119,6 +121,11 @@ func build() -> void:
 	till.corner = Vector2(mid + HALF, counter.position.y + 6.0)
 	_floor.add_child(till)
 	_floor.move_child(till, 1)
+	if data.get("calculator", false):
+		var sums := Calculator.new(bill.due)
+		sums.corner = Vector2(till.corner.x - till.size.x - 5.0, till.corner.y + 2.0)
+		_floor.add_child(sums)
+		_floor.move_child(sums, 2)
 	_said = null
 	if data.get("line"):
 		var s := UiSlip.new()
@@ -498,6 +505,51 @@ class Till:
 
 	func _draw() -> void:
 		Ui.nine(self, "case_till", Rect2(Vector2.ZERO, size))
+
+
+class Calculator:
+	extends Control
+	## A desk calculator, bought by day. What they get back stands in its window.
+	const WINDOW := Color("#a9bd8f")
+	const INK := Color("#1d2b1c")
+	const WORDS := "Give back"
+	var _due := ""
+	var corner := Vector2.ZERO:
+		set(v):
+			corner = v
+			position = corner - size
+
+	func _init(due: float) -> void:
+		mouse_filter = MOUSE_FILTER_IGNORE
+		_due = Ui.euro2(due)
+		size = Vector2(maxf(84.0, maxf(Ui.face("tiny").wide(WORDS), Ui.face("head").wide(_due)) + 22.0), _high() + 36.0)
+		Ui.say(self, "Calculator: give back %s" % _due)
+
+	func _high() -> float:
+		return Ui.face("tiny").cap + Ui.face("head").cap + 13.0
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(Rect2(3, size.y - 3.0, size.x - 2.0, 5), Color(Ui.NIGHT, 0.45))
+		draw_rect(r, Ui.INK)
+		draw_rect(r.grow(-1.0), Color("#d8cfb2"))
+		draw_rect(Rect2(1, 1, size.x - 2.0, 1), Color("#f0e9d2"))
+		draw_rect(Rect2(1, size.y - 4.0, size.x - 2.0, 3), Color("#a79d7f"))
+		var w := Rect2(5, 5, size.x - 10.0, _high())
+		draw_rect(w, Ui.INK)
+		draw_rect(w.grow(-1.0), WINDOW)
+		draw_rect(Rect2(w.position + Vector2.ONE, Vector2(w.size.x - 2.0, 1)), Color("#7f9268"))
+		Ui.text(self, "tiny", Vector2(w.position.x + 5.0, w.position.y + 4.0), WORDS, INK)
+		Ui.text(self, "head", Vector2(w.position.x, w.end.y - Ui.face("head").cap - 4.0), _due, INK, 2, w.size.x - 5.0)
+		# Four by three, and the one that gets the answer is the orange one.
+		var top := w.end.y + 4.0
+		var step := Vector2(floorf((size.x - 10.0 + 2.0) / 4.0), 8)
+		for y in 3:
+			for x in 4:
+				var at := Vector2(5.0 + x * step.x, top + y * step.y)
+				var k := Color("#e4572e") if x == 3 and y == 2 else Color("#7c8480") if x == 3 else Color("#3a4340")
+				draw_rect(Rect2(at, step - Vector2(2, 2)), Ui.INK)
+				draw_rect(Rect2(at, step - Vector2(3, 3)), k)
 
 
 class Drawer:

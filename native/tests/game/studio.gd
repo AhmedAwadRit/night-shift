@@ -74,7 +74,7 @@ func _all() -> void:
 		await _take("decor_no_" + hook, _old_thing.bind(hook), Vector2i(46, 36), 78.0, 4.0)
 	for id: String in Data.UPGRADES:
 		for i in Data.UPGRADES[id].steps.size():
-			await _take("upgrade_%s_%d" % [id, i + 1], _upgrade.bind(id, i), Vector2i(46, 36), 32.0, 38.0 if id in ["floor", "mat"] else 24.0)
+			await _take("upgrade_%s_%d" % [id, i + 1], _upgrade.bind(id, i), Vector2i(46, 36), 32.0, 38.0 if id in ["floor", "mat"] else 46.0 if id == "calculator" else 24.0)
 	for sp: String in Data.SPECIES_IDS + Data.NEWCOMERS:
 		for below: bool in [false, true]:
 			if below and sp in ["person", "vampire"]:
@@ -397,6 +397,8 @@ static func _upgrade(id: String, level: int) -> Node3D:
 			_good(n, "candles", Transform3D(Basis(Vector3.BACK, -0.2), Vector3(0.14, 0.12, 0.02)))
 			if level:
 				_good(n, "biscuits", Transform3D(Basis(), Vector3(0.02, 0.1, -0.12)))
+		"calculator":
+			n.add_child(preload("res://view/room/calculator.gd").make())
 		"mat":
 			var w := 1.5 if level else 0.9
 			k.box(Vector3(w, 0.05, 0.62), "#22332f", Vector3.ZERO)

@@ -58,6 +58,8 @@ func _init(n: Night, save: Save) -> void:
 ## Begin the lessons, if they are wanted: at the start, or because somebody has just asked for them.
 func teach() -> void:
 	_n.teaching = false
+	if lessons:
+		lessons.give_back()
 	lessons = null
 	if not (_n.rules.prep and _n.rules.ask_first):
 		return
@@ -166,6 +168,9 @@ func hear(e: Dictionary) -> void:
 					_tip("lodger-near")
 		"pays":
 			_tip("pays")
+		"change":
+			if (not e.right or e.over > 0.01) and not _save.up.get("calculator", 0):
+				_tip("calculator")
 		"fault":
 			if e.on:
 				# The box is somewhere on the wall. What drips or has gone quiet is to be found.

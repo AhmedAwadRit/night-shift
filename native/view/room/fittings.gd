@@ -5,6 +5,9 @@ extends Node3D
 
 const Models := preload("res://view/room/models.gd")
 const Doings := preload("res://view/room/doings.gd")
+const Calculator := preload("res://view/room/calculator.gd")
+## On the counter, a hand's breadth from the till.
+const CALCULATOR := Vector3(1.3, 1.02, 1.86)
 const HOP := 3.4
 ## Goods give a little light of their own: so much of their colour, and they take in more of what
 ## the room throws back. What is for sale has to be told apart from the door. Not in a power cut.
@@ -61,6 +64,7 @@ var _all: Dictionary[int, One] = {}
 var _shelves: Dictionary[Vector2i, Shelf] = {}
 var _back: Array[One] = []
 var _counter_key := ""
+var _calculator: Node3D
 var _screen: Array[ShaderMaterial] = []
 var _shown := ""
 var _solids: Array = []
@@ -222,6 +226,7 @@ func _counter(save: Save) -> bool:
 	var dm := Shop.dims(save)
 	var flap := bool(save.up.get("flap", 0))
 	var id := "counter%s%s" % ["_7" if dm.counter > 5 else "", "_flap" if flap else ""]
+	_sums(save)
 	var key := "%s %d %s" % [id, dm.counter, save.style.counter]
 	if key == _counter_key:
 		return false
@@ -250,6 +255,21 @@ func _counter(save: Save) -> bool:
 	for m: ShaderMaterial in counter.model.get_meta("panels", []):
 		m.set_shader_parameter("albedo", Color(save.style.counter))
 	return anew
+
+
+## The calculator lies beside the till, on the side of whoever does the counting.
+func _sums(save: Save) -> void:
+	var mine: bool = save.up.get("calculator", 0) > 0
+	if mine == (_calculator != null):
+		return
+	if mine:
+		_calculator = Calculator.make()
+		_calculator.position = CALCULATOR
+		_calculator.rotation.y = -PI / 2.0 + 0.16
+		add_child(_calculator)
+	else:
+		_calculator.queue_free()
+		_calculator = null
 
 
 ## Whatever is painted in greys for the player to colour gets a material of its own.

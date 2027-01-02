@@ -192,6 +192,8 @@ var _left := PackedInt32Array()         # the left ones
 var _held := []
 var _busy_with: Node3D                  # the thing this act is about; anything else stays in the left hand
 var _head_at := Vector3()
+## What the head of the mop has to stay inside of, in the shop's own measures. Nothing: it goes where the hands put it.
+var walls := Rect2()
 
 var _pointer := PackedInt32Array()      # the three joints of the finger that counts
 
@@ -1253,29 +1255,40 @@ func _stretch(reach: Array) -> void:
 	for s: String in ["r", "l"] if reach[3] and _held.size() < 2 else [_act.info.get("side", "r")]:
 		if not _arm.has(s):
 			continue
-		var b: PackedInt32Array = _arm[s]
-		var up := skeleton.get_bone_global_pose(b[0])
-		var fore := skeleton.get_bone_global_pose(b[1])
-		var hand := skeleton.get_bone_global_pose(b[2])
-		var want := hand.origin.lerp(_plain_hand(s) + reach[2], minf(1.0, reach[4] * 3.0))
-		var v := want - up.origin
-		var l1 := (fore.origin - up.origin).length()
-		var l2 := (hand.origin - fore.origin).length()
-		var far := clampf(v.length(), absf(l1 - l2) + 0.03, l1 + l2 - 0.002)
-		var u := v.normalized()
-		var bow := fore.origin - up.origin
-		bow = (bow - u * bow.dot(u)).normalized()
-		var x := (l1 * l1 - l2 * l2 + far * far) / (2.0 * far)
-		var elbow := up.origin + u * x + bow * sqrt(maxf(0.0, l1 * l1 - x * x))
-		var qu := up.basis.get_rotation_quaternion()
-		var qf := fore.basis.get_rotation_quaternion()
-		var qh := hand.basis.get_rotation_quaternion()
-		var over := skeleton.get_bone_global_pose(skeleton.get_bone_parent(b[0])).basis.get_rotation_quaternion()
-		var nu := Quaternion((fore.origin - up.origin).normalized(), (elbow - up.origin).normalized()) * qu
-		var nf := Quaternion((hand.origin - fore.origin).normalized(), (up.origin + u * far - elbow).normalized()) * qf
-		skeleton.set_bone_pose_rotation(b[0], over.inverse() * nu)
-		skeleton.set_bone_pose_rotation(b[1], nu.inverse() * nf)
-		skeleton.set_bone_pose_rotation(b[2], nf.inverse() * qh)
+		var hand := skeleton.get_bone_global_pose((_arm[s] as PackedInt32Array)[2])
+		_crook(s, hand.origin.lerp(_plain_hand(s) + reach[2], minf(1.0, reach[4] * 3.0)))
+
+
+## This hand so much further on, in the body's measures.
+func _put_hand(s: String, by: Vector3) -> void:
+	if _arm.has(s):
+		_crook(s, skeleton.get_bone_global_pose((_arm[s] as PackedInt32Array)[2]).origin + _box.basis.inverse() * by)
+
+
+## Shoulder and elbow so that the wrist comes to be there. The hand keeps its turn.
+func _crook(s: String, want: Vector3) -> void:
+	var b: PackedInt32Array = _arm[s]
+	var up := skeleton.get_bone_global_pose(b[0])
+	var fore := skeleton.get_bone_global_pose(b[1])
+	var hand := skeleton.get_bone_global_pose(b[2])
+	var v := want - up.origin
+	var l1 := (fore.origin - up.origin).length()
+	var l2 := (hand.origin - fore.origin).length()
+	var far := clampf(v.length(), absf(l1 - l2) + 0.03, l1 + l2 - 0.002)
+	var u := v.normalized()
+	var bow := fore.origin - up.origin
+	bow = (bow - u * bow.dot(u)).normalized()
+	var x := (l1 * l1 - l2 * l2 + far * far) / (2.0 * far)
+	var elbow := up.origin + u * x + bow * sqrt(maxf(0.0, l1 * l1 - x * x))
+	var qu := up.basis.get_rotation_quaternion()
+	var qf := fore.basis.get_rotation_quaternion()
+	var qh := hand.basis.get_rotation_quaternion()
+	var over := skeleton.get_bone_global_pose(skeleton.get_bone_parent(b[0])).basis.get_rotation_quaternion()
+	var nu := Quaternion((fore.origin - up.origin).normalized(), (elbow - up.origin).normalized()) * qu
+	var nf := Quaternion((hand.origin - fore.origin).normalized(), (up.origin + u * far - elbow).normalized()) * qf
+	skeleton.set_bone_pose_rotation(b[0], over.inverse() * nu)
+	skeleton.set_bone_pose_rotation(b[1], nu.inverse() * nf)
+	skeleton.set_bone_pose_rotation(b[2], nf.inverse() * qh)
 
 
 ## Where the action itself has a hand, with nothing added.
@@ -1487,6 +1500,15 @@ func _mop(gr: Transform3D, gl: Transform3D, s: float) -> Transform3D:
 		return Transform3D(Basis(Quaternion(Vector3.RIGHT, -0.12)), at)
 	var head := gr.origin - up * (gr.origin.y / up.y)
 	_head_at = Vector3(head.x, 0.0, head.z)
+	if walls.has_area():
+		var out := transform * _head_at
+		var in_ := out.clamp(Vector3(walls.position.x, 0.0, walls.position.y), Vector3(walls.end.x, 0.0, walls.end.y))
+		if not in_.is_equal_approx(out):
+			# A wall is in the way: the right hand pulls the pole up, and the left one goes along with it.
+			_head_at = transform.affine_inverse() * in_
+			_head_at.y = 0.0
+			up = (gr.origin - _head_at).normalized()
+			_put_hand("l", _head_at + up * (gl.origin - _head_at).dot(up) - gl.origin)
 	var ahead := Vector3.BACK
 	var z := (ahead - up * ahead.dot(up)).normalized()
 	return Transform3D(Basis(up.cross(z), up, z), _head_at)

@@ -213,7 +213,7 @@ def empties(paper):
     """Sold out: the shrink-wrap tray and a card where the first row should be."""
     o = []
     for f, x, z in ((0, .02, .262), (90, .36, .06), (-90, -.36, -.02)):
-        o.append(paper.upright('gone', 'gone', T.at(x, 1.15, z), face=f, w=(21 if f == 0 else 12) / (SOUTH[0] if f == 0 else EAST[0]), h=12 / SOUTH[1]))
+        o.append(paper.upright('gone', 'gone', T.at(x, 1.15, z), face=f, w=(25 if f == 0 else 12) / (SOUTH[0] if f == 0 else EAST[0]), h=12 / SOUTH[1]))
     h = .455
     tray = paper.sheet('tray', 'crushed', w=.5, h=.3, at=(0, 0, 0))
     lip = [paper.upright('lip', 'card', (0, -.15, .026), w=.5, h=.05, lean=-12), paper.upright('lip', 'card_dark', (0, .15, .03), w=.5, h=.06, lean=6), paper.upright('lip', 'card', (.251, 0, .026), face=90, w=.3, h=.05, lean=-8), paper.upright('lip', 'card_dark', (-.249, 0, .026), face=90, w=.3, h=.05, lean=8)]

@@ -149,6 +149,8 @@ var _floor := MeshInstance3D.new()
 var _floor_mat := ShaderMaterial.new()
 var _ground := MeshInstance3D.new()
 var _ground_mat := ShaderMaterial.new()
+## The same pavement along both sides of the shop, until it is too dark to see. Only ever looked at from inside.
+var _beside := MeshInstance3D.new()
 var _ceiling := Node3D.new()
 var _tube_mats: Array[StandardMaterial3D] = []
 var _fan: MeshInstance3D
@@ -266,6 +268,7 @@ func room(w: int, d: int) -> void:
 	_size = Vector2i(w, d)
 	(_floor.mesh as PlaneMesh).size = Vector2(w, d)
 	_floor.position = Vector3(w / 2.0, 0, d / 2.0)
+	_beside.mesh = _sides(w)
 	RenderingServer.global_shader_parameter_set("ns_room", Vector2(w, d))
 	_swept = Image.create_empty(w * SWEPT, d * SWEPT, false, Image.FORMAT_RGB8)
 	_swept.fill(Color(0.5, 1.0, 0.0))
@@ -589,6 +592,11 @@ func _furniture() -> void:
 	_ground.layers = ABOVE
 	_ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(_ground)
+	_beside.name = "Beside"
+	_beside.material_override = _ground_mat
+	_beside.layers = ABOVE
+	_beside.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	world.add_child(_beside)
 	_ceiling.name = "Ceiling"
 	world.add_child(_ceiling)
 	world.add_child(lamps)
@@ -626,6 +634,22 @@ static func _street_mesh() -> ArrayMesh:
 		quad.call(Vector3(x, -0.12, -3), Vector3(x + 6, -0.12, -3), Vector3(x + 6, 0, -3), Vector3(x, 0, -3))
 	st.generate_normals()
 	return st.commit()
+
+
+## Pavement to the left and right of the shop. How it ends is up to the shader.
+static func _sides(w: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for x: Vector2 in [Vector2(-9, 0), Vector2(w, w + 9)]:
+		for v in [Vector3(x.x, 0, 0), Vector3(x.y, 0, 0), Vector3(x.y, 0, 9), Vector3(x.x, 0, 0), Vector3(x.y, 0, 9), Vector3(x.x, 0, 9)]:
+			st.add_vertex(v)
+	return st.commit()
+
+
+## From the road the town stands there instead.
+func beside(on: bool) -> void:
+	_beside.visible = on
 
 
 ## Ceiling, tubes and fan. Only the floor ever shows them.
@@ -789,6 +813,7 @@ func _process(dt: float) -> void:
 	var early := lamps.dawn * lamps.dawn
 	RenderingServer.global_shader_parameter_set("ns_night", Vector3(0.012, 0.022, 0.028).lerp(Vector3(0.88, 0.8, 0.88), early))
 	_sky.background_color = Color("#04080a").lerp(Color("#d3a894"), early)
+	_ground_mat.set_shader_parameter("beyond", _sky.background_color)
 	bounce.work(3)
 	shade.tick(dt)
 	_settling += dt

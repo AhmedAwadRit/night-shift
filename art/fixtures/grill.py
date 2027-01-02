@@ -185,7 +185,7 @@ def build():
         q = [T.at(k * .394, h, z) for h, z in ((1.055, .2), (1.055, -.28), (1.336, -.28), (1.336, .186))]
         q = q if k > 0 else [q[1], q[0], q[3], q[2]]
         panes.append(H.mesh('pane', q, [(0, 1, 2, 3)], uvs=[(0, 0), (.6, 0), (.6, 1), (0, 1)], mat=g))
-    gone = weld(gone_cards(paper, 'gone', (0, 1.17, -.06), None, T) + [paper.upright('gone', 'gone', T.at(0, 1.17, -.16), face=180, w=21 / SOUTH[0], h=12 / SOUTH[1], lean=8)], 'empty_0', origin=(0, 0, 0))
+    gone = weld(gone_cards(paper, 'gone', (0, 1.17, -.06), None, T) + [paper.upright('gone', 'gone', T.at(0, 1.17, -.16), face=180, w=25 / SOUTH[0], h=12 / SOUTH[1], lean=8)], 'empty_0', origin=(0, 0, 0))
     # the bottles come out of the rack when somebody makes one by hand
     bottles = [weld([q for q in m if q.name.startswith(k)], name, origin=T.at(.424, .91, z)) for k, name, z in (('mustard', 'mustard', .33), ('red', 'ketchup', .24))]
     m = [q for q in m if q not in bottles]

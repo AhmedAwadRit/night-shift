@@ -96,7 +96,7 @@ def build():
     # the price, on a peg
     card = [paper.upright('price', 'price', T.at(-.2, .655, Z + .012), w=18 / SOUTH[0] * .62, h=11 / SOUTH[1] * .62, lean=6)]
     peg = T.slab('peg', (-.212, -.188), (.55, .63), (Z - .004, Z + .012), mat=m)
-    gone = weld(gone_cards(paper, 'gone', (.0, .56, -.02), None, T) + [paper.upright('gone', 'gone', T.at(0, .56, -.13), face=180, w=21 / SOUTH[0], h=12 / SOUTH[1], lean=8)], 'empty_0', origin=(0, 0, 0))
+    gone = weld(gone_cards(paper, 'gone', (.0, .56, -.02), None, T) + [paper.upright('gone', 'gone', T.at(0, .56, -.13), face=180, w=25 / SOUTH[0], h=12 / SOUTH[1], lean=8)], 'empty_0', origin=(0, 0, 0))
     return [weld(o + ps + curls + card + [peg], 'stand')], [gone], slots('stand')
 
 

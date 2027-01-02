@@ -223,7 +223,7 @@ def build():
 
 def _empty(w=26, h=13):
     p = paper_(w, h)
-    p.text((w - wide('GONE')) // 2, 4, 'GONE', ('red', 2))
+    p.text((w - wide('EMPTY')) // 2, 4, 'EMPTY', ('red', 2))
     return p
 
 

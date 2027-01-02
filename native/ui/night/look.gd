@@ -11,6 +11,8 @@ const KINDS := {
 	"salt": "Food", "pickles": "Food", "newspaper": "To read", "painkillers": "Household", "socks": "Household", "bulb": "Household", "candles": "Household",
 	"glue": "Household", "batteries": "Household", "foil": "Household", "fishflakes": "For pets", "birdseed": "For pets", "plantfood": "For plants",
 }
+## What the ticket calls the other things that can be looked at.
+const THINGS := {"stock": "stockroom", "computer": "computer", "punch": "clock", "phone": "phone", "card": "notes", "basket": "basket", "mop": "mop", "tube": "lamp", "ice": "ice"}
 const PIC := 26.0
 ## Seconds it waits for the clerk to turn back to it.
 const LINGER := 0.5
@@ -43,6 +45,18 @@ static func id_of(t: Variant) -> String:
 		"box":
 			return "box %s" % t.box.id
 	return t.kind
+
+
+## What the ticket with the key for it says.
+static func verb(t: Dictionary) -> String:
+	match t.kind:
+		"slot":
+			return "Check %s" % ("machine" if Shop.is_machine(t.ref.kind) else t.ref.kind if t.ref.kind in ["fridge", "freezer"] else "shelf")
+		"guest", "till", "invite":
+			return "Check customer"
+		"box":
+			return "Check box" if t.box.n else "Check basket"
+	return ("Check %s" % THINGS.get(t.kind, "")).strip_edges()
 
 
 ## {picture, name, kind, left, none, text} for a target of the clerk's, or nothing if there is nothing to say about it.

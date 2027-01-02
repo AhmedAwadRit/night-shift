@@ -45,6 +45,8 @@ var _things: Array[Node3D] = []
 ## Taken but not yet reached: [thing, seconds left].
 var _reaching: Array = []
 var _mop: Node3D
+## How far they stand back from a wall, for the mop to have room in front of it.
+var _back := Vector3()
 var _crate: Node3D
 ## The hand basket, while it hangs on the arm with something in it.
 var _basket: HandBasket
@@ -223,7 +225,8 @@ func tick(c: Clerk, dt: float, between: float) -> void:
 		_phase = world.night.phase
 		_time_to_go()
 	body.slip(c.slide > 0.0)
-	body.position = place
+	_back = _back.lerp(_room_for_mop(c), 1.0 - exp(-9.0 * dt)) if c.mopping or not _back.is_zero_approx() else Vector3.ZERO
+	body.position = place + _back
 	body.turn_to(c.heading)
 	body.move(c.speed)
 	_eyes(c, dt)
@@ -235,7 +238,7 @@ func tick(c: Clerk, dt: float, between: float) -> void:
 	if c.mopping and dt > 0.0:
 		world.stage.mop(body.mop_head(), c.heading)
 	if truth != body:
-		truth.position = place
+		truth.position = place + _back
 		truth.turn_to(c.heading)
 		truth.move(0.0)
 		if waving:
@@ -276,6 +279,24 @@ func _time_to_go() -> void:
 
 
 # ------------------------------------------------------------------ mop and crate
+
+## The head of the mop is so far in front of them, and it must not come closer to a wall than this.
+const AHEAD := 0.5
+const SKIRTING := 0.2
+const STEP_BACK := 0.3
+
+
+## The mop stays inside the shop: what there is not enough room for in front of them, they stand further back.
+func _room_for_mop(c: Clerk) -> Vector3:
+	var dm := world.night.dm if world.night else null
+	if not c.mopping or not dm or c.z < 0.0:
+		body.walls = Rect2()
+		return Vector3.ZERO
+	body.walls = Rect2(0, 0, dm.w, dm.d).grow(-SKIRTING)
+	var head := Vector2(place.x + sin(c.heading) * AHEAD, place.z + cos(c.heading) * AHEAD)
+	var over := (head.clamp(body.walls.position, body.walls.end) - head).limit_length(STEP_BACK)
+	return Vector3(over.x, 0.0, over.y)
+
 
 func _take_mop(on: bool) -> void:
 	if on == (_mop != null):

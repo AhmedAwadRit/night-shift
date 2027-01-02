@@ -5,6 +5,9 @@ render_mode world_vertex_coords, ambient_light_disabled, specular_disabled;
 #include "res://shaders/common.gdshaderinc"
 #include "res://shaders/wet.gdshaderinc"
 
+// What is behind everything: the pavement beside the shop runs out into it.
+uniform vec3 beyond : source_color = vec3(0.016, 0.031, 0.039);
+
 varying vec3 at;
 
 void vertex() { at = VERTEX; }
@@ -25,8 +28,12 @@ void fragment() {
 	tar = mix(tar, vec3(0.42, 0.3, 0.06), clamp(line, 0.0, 1.0) * 0.7);
 	vec3 paint = mix(mix(pave, tar, road), vec3(0.17, 0.18, 0.17), kerb);
 	Wet w = ns_wet(at, ivec2(FRAGCOORD.xy), CAMERA_POSITION_WORLD, VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
-	ALBEDO = paint * w.dull;
-	EMISSION = ALBEDO * ns_bounce(at, vec3(0.0, 1.0, 0.0)) + w.shine;
+	// Beside the shop there is less and less of it, in steps like everything else here.
+	float off = max(-p.x, p.x - ns_room.x);
+	float dark = p.y > 0.0 ? clamp(smoothstep(0.3, 6.5, p.y) + smoothstep(3.0, 9.0, off) * smoothstep(0.0, 1.5, p.y), 0.0, 1.0) : 0.0;
+	float there = 1.0 - clamp(floor(dark * 7.0 + ns_bayer(ivec2(FRAGCOORD.xy)) + 0.5) / 7.0, 0.0, 1.0);
+	ALBEDO = paint * w.dull * there;
+	EMISSION = mix(beyond, ALBEDO * ns_bounce(at, vec3(0.0, 1.0, 0.0)) + w.shine, there);
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }
