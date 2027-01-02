@@ -2,7 +2,7 @@
 
 You work nights in the shop at Bay 4 of a bus terminus. The people who get off the night buses look ordinary. Mop the floor and look down.
 
-**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Windows.zip)** (143 MB) or **[for Mac](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-9/NightShift-Mac.dmg)** (176 MB), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. This is demo 9, an early version.
+**[Download for Windows](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-10/NightShift-Windows.zip)** (169 MB) or **[for Mac](https://github.com/AhmedAwadRit/night-shift/releases/download/demo-10/NightShift-Mac.dmg)** (195 MB), or look at [the game's page](https://ahmedawadrit.github.io/night-shift/) first. This is demo 10, an early version. There is blood in it.
 
 ![The shop with a clean floor. Ordinary people in coats stand at the counter. The floor below them shows a beetroot, a moth, a dinosaur skeleton and a creature made of water.](site/pictures/floor-clean.webp)
 
@@ -12,25 +12,27 @@ You work nights in the shop at Bay 4 of a bus terminus. The people who get off t
 
 The first start on a Mac can take a minute or two. Until the window opens, only its icon in the Dock moves. Older Intel Macs draw the game in a simpler way that looks nearly the same.
 
-The Windows version has been played on one Windows 10 PC. The Mac version has only been played by a computer so far, on GitHub's Macs with macOS 15 and 26.
+This demo has only been played by a computer so far: on one Windows 10 PC, and on GitHub's Macs with macOS 15 and 26.
 
 ## How it plays
 
 A clean floor is a mirror, and the mirror shows what your customers really are. That matters, because they all say the same ordinary things and mean different ones. "I could eat" from a person is a cheese sandwich. From a moth it is wool socks.
 
-So you mop, look down, work out who you are serving, and fetch the right thing before their bus leaves. Mud hides the reflection. A wrong item gets you a hint. The wrong item for that particular customer gets you an incident.
+So you mop, look down, work out who you are serving, and fetch the right thing before their bus leaves. Mud hides the reflection, and where nobody mops for long, something moves in.
 
-Coffee, hot dogs and sandwiches you make yourself, the way they were asked for.
+Three lamps hang over the counter. A wrong item dims one. Something that hurts the customer puts one out, and so does a missed bus. Three right in a row light one again. Whoever puts out the last one gets you, each of them in their own way, and the night starts again. Those scenes are bloody.
 
-![The sandwich counter from close by, with half a sandwich on the board. The order says brown bread, cheese, pickle.](site/pictures/sandwich.webp)
+Coffee, hot dogs, sandwiches, noodles, slush and waffles you make yourself, the way they were asked for. People pay in notes and coins, and you count out the change.
 
-If somebody misses their bus they stay in the shop. Serve them anyway and they lend a hand until dawn. Ignore them and they get into trouble.
+![The sandwich counter from close by, with an empty board. The order says brown bread, cheese, pickle.](site/pictures/sandwich.webp)
 
-Every night a different set of buses comes in. Win a regular over and they stop bothering with the disguise and give you something they found on a bus. There is a story in that, and it has two endings.
+Every night a different set of buses comes in, and now and then a new kind of customer with them. Each has a habit to learn: one has to be asked in and throws no reflection at all, one wants two of everything, one is asleep. Some nights have a rule, on a card by the clock, and on one of them half the town is in costume.
+
+Win a regular over and they stop bothering with the disguise and give you something they found on a bus. There is a story in that, and it has two endings.
 
 ## By day
 
-![The shop between two nights, from above, with a panel for choosing posters, a clock, a radio and a neon sign.](site/pictures/shop.webp)
+![The shop between two nights, from above, with a panel of shelves, crates and fridges to put out.](site/pictures/shop.webp)
 
 Spend what you made. Choose what goes on every shelf, drag the fittings around, lay a better floor, and change the tiles, the posters, your clothes and the name over the door. Where things stand changes how far you walk and how much of the floor you can see.
 
@@ -41,6 +43,8 @@ Spend what you made. Choose what goes on every shelf, drag the fittings around, 
 | Walk | WASD or arrows | Click a spot |
 | Pick up, serve, use | E or Enter | Click it |
 | Mop | Hold Space or Shift | Hold the right button |
+| Put it back, or say you haven't got it | F | Click the words |
+| Look closer at something | C | Click the words |
 | Switch what you are holding | Q | Click it |
 | Who wants what | Tab | The button |
 | Pause | Esc | The button |

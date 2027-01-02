@@ -40,9 +40,9 @@ Everything from the third brief. Since demo 9:
 
 **Found in the last round and put right:** after a lost night the shop stayed black; the moth's scene broke when the clerk stood at the front edge; the title stopped with errors once all newcomers were found; several people missing one bus covered the screen with money tags, and now it is one line and one bill.
 
-**Checked:** every test of the rules, the handwork, the interface, the display and the sound, all right, and the whole game from the title to both endings. Every loss scene with the clerk in nine places of the shop. Games kept by demo 2, 6 and 9 open and go on; one from demo 9 was carried on from the title. In the Windows program itself a bot played the first five nights of a new game and nights 10 to 12 of another, without a complaint. The recordings' key presses were repeated.
+**Checked:** every test of the rules, the handwork, the interface, the display and the sound, all right, and the whole game from the title to both endings. Every loss scene with the clerk in nine places of the shop. Games kept by demo 2, 6 and 9 open and go on; one from demo 9 was carried on from the title. In the Windows program itself a bot played the first five nights of a new game and nights 10 to 12 of another, without a complaint. The recordings' key presses were repeated. The Mac version was played unseen by GitHub's Macs, on an Intel Mac and an Apple chip (macOS 15), with the Intel half on an Apple chip (macOS 15) and on macOS 26: title, first night, a day, a later night, and all of night 3 with 20 of 20 served. It also opened in a window and closed when asked.
 
-**Not checked:** the Mac version, which has not been made yet; sound by ear; a controller and a trackpad by hand; how hard nights 7 to 14 feel to a person. A bot of middling skill loses about one in four of them.
+**Not checked:** macOS 11 to 14, and a real Mac with somebody at it; the loss scenes and the convention night on a Mac; sound by ear; a controller and a trackpad by hand; how hard nights 7 to 14 feel to a person. A bot of middling skill loses about one in four of them.
 
 ## Demo 9 for Mac, 1 January 2027
 

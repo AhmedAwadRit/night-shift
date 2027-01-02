@@ -4,13 +4,13 @@ The one progress file. Last brought up to date on 2 January 2027. What it said b
 
 **The owner's words count, in this order:** `SPEC_3.md` (third brief, 2 January 2027, with everything said since), `SPEC_2.md` (second brief, 1 January 2027, 03:31), then `SPEC.md`. At most two helpers beside the lead, quick targeted checks, no scoring, no long documents. On 1 January 2027 the owner asked for the game to be a native download and for the GitHub page to say so. Demo 9 is released (tag `demo-9`, `NightShift-Windows.zip`), `main` was moved forward to `native`, and https://ahmedawadrit.github.io/night-shift/ is now the download page out of `site/`, with the browser version kept at `/browser/`. Push `native` after each commit without asking. A new release, `main` and the page wait for a yes. To release: a file over 100 MB cannot be pushed and the browser pane uploads at most 10 MB, so demo 9 went up in 40 MB pieces on a throwaway branch whose workflow joined them, compared the checksum and ran `gh release create`. Then change the address, number and size in `site/index.html` and `README.md` and run `npm run deploy`. When the owner asks for rest, stop everything this session started.
 
-**The Mac version** (asked for on 1 January 2027, "runs on macOS 12.7.6", to be published without asking further) is the same demo 9: `NightShift-Mac.dmg` in the same release, source tag `demo-9-mac`.
+**The Mac version** (asked for on 1 January 2027, "runs on macOS 12.7.6", to be published without asking further) is `NightShift-Mac.dmg`, in the same release as the Windows version and out of the same commit.
 - It is made with Godot **4.6.3**, not 4.8: 4.7 and 4.8 crash on Macs with an Intel processor (godotengine/godot#123421). So nothing in `native` may need a newer Godot than 4.6. `tools/native/mac.sh` makes it, out of the last commit, on a Mac.
 - Nobody has a Mac here. `git push -f origin native:mac-build` lets GitHub build it and play it on four Macs (`.github/workflows/mac.yml`, `tools/native/mac_try.py`); what they saw lands on the branch `mac-tests`. Delete both branches afterwards.
 - Intel Macs from before about 2016 (every one whose last macOS is 12 and that has Intel HD 5000 or 6000 or Iris 5100 or 6100) cannot do sums across pixels, which Godot's good way of drawing needs. They get the plain way. The Intel half of Godot is made by `tools/native/mac_engine.sh` with three corrections (`mac_engine.patch`): it asks the card before it prepares anything, the plain way no longer stands still for ever (Godot's own later correction), and closing doesn't wait for ever. A Mac that falls over all the same gets the plain way from the next start on: `native/game/mac_start.gd`, remembered in `drawing.cfg` beside the saves. The first start takes a minute or two there, so `dev/boot_mac.png` says so. GitHub's Intel Mac behaves like such an old one.
-- To release: a throwaway branch with a workflow that takes the tried disk image out of that run (`gh run download`), then `gh release upload`. Then number and size in `site/index.html` and `README.md`, `npm run deploy`.
+- To release both: push the tag, then a throwaway branch `release-upload` with the Windows zip in pieces of 40 MB and a workflow that joins them, takes the tried disk image out of that run (`gh run download`) and makes the release (`gh release create`). Delete the branch afterwards. Then number and size in `site/index.html` and `README.md`, `npm run deploy`.
 
-**To play:** `builds/demo-10/NightShift.exe` (tag `demo-10`, not released). Released is demo 9. Older ones are beside it and stay.
+**To play:** `builds/demo-10/NightShift.exe` (tag `demo-10`). Released on 2 January 2027 for Windows and Mac, after the owner said "Yes, publish both"; the page and `main` are of the same day. That yes was for demo 10 only. Older ones are beside it and stay.
 
 ## Done from the second brief
 
@@ -35,7 +35,7 @@ The second brief is done, and so is the third (demo 10): lamps and losing a nigh
 
 ## Then
 
-What the owner says after playing demo 10. Releasing it, for Windows and for Mac, and the page wait for a yes. The Mac version of demo 10 has not been made: `git push -f origin native:mac-build` makes and tries it. Parcels (somebody leaves one, somebody else fetches it) were explained to the owner and left out until they say so.
+What the owner says after playing demo 10. The next release, the page and `main` need a new yes. Parcels (somebody leaves one, somebody else fetches it) were explained to the owner and left out until they say so.
 
 ## Known, not yet put right
 

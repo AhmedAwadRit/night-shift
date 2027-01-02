@@ -120,14 +120,11 @@ func _coffee() -> void:
 
 ## Between nights: every page of it, and the clerk in front of the mirror.
 func _arrange() -> void:
-	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
+	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert", "--set", "hints=false"], size)
 	await kit.in_mode("day")
 	var s := kit.app.save
 	s.money = 900.0
-	for i in 4:
-		if kit.app.ui.is_open("note"):
-			kit.app.ui.screen("note").act("done")
-			await kit.frames(3)
+	await kit.read_all()
 	var p: UiDay = kit.app.ui.screen("day")
 	p._go_tab("look")
 	for h: Array in [["poster_0", "reservoir"], ["poster_1", "pigeons"], ["poster_2", "n2"], ["clock", "flip"], ["counter", "radio"], ["window", "neon_open"]]:
