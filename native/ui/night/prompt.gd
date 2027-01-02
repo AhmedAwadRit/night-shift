@@ -146,8 +146,8 @@ static func _stopped(n: Night, g: Guest) -> bool:
 	return n.quirks != null and n.quirks.of(g) == "wind" and n.quirks.knows(g.species) and not n._staff_side() and (g.wound <= 0.0 or g.ready and g.wound < 1.0)
 
 
-## `o` as it comes from describe(), `mid` the middle of the line and `foot` its lower edge, `inside` what it may take up.
-func show_for(o: Dictionary, mid: float, foot: float, inside: Rect2) -> void:
+## `o` as it comes from describe(). How much room it takes is known after this, and show_for() puts it somewhere.
+func take(o: Dictionary) -> void:
 	_items.clear()
 	if o:
 		if o.text:
@@ -161,10 +161,16 @@ func show_for(o: Dictionary, mid: float, foot: float, inside: Rect2) -> void:
 	var key := "%s|%d" % [UiKeys.device, Ui.text_size]
 	for i in _items:
 		key += "|%s|%s|%s|%s" % [i.text, i.get("price", ""), i.get("ok", true), i.get("key", "act")]
-	var fresh := not visible
 	if key != _was:
 		_was = key
 		_lay()
+
+
+## `mid` is the middle of the line and `foot` its lower edge, `inside` what it may take up.
+func show_for(mid: float, foot: float, inside: Rect2) -> void:
+	if not _items:
+		return
+	var fresh := not visible
 	visible = true
 	var p := Vector2(mid - size.x / 2.0, foot - size.y).clamp(inside.position, (inside.end - size).max(inside.position)).round()
 	if fresh:

@@ -258,19 +258,24 @@ func _deeds(n: Night, o: Dictionary) -> void:
 		if not o:
 			o = {"text": "", "more": []}
 		o.more.append({"text": "Inspect", "key": "inspect"})
+	prompt.take(o)
 	var a := _wide()
 	if UiKeys.device == "touch":
 		# By the thumb.
-		prompt.show_for(o, till.position.x - 6.0 - prompt.size.x / 2.0, size.y - 46.0, Rect2(4, 4, size.x - 8.0, size.y - 8.0))
+		prompt.show_for(till.position.x - 6.0 - prompt.size.x / 2.0, size.y - 46.0, Rect2(4, 4, size.x - 8.0, size.y - 8.0))
 		return
 	# Between what is in the hands and the till, or over the hands if that is too narrow.
 	var from := hands.position.x + hands.size.x + 4.0 if hands.visible else a.position.x + 4.0
 	var to := (pink.position.x if pink.visible and pink._gone <= 0.0 else till.position.x) - 4.0
 	var foot := size.y - 30.0
+	# What is counted beside the till reaches up to here.
+	if streak.visible and streak.get_meta("shove_to", streak.position).y < foot:
+		foot = streak.get_meta("shove_to", streak.position).y - 3.0
 	if prompt.size.x > to - from:
 		from = a.position.x + 4.0
-		foot = minf(foot, hands.position.y - 4.0)
-	prompt.show_for(o, a.get_center().x, foot, Rect2(from, 4, maxf(1.0, to - from), size.y - 8.0))
+		if hands.visible:
+			foot = minf(foot, hands.position.y - 4.0)
+	prompt.show_for(a.get_center().x, foot, Rect2(from, 4, maxf(1.0, to - from), size.y - 8.0))
 
 
 ## Whether to say which key inspects: until it has been used a few times, on whichever night that is.

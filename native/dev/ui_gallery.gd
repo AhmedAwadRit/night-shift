@@ -473,7 +473,8 @@ func page_prompts() -> void:
 		n.clerk.target = t
 		var p := UiPrompt.new()
 		ui.root.add_child(p)
-		p.show_for(UiPrompt.describe(n), 300.0, y, Rect2(0, 0, 640, 360))
+		p.take(UiPrompt.describe(n))
+		p.show_for(300.0, y, Rect2(0, 0, 640, 360))
 		y += 34.0
 
 

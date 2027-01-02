@@ -231,6 +231,31 @@ func test_putting_back_has_its_own_key() -> void:
 	same([o.key, o.more.size()], ["sorry", 0], "with full hands there is only that")
 
 
+## The line of keys has room of its own from the first picture on: it was put down by the width of the one before it, and lay
+## over what is counted beside the till.
+func test_the_keys_cover_nothing() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	var n: Night = q[1]
+	var r: SlotRef = n.slots.filter(func(s: SlotRef) -> bool: return s.uid >= 0 and s.state.product and not Shop.is_machine(s.kind))[0]
+	n.save.up["basket"] = 2
+	n.streak = 5
+	n.clerk.target = null
+	for hands: Array in [[], [r.state.product], [r.state.product, "milk"]]:
+		n.clerk.hands.assign(hands)
+		for t: Variant in [{"kind": "stock"}, {"kind": "slot", "ref": r}, null, {"kind": "slot", "ref": r}, {"kind": "stock"}]:
+			n.clerk.target = t
+			for i in 4:
+				await frames(1)
+				if not h.prompt.visible:
+					continue
+				var line := Rect2(h.prompt.position, h.prompt.size)
+				check(Rect2(Vector2.ZERO, h.size).encloses(line), "%s: outside, %s" % [t, line])
+				for c: Control in [h.till, h.streak, h.hands]:
+					if c.visible:
+						check(not line.intersects(Rect2(c.get_meta("shove_to", c.position), c.size)), "%s, holding %d: over the %s, %s and %s" % [t.kind, hands.size(), c.get_script().get_global_name(), line, Rect2(c.position, c.size)])
+
+
 ## Once everybody is found the board shows who is on the next bus. The newcomers were missing there.
 func test_everybody_has_a_face_in_lamps() -> void:
 	for sp: String in Data.SPECIES_IDS + Data.NEWCOMERS:
