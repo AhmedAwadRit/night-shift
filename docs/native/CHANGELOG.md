@@ -1,5 +1,22 @@
 # What is new
 
+## Demo 13, 2 January 2027
+
+Eight things the owner found while playing.
+
+- Before the first night you choose who is on tonight: a man or a woman, one of eight haircuts, the colour of the hair and the skin. The clerk stands there and can be turned round. All of it can be changed by day under "You", where "Body" is new; games that are further on find it there.
+- A calculator, €60 under Upgrades, from the second night on. It stands beside the till while you count and says how much to give back. Odete mentions it once, after the first wrong change.
+- At every shelf the line at the bottom says what the key does: "Check shelf", "Check fridge", "Check machine" and so on. It used to go away once it had been used.
+- With your hands full the same key that took a thing puts it back. F is only for putting one back while there is still room for more, and then the line says so.
+- In the tutorial the newspapers have sold out from the beginning. Odete says what the tag means before you fill the shelf. The tag says EMPTY now and no longer GONE, on everything that can run out.
+- The mop stays inside the walls. Close to a wall the clerk stands back a little.
+- The pavement at the stop is whole: it goes on beside the shop and fades into the dark.
+- The fuse box hangs clear of the stock door.
+
+**Checked:** the tests around what changed here, and the recorded nights of the browser version, which still come out the same. Pictures of all three sizes of the shop, and of the new screens in all three sizes of lettering.
+
+**Not checked:** sound by ear; a controller and a trackpad by hand; a real Mac with somebody at it.
+
 ## Demo 12, 2 January 2027
 
 Another friend played. Too little time, they said, and the clues about what a creature wants were confusing.

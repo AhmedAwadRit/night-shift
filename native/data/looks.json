@@ -1,5 +1,22 @@
 {
 	"PARTS": {
+		"body": {
+			"name": "Body",
+			"of": {
+				"man": {
+					"name": "Man",
+					"price": 0,
+					"night": 1,
+					"blurb": "The apron fits."
+				},
+				"woman": {
+					"name": "Woman",
+					"price": 0,
+					"night": 1,
+					"blurb": "The apron fits."
+				}
+			}
+		},
 		"hair": {
 			"name": "Hair",
 			"of": {
@@ -398,51 +415,6 @@
 		"trousers": ["#2d3b44", "#6a5138", "#7f7a5e", "#3f5a86", "#5f3a48", "#8f8a80", "#1f2124"],
 		"shoes": ["#e9e6da", "#2b2c2e", "#a8432f", "#3f7a68", "#3f6fa0", "#c29a52", "#7a4a2e"]
 	},
-	"COLOUR_NAMES": {
-		"#d9a47a": "Golden",
-		"#efc6a2": "Fair",
-		"#bb8258": "Tan",
-		"#8d5a3c": "Brown",
-		"#5f3b2a": "Deep brown",
-		"#4b392f": "Dark brown",
-		"#25211f": "Black",
-		"#7d4c2e": "Chestnut",
-		"#b5562a": "Ginger",
-		"#d2aa63": "Blonde",
-		"#98968f": "Grey",
-		"#e3ded3": "White",
-		"#3f8088": "Teal",
-		"#b25b7b": "Pink",
-		"#e4572e": "Orange",
-		"#2f7a66": "Bottle green",
-		"#2f5f86": "Steel blue",
-		"#e0a638": "Mustard",
-		"#8a3f52": "Wine red",
-		"#3a4048": "Charcoal",
-		"#ddd6c4": "Cream",
-		"#e6ebe0": "White",
-		"#a9c4d2": "Light blue",
-		"#d9b25a": "Yellow",
-		"#b9543f": "Brick red",
-		"#7d9a72": "Sage green",
-		"#46597a": "Slate blue",
-		"#3d4247": "Charcoal",
-		"#c990a2": "Rose",
-		"#2d3b44": "Navy",
-		"#6a5138": "Brown",
-		"#7f7a5e": "Khaki",
-		"#3f5a86": "Denim blue",
-		"#5f3a48": "Plum",
-		"#8f8a80": "Stone grey",
-		"#1f2124": "Black",
-		"#e9e6da": "White",
-		"#2b2c2e": "Black",
-		"#a8432f": "Red",
-		"#3f7a68": "Green",
-		"#3f6fa0": "Blue",
-		"#c29a52": "Sand",
-		"#7a4a2e": "Brown"
-	},
 	"PAINT": {
 		"hair": {
 			"#4b392f": ["#0f0b0a", "#1e1613", "#33261f", "#4b392f", "#69523f"],
@@ -506,5 +478,50 @@
 			"#8d5a3c": ["#8d5a3c", "#8d5a3c", "#956c50", "#956c50", "#987b66"],
 			"#5f3b2a": ["#5f3b2a", "#5f3b2a", "#674a3a", "#674a3a", "#6c5749"]
 		}
+	},
+	"COLOUR_NAMES": {
+		"#d9a47a": "Golden",
+		"#efc6a2": "Fair",
+		"#bb8258": "Tan",
+		"#8d5a3c": "Brown",
+		"#5f3b2a": "Deep brown",
+		"#4b392f": "Dark brown",
+		"#25211f": "Black",
+		"#7d4c2e": "Chestnut",
+		"#b5562a": "Ginger",
+		"#d2aa63": "Blonde",
+		"#98968f": "Grey",
+		"#e3ded3": "White",
+		"#3f8088": "Teal",
+		"#b25b7b": "Pink",
+		"#e4572e": "Orange",
+		"#2f7a66": "Bottle green",
+		"#2f5f86": "Steel blue",
+		"#e0a638": "Mustard",
+		"#8a3f52": "Wine red",
+		"#3a4048": "Charcoal",
+		"#ddd6c4": "Cream",
+		"#e6ebe0": "White",
+		"#a9c4d2": "Light blue",
+		"#d9b25a": "Yellow",
+		"#b9543f": "Brick red",
+		"#7d9a72": "Sage green",
+		"#46597a": "Slate blue",
+		"#3d4247": "Charcoal",
+		"#c990a2": "Rose",
+		"#2d3b44": "Navy",
+		"#6a5138": "Brown",
+		"#7f7a5e": "Khaki",
+		"#3f5a86": "Denim blue",
+		"#5f3a48": "Plum",
+		"#8f8a80": "Stone grey",
+		"#1f2124": "Black",
+		"#e9e6da": "White",
+		"#2b2c2e": "Black",
+		"#a8432f": "Red",
+		"#3f7a68": "Green",
+		"#3f6fa0": "Blue",
+		"#c29a52": "Sand",
+		"#7a4a2e": "Brown"
 	}
 }

@@ -10,6 +10,7 @@ extends RefCounted
 # is put on is seen above the floor only, unless the body says that it has its name back (WHOLE).
 
 const Models := preload("res://view/room/models.gd")
+const Cut := preload("res://view/guests/cut.gd")
 const LIST := "res://data/looks.json"
 ## On every node this has hung up.
 const MARK := "look"
@@ -90,6 +91,7 @@ static func put_on(b: Body, look: Dictionary, apron: String) -> void:
 		_hang(b, "badge_" + l.badge + ("_low" if _thing("apron." + l.apron).get("low", false) else ""), {}, bib.layers)
 	if not as_ever:
 		_body(b, l, own.layers)
+	Cut.fit(b, l.body == "woman")
 	_face(b, as_ever)
 	_colour(b, apron)
 

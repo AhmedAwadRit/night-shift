@@ -148,10 +148,7 @@ func _you() -> void:
 	await kit.start(["--day", "6", "--seed", "4", "--skill", "expert"], size)
 	await kit.in_mode("day")
 	kit.app.save.money = 400.0
-	for i in 4:
-		if kit.app.ui.is_open("note"):
-			kit.app.ui.screen("note").act("done")
-			await kit.frames(3)
+	await kit.read_all()
 	var p: UiDay = kit.app.ui.screen("day")
 	p._go_tab("you")
 	await _snap(1.5)
@@ -159,6 +156,16 @@ func _you() -> void:
 	kit.app.mode.heard("day", "style", {"apron": "#2f6fc0"})
 	kit.app.mode.heard("day", "spin", {})
 	await _snap(1.2)
+	# The same as a woman, with everything that has been handed back over it.
+	p.act("wear", {"part": "body", "id": "woman"})
+	p._go_tab("you")
+	await _snap(1.2)
+	p._open_drawer("part.body")
+	await _snap(0.4)
+	for sp: String in ["moth", "reservoir", "beetroot", "pigeons", "frost", "statue", "fossil"]:
+		kit.app.world.clerk.add_keepsake(sp)
+	kit.app.world.clerk.change(kit.app.save.look, "#2f6fc0")
+	await _snap(1.0)
 
 
 ## The road, with the whole board, and a receipt with everything on it.
@@ -382,6 +389,58 @@ func _ropes() -> void:
 	await _snap(3.0)
 
 
+## A new game from the title: who it is to be, and the first note after it.
+func _start() -> void:
+	await kit.start(["--title", "--saves", kit.clean()], size)
+	var app := kit.app
+	await kit.on_screen("title")
+	await _snap(2.5)
+	app.ui.screen("title").act("new")
+	await kit.in_mode("night")
+	await _snap(1.0)
+	var s: UiStart = app.ui.screen("start")
+	for what: Array in [["wear", {"part": "body", "id": "woman"}], ["dye", {"part": "hair", "colour": "#b5562a"}], ["wear", {"part": "hair", "id": "tail"}]]:
+		var was := Time.get_ticks_usec()
+		s.act(what[0], what[1])
+		print(what, " ", (Time.get_ticks_usec() - was) / 1000, " ms")
+		if what[1].part == "hair" and what[0] == "wear":
+			s.act("spin", {"by": 2.2})
+		await _snap(1.2)
+	s.act("done")
+	await _snap(1.2)
+	app.ui.screen("note").act("done")
+	await _snap(1.2)
+
+
+## Him and her side by side on the shop floor, from the front, as the game sees them, and from behind.
+func _pair() -> void:
+	await kit.start(["--night", "4", "--seed", "4"], size)
+	var app := kit.app
+	await kit.in_mode("night")
+	await kit.read_all()
+	app.ui.hud.visible = false
+	var looks: Array[Dictionary] = [
+		{"hat": "none"}, {"body": "woman", "hat": "none"}, {"body": "woman", "hat": "none", "hair": "bob", "face": "lashes"},
+		{"body": "woman", "hair": "tail", "face": "lashes", "hair_colour": "#b5562a"}, {"body": "woman", "hat": "none", "hair": "bun", "face": "lashes", "skin_colour": "#8d5a3c", "hair_colour": "#25211f", "apron": "waist"},
+	]
+	var all: Array[Body] = []
+	for i in looks.size():
+		var b := Body.make("clerk")
+		app.world.stage.world.add_child(b)
+		b.position = Vector3(3.0 + i * 0.75, 0, 5.2 - i * 0.55)
+		ClerkView.wear(b, looks[i], Data.APRONS[0])
+		b.loop("idle")
+		all.append(b)
+	var yaw := deg_to_rad(Director.YAW)
+	app.director.focus = {"target": Vector3(4.5, 0.8, 4.1), "pose": {"target": Vector3(4.5, 0.8, 4.1), "yaw": Director.YAW, "pitch": 12.0, "view": 2.6}, "t": INF}
+	for turn: float in [0.0, 50.0, 90.0, 180.0]:
+		for b in all:
+			b.turn_to(yaw + deg_to_rad(turn), true)
+		await _snap(0.8)
+	app.director.focus = {}
+	await _snap(0.9)
+
+
 ## The calculator on the counter, in each size of the shop, and beside the till on the screen.
 func _sums() -> void:
 	for room: int in [0, 2]:
@@ -397,6 +456,34 @@ func _sums() -> void:
 		n.clerk.x = 0.6
 		n.clerk.z = 2.0
 		await _snap(0.8)
+
+
+## The larger shops: the mop in the far corner, held by her, the pavement beside them and the stock door.
+func _rooms() -> void:
+	for room: int in [1, 2]:
+		await kit.start(["--night", "9", "--seed", "4"], size)
+		var app := kit.app
+		await kit.in_mode("night")
+		await kit.read_all()
+		app.mode.ropes(false)
+		app.save.up["room"] = room
+		Wardrobe.wear(app.save, "body", "woman")
+		app.go(NightMode.new(app))
+		await kit.frames(20)
+		await kit.in_mode("night")
+		await kit.read_all()
+		var n: Night = app.mode.night
+		n.mop_at = []
+		n.clerk.x = n.dm.w - 0.5
+		n.clerk.z = n.dm.d - 2.2
+		await kit.frames(4)
+		kit.key(KEY_SPACE)
+		kit.key(KEY_D)
+		await get_tree().create_timer(1.1).timeout
+		await _snap(0.2)
+		print("%d x %d, mop head at " % [n.dm.w, n.dm.d], app.world.clerk.body.mop_head().snapped(Vector3.ONE * 0.01))
+		kit.key(KEY_D, false)
+		kit.key(KEY_SPACE, false)
 
 
 func _edges() -> void:

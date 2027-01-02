@@ -44,6 +44,8 @@ var poor := false
 var prepared: Night
 ## The save as it was when tonight began, for when somebody does not get through it.
 var before := {}
+## A game begun on the title just now: whose it is has not been asked yet.
+var anew := false
 ## Of which day the new things have been shown already.
 var announced := 0
 ## By which rules a night is played. A test may want the old ones.

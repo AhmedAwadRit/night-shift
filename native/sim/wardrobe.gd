@@ -4,6 +4,9 @@ extends RefCounted
 ## where it differs from how the clerk was when you came; what has been paid for is in `owned`, as "hat.cap".
 ## The colour of something is under its part's name with _colour behind it.
 
+## How each of them comes: put on together with the body by whoever has chosen nothing else for it yet, and for nothing.
+const USUAL := {"man": {"hair": "short", "face": "plain"}, "woman": {"hair": "bob", "face": "lashes"}}
+
 static var _book := {}
 
 
@@ -59,6 +62,9 @@ static func owns(s: Save, part: String, id: String) -> bool:
 
 ## Put it on, paying for it the first time. What can't be worn with it comes off.
 static func wear(s: Save, part: String, id: String) -> bool:
+	if part == "body":
+		_be(s, id)
+		return true
 	var it: Dictionary = parts()[part].of[id]
 	if not owns(s, part, id):
 		if it.get("night", 1) > s.night or s.money < it.price:
@@ -70,6 +76,23 @@ static func wear(s: Save, part: String, id: String) -> bool:
 		if other != part and _clash(part, id, other, worn(s, other)):
 			_put(s, other, _next_best(s, other, part, id))
 	return true
+
+
+static func _be(s: Save, id: String) -> void:
+	var was := worn(s, "body")
+	if id == was:
+		return
+	_put(s, "body", id)
+	for part: String in USUAL[was]:
+		if worn(s, part) == USUAL[was][part]:
+			have(s, part, USUAL[id][part])
+
+
+## This one is yours: how somebody looks on the evening they start is not sold to them.
+static func have(s: Save, part: String, id: String) -> void:
+	if not owns(s, part, id):
+		s.owned.append("%s.%s" % [part, id])
+	wear(s, part, id)
 
 
 static func dye(s: Save, part: String, c: String) -> bool:

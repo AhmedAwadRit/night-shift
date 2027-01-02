@@ -265,6 +265,7 @@ static func _fitting(kind: String) -> Node3D:
 
 ## Which part of the clerk a picture of this is of: from how far under the crown, and how much.
 const CUTS := {
+	"body": Vector2(-0.06, 1.3),
 	"hat": Vector2(-0.04, 0.5), "hair": Vector2(-0.02, 0.46), "face": Vector2(0.12, 0.32), "glasses": Vector2(0.1, 0.34),
 	"shirt": Vector2(0.38, 0.66), "apron": Vector2(0.5, 0.9), "trousers": Vector2(1.14, 0.62), "shoes": Vector2(1.5, 0.32),
 	"badge": Vector2(0.52, 0.26), "extra": Vector2(0.06, 0.5), "extra.gloves": Vector2(0.82, 0.24), "extra.watch": Vector2(0.78, 0.22),
@@ -283,7 +284,9 @@ static func _clerk(part: String, id: String) -> Node3D:
 	n.add_child(b)
 	b.set_process(false)
 	var look := {part: id}
-	if part in ["hair", "face", "glasses"]:
+	if part == "body":
+		look.merge(Wardrobe.USUAL[id])
+	if part in ["hair", "face", "glasses", "body"]:
 		look.hat = "none"
 	if part == "shirt" or part == "trousers":
 		look.apron = "waist"

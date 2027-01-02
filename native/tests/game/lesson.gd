@@ -25,6 +25,7 @@ func _go() -> void:
 	await k.on_screen("title")
 	k.app.ui.screen("title").act("new")
 	await k.in_mode("night")
+	await k.read_all()
 	while k.app.ui.is_open("note"):
 		k.app.ui.stack.key("act")
 		await k.frames(6)

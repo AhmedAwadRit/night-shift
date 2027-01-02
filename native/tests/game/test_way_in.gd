@@ -48,7 +48,7 @@ func test_first_time() -> void:
 	same([app.mode.name, app.changing, _walked], ["title", true, true], "still on the way across the road")
 	var secs := await _until("night")
 	check(secs > 1.0 and secs < 5.0, "all of the way: %.1f s more" % secs)
-	same(top(), "note", "Odete's note waits at the end of it")
+	same(top(), "start", "who is on tonight is asked at the end of it")
 	await _arrived("night")
 
 
@@ -62,7 +62,7 @@ func test_a_key_ends_it() -> void:
 		await tap_key(KEY_SPACE)
 		var secs := await _until("night")
 		check(secs < 1.0, "there at once: %.2f s" % secs)
-		same(top(), "note", "the key that did it has not put the note away as well")
+		same(top(), "start", "the key that did it has not answered that as well")
 		await _arrived("night")
 
 
@@ -73,7 +73,7 @@ func test_so_does_a_finger() -> void:
 	await app.wait(0.3)
 	await click(Vector2(640, 360))
 	check(await _until("night") < 1.0, "there at once")
-	same(top(), "note", "and the note is still there")
+	same(top(), "start", "and the question is still there")
 
 
 func test_later() -> void:

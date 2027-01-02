@@ -5,6 +5,8 @@ extends UiRow
 
 ## [[value, words], ...]
 var options: Array = []
+## After the last one comes the first again.
+var round_ := false
 
 
 func _init(name_ := "", v: Variant = null, o := [], sub := "") -> void:
@@ -68,9 +70,9 @@ func paint(r: Rect2) -> void:
 		edge(q)
 	Ui.text(self, "label", q.position + Vector2(0, floorf((q.size.y - f.cap) / 2.0)), Ui.fit("label", options[now][1], q.size.x - 8.0), Ui.TEXT, 1, q.size.x)
 	var c := Ui.ORANGE if has_focus() else Ui.MINT
-	if now > 0:
+	if now > 0 or round_:
 		Ui.piece(self, "arrow_left", Vector2(q.position.x - 8, q.position.y + floorf(q.size.y / 2.0) - 3.0), c)
-	if now < options.size() - 1:
+	if now < options.size() - 1 or round_:
 		Ui.piece(self, "arrow_right", Vector2(q.end.x + 4, q.position.y + floorf(q.size.y / 2.0) - 3.0), c)
 
 
@@ -81,7 +83,8 @@ func spoken() -> String:
 func nudge(d: String) -> bool:
 	if d != "left" and d != "right":
 		return false
-	var i := clampi(_at() + (1 if d == "right" else -1), 0, options.size() - 1)
+	var i := _at() + (1 if d == "right" else -1)
+	i = posmod(i, options.size()) if round_ else clampi(i, 0, options.size() - 1)
 	if not _same(options[i][0], value):
 		Ui.cue("ui_press")
 		set_to(options[i][0])

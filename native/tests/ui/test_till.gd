@@ -145,3 +145,15 @@ func test_the_first_time_it_shows_what_to_press() -> void:
 	same(called(c._aim()), "give", "and then over giving")
 	_key(s, KEY_6)
 	same(called(c._aim()), "pn.1", "too much: over what has to come out")
+
+
+func test_a_calculator_knows_what_they_get() -> void:
+	for have: bool in [false, true]:
+		var s := _till({"calculator": have})
+		await frames()
+		var all := s.top().find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is UiChange.Calculator)
+		same(all.size(), int(have), "there, once it has been bought" if have else "none before that")
+		if have:
+			same(all[0]._due, Ui.euro2(BILL.due), "what they get back")
+			var till: Control = s.top().find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is UiChange.Till)[0]
+			check(not Rect2(all[0].position, all[0].size).intersects(Rect2(till.position, till.size)), "beside the till and not over it")

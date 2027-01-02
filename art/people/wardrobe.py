@@ -34,6 +34,11 @@ def item(name, price, night, blurb, **more):
 
 
 PARTS = {
+    # No part of its own: native/view/guests/cut.gd takes everything in for her.
+    'body': ('Body', {
+        'man': item('Man', 0, 1, 'The apron fits.'),
+        'woman': item('Woman', 0, 1, 'The apron fits.'),
+    }),
     'hair': ('Hair', {
         'short': item('Short', 0, 1, 'As it comes.'),
         'crop': item('Cropped', 0, 1, 'Nothing to hold on to.'),
@@ -543,6 +548,7 @@ def write_list(skin=None):
     # where a head has no hair, its scalp was painted as hair: that much darker skin instead
     paint['scalp'] = {c: [S[i] for i in (2, 2, 3, 3, 4)] for c in COLOURS['skin'] for S in [run('skin', c)]}
     data = {'PARTS': {k: {'name': n, 'of': v} for k, (n, v) in PARTS.items()}, 'COLOURS': COLOURS, 'PAINT': paint}
+    data = {**data, **{k: v for k, v in old.items() if k not in data}}                              # COLOUR_NAMES are written by hand in there
     t = json.dumps(data, ensure_ascii=False, indent='\t')
     import re
     t = re.sub(r'\[\s+((?:"[^"]*",?\s*)+)\]', lambda m: '[' + ' '.join(m[1].split()) + ']', t)                      # short lists on one line

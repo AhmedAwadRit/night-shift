@@ -75,8 +75,12 @@ func top() -> String:
 func read_all() -> int:
 	var letters := 0
 	for i in 40:
-		if not top() in ["note", "unlocked", "house"]:
+		if not top() in ["start", "note", "unlocked", "house"]:
 			break
+		if top() == "start":
+			app.ui.screen("start").act("done")
+			await frames(6)
+			continue
 		letters += int(top() == "note")
 		app.ui.stack.key("act")
 		await frames(6)

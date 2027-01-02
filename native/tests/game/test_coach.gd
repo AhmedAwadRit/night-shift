@@ -170,3 +170,20 @@ func test_the_phone_is_pointed_out_again_if_something_came_in_between() -> void:
 	check(not n.save.taught.has("phone-here"), "a second of it doesn't count")
 	_go_on(n, c, 3.0)
 	same(c.text, here, "so there it is again")
+
+
+## Whoever gives the wrong change is told, once, that there is something for that.
+func test_the_calculator_is_pointed_out() -> void:
+	for have: bool in [false, true]:
+		var s := Shop.new_save(3)
+		s.night = 3
+		s.taught.append("basics")
+		if have:
+			s.up["calculator"] = 1
+		var n := Night.new(s, 3)
+		var c := _coach(n)
+		c.hear({"e": "change", "right": true, "short": 0.0, "over": 0.0})
+		same(_said.has(Data.TIPS.calculator.text), false, "not for the right change")
+		for i in 2:
+			c.hear({"e": "change", "right": false, "short": 1.5, "over": 0.0})
+		same(_said.count(Data.TIPS.calculator.text), 0 if have else 1, "nothing to sell to somebody who has one" if have else "once")

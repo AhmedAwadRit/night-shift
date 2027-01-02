@@ -271,6 +271,16 @@ static func before_the_mirror(at: Dictionary, wh: Vector2, taken: Vector2) -> Di
 	return {"target": Vector3(at.x + cos(k) * right, 0.05, at.z - sin(k) * right), "yaw": YAW, "pitch": PITCH, "view": TALL}
 
 
+## Somebody from the knees up, in the middle of whatever is left of the picture. `taken`: shares of it, on the right and
+## from below.
+static func portrait(at: Vector2, wh: Vector2, taken: Vector2) -> Dictionary:
+	const TALL := 1.62
+	var k := deg_to_rad(YAW)
+	var right := TALL * wh.x / wh.y * taken.x / 2.0
+	var t := Vector3(at.x + cos(k) * right, 0.9 - TALL * taken.y / 2.0, at.y - sin(k) * right)
+	return {"target": t, "pose": {"target": t, "yaw": YAW, "pitch": 11.0, "view": TALL / (1.0 - taken.y)}, "t": INF}
+
+
 ## The whole floor plan, in whatever the panel leaves free. `taken`: pixels on the right and along the bottom.
 static func over_the_floor(dm: Shop.Dims, wh: Vector2, taken: Vector2) -> Dictionary:
 	const STEEP := 47.0

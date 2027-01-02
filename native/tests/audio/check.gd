@@ -25,6 +25,7 @@ const NAMED := [
 ]
 ## Events that make no sound of their own, and why.
 const SILENT := {
+	"sold-out": "the shelf is already bare when they come in: the lesson only says so",
 	"met": "the note that follows it does", "over": "the closing up does", "keepsake": "the screen that shows it does",
 	"board": "the ending does", "stay": "the ending does",
 	"bell": "the director rings it", "punch": "a question comes first", "prepare": "what is made is heard by itself",

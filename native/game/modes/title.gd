@@ -137,6 +137,7 @@ func _erase(where: int) -> void:
 ## The first night of a new game: no day before it, only Odete's note.
 func _start(where: int) -> void:
 	app.begin(where)
+	app.anew = true
 	_go_in(NightMode.new(app))
 
 

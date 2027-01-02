@@ -854,6 +854,11 @@ func doomed_(by: String) -> void:
 	sheet(UiDoomed.new(), {"by": by, "night": 5, "why": d.end, "tip": d.tip}, "busy")
 
 
+## Who is on tonight, before the first night.
+func page_start() -> void:
+	sheet(UiStart.new(), {"save": UiShopStandIn.lived_in(1, [])}, "busy")
+
+
 ## Somebody has paid with a note and a coin; two things are in the tray already.
 func page_change() -> void:
 	till_({"bill": {"price": 7.5, "given": 20.0, "pieces": [20.0], "due": 12.5}, "who": "Moth", "line": "Keep the light on for me."}, [0.5, 2.0, 10.0])

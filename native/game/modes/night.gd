@@ -19,6 +19,8 @@ var _left := 0.0
 var _knew: Array[String] = []
 ## The lesson waits for an answer once the first letter has been read.
 var _ask_first := false
+## Which way the clerk was looking before they were looked at.
+var _faced := 0.0
 
 
 ## `after_day`: there was a day before it, so a delivery comes first.
@@ -61,15 +63,78 @@ func enter() -> void:
 	app.sound.scene("night", s.night, Shop.count(s, "jukebox") > 0)
 	if app.auto and app.auto.skill:
 		bot = Bot.new(night, app.auto.skill, Rng.new(5))
-	if s.night == 1 and not s.taught.has("note-1"):
-		var n := Post.first()
-		app.ui.open("note", {"text": n.text, "ps": n.ps, "first": true})
-		Post.read(s, n)
-		app.came.emit("note")
+	if app.anew and not bot and s.night == 1:
+		_who()
+	elif s.night == 1 and not s.taught.has("note-1"):
+		_first_note()
 	elif night.house and not bot and not s.taught.has("card-%d" % s.night):
 		s.taught.assign(s.taught.filter(func(q: String) -> bool: return not q.begins_with("card-") or not q.trim_prefix("card-").is_valid_int()))
 		s.taught.append("card-%d" % s.night)
 		rules_of_the_house()
+
+
+func _first_note() -> void:
+	var n := Post.first()
+	app.ui.open("note", {"text": n.text, "ps": n.ps, "first": true})
+	Post.read(app.save, n)
+	app.came.emit("note")
+
+
+# ------------------------------------------------------------- who is on nights
+
+## The first evening of a new game: the clerk from close by, and the few things that can be chosen about them. They stand
+## where the night finds them, turned round for it, and the floor they stand on is out of the picture: what is in there
+## is for later.
+func _who() -> void:
+	app.ui.hud.visible = false
+	_faced = night.clerk.heading
+	night.clerk.heading = deg_to_rad(Director.YAW)
+	app.ui.open("start", {"save": app.save})
+	_sit_for()
+	_shown_to_them()
+	app.came.emit("start")
+
+
+func _sit_for() -> void:
+	var c := night.clerk
+	var s: UiStart = app.ui.screen("start")
+	app.director.focus = Director.portrait(Vector2(c.x, c.z), app.get_viewport().get_visible_rect().size, s.takes())
+
+
+func _chosen(what: String, d: Dictionary) -> void:
+	var s := app.save
+	match what:
+		"spin":
+			night.clerk.heading = wrapf(night.clerk.heading + d.by, -PI, PI)
+			return
+		"wear":
+			if d.part == "body":
+				Wardrobe.wear(s, d.part, d.id)
+			else:
+				Wardrobe.have(s, d.part, d.id)
+		"dye":
+			Wardrobe.dye(s, d.part, d.colour)
+		"done":
+			app.anew = false
+			# Should the night have to begin again, it begins with them.
+			app.before.look = s.look.duplicate(true)
+			app.before.owned = s.owned.duplicate()
+			night.clerk.heading = _faced
+			app.director.stand_up()
+			app.ui.hud.visible = true
+			_first_note()
+			if app.world.clerk:
+				app.world.clerk.change(s.look, s.style.apron)
+			return
+	_shown_to_them()
+	app.sound.play("paint")
+	app.ui.screen("start").refresh({})
+
+
+## With nothing on their head, or nobody could see what they are choosing. The visor goes on when they go on.
+func _shown_to_them() -> void:
+	if app.world.clerk:
+		app.world.clerk.change(app.save.look.merged({"hat": "none"}, true), app.save.style.apron)
 
 
 func leave() -> void:
@@ -93,6 +158,10 @@ func tick(real: float) -> void:
 	if not running():
 		# However fast the night is played: what is done to the clerk takes its time.
 		app.world.update(real if kill else dt, real)
+		return
+	if app.ui.is_open("start"):
+		_sit_for()
+		app.world.update(real, real)
 		return
 	if held or app.changing:
 		app.world.update(0.0, real, _left / STEP)
@@ -286,6 +355,9 @@ func under(at: Vector2) -> Variant:
 
 
 func heard(screen: String, what: String, d: Dictionary) -> void:
+	if screen == "start":
+		_chosen(what, d)
+		return
 	if screen == "note" and what == "done" and _ask_first:
 		_offer()
 	match screen + " " + what:
