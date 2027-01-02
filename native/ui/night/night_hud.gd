@@ -27,6 +27,7 @@ var _coming := 0.0
 var settings := {"need_icons": true, "hints": true, "keys": "learn"}
 
 var board := UiBoard.new()
+var gain := UiGain.new()
 var till := UiTill.new()
 var news := UiNews.new()
 var streak := UiStreak.new()
@@ -71,7 +72,7 @@ func _init() -> void:
 	_lip.draw.connect(func() -> void: Ui.nine(_lip, "rail_lip", Rect2(Vector2.ZERO, _lip.size)))
 	for r: UiRail in [hands, keys]:
 		r.bare_strip()
-	for c: Control in [speech, pays, rings, way, board, bulbs, _strip, hands, streak, keys, _lip, prompt, news, pink, till, look, under, _cry]:
+	for c: Control in [speech, pays, rings, way, gain, board, bulbs, _strip, hands, streak, keys, _lip, prompt, news, pink, till, look, under, _cry]:
 		add_child(c)
 	prompt.used.connect(func(key: String) -> void: act("use" if key == "act" else key))
 	hands.picked.connect(func(i: int) -> void: act("hand", {"i": i}))
@@ -188,6 +189,8 @@ func _process(dt: float) -> void:
 	hands.visible = hands.get_child_count() > 0 and not quiet
 	for c: Control in [board, till, keys, speech, pays]:
 		c.visible = not quiet
+	gain.modulate.a = 0.0 if quiet else 1.0
+	gain.position = board.position + Vector2(board.size.x - gain.size.x - 6.0, board.size.y - 4.0)
 	pink.modulate.a = 0.0 if quiet else 1.0
 	if quiet:
 		prompt.visible = false
@@ -433,7 +436,7 @@ func _keys(n: Night) -> void:
 		keys.remove_child(c)
 		c.queue_free()
 	for a in show_:
-		var t := UiTicket.new({"skip": skip, "mop": "Mop", "notes": "Notes" if touch else "Who wants what", "pause": "Pause"}[a])
+		var t := UiTicket.new({"skip": skip, "mop": "Mop", "notes": "Notes" if touch else "Odete’s notes", "pause": "Pause"}[a])
 		t.focus_mode = FOCUS_NONE
 		t.role = "label"
 		if touch:
@@ -564,6 +567,12 @@ func hear(e: Dictionary) -> void:
 			till.ring(Data.PRODUCTS[e.id].name, e.price)
 			if e.tip:
 				_tips.append({"what": "TIP", "sum": e.tip, "t": 0.9})
+		"earned":
+			gain.show_gain(e.secs, _word("earned", e.why))
+			board.glad()
+		"refuse":
+			if e.get("free", false):
+				tell(Data.NOTICES.free, [], false, 4.0, "small_lamp_full")
 		"candle":
 			tell(str(Data.NOTICES.candle) % _word("lamp", e.why), [], true, 3.6, "small_lamp_dim")
 		"lamp":

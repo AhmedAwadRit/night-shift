@@ -30,7 +30,7 @@ const USUAL := {
 ## What each is called where they can be changed. At night, then in the day.
 const NAMES := {
 	"up": "Walk up", "left": "Walk left", "down": "Walk down", "right": "Walk right", "act": "Use", "mop": "Mop", "cycle": "Next item", "sorry": "Put back, or say no",
-	"inspect": "Inspect", "skip": "Next, please", "notes": "Who wants what", "pause": "Pause", "next": "Next shelf", "prev": "Shelf before", "turn": "Turn", "carry": "Move", "open": "To the shop", "aside": "Put a note away",
+	"inspect": "Inspect", "skip": "Next, please", "notes": "Odete’s notes", "pause": "Pause", "next": "Next shelf", "prev": "Shelf before", "turn": "Turn", "carry": "Move", "open": "To the shop", "aside": "Put a note away",
 }
 const PAD_BUTTONS := {
 	JOY_BUTTON_A: "a", JOY_BUTTON_B: "b", JOY_BUTTON_X: "x", JOY_BUTTON_Y: "y", JOY_BUTTON_LEFT_SHOULDER: "lb", JOY_BUTTON_RIGHT_SHOULDER: "rb",

@@ -39,6 +39,10 @@ var missed := true
 var orders := true
 ## On the first night the mop still stands in its corner.
 var fetch_mop := true
+## The bus waits longer for whoever does well, and the first nights are calmer. See Night.EARNS.
+var earned := true
+## The first wrong guess with each kind of customer costs no light.
+var first_guess := true
 
 
 static func old() -> Rules:
@@ -61,4 +65,6 @@ static func old() -> Rules:
 	r.missed = false
 	r.orders = false
 	r.specials = false
+	r.earned = false
+	r.first_guess = false
 	return r

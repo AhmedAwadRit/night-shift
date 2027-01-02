@@ -5,6 +5,7 @@ extends RefCounted
 ##
 ## What happens is written into `events` as it happens, for whoever reads and empties it. Each is
 ## a Dictionary with its name under "e":
+## {"e": "earned", "g": guest, "secs": 8.0, "why": "right" | "fast" | "change"}: the bus waits so much longer
 ## {"e": "serve", "g": guest, "id": "sandwich", "price": 4.0, "tip": 1.5, "streak": 2, "perfect": true}
 ##
 ## bus-coming (i), bus-stop, bus-honk, bus-shut, bus-gone, last-bus, dawn, over
@@ -64,6 +65,14 @@ const CARD := 2.22
 ## Seconds before somebody with no bus to catch has had enough, once they have been spoken to. Until then it goes slower.
 const LOCAL := 95.0
 const UNASKED := 0.4
+## Seconds the bus waits longer for the right thing at the first try, more if it was quick, and for the right change.
+const EARNS := {"right": 5.0, "fast": 3.0, "change": 2.0}
+## Quick is so many seconds from when they said it, and so many more for each further thing they want.
+const FAST := 15.0
+const FAST_MORE := 7.0
+## So many nights to get used to it, with so much more time.
+const CALM := 4
+const CALMER := 1.2
 ## And somebody who has been served already and would only like a word.
 const LINGERS := 16.0
 ## Seconds at the counter before a hand goes up, before they ring, and between two rings.
@@ -280,6 +289,9 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 		# And so does counting out what they get back.
 		for b in plan:
 			b.dwell += 2.0 * b.pax.size()
+	if rules.earned and save.night <= CALM:
+		for b in plan:
+			b.dwell = JsMath.round(b.dwell * CALMER)
 	if patient:
 		for b in plan:
 			b.dwell = JsMath.round(b.dwell * 1.5)
@@ -870,6 +882,7 @@ func _last_bus() -> void:
 
 func _guest(g: Guest, dt: float) -> void:
 	g.t += dt
+	g.since += dt
 	if g.says:
 		g.says.t += dt
 		if g.ready and g.says.tone == "chat" and g.answer <= 0.0 and g.says.t > 3.4:
@@ -1172,10 +1185,12 @@ func _answer(g: Guest, dt: float) -> void:
 func _ask(g: Guest) -> void:
 	g.ready = false
 	g.t = 0.0
+	g.since = 0.0
 	g.says = Guest.Says.new(quirks.put(g) if quirks and not g.folk else g.line, "ask")
 	if orders:
 		orders.more(g)
 		g.says.text = orders.words(g, g.says.text)
+	g.things = 1 + g.also.size() + int(quirks != null and quirks.of(g) == "pair")
 	_emit({"e": "ask", "g": g})
 
 
@@ -1941,8 +1956,9 @@ func offer(g: Guest) -> void:
 		g.says = Guest.Says.new(shrug + " " + want.hint if shrug and g.tries == 1 else want.hint, "hint")
 		if g.main:
 			g.says.text = orders.words(g, "")
-		_emit({"e": "refuse", "g": g, "id": id})
-		if danger:
+		var free := _first_guess(g)
+		_emit({"e": "refuse", "g": g, "id": id, "free": free} if free else {"e": "refuse", "g": g, "id": id})
+		if danger and not free:
 			danger.slip("wrong", g)
 		return
 	if quirks and quirks.held_out(g, id):
@@ -1976,6 +1992,35 @@ func offer(g: Guest) -> void:
 	_takes(g, id, how, fresh)
 
 
+## Nobody can know what somebody wants whom they have never served. Once with each kind it costs the tip and the time, and
+## no light.
+func _first_guess(g: Guest) -> bool:
+	if not danger or teaching or not rules.first_guess or g.main or save.taught.has("guess-" + g.species):
+		return false
+	save.taught.append("guess-" + g.species)
+	return true
+
+
+## The driver has seen it, and waits a little longer. Never longer than they would have for a full shop.
+func _earn(g: Guest, why: String, secs: float) -> void:
+	if not rules.earned or bus.phase != "open" or bus.left <= 0.0:
+		return
+	var more := roundf(minf(secs, bus.dwell - bus.left))
+	if more < 1.0:
+		return
+	bus.left += more
+	tally.earned += more
+	_emit({"e": "earned", "g": g, "secs": more, "why": why})
+
+
+## Everything they came for is in their hands.
+func _well(g: Guest, how: Dictionary) -> void:
+	if g.tries or how.grade == "wrong" or g.state == "stranded":
+		return
+	var quick := g.since <= FAST + FAST_MORE * (g.things - 1)
+	_earn(g, "fast" if quick else "right", EARNS.right + (EARNS.fast if quick else 0.0))
+
+
 func _price(g: Guest, id: String, fresh: bool) -> float:
 	return g.pays if g.pays else Data.PRODUCTS[id].price + (Handmade.FRESH.get(id, 0.0) if fresh else 0.0)
 
@@ -1984,6 +2029,7 @@ func _price(g: Guest, id: String, fresh: bool) -> float:
 func _takes(g: Guest, id: String, how := {"grade": "", "faults": []}, fresh := false) -> void:
 	var late := g.state == "stranded"
 	var price := _price(g, id, fresh) + g.so_far
+	_well(g, how)
 	if rules.change and not late and not g.pays:
 		var b := Bill.of(price, _purse, save.night, save.night == 1 and tally.served < 2)
 		if b.due > 0.001:
@@ -2023,6 +2069,8 @@ func settle(g: Guest, back: float) -> void:
 			tally.over += off
 			save.money = maxf(0.0, save.money - off)
 	_emit({"e": "change", "g": g, "right": off <= 0.01, "short": 0.0, "over": 0.0 if honest else maxf(0.0, off)})
+	if off <= 0.01 and not g.short:
+		_earn(g, "change", EARNS.change)
 	_sold(g, sale.id, sale.how, sale.price, false, true, off > 0.01 or g.short > 0)
 	if honest:
 		g.says.text = "%s %s" % [Data.NEWCOMER_WORDS.over, g.says.text]
@@ -2440,7 +2488,7 @@ func _pick_target() -> Variant:
 	if house:
 		if house.ringing and _nearer(PHONE_X, dm.counter + 0.62, 1.2, -0.7):
 			best = {"kind": "phone"}
-		if phase == "prep" and _nearer(0.15, dm.d - CARD, 0.7, 0.15):
+		if (phase == "prep" or best == null) and _nearer(0.15, dm.d - CARD, 0.7, 0.15):
 			best = {"kind": "card"}
 	if faults and faults.now and _nearer(faults.now.x, faults.now.z, 1.15, -0.5):
 		best = {"kind": "fault"}

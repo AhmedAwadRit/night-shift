@@ -444,7 +444,11 @@ func _ropes(yes: bool) -> void:
 
 
 func open_notes() -> void:
-	if not changing and not ui.is_open("who"):
+	if changing or ui.is_open("who"):
+		return
+	if mode is NightMode and mode.running() and ui.stack.depth() == 0:
+		mode.read()
+	else:
 		ui.open("who", {"save": save})
 
 
@@ -503,7 +507,7 @@ func _gone(yes: bool) -> void:
 	if yes:
 		if _unsaved >= 0.0:
 			_write()
-		if mode is NightMode and mode.running() and ui.stack.depth() == 0:
+		if mode is NightMode and mode.running() and (ui.stack.depth() == 0 or ui.reading()):
 			open_settings()
 
 

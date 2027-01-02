@@ -59,6 +59,8 @@ func test_each_mistake_has_its_price() -> void:
 func test_the_wrong_thing_dims_and_a_harmful_one_puts_out() -> void:
 	var n := _night()
 	var g := _guest(n, "frost", "hungry")
+	# They have had their free guess.
+	n.save.taught.append("guess-frost")
 	hand(n, g, "newspaper")
 	near(n.danger.lamps, 2.5, "the wrong thing")
 	hand(n, g, "coffee")
@@ -298,3 +300,84 @@ func test_the_phone_can_be_found_and_answered() -> void:
 			same((n._pick_target() as Dictionary).kind, "computer", "left to ring, the computer works as ever")
 		n.house._hush()
 		same((n._pick_target() as Dictionary).kind, "computer", "and once it is quiet")
+
+
+func _at_the_bus(n: Night, left := 30.0) -> void:
+	n.bus.phase = "open"
+	n.bus.dwell = 60.0
+	n.bus.left = left
+
+
+## The right thing first time and the right change make the bus wait, and quick work makes it wait longer.
+func test_good_service_makes_the_bus_wait() -> void:
+	for q: Array in [[4.0, "fast", 8.0], [40.0, "right", 5.0]]:
+		var n := _night()
+		_at_the_bus(n)
+		var g := _guest(n)
+		g.since = q[0]
+		n.clerk.hands.assign(["sandwich"])
+		n.offer(g)
+		var got := _heard(n, "earned")
+		if same(got.size(), 1, "the driver has seen it"):
+			same([got[0].why, got[0].secs], [q[1], q[2]], "after %d seconds" % q[0])
+		near(n.bus.left, 30.0 + q[2], "the bus waits longer")
+		if g.state == "paying":
+			n.settle(g, g.bill.due)
+			near(n.bus.left, 32.0 + q[2], "and for the right change")
+	var w := _night()
+	_at_the_bus(w)
+	var h := _guest(w)
+	w.clerk.hands.assign(["socks"])
+	w.offer(h)
+	w.clerk.hands.assign(["sandwich"])
+	w.offer(h)
+	same(_heard(w, "earned").size(), 0, "nothing for the second try")
+	# Never more than they would have waited from the beginning, and nothing without a bus.
+	var full := _night()
+	_at_the_bus(full, 58.0)
+	full.clerk.hands.assign(["sandwich"])
+	full.offer(_guest(full))
+	near(full.bus.left, 60.0, "never longer than a whole stop")
+	var away := _night()
+	away.clerk.hands.assign(["sandwich"])
+	away.offer(_guest(away))
+	same(_heard(away, "earned").size(), 0, "no bus, nobody to wait")
+
+
+func test_the_first_nights_are_calmer() -> void:
+	for night in [1, 4, 5, 9]:
+		var s := Shop.new_save(5)
+		s.night = night
+		var plain := Rules.new()
+		plain.earned = false
+		var a := Night.new(s, 7, false, plain)
+		var b := Night.new(s, 7, false, Rules.new())
+		for i in a.plan.size():
+			near(b.plan[i].dwell, JsMath.round(a.plan[i].dwell * 1.2) if night <= 4 else a.plan[i].dwell, "night %d, bus %d" % [night, i])
+
+
+## Guessing is allowed once with each of them. What hurts always costs a lamp.
+func test_the_first_wrong_guess_is_free() -> void:
+	var n := _night()
+	for q: Array in [["person", 3.0, true], ["person", 2.5, false], ["moth", 2.5, true], ["moth", 2.0, false]]:
+		var g := _guest(n, q[0])
+		n.clerk.hands.assign(["newspaper"])
+		n.events.clear()
+		n.offer(g)
+		near(n.danger.lamps, q[1], "a wrong guess with a %s" % q[0])
+		same(_heard(n, "refuse")[0].get("free", false), q[2], "and it says whether it was free")
+		n.guests.clear()
+	var hurt := _night()
+	hurt.clerk.hands.assign(["bulb"])
+	hurt.offer(_guest(hurt, "moth"))
+	near(hurt.danger.lamps, 2.0, "what hurts them is never free")
+	check(not hurt.save.taught.has("guess-moth"), "and uses nothing up")
+
+
+## Odete has something to say about every wish of everybody, and never names what it is.
+func test_there_is_a_clue_for_everything() -> void:
+	for sp: String in Data.SPECIES:
+		for need: String in Data.SPECIES[sp].wants:
+			var w: Data.Want = Data.SPECIES[sp].wants[need]
+			check(w.clue.length() > 8 and w.clue.length() < 60, "%s, %s: %s" % [sp, need, w.clue])
+			check(not w.clue.to_lower().contains(Data.PRODUCTS[w.item].name.to_lower()), "%s, %s: the clue names it" % [sp, need])

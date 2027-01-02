@@ -101,9 +101,19 @@ func screen(which: String) -> UiScreen:
 ## Only something open that the shop does not stop for.
 func beside() -> bool:
 	for i in stack.depth():
-		if not BESIDE.has(_names.get(stack.at(i), "")):
+		var s := stack.at(i)
+		if not BESIDE.has(_names.get(s, "")) and not _read(s):
 			return false
 	return stack.depth() > 0
+
+
+## Odete's notes, read while the night goes on: nothing waits for that, and nothing slows down.
+func reading() -> bool:
+	return stack.depth() == 1 and _read(stack.at(0))
+
+
+func _read(s: UiScreen) -> bool:
+	return _names.get(s, "") == "who" and s.data.get("night") != null
 
 
 func is_open(which: String) -> bool:

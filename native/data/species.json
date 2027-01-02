@@ -65,26 +65,31 @@
 			"wants": {
 				"hungry": {
 					"item": "sandwich",
+					"clue": "Bread, with something in it.",
 					"hint": "I meant food. Something with bread.",
 					"thanks": "Lovely. Is that cheese?"
 				},
 				"thirsty": {
 					"item": "water",
+					"clue": "Nothing fancy. Clear, no bubbles.",
 					"hint": "Just water, if you have any.",
 					"thanks": "Better. Thanks."
 				},
 				"freezing": {
 					"item": "coffee",
+					"clue": "Something hot, in a cup.",
 					"hint": "Something hot, I meant.",
 					"thanks": "Oh, that's hot. Good."
 				},
 				"sore": {
 					"item": "painkillers",
+					"clue": "The little white ones, for the pain.",
 					"hint": "For the pain, I meant.",
 					"thanks": "You're a lifesaver."
 				},
 				"bored": {
 					"item": "newspaper",
+					"clue": "Something to read on the way.",
 					"hint": "Something to read, I meant.",
 					"thanks": "That'll last me to the ring road."
 				}
@@ -107,22 +112,26 @@
 			"wants": {
 				"hungry": {
 					"item": "socks",
+					"clue": "Eats wool. Nothing else.",
 					"hint": "Is it wool? It has to be wool.",
 					"thanks": "Mm. Merino."
 				},
 				"freezing": {
 					"item": "candles",
+					"clue": "Wants a small flame, not a coat.",
 					"hint": "Something with a small flame on it.",
 					"thanks": "I'll only look at one at a time."
 				},
 				"bored": {
 					"item": "bulb",
+					"clue": "Give it something bright to look at.",
 					"hint": "Something bright. To look at.",
 					"thanks": "Oh. Oh, that's beautiful."
 				},
 				"thirsty": {
 					"item": "fizz",
 					"from": 10,
+					"clue": "Sweet, with bubbles. It brings a straw.",
 					"hint": "Something sweet. I've brought a straw.",
 					"thanks": "The straw's built in."
 				}
@@ -150,16 +159,19 @@
 			"wants": {
 				"hungry": {
 					"item": "fishflakes",
+					"clue": "Not for them. Something swims in there, and it’s hungry.",
 					"hint": "It isn't for me. It's for him.",
 					"thanks": "He says thank you."
 				},
 				"thirsty": {
 					"item": "water",
+					"clue": "A top-up. Clear, and nothing in it.",
 					"hint": "Just a top-up. Nothing in it.",
 					"thanks": "Up two centimetres already."
 				},
 				"freezing": {
 					"item": "salt",
+					"clue": "Starts to set. They want what goes on icy roads.",
 					"hint": "I'm starting to set. What do they put on the roads?",
 					"thanks": "There. Still liquid."
 				}
@@ -187,22 +199,26 @@
 			"wants": {
 				"hungry": {
 					"item": "plantfood",
+					"clue": "Feeds through the roots, like anything in a pot.",
 					"hint": "Something for the roots, please.",
 					"thanks": "Oh, that's going straight to my leaves."
 				},
 				"thirsty": {
 					"item": "water",
+					"clue": "Clear and plain. Pour slowly.",
 					"hint": "Only water. Poured slowly.",
 					"thanks": "Lovely. Right down to the ends."
 				},
 				"freezing": {
 					"item": "socks",
+					"clue": "Cold at the roots. There are two of them.",
 					"hint": "It gets you in the roots. Both of them.",
 					"thanks": "Warm toes. I call them toes."
 				},
 				"bored": {
 					"item": "bulb",
 					"from": 12,
+					"clue": "Leans towards light. Electric, never a flame.",
 					"hint": "I'd like something to lean towards.",
 					"thanks": "Oh, I can feel myself turning."
 				}
@@ -230,16 +246,19 @@
 			"wants": {
 				"hungry": {
 					"item": "birdseed",
+					"clue": "Pecks. What you’d put out in the garden in winter.",
 					"hint": "Is there seed? We like seed. I. I like seed.",
 					"thanks": "We are very happy. I am. Happy."
 				},
 				"freezing": {
 					"item": "newspaper",
+					"clue": "Stuffs it in the coat. Yesterday’s will do.",
 					"hint": "Paper is warm. You put it in the coat.",
 					"thanks": "Good. The bottom ones were cold."
 				},
 				"bored": {
 					"item": "biscuits",
+					"clue": "Round ones, with a lot of crumbs.",
 					"hint": "Something with a lot of crumbs.",
 					"thanks": "Crumbs! For later! For now!"
 				}
@@ -267,22 +286,26 @@
 			"wants": {
 				"hungry": {
 					"item": "lolly",
+					"clue": "Something frozen, on a stick.",
 					"hint": "Something on a stick, that won't drip on me. Or will.",
 					"thanks": "Refreshing. Finally."
 				},
 				"freezing": {
 					"item": "ice",
+					"clue": "It likes the cold. Wants a bag of it to take along.",
 					"hint": "I know! Isn't it lovely? Can I take some of it with me?",
 					"thanks": "For the bus. They keep it so warm."
 				},
 				"sore": {
 					"item": "peas",
+					"clue": "It’s the knee. Small, green and frozen.",
 					"hint": "It's the knee. Something small and frozen, to hold on it.",
 					"thanks": "Ahh. Right on the knee."
 				},
 				"thirsty": {
 					"item": "milk",
 					"from": 11,
+					"clue": "White. It makes the ice cream itself.",
 					"hint": "Something I could turn into ice cream.",
 					"thanks": "Give it a minute. There. Vanilla."
 				}
@@ -310,16 +333,19 @@
 			"wants": {
 				"freezing": {
 					"item": "socks",
+					"clue": "It’s the feet. Bare since 1781.",
 					"hint": "It is my feet. They have been bare since 1781.",
 					"thanks": "Two hundred years. Nobody thought of socks."
 				},
 				"sore": {
 					"item": "glue",
+					"clue": "Something has come off. It wants to be stuck back on.",
 					"hint": "It has come off again. The arm. I would like it back on.",
 					"thanks": "Hold still, they said. I am very good at that."
 				},
 				"bored": {
 					"item": "birdseed",
+					"clue": "Misses having birds on it. Help them find it.",
 					"hint": "I miss having birds on me. It gets quiet.",
 					"thanks": "They will come. They always came."
 				}
@@ -347,21 +373,25 @@
 			"wants": {
 				"hungry": {
 					"item": "hotdog",
+					"clue": "Hot meat, easy to hold. Short arms.",
 					"hint": "Meat. Easy to hold, please. Look at these arms.",
 					"thanks": "Sixty-six million years and they finally put it in bread."
 				},
 				"thirsty": {
 					"item": "milk",
+					"clue": "White. Good for bones.",
 					"hint": "The white stuff. Good for bones.",
 					"thanks": "Strong bones. It's all I've got."
 				},
 				"sore": {
 					"item": "milk",
+					"clue": "It’s the bones. Same as when it’s thirsty.",
 					"hint": "It's my bones. It's all bones, really.",
 					"thanks": "I can feel it working. I can feel everything."
 				},
 				"bored": {
 					"item": "newspaper",
+					"clue": "Wants to read what it has missed.",
 					"hint": "I'd like to know what I've missed. Since the start.",
 					"thanks": "Anything about us? No? Fine."
 				}
@@ -389,16 +419,19 @@
 			"wants": {
 				"hungry": {
 					"item": "batteries",
+					"clue": "Runs down, like a torch. Needs four new ones.",
 					"hint": "Running low. Four of anything round.",
 					"thanks": "And we're back, after that short break."
 				},
 				"sore": {
 					"item": "foil",
+					"clue": "Interference. Something shiny, to wrap round the head.",
 					"hint": "It's the interference. I need something round my head.",
 					"thanks": "Oh, that's clear. I can hear myself."
 				},
 				"bored": {
 					"item": "newspaper",
+					"clue": "Reads things out. Anything with a date on it.",
 					"hint": "I've run out of things to say. I need something to read out.",
 					"thanks": "Here is the news. Thank you."
 				}

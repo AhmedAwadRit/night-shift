@@ -31,7 +31,7 @@ static func notes(s: Save) -> Array[Dictionary]:
 static func ways() -> Array[Dictionary]:
 	var h: Dictionary = Data.HINTS["touch" if UiKeys.device == "touch" else "keys"]
 	var out: Array[Dictionary] = []
-	for p: Array in [["The floor", [h.mop, h.mopped]], ["Serving", [h.take, Data.TIPS.wrong.text]], ["Looking down", [h.look, h.same]], ["Empty shelves", [Data.TIPS.empty.shelf, Data.TIPS.crate.text]], ["The buses", [Data.TIPS.late.text, Data.TIPS.strand.text]], ["Your notes", [h.notes]]]:
+	for p: Array in [["The floor", [h.mop, h.mopped]], ["Serving", [h.take, Data.TIPS.wrong.text, Data.TIPS.wrong.free.get_slice(". ", 1) + "."]], ["Looking down", [h.look, h.same]], ["Empty shelves", [Data.TIPS.empty.shelf, Data.TIPS.crate.text]], ["The buses", [Data.TIPS.late.text, Data.TIPS.earned.text, Data.TIPS.strand.text]], ["My notes", [h.reads]]]:
 		out.append({"name": p[0], "text": "\n".join(p[1]), "ps": ""})
 	return out
 

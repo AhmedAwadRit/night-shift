@@ -29,6 +29,8 @@ var over := 0.0
 var unpaid := 0.0
 ## What those wanted back who missed their bus.
 var fined := 0.0
+## Seconds the bus has waited longer for good work.
+var earned := 0.0
 ## Mistakes at the till, rules of the house broken, things mended, and how often the Lodger was mopped away.
 var miscounted := 0
 var rules := 0

@@ -261,3 +261,36 @@ func test_clicking_what_else_there_is() -> void:
 	n.guests.append(g)
 	var p: Variant = app.mode.under(app.world.on_screen(Vector3(1.4, 1.05, g.z)))
 	check(p != null and p.kind == "till", "money on the counter: %s" % [p])
+
+
+## Odete's notes are read while the night goes on, at its own speed. Behind a settings sheet it stands still.
+func test_reading_costs_time() -> void:
+	await _night()
+	var n: Night = app.mode.night
+	app.mode.ropes(false)
+	# Tests are played faster than people do.
+	app.auto = null
+	n.clock_in()
+	await frames(5)
+	var gone := func() -> float:
+		# The clock on the wall runs as the buses do, so this is in seconds.
+		var was := n.t
+		for i in 30:
+			app.mode.tick(1.0 / 30.0)
+		return n.t - was
+	var free: float = gone.call()
+	app.open_notes()
+	await frames(2)
+	same(top(), "who", "the notes are open")
+	check(app.ui.reading(), "and the shop goes on")
+	var read: float = gone.call()
+	check(read > 0.0 and absf(read - free) < free * 0.1, "as fast as without them: %.3f and %.3f" % [read, free])
+	await tap_key(KEY_TAB)
+	await frames(4)
+	check(not app.ui.is_open("who"), "the same key puts them away")
+	app.open_settings()
+	await frames(2)
+	app.open_notes()
+	await frames(2)
+	same(gone.call(), 0.0, "behind the settings nothing moves")
+	check(not app.ui.reading(), "and it knows that")

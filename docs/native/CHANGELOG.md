@@ -1,5 +1,16 @@
 # What is new
 
+## Demo 12, 2 January 2027
+
+Another friend played. Too little time, they said, and the clues about what a creature wants were confusing.
+
+- Good service makes the bus wait. The right thing at the first try is 5 seconds more, 8 if it was quick, and the right change 2. The board says so each time. It never waits longer than it would have from the beginning.
+- On the first four nights every bus waits a fifth longer.
+- Odete's notes have a page about everybody who may come, before they have ever been served: how to tell them, a clue for each thing they ask for, and what hurts them. The clue gives way to the thing itself once it has been got right.
+- The notes can be read anywhere, and the night goes on meanwhile, with the bus board hanging beside them. Read, or be quick and guess. If the window is left while reading, the night stops as it always did.
+- The card by the clock is the first page of the same notes, and can be read all night. Before, only until opening.
+- The first wrong guess with each kind of customer costs no light. What hurts them still costs a whole lamp.
+
 ## Demo 11, 2 January 2027
 
 Somebody played demo 10, heard the telephone ring and had no idea where it was.

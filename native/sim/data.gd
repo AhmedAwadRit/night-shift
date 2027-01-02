@@ -103,6 +103,8 @@ class DecorDef:
 
 class Want:
 	var item: String
+	## What Odete has written down about it: to be read before anything has been tried, and naming nothing either.
+	var clue: String
 	## Said when offered the wrong thing. Points at the answer without naming it.
 	var hint: String
 	var thanks: String
@@ -111,6 +113,7 @@ class Want:
 
 	func _init(d: Dictionary) -> void:
 		item = d.item
+		clue = d.get("clue", "")
 		hint = d.hint
 		thanks = d.thanks
 		from = d.get("from", 1)

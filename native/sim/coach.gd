@@ -42,6 +42,8 @@ var _seen := 0.0
 ## Where the thing is that is being talked about: {at, side}. See mark().
 var _at := {}
 ## How long the telephone has been pointed out for.
+## The bus has waited longer for the first time, and nobody has said why yet.
+var _owes := false
 var _shown := 0.0
 
 
@@ -123,7 +125,9 @@ func hear(e: Dictionary) -> void:
 			if e.on:
 				tip("crate", Data.TIPS.crate["text" if _save.finite else "uncounted"], Data.TIPS.crate.secs)
 		"refuse":
-			_tip("wrong")
+			tip("wrong", Data.TIPS.wrong["free" if e.get("free", false) else "text"], Data.TIPS.wrong.secs)
+		"earned":
+			_owes = not _save.taught.has("earned")
 		"tube":
 			if not e.on:
 				_tip("tube")
@@ -246,7 +250,7 @@ func _point_out(dt: float) -> void:
 func _lesson_over() -> void:
 	stage = "free"
 	if _once("basics"):
-		_tell(_hint("notes"), 8.0)
+		_tell(_hint("reads" if _n.rules.earned else "notes"), 8.0)
 
 
 func _waiting(species := "") -> Guest:
@@ -277,6 +281,10 @@ func update(dt: float) -> void:
 		_hold -= dt
 		if _hold <= 0.0:
 			_tell("")
+	if _owes and not text and stage == "free" and not (lessons and lessons.stage):
+		# More is usually being said at that moment, and this can wait.
+		_owes = false
+		_tip("earned")
 	_point_out(dt)
 	var c := n.clerk
 	match stage:
@@ -325,7 +333,7 @@ func update(dt: float) -> void:
 			elif not m:
 				stage = "free"
 				if n.tally.served >= 4 and _once("basics"):
-					_tell(_hint("notes"), 8.0)
+					_tell(_hint("reads" if _n.rules.earned else "notes"), 8.0)
 			elif _seen > 0.0:
 				_seen += dt
 				if _seen > 2.6:

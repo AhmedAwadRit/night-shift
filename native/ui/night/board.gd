@@ -8,6 +8,7 @@ const EDGE := Vector2(7, 7)
 
 var lamps := UiLamps.new(120, 20)
 var _was := ""
+var _glad := 0.0
 
 
 static func red() -> Color:
@@ -81,6 +82,15 @@ static func read(n: Night) -> Dictionary:
 	return o
 
 
+## The bus waits a little longer: the figures turn green for a moment.
+func glad() -> void:
+	_glad = 1.4
+
+
+func _process(dt: float) -> void:
+	_glad = maxf(0.0, _glad - dt)
+
+
 ## Two lines of its own, when no bus is due.
 func lines(a: String, b: String, now := false) -> void:
 	if a + "|" + b == _was:
@@ -94,6 +104,9 @@ func lines(a: String, b: String, now := false) -> void:
 
 func refresh(n: Night, now := false) -> void:
 	var o := read(n)
+	if _glad > 0.0 and o.right == "LEAVES":
+		o.tint = green()
+		o.late = false
 	# Twice a second it changes over, or stays inside out for anybody who asked for no blinking.
 	var inside_out: bool = o.late and (not Ui.motion or floori(n.bus.left * 2.0) % 2 == 0)
 	var lit := roundi(o.fill * 118.0)

@@ -289,3 +289,47 @@ func test_a_ringing_phone_is_seen() -> void:
 	n.house.ringing = 0
 	await frames(2)
 	check(not h.rings.visible, "answered, or given up")
+
+
+## What the driver gives for good work hangs from the board, whole and on the screen, and goes again.
+func test_more_time_is_seen() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	await frames(2)
+	check(not h.gain.visible, "nothing without a reason")
+	for why: String in ["right", "fast", "change"]:
+		h.gain._t = UiGain.LASTS
+		h.hear({"e": "earned", "g": null, "secs": 5.0, "why": why})
+		await frames(2)
+		check(h.gain.visible and h.gain._why, "it says what for: %s" % h.gain._why)
+		check(Rect2(0, 0, 640, 360).encloses(Rect2(h.gain.position, h.gain.size)), "on the screen")
+		check(h.gain.position.x >= h.board.position.x and h.gain.position.y < h.board.position.y + h.board.size.y, "at the board")
+	check(h.board._glad > 0.0, "and the figures show it")
+	h.gain._t = UiGain.LASTS
+	await frames(2)
+	check(not h.gain.visible, "and then it goes")
+	h.hear({"e": "refuse", "g": null, "id": "socks", "free": true})
+	check(_strips(h).any(func(s: Array) -> bool: return s[0] == Data.NOTICES.free), "a free guess is said to be one")
+
+
+## Odete's notes: a clue for each wish until it has been worked out, and then the thing itself.
+func test_odetes_notes() -> void:
+	var q := _hud()
+	var s := Shop.new_save(5)
+	s.night = 6
+	s.met.assign(["moth"])
+	s.learned.assign(["moth.hungry"])
+	var w := UiWho.new()
+	place(Vector2(640, 360)).add_child(w)
+	w.open({"save": s, "night": q[1], "start": "moth", "tonight": {"rules": UiShopStandIn.card(["boxes", "phone"])}})
+	await frames(2)
+	same(str(w._pages().keys()[0]), "tonight", "tonight's card is in front")
+	check(w._board and w._board.visible, "the bus board hangs there")
+	for sp: String in UiWho.listed(s):
+		w._show(sp)
+		await frames(1)
+		var p: UiWho.Page = w._card.get_child(0)
+		check(p.size.x <= UiWho.CARD and p._bits.size() > 3, "%s has a page, served or not" % sp)
+	w._turn("tonight")
+	await frames(2)
+	check(w.get_children().any(func(c: Node) -> bool: return c is UiHouse.Card), "the card can be read again")

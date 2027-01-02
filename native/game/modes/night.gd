@@ -89,7 +89,7 @@ func running() -> bool:
 func tick(real: float) -> void:
 	var beside := app.ui.beside()
 	var held := app.ui.stack.depth() > 0 and not beside
-	var dt := app.director.shop_time(real) * app.switches.fast * (MEANWHILE if beside else 1.0)
+	var dt := app.director.shop_time(real) * app.switches.fast * (MEANWHILE if beside and not app.ui.reading() else 1.0)
 	if not running():
 		# However fast the night is played: what is done to the clerk takes its time.
 		app.world.update(real if kill else dt, real)
@@ -513,8 +513,27 @@ func _counted(back: float) -> void:
 func rules_of_the_house() -> void:
 	if bot or not night.house or not app.ui.SCREENS.has("house"):
 		return
-	app.ui.open("house", {"rules": night.house.card(), "night": night.save.night, "inspector": Data.INSPECTOR if night.inspector and Inspector.due(night.save.night) else "", "special": Data.SPECIALS[night.special] if night.special else {}})
+	app.ui.open("house", _card())
 	app.came.emit("house")
+
+
+func _card() -> Dictionary:
+	return {"rules": night.house.card(), "night": night.save.night, "inspector": Data.INSPECTOR if night.inspector and Inspector.due(night.save.night) else "", "special": Data.SPECIALS[night.special] if night.special else {}}
+
+
+## Odete's notes, with tonight's card in front. They can be read at any time and anywhere, and the night goes on meanwhile:
+## reading costs time, and guessing costs something else.
+func read(page := "") -> void:
+	if bot:
+		return
+	var d := {"save": night.save, "night": night}
+	var card := _card() if night.house else {}
+	if card and (card.rules or card.inspector or card.special):
+		d.tonight = card
+		if page:
+			d.page = page
+	app.ui.open("who", d)
+	app.came.emit("who")
 
 
 # ------------------------------------------------------------- goods
@@ -547,6 +566,7 @@ func put_away() -> void:
 	if app.ui.is_open("stockroom"):
 		_out_again()
 	app.ui.close("supplier")
+	app.ui.close("who")
 
 
 func order() -> void:

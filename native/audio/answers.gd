@@ -306,6 +306,9 @@ func event(e: Variant) -> void:
 			_emptied = int(field(e, "left", 1)) == 0
 		"ready":
 			play("ready", at)
+		"earned":
+			# What the driver's machine says when a ticket is good.
+			play("card_ok", null, {"gain": 0.6, "pitch": 1.1 if field(e, "why", "") == "fast" else 1.0})
 		"serve":
 			_serve(e, g)
 		"refuse":

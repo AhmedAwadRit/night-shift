@@ -36,15 +36,22 @@ func test_looking_away_pauses_the_night() -> void:
 	over(app.mode.night.t, t, "and so does the night")
 
 
-func test_looking_away_at_a_sheet_changes_nothing() -> void:
+## The night goes on behind Odete's notes, so it has to be stopped there too. A sheet it stands still for stays as it is.
+func test_looking_away_while_reading_stops_the_night() -> void:
 	await _night()
 	await tap_key(KEY_TAB)
 	await frames(3)
 	same(top(), "who", "the notes are open")
 	await _look(true)
 	await _look(false)
-	same(top(), "who", "and still are, with nothing on top")
-	same(app.ui.stack.depth(), 1, "one sheet")
+	same(top(), "settings", "it waits")
+	check(not app.ui.beside(), "and the night with it")
+	await _look(true)
+	await _look(false)
+	same(app.ui.stack.depth(), 2, "nothing more on top")
+	await tap_key(KEY_ESCAPE)
+	await frames(10)
+	same(top(), "who", "and the notes are still there")
 
 
 func test_the_volumes_reach_the_loudspeaker() -> void:

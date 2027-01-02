@@ -93,7 +93,7 @@ func hear(e: Dictionary, n: NightMode) -> void:
 		"repair":
 			n.mend(e.kind)
 		"card":
-			n.rules_of_the_house()
+			n.read("tonight")
 		"lodger":
 			if e.what == "under":
 				n.put_away()
@@ -129,6 +129,7 @@ func _gift(n: NightMode) -> void:
 	_look(Vector3(g.x + 0.4, 0.4, g.z + 0.7), 4.3, INF)
 	await app.wait(BEAT)
 	if n.on and gifts:
+		app.ui.close("who")
 		app.ui.open("keepsake", {"species": gifts[0].species, "name": app.save.name})
 		app.came.emit("card")
 

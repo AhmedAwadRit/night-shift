@@ -83,6 +83,8 @@ var patience := 0.0
 var ready := false
 ## How often they have drawn attention to themselves: a hand first, then the bell.
 var calls := 0
+## Seconds since they said what they want.
+var since := 0.0
 ## Has been spoken to, and answers in so many seconds.
 var answer := 0.0
 ## Which of the people in data/talk.json, or nobody in particular.
@@ -142,6 +144,8 @@ var awake := false
 var mixed := false
 ## What they want besides, and {id, how, fresh} of what they came in for once they have it. See Orders.
 var also: Array[String] = []
+## How many things they asked for in all.
+var things := 1
 var main: Dictionary = {}
 ## What was put into their hands last.
 var last := ""

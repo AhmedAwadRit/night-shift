@@ -130,7 +130,7 @@ static func _main(n: Night) -> Dictionary:
 			o.text = "Pick up the phone"
 			o.picture = "small_phone"
 		"card":
-			o.text = "Read the card"
+			o.text = "Read Odete’s notes"
 			o.picture = "small_card"
 		"fault":
 			o.text = {"fuse": "Mend the fuse", "drain": "Clear the drain", "fridge": "Mend the fridge"}.get(n.faults.now.get("kind", ""), "Mend it")

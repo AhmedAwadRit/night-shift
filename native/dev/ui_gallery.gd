@@ -980,3 +980,16 @@ func page_make_waffle() -> void:
 
 func page_make_slush() -> void:
 	_making("slush", {"cup": "large", "mix": "both", "straw": true}, {"cup": "large", "blue": 0.45, "red": 0.2}, "lid")
+
+
+## Odete's notes at night: about somebody who has never been served, and the card for tonight in front.
+func page_notes_unmet() -> void:
+	sheet(UiWho.new(), {"save": UiShopStandIn.lived_in(3, []), "start": "reservoir", "night": night_on("busy", 9), "tonight": {"rules": UiShopStandIn.card(["boxes", "still", "phone"])}}, "busy")
+
+
+func page_notes_tonight() -> void:
+	sheet(UiWho.new(), {"save": _newer(), "page": "tonight", "night": night_on("busy", 9), "tonight": {"rules": UiShopStandIn.card(["boxes", "still", "phone"]), "special": Data.SPECIALS[Data.SPECIALS.keys()[0]], "inspector": Data.INSPECTOR}}, "busy")
+
+
+func page_notes_later() -> void:
+	sheet(UiWho.new(), {"save": _newer(), "start": "windup", "night": night_on("busy", 9), "tonight": {"rules": UiShopStandIn.card(["boxes"])}}, "busy")

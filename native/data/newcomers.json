@@ -9,21 +9,25 @@
 			"wants": {
 				"hungry": {
 					"item": "crisps",
+					"clue": "Crunches in their sleep. Out of a bag.",
 					"hint": "Something that goes crunch. In the dream it goes crunch.",
 					"thanks": "Mm. Loud."
 				},
 				"thirsty": {
 					"item": "water",
+					"clue": "What stands by your bed at night. Clear.",
 					"hint": "By the bed. There's always one by the bed.",
 					"thanks": "Mmh. Night night."
 				},
 				"freezing": {
 					"item": "socks",
+					"clue": "Kicked the blanket off. It’s only the feet.",
 					"hint": "They've kicked the blanket off. Just the feet.",
 					"thanks": "Warm. Stay there, cat."
 				},
 				"sore": {
 					"item": "painkillers",
+					"clue": "For tomorrow’s head. Two of the white ones.",
 					"hint": "The little white ones. For tomorrow's head.",
 					"thanks": "Two. With water. Yes, mum."
 				}
@@ -58,21 +62,25 @@
 			"wants": {
 				"hungry": {
 					"item": "biscuits",
+					"clue": "Counts before eating. Round ones, in a packet.",
 					"hint": "Something without a pulse. Round, if you have it. I like to count them.",
 					"thanks": "Twenty-four. The box says twenty-five. I shall write to them."
 				},
 				"thirsty": {
 					"item": "pickles",
+					"clue": "Sharp and sour, out of a jar.",
 					"hint": "Something sharp, out of a jar. It takes the taste away.",
 					"thanks": "Ah. Eleven, and a small one."
 				},
 				"freezing": {
 					"item": "candles",
+					"clue": "Burns slowly. Nothing electric.",
 					"hint": "Something that burns slowly. I never cared for electric.",
 					"thanks": "Six. A room isn’t a room without them."
 				},
 				"bored": {
 					"item": "newspaper",
+					"clue": "The page that says who has died.",
 					"hint": "The page with the names on it. The black edges.",
 					"thanks": "Nobody I know. There never is, any more."
 				}
@@ -107,21 +115,25 @@
 			"wants": {
 				"hungry": {
 					"item": "socks",
+					"clue": "Nearly out of wick. Wool will do.",
 					"hint": "String. Wool will do. I'm nearly out of wick.",
 					"thanks": "That'll see me through to the spring."
 				},
 				"thirsty": {
 					"item": "ice",
+					"clue": "It’s running. Wants a bag of something to set it hard.",
 					"hint": "Something to stop me running down my own collar.",
 					"thanks": "Ahh. I can feel myself setting."
 				},
 				"freezing": {
 					"item": "candles",
+					"clue": "Little ones like itself, for company.",
 					"hint": "Little ones. They're family.",
 					"thanks": "The one in the middle has my nose."
 				},
 				"sore": {
 					"item": "glue",
+					"clue": "A piece came off. It wants it back on.",
 					"hint": "A piece of me came off in your door.",
 					"thanks": "Good as new. Newer."
 				}
@@ -157,26 +169,31 @@
 			"wants": {
 				"hungry": {
 					"item": "sandwich",
+					"clue": "No bread, he says. So, bread.",
 					"hint": "No bread. Whatever you do, no bread.",
 					"thanks": "Hello. Worst sandwich I never had."
 				},
 				"thirsty": {
 					"item": "water",
+					"clue": "Nothing clear, he says. So, clear.",
 					"hint": "Nothing clear. Nothing in a bottle.",
 					"thanks": "Hello. I've never been so dry."
 				},
 				"freezing": {
 					"item": "coffee",
+					"clue": "Nothing hot in a cup. You see how it goes.",
 					"hint": "Not a cup of anything. Certainly not hot.",
 					"thanks": "Hello. That went straight to my fingers and out."
 				},
 				"sore": {
 					"item": "painkillers",
+					"clue": "No tablets. Two of them, then.",
 					"hint": "No tablets. I want it to hurt.",
 					"thanks": "Hello. I feel dreadful already."
 				},
 				"bored": {
 					"item": "newspaper",
+					"clue": "Nothing with words on it. All of them, please.",
 					"hint": "Nothing with words on it.",
 					"thanks": "Hello. I'll start at the end."
 				}
@@ -232,21 +249,25 @@
 			"wants": {
 				"hungry": {
 					"item": "hotdog",
+					"clue": "Warm and long, wrapped up tight.",
 					"hint": "Something warm, wrapped up tight.",
 					"thanks": "I'll have it later. It isn't going anywhere."
 				},
 				"thirsty": {
 					"item": "milk",
+					"clue": "White. Takes it through a straw.",
 					"hint": "Through a straw. I take everything through a straw.",
 					"thanks": "And no kicking. Lovely."
 				},
 				"freezing": {
 					"item": "socks",
+					"clue": "For the feet. There are a few.",
 					"hint": "For the feet. There are a few of them.",
 					"thanks": "That's the front done."
 				},
 				"bored": {
 					"item": "foil",
+					"clue": "Something shiny it can fold into pins.",
 					"hint": "Something shiny. I make my own pins.",
 					"thanks": "Hold still while I try one."
 				}
@@ -281,21 +302,25 @@
 			"wants": {
 				"hungry": {
 					"item": "batteries",
+					"clue": "What a torch runs on. It doesn’t chew.",
 					"hint": "They don't fit. I like to think about them.",
 					"thanks": "Modern. So modern."
 				},
 				"thirsty": {
 					"item": "pickles",
+					"clue": "Sour, out of a jar. It’s good against rust.",
 					"hint": "Something sour. It gets the rust off.",
 					"thanks": "I can hear my own elbows again. Gone."
 				},
 				"sore": {
 					"item": "foil",
+					"clue": "Has a dent. Thin metal, off a roll.",
 					"hint": "I have a dent. Something you can hammer flat.",
 					"thanks": "You can hardly see it. Don't look."
 				},
 				"bored": {
 					"item": "biscuits",
+					"clue": "They come in a tin. It talks to the tin.",
 					"hint": "They come in a tin. I like to talk to the tin.",
 					"thanks": "We were at school together."
 				}

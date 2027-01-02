@@ -288,3 +288,62 @@ func _phone() -> void:
 	await _snap(0.35)
 	n.interact({"kind": "phone"})
 	await _snap(0.5)
+
+
+## Odete's notes on the third night: nobody of that kind has been served yet, the bus is in, and it goes on while they are
+## read. Then the right thing, quickly, and the right change, and a first wrong guess.
+func _odete() -> void:
+	await kit.start(["--night", "3", "--seed", "4"], size)
+	var app := kit.app
+	await kit.in_mode("night")
+	await kit.read_all()
+	app.mode.ropes(false)
+	var n: Night = app.mode.night
+	for t: String in ["basics", "look", "phone-here", "pays", "list", "lamp", "late", "change"]:
+		n.save.taught.append(t)
+	n.save.met.assign(["person"])
+	n.save.learned.assign(["person.hungry"])
+	n.clock_in()
+	await kit.wait_for(func() -> bool:
+		n.bus.wait = minf(n.bus.wait, 1.0)
+		return n.guests.any(func(g: Guest) -> bool: return g.state == "waiting" and g.ready and g.bus >= 0), "somebody at the counter", 40.0)
+	for g in n.guests:
+		if g.ready:
+			n._ask(g)
+	var was := n.bus.left
+	app.mode.read()
+	await _snap(1.0)
+	print("read for a second: %.1f s less" % (was - n.bus.left))
+	app.ui.screen("who")._show("reservoir")
+	await _snap(0.3)
+	app.ui.screen("who")._turn("tonight")
+	await _snap(0.3)
+	app.ui.close("who")
+	var g: Guest = n.guests.filter(func(q: Guest) -> bool: return q.state == "waiting")[0]
+	g.also.clear()
+	n.clerk.x = 0.6
+	n.clerk.z = g.z
+	n.clerk.hands.assign([g.want().item])
+	n.bus.left -= 12.0
+	n.offer(g)
+	await _snap(0.5)
+	if g.state == "paying":
+		n.settle(g, g.bill.due)
+		await _snap(0.5)
+	await _snap(4.0)
+	var b := Guest.new()
+	b.id = 950
+	b.species = "reservoir"
+	b.need = "hungry"
+	b.line = "I could eat."
+	b.bus = -1
+	b.patience = 90.0
+	b.state = "waiting"
+	b.spot = 2
+	b.x = Shop.SPOT_X
+	b.z = Shop.spot_z(2, n.dm)
+	b.says = Guest.Says.new(b.line, "ask")
+	n.guests.append(b)
+	n.clerk.hands.assign(["sandwich"])
+	n.offer(b)
+	await _snap(0.5)
