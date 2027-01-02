@@ -14,7 +14,7 @@ extends RefCounted
 ##   midnight    punch the clock again at midnight
 ##
 ## Night emits {e: "rule", id} for a broken one, {e: "kept", id} for one that had its moment and was kept, {e: "phone", n}
-## for each ring, {e: "phone-stop"}, {e: "phone-answer", right}, {e: "glass", on}, {e: "still"} when the lights go, and
+## for each ring, {e: "phone-stop"}, {e: "phone-answer", right} (both with where it stands), {e: "glass", on}, {e: "still"} when the lights go, and
 ## {e: "midnight"} and {e: "three"} when it is time for those.
 
 const RINGS := 6
@@ -112,9 +112,8 @@ func step(dt: float) -> void:
 			_at.erase(id)
 			match id:
 				"phone", "phone_not":
-					ringing = 1
+					_ring(1)
 					_t = RING
-					_n._emit({"e": "phone", "n": 1})
 				"still":
 					_dark = DARK
 					_moved = 0.0
@@ -135,6 +134,17 @@ func _free(_id: String) -> bool:
 	return not ringing and tapping <= 0.0 and _dark <= 0.0 and not _n.bench and not _n.rummaging and (not _n.faults or not _n.faults.now)
 
 
+## Whether tonight's card says anything about the telephone.
+func phoned() -> bool:
+	return tonight.has("phone") or tonight.has("phone_not")
+
+
+func _ring(n: int) -> void:
+	ringing = n
+	var at := _n.phone()
+	_n._emit({"e": "phone", "n": n, "x": at[0], "z": at[1]})
+
+
 func _phone(dt: float) -> void:
 	if not ringing:
 		return
@@ -144,7 +154,7 @@ func _phone(dt: float) -> void:
 	_t = RING
 	ringing += 1
 	if ringing <= RINGS and not (tonight.has("phone") and ringing > 3):
-		_n._emit({"e": "phone", "n": ringing})
+		_ring(ringing)
 		return
 	ringing = 0
 	_n._emit({"e": "phone-stop"})
@@ -159,7 +169,8 @@ func answer() -> void:
 		return
 	var right := tonight.has("phone") and ringing == 3
 	ringing = 0
-	_n._emit({"e": "phone-answer", "right": right})
+	var at := _n.phone()
+	_n._emit({"e": "phone-answer", "right": right, "x": at[0], "z": at[1]})
 	if right:
 		_kept("phone")
 	else:

@@ -260,3 +260,31 @@ func _sandwich() -> void:
 	app.world.stock()
 	await _snap(0.5)
 	await _snap(0.6)
+
+
+## The telephone on the second night: pointed out before opening, its first ring, between two rings, the third, and
+## with the clerk at the far end of the shop.
+func _phone() -> void:
+	await kit.start(["--night", "2", "--seed", "4"], size)
+	var app := kit.app
+	await kit.in_mode("night")
+	await kit.read_all()
+	var n: Night = app.mode.night
+	await kit.wait_for(func() -> bool: return app.ui.hud.way.visible and app.mode.coach.text == app.mode.coach._phone("here"), "pointed out", 20.0)
+	await _snap(0.6)
+	n.clock_in()
+	n.clerk.x = 5.6
+	n.clerk.z = 3.2
+	await kit.frames(5)
+	n.house._at.clear()
+	n.house._ring(1)
+	n.house._t = House.RING
+	for i in 4:
+		await _snap(0.09)
+	await _snap(0.9)
+	await kit.wait_for(func() -> bool: return n.house.ringing == 3, "the third", 20.0)
+	n.clerk.x = 0.62
+	n.clerk.z = n.dm.counter + 0.4
+	await _snap(0.35)
+	n.interact({"kind": "phone"})
+	await _snap(0.5)

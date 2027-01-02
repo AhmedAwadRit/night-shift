@@ -1,7 +1,7 @@
 class_name UiPays
 extends Control
 ## Money changing hands, where it happens: a small ticket goes up from the counter with what was paid, and the tip under it.
-## A word about a place goes up the same way: what an inspector thinks of a corner, a telephone that rings.
+## A word about a place goes up the same way: what an inspector thinks of a corner, a tap at the window.
 
 const LASTS := 1.25
 ## How far it goes up, and how far up it hangs if nothing is to move.

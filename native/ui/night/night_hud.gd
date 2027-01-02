@@ -40,6 +40,7 @@ var look := UiLook.new()
 var way := UiWay.new()
 var bulbs := UiBulbs.new()
 var under := UiUnder.new()
+var rings := UiRinging.new()
 ## What the pointer is on, as the night knows it, or null.
 var hover: Variant = null
 ## What Odete is talking about, and whether that can be put aside: see Coach.
@@ -70,7 +71,7 @@ func _init() -> void:
 	_lip.draw.connect(func() -> void: Ui.nine(_lip, "rail_lip", Rect2(Vector2.ZERO, _lip.size)))
 	for r: UiRail in [hands, keys]:
 		r.bare_strip()
-	for c: Control in [speech, pays, way, board, bulbs, _strip, hands, streak, keys, _lip, prompt, news, pink, till, look, under, _cry]:
+	for c: Control in [speech, pays, rings, way, board, bulbs, _strip, hands, streak, keys, _lip, prompt, news, pink, till, look, under, _cry]:
 		add_child(c)
 	prompt.used.connect(func(key: String) -> void: act("use" if key == "act" else key))
 	hands.picked.connect(func(i: int) -> void: act("hand", {"i": i}))
@@ -101,6 +102,7 @@ func open(d: Dictionary) -> void:
 	look.about = ""
 	_hush()
 	under.visible = false
+	rings.visible = false
 	if night.danger:
 		bulbs.put(night.danger.lamps, night.danger.candles)
 	hover = null
@@ -192,6 +194,7 @@ func _process(dt: float) -> void:
 		look.visible = false
 		way.visible = false
 		under.visible = false
+		rings.visible = false
 		return
 	hands.size = hands.get_combined_minimum_size()
 	hands.position = Vector2(_wide().position.x + 2.0, size.y - hands.size.y)
@@ -221,6 +224,11 @@ func _process(dt: float) -> void:
 	_things(n, keep)
 	_card(n, keep, dt)
 	var all := Rect2(4, 4, size.x - 8.0, size.y - 60.0)
+	if n.house and n.house.ringing:
+		rings.show_at(_spot(Vector3(n.phone()[0] + 0.1, 1.3, n.phone()[1] + 0.04)), all, dt)
+		keep.append([rings.rect(), 12.0])
+	else:
+		rings.visible = false
 	# Never before her words are there, and never longer than they are.
 	if lesson.mark and pink.there():
 		way.show_at(_spot(lesson.mark.at), int(lesson.mark.side), all, dt)
@@ -236,6 +244,7 @@ func _process(dt: float) -> void:
 	if right_below:
 		look.visible = false
 		way.visible = false
+		rings.visible = false
 		under.text = _word("lodger", "under")
 		under.show_at(n.lodger.x, n.lodger.z, Vector3(n.clerk.x, 1.9, n.clerk.z), n.lodger.t / Lodger.REACH, _spot, all, dt)
 	else:
@@ -603,8 +612,7 @@ func hear(e: Dictionary) -> void:
 			if e.turns:
 				pays.note(Vector3(e.g.x, 1.2, e.g.z), "%d of %d" % [e.turns, Quirks.TURNS], int(e.turns >= Quirks.TURNS))
 		"phone":
-			# For whoever plays without sound. Counting them is still up to them.
-			pays.note(Vector3(Night.PHONE_X, 1.35, night.phone()[1]), "Ring")
+			rings.ring()
 		"glass":
 			if e.on:
 				pays.note(Vector3(night.dm.w * 0.62, 1.5, 0.0), "Tap, tap")

@@ -94,7 +94,7 @@ func test_everything_new_that_happens_has_its_words() -> void:
 		h.hear(e)
 		same(h.news.get_child_count(), 0, "%s needs no news" % e)
 	h.pays.forget()
-	for e: Dictionary in [{"e": "inspect", "x": 4.0, "z": 4.0, "ok": true}, {"e": "spoilt", "id": "cola", "ref": s}, {"e": "half", "g": g, "id": "socks"}, {"e": "wind", "g": g, "turns": 2}, {"e": "phone", "n": 1}, {"e": "glass", "on": true}]:
+	for e: Dictionary in [{"e": "inspect", "x": 4.0, "z": 4.0, "ok": true}, {"e": "spoilt", "id": "cola", "ref": s}, {"e": "half", "g": g, "id": "socks"}, {"e": "wind", "g": g, "turns": 2}, {"e": "glass", "on": true}]:
 		var was := h.pays._all.size()
 		h.hear(e)
 		same(h.pays._all.size(), was + 1, "%s shows where it is" % e)
@@ -261,3 +261,31 @@ func test_everybody_has_a_face_in_lamps() -> void:
 	for sp: String in Data.SPECIES_IDS + Data.NEWCOMERS:
 		if check(Ui.At.FACES.has(sp), "%s has one" % sp):
 			same(Ui.At.FACES[sp].slice(1).map(func(r: String) -> int: return r.length()), [7, 7, 7, 7, 7, 7, 7], "%s, seven by seven" % sp)
+
+
+## Over a telephone that rings stands a sign for as long as it does, wherever it is on the screen. Each ring is seen.
+func test_a_ringing_phone_is_seen() -> void:
+	var q := _hud()
+	var h: UiNightHud = q[0]
+	var n: Night = q[1]
+	await frames(2)
+	check(not h.rings.visible, "nothing while it is quiet")
+	n.house.ringing = 1
+	h.hear({"e": "phone", "n": 1, "x": n.phone()[0], "z": n.phone()[1]})
+	await frames(2)
+	check(h.rings.visible and h.rings.waves() > 0, "it rings: a sign, and the sound coming out of it")
+	check(Rect2(0, 0, 640, 360).encloses(h.rings.rect()), "all of it is on the screen: %s" % h.rings.rect())
+	for c: Control in [h.board, h.bulbs, h.till]:
+		check(not h.rings.rect().intersects(Rect2(c.position, c.size)), "and under nothing else")
+	h.rings._t = UiRinging.BELL + 0.1
+	await frames(2)
+	check(h.rings.visible and h.rings.waves() == 0, "between two rings the sign stays and the sound doesn't")
+	h.hear({"e": "phone", "n": 2, "x": n.phone()[0], "z": n.phone()[1]})
+	await frames(1)
+	check(h.rings.waves() > 0, "and the next ring is seen again")
+	for at: Vector2 in [Vector2(-80, 100), Vector2(900, 200), Vector2(300, -90)]:
+		h.rings.show_at(at, Rect2(4, 4, 632, 300), 0.0)
+		check(Rect2(0, 0, 640, 360).encloses(h.rings._box), "on the screen even if the telephone isn't: %s" % h.rings._box)
+	n.house.ringing = 0
+	await frames(2)
+	check(not h.rings.visible, "answered, or given up")

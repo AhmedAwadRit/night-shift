@@ -211,3 +211,53 @@ func test_the_first_click_after_a_controller() -> void:
 	await frames(6)
 	same(UiKeys.device, "keys", "and now the mouse")
 	check(app.ui.screen("settings") != null, "the click opened the settings")
+
+
+## The first click on a ringing telephone walks there, the second picks it up: which ring that is, is for the player.
+func test_clicking_the_phone() -> void:
+	await _night()
+	var n: Night = app.mode.night
+	n.clock_in()
+	n.house.tonight.assign(["phone"])
+	n.house._at.clear()
+	n.clerk.x = 3.4
+	n.clerk.z = 5.4
+	n.clerk.path.clear()
+	var at := app.world.on_screen(Vector3(n.phone()[0] + 0.05, 1.15, n.phone()[1] + 0.04))
+	var t: Variant = app.mode.under(at)
+	check(t == null or t.kind != "phone", "while it is quiet there is nothing to do with it")
+	n.house._ring(1)
+	n.house._t = 60.0
+	await frames(2)
+	t = app.mode.under(at)
+	check(t != null and t.kind == "phone", "it is under the pointer: %s" % [t])
+	await click(at)
+	await wait_for(func() -> bool: return n.clerk.target != null and n.clerk.target.kind == "phone" and not n.clerk.path, "the clerk stands at it", 15.0)
+	same(n.house.ringing, 1, "and it still rings")
+	await click(app.world.on_screen(Vector3(n.phone()[0] + 0.05, 1.15, n.phone()[1] + 0.04)))
+	await wait_for(func() -> bool: return n.house.ringing == 0, "the second click picks it up", 5.0)
+
+
+## Everything that can be used with the button can be clicked.
+func test_clicking_what_else_there_is() -> void:
+	await _night()
+	var n: Night = app.mode.night
+	n.clock_in()
+	n.faults._break("fuse")
+	await frames(2)
+	if check(n.faults.now.get("kind", "") == "fuse", "the fuse has gone"):
+		var t: Variant = app.mode.under(app.world.on_screen(Vector3(n.faults.now.x, 1.3, n.faults.now.z)))
+		check(t != null and t.kind == "fault", "the fuse box: %s" % [t])
+	n.faults.now = {}
+	var g := Guest.new()
+	g.id = 903
+	g.species = "person"
+	g.need = "hungry"
+	g.state = "paying"
+	g.x = Shop.SPOT_X
+	g.z = Shop.spot_z(0, n.dm)
+	g.bill = {"price": 4.5, "given": 10.0, "pieces": [10.0], "due": 5.5}
+	g.says = Guest.Says.new("There.", "ask")
+	n.guests.append(g)
+	var p: Variant = app.mode.under(app.world.on_screen(Vector3(1.4, 1.05, g.z)))
+	check(p != null and p.kind == "till", "money on the counter: %s" % [p])

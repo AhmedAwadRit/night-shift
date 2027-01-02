@@ -187,6 +187,15 @@
 			"text": "One of the fridges has stopped humming. What’s in it won’t last.",
 			"secs": 8
 		},
+		"phone": {
+			"here": "That’s the phone. The red one, at the end of the counter by the curtain. You’ll know when it rings.",
+			"ring": {
+				"keys": "That’s the phone, by the curtain. Go and stand at it. Third ring, {act}.",
+				"touch": "That’s the phone, by the curtain. Tap it to go there. Third ring, tap it again."
+			},
+			"leave": "That’s the phone, by the curtain. Not tonight. Let it ring till it stops.",
+			"secs": 9
+		},
 		"card": {
 			"text": "What did the card by the clock say about that?",
 			"secs": 6

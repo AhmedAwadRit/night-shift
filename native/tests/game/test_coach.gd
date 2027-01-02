@@ -96,3 +96,77 @@ func test_every_slip() -> void:
 		if e.e != "last-bus":
 			c.hear(e)
 			same(_said.size(), once, "%s only once" % e.e)
+
+
+func _second_night(rule: String) -> Array:
+	var s := Shop.new_save(8)
+	s.night = 2 if rule == "phone" else 6
+	s.taught.assign(["basics", "look"])
+	s.money = 60.0
+	Stockroom.open_up(s)
+	var n := Night.new(s, 3, false, Rules.new())
+	n.house.tonight.assign([rule])
+	n.house._at.clear()
+	return [n, _coach(n), s]
+
+
+func _go_on(n: Night, c: Coach, secs: float, until := func() -> bool: return false) -> void:
+	for k in int(secs * 30.0):
+		if until.call():
+			return
+		n.update(STEP, NightInput.new())
+		for e in n.events:
+			c.hear(e)
+		n.events.clear()
+		c.update(STEP)
+
+
+## Somebody played this, heard it ring, and had no idea where the telephone was. She shows it before it ever rings,
+## with an arrow, and once more the first time it does.
+func test_the_phone_is_pointed_out() -> void:
+	for rule: String in ["phone", "phone_not"]:
+		var q := _second_night(rule)
+		var n: Night = q[0]
+		var c: Coach = q[1]
+		var s: Save = q[2]
+		var here: String = Data.TIPS.phone.here
+		_go_on(n, c, 60.0, func() -> bool: return c.text == here)
+		same(c.text, here, "before opening she says where it is")
+		same(n.phase, "prep", "with time to look")
+		var at: Vector3 = c.mark().get("at", Vector3.ZERO)
+		check(Vector2(at.x, at.z).distance_to(Vector2(n.phone()[0], n.phone()[1])) < 0.3, "and points at it: %s" % at)
+		_go_on(n, c, 12.0)
+		check(s.taught.has("phone-here") and c.text != here, "once")
+		same(c.mark(), {}, "the arrow goes with the words")
+		n.clock_in()
+		_go_on(n, c, 14.0)
+		n.house._ring(1)
+		n.house._t = House.RING
+		_go_on(n, c, 0.2)
+		same(c.text, c._phone("ring" if rule == "phone" else "leave"), "the first ring: where, and what to do")
+		check(c.mark() != {}, "with the arrow")
+		if rule == "phone":
+			n.house.ringing = 3
+			n.house.answer()
+			_go_on(n, c, 0.1)
+			same(c.text, "", "picked up: no more of it")
+		var said := _said.size()
+		n.house._ring(1)
+		n.house._t = House.RING
+		_go_on(n, c, 2.0)
+		check(not _said.slice(said).any(func(t: String) -> bool: return t.contains("phone")), "and never again: %s" % [_said.slice(said)])
+
+
+## Whoever was busy when she wanted to show it is shown it later, and it isn't done until it could be read.
+func test_the_phone_is_pointed_out_again_if_something_came_in_between() -> void:
+	var q := _second_night("phone")
+	var n: Night = q[0]
+	var c: Coach = q[1]
+	var here: String = Data.TIPS.phone.here
+	_go_on(n, c, 60.0, func() -> bool: return c.text == here)
+	_go_on(n, c, 1.0)
+	c.notice("Something else.", 2.0)
+	_go_on(n, c, 1.0)
+	check(not n.save.taught.has("phone-here"), "a second of it doesn't count")
+	_go_on(n, c, 3.0)
+	same(c.text, here, "so there it is again")

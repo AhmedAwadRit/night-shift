@@ -2374,6 +2374,11 @@ func _facing_somebody() -> bool:
 	return false
 
 
+## At a telephone that rings and is to be answered. The computer is right behind whoever stands there, and it can wait.
+func _called() -> bool:
+	return house != null and house.ringing > 0 and house.tonight.has("phone") and JsMath.hypot(PHONE_X - _cx, phone()[1] - _cz) <= 1.2
+
+
 ## What pressing the button would do right now.
 func _pick_target() -> Variant:
 	var c := clerk
@@ -2420,7 +2425,7 @@ func _pick_target() -> Variant:
 			for b in boxes:
 				if _on_top(b) and _nearer(b.x, b.z, 1.0, 0.0):
 					best = {"kind": "box", "box": b}
-		if staff and not _facing_somebody() and _nearer(0.15, dm.d - COMPUTER, 0.9, -0.1):
+		if staff and not _facing_somebody() and not _called() and _nearer(0.15, dm.d - COMPUTER, 0.9, -0.1):
 			best = {"kind": "computer"}
 	if c.hands.has("bulb"):
 		for i in tubes.size():

@@ -39,6 +39,10 @@ var _save: Save
 var _hold := 0.0
 var _first: bool
 var _seen := 0.0
+## Where the thing is that is being talked about: {at, side}. See mark().
+var _at := {}
+## How long the telephone has been pointed out for.
+var _shown := 0.0
 
 
 func _init(n: Night, save: Save) -> void:
@@ -65,7 +69,9 @@ func teach() -> void:
 
 ## Where what is being said is, for an arrow: {at, side}, or nothing.
 func mark() -> Dictionary:
-	return lessons.mark if lessons else {}
+	if lessons and lessons.words:
+		return lessons.mark
+	return _at if text else {}
 
 
 func can_skip() -> bool:
@@ -84,8 +90,9 @@ func _once(id: String) -> bool:
 	return true
 
 
-func _tell(words: String, secs := 0.0) -> void:
+func _tell(words: String, secs := 0.0, at := {}) -> void:
 	_hold = secs
+	_at = at
 	if words != text:
 		text = words
 		say.emit(text)
@@ -96,11 +103,11 @@ func _hint(id: String) -> String:
 
 
 ## Something worth explaining the first time it happens.
-func tip(id: String, words: String, secs := 7.0) -> void:
+func tip(id: String, words: String, secs := 7.0, at := {}) -> void:
 	if stage != "free" and id != "late" or lessons and lessons.words:
 		return
 	if _once(id):
-		_tell(words, secs)
+		_tell(words, secs, at)
 
 
 ## Tell the coach what just happened, straight from night.events.
@@ -157,9 +164,17 @@ func hear(e: Dictionary) -> void:
 			_tip("pays")
 		"fault":
 			if e.on:
-				_tip(e.kind)
-		"phone", "glass", "midnight", "three", "still":
-			if e.get("on", true) and e.get("n", 1) == 1:
+				# The box is somewhere on the wall. What drips or has gone quiet is to be found.
+				_tip(e.kind, {"at": Vector3(_n.faults.now.x, 1.7, _n.faults.now.z), "side": 0} if e.kind == "fuse" else {})
+			elif text == Data.TIPS[e.kind].text:
+				_tell("")
+		"phone":
+			_ringing(e.n)
+		"phone-answer", "phone-stop":
+			if text in [_phone("ring"), _phone("leave")]:
+				_tell("")
+		"glass", "midnight", "three", "still":
+			if e.get("on", true):
 				_rule(e.e)
 		"inspector":
 			_tip("inspector")
@@ -173,6 +188,7 @@ func hear(e: Dictionary) -> void:
 		"last-bus":
 			# Straight onto the screen: a tip that is still up will take it down again when it goes.
 			text = Data.TIPS["last-bus"].text
+			_at = {}
 			say.emit(text)
 			if mends:
 				_hold = 0.0
@@ -192,8 +208,38 @@ func _rule(id: String) -> void:
 	tip("card-" + id, Data.TIPS.card.text, Data.TIPS.card.secs)
 
 
-func _tip(id: String) -> void:
-	tip(id, Data.TIPS[id].text, Data.TIPS[id].secs)
+func _tip(id: String, at := {}) -> void:
+	tip(id, Data.TIPS[id].text, Data.TIPS[id].secs, at)
+
+
+func _phone(which: String) -> String:
+	var o: Variant = Data.TIPS.phone[which]
+	return o["touch" if touch else "keys"] if o is Dictionary else o
+
+
+## The first time it rings she says where it is and what to do, once for each of its two rules. The sign that it is
+## ringing stands over it, so the arrow comes from the side.
+func _ringing(n: int) -> void:
+	if n > 1:
+		return
+	var which := "ring" if _n.house.tonight.has("phone") else "leave"
+	tip("phone-" + which, _phone(which), Data.TIPS.phone.secs, {"at": Vector3(_n.phone()[0] + 0.3, 1.12, _n.phone()[1] + 0.04), "side": 1})
+	if text == _phone(which):
+		_once("phone-here")
+
+
+## Before it ever rings: there is one, and it stands there. As soon as there is nothing else to be said, and again if
+## something came in between.
+func _point_out(dt: float) -> void:
+	if _save.taught.has("phone-here") or stage != "free" or not _n.house or not _n.house.phoned() or not _n.phase in ["prep", "shift"]:
+		return
+	if text == _phone("here"):
+		_shown += dt
+		if _shown > 4.0:
+			_once("phone-here")
+	elif not text and not (lessons and lessons.stage):
+		_shown = 0.0
+		_tell(_phone("here"), Data.TIPS.phone.secs, {"at": Vector3(_n.phone()[0] + 0.1, 1.3, _n.phone()[1] + 0.04), "side": 0})
 
 
 ## The last thing the first night teaches: the notebook, and with it the bell for the next bus.
@@ -231,6 +277,7 @@ func update(dt: float) -> void:
 		_hold -= dt
 		if _hold <= 0.0:
 			_tell("")
+	_point_out(dt)
 	var c := n.clerk
 	match stage:
 		"mop":

@@ -182,6 +182,13 @@ func tapped(at: Vector2) -> void:
 	if not running() or night.frozen:
 		return
 	var t: Variant = under(at)
+	if t != null and t.kind == "phone":
+		# Over there first. Picking it up is a second decision: there is a right ring for it.
+		if night.clerk.target != null and night.clerk.target.kind == "phone":
+			night.interact(t)
+		else:
+			night.walk_to(0.55, night.dm.counter + 0.4)
+		return
 	if t != null:
 		night.walk_to(0.0, 0.0, t)
 		return
@@ -226,6 +233,9 @@ func under(at: Vector2) -> Variant:
 		if g.state == "waiting" or g.state == "stranded":
 			near.call({"kind": "guest", "guest": g}, Vector3(g.x, 1.1, g.z), 1.1)
 			near.call({"kind": "guest", "guest": g}, Vector3(g.x, 0.5, g.z), 1.1)
+		elif g.state == "paying":
+			near.call({"kind": "till", "guest": g}, Vector3(g.x, 1.1, g.z), 1.1)
+			near.call({"kind": "till", "guest": g}, Vector3(1.4, 1.05, g.z), 1.3)
 	if night.clerk.hands.has("bulb"):
 		for i in night.tubes.size():
 			if night.tubes[i] < 0.5:
@@ -238,8 +248,18 @@ func under(at: Vector2) -> Variant:
 		for x: float in [Night.BUS.off, Night.BUS.on]:
 			near.call({"kind": "board", "x": x}, Vector3(x, 1, -3.4), 2.2)
 		near.call({"kind": "stay"}, Vector3(1.4, 1, 1.4), 1.2)
-	if night.phase == "prep":
+	if night.phase == "prep" or night.house and night.house.punch:
 		near.call({"kind": "punch"}, Vector3(0.15, 1.2, night.punch_clock()[1]), 1.4)
+	if night.house and night.house.ringing:
+		near.call({"kind": "phone"}, Vector3(night.phone()[0] + 0.1, 1.15, night.phone()[1]), 2.0)
+	if night.house and night.phase == "prep":
+		near.call({"kind": "card"}, Vector3(0.05, 1.5, night.dm.d - Night.CARD), 1.2)
+	if night.faults and night.faults.now:
+		near.call({"kind": "fault"}, Vector3(night.faults.now.x, 1.3 if night.faults.now.kind == "fuse" else 0.5, night.faults.now.z), 1.6)
+	if night.orders and night.orders.stands:
+		near.call({"kind": "basket"}, Vector3(Orders.PLACE.x, 1.15, Orders.PLACE.y), 1.3)
+	if night.mop_at:
+		near.call({"kind": "mop"}, Vector3(night.mop_at[0], 0.7, night.mop_at[1]), 1.6)
 	if night.rules.finite:
 		for b in night.boxes:
 			if night._on_top(b) and not night.clerk.crate:

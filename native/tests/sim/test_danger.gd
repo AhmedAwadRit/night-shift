@@ -271,3 +271,30 @@ func test_never_ten_things_at_once() -> void:
 			all.append(u.kind + u.id + str(u.get("level", u.get("part", ""))))
 			check(u.name and u.blurb and u.sort, "%s: a name, a word about it and what it is for" % u.id)
 	check(all.size() >= 20, "and there is always something to look forward to: %d" % all.size())
+
+
+## The telephone says where it is with every ring, and whoever goes there to answer it gets it, not the computer that
+## hangs right behind them. Where it is to be left alone, the computer stays what it was.
+func test_the_phone_can_be_found_and_answered() -> void:
+	for id: String in ["phone", "phone_not"]:
+		var n := _night(7)
+		n.house.tonight.assign([id])
+		n.house._at = {id: 0.0}
+		n.update(1.0 / 30.0, NightInput.new())
+		var rings := _heard(n, "phone")
+		if same(rings.size(), 1, "it rings"):
+			check(absf(rings[0].x - n.phone()[0]) < 0.01 and absf(rings[0].z - n.phone()[1]) < 0.01, "and says where: %s" % [rings[0]])
+		var c := n.clerk
+		c.x = 0.55
+		c.z = n.dm.counter + 0.4
+		# Turned to the wall, and then to the counter.
+		for heading: float in [-PI / 2.0, 0.0, PI, PI / 2.0]:
+			c.heading = heading
+			var t: Variant = n._pick_target()
+			if id == "phone":
+				check(t != null and t.kind == "phone", "turned to %.1f the button picks it up: %s" % [heading, t])
+		c.heading = -PI / 2.0
+		if id == "phone_not":
+			same((n._pick_target() as Dictionary).kind, "computer", "left to ring, the computer works as ever")
+		n.house._hush()
+		same((n._pick_target() as Dictionary).kind, "computer", "and once it is quiet")

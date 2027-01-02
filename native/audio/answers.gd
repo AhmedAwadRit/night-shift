@@ -27,7 +27,6 @@ const GOODS := {
 	"batteries": "small", "foil": "box",
 	"meal": "box", "noodles": "cup", "slush": "cup", "waffle": "paper",
 }
-const PHONE := Vector3(1.55, 1.1, 2.4)
 const PANE := Vector3(6.35, 1.4, -0.1)
 const LAMPS := Vector3(0.5, 2.2, 2.4)
 
@@ -216,14 +215,15 @@ func event(e: Variant) -> void:
 		"lodger":
 			play("lodger_under" if field(e, "what", "") in ["under", "takes"] else "lodger_there", _spot(e, 0.4) if field(e, "x") != null else null)
 		"phone":
-			play("phone_ring", PHONE)
+			play("phone_ring", _spot(e, 1.1))
 		"phone-answer":
-			play("phone_up", PHONE)
+			var phone: Vector3 = _spot(e, 1.1)
+			play("phone_up", phone)
 			if field(e, "right", false):
-				play("phone_down", PHONE, {"delay": 1.6})
+				play("phone_down", phone, {"delay": 1.6})
 			else:
-				play("phone_line", PHONE, {"delay": 0.25})
-				play("phone_down", PHONE, {"delay": 2.9})
+				play("phone_line", phone, {"delay": 0.25})
+				play("phone_down", phone, {"delay": 2.9})
 		"glass":
 			_taps(field(e, "on", false))
 		"fault":

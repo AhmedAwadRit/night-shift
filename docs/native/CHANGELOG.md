@@ -1,5 +1,17 @@
 # What is new
 
+## Demo 11, 2 January 2027
+
+Somebody played demo 10, heard the telephone ring and had no idea where it was.
+
+- Odete points the telephone out before it ever rings, with an arrow, and once more at the first ring, with what to do. Games that are further on are shown it once too.
+- While it rings a sign stands over it, and with every ring it hops, glows red, and the sound is seen coming out of it. Between two rings the sign stays. Which ring it is, is still for the player to count.
+- The telephone is a third larger, and the card says that it is on the counter.
+- The ringing was heard from the middle of the counter, three metres from the telephone. It comes from the telephone now.
+- At the telephone the button picks it up. Before, it could open the computer on the wall behind.
+- With the mouse or a finger the telephone did nothing. Now the first click walks there and the second picks it up. Money on the counter, the fuse box and whatever else breaks, the mop, the basket and the card by the clock can be clicked as well.
+- The first time a fuse goes, an arrow shows the box.
+
 ## Demo 10, 2 January 2027
 
 Everything from the third brief. Since demo 9:

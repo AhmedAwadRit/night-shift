@@ -1,6 +1,6 @@
 {
 	"HOUSE": {
-		"phone": {"night": 2, "card": "If the phone rings, pick it up on the third ring. Not the second. Not the fourth.", "broke": "That wasn’t the third ring."},
+		"phone": {"night": 2, "card": "If the phone on the counter rings, pick it up on the third ring. No sooner. No later.", "broke": "That wasn’t the third ring."},
 		"still": {"night": 3, "card": "If the lights go out, stand still until they’re back.", "broke": "Something heard you move."},
 		"boxes": {"night": 4, "card": "No box out on the shop floor when a bus pulls in.", "broke": "There was a box in the way when the bus came."},
 		"glass": {"night": 5, "card": "If something taps at the window, keep well away from the glass.", "broke": "It saw you at the window."},

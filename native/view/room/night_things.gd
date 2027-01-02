@@ -21,6 +21,8 @@ var _lamps: Array[Dictionary] = []
 var _hang := Node3D.new()
 var _mop: Node3D
 var _phone: Node3D
+## The light it throws round itself with each ring.
+var _glow: MeshInstance3D
 var _handset: Node3D
 var _card: Node3D
 var _box: Node3D
@@ -61,6 +63,7 @@ func clear() -> void:
 	_what.clear()
 	_mop = null
 	_phone = null
+	_glow = null
 	_card = null
 	_box = null
 	_drain = null
@@ -92,7 +95,7 @@ func begin(world: World, n: Night) -> void:
 		add_child(b.done())
 		world.stage.wire(_mop)
 	if n.house:
-		_make_phone(Vector3(Night.PHONE_X + 0.1, TOP, dm.counter + 0.66))
+		_make_phone(Vector3(Night.PHONE_X + 0.04, TOP, dm.counter + 0.66))
 		_make_card(Vector3(0.03, 1.38, dm.d - Night.CARD))
 	if n.faults:
 		_make_box(Works.FOOT + Vector3(0, 0, Faults.box_z(dm)))
@@ -225,6 +228,8 @@ func _make_phone(at: Vector3) -> void:
 	_phone = Node3D.new()
 	_phone.position = at
 	_phone.rotation.y = -0.35
+	# A heavy old one. At its real size nobody finds it from across the shop.
+	_phone.scale = Vector3.ONE * 1.35
 	var k := Kit.new()
 	k.round_([[0.0, 0.1], [0.012, 0.104], [0.05, 0.078], [0.078, 0.056]], "#b3261a", Vector3.ZERO, Vector3.ZERO, 12)
 	k.round_([[0.0, 0.05], [0.008, 0.05]], "#efe6d0", Vector3(0.0, 0.05, 0.05), Vector3(0.85, 0, 0), 14)
@@ -244,6 +249,15 @@ func _make_phone(at: Vector3) -> void:
 	_handset.add_child(h.done())
 	_phone.add_child(_handset)
 	add_child(_phone)
+	_glow = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.9, 1.9)
+	_glow.mesh = q
+	_glow.material_override = _halo()
+	_glow.position = at + Vector3(0, 0.22, 0)
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.visible = false
+	add_child(_glow)
 
 
 func _make_card(at: Vector3) -> void:
@@ -499,9 +513,14 @@ func tick(dt: float, power: float) -> void:
 		_lift = maxf(0.0, _lift - dt * 0.5)
 		var ring := _seen > 0.25 and _night.house.ringing > 0
 		var up := smoothstep(0.0, 0.25, _lift)
-		_handset.position = Vector3(0, 0.1 + up * 0.2 + (0.006 * absf(sin(_t * 62.0)) if ring else 0.0), -0.01)
-		_handset.rotation.z = (sin(_t * 55.0) * 0.09 if ring else 0.0) + up * 0.7
-		_phone.rotation.z = sin(_t * 70.0) * 0.012 if ring else 0.0
+		_handset.position = Vector3(0, 0.1 + up * 0.2 + (0.03 * absf(sin(_t * 37.0)) if ring else 0.0), -0.01)
+		_handset.rotation.z = (sin(_t * 55.0) * 0.2 if ring else 0.0) + up * 0.7
+		# It hops about on the spot.
+		_phone.position.y = TOP + (0.022 * absf(sin(_t * 29.0)) if ring else 0.0)
+		_phone.rotation = Vector3(0, -0.35 + (sin(_t * 41.0) * 0.1 if ring else 0.0), sin(_t * 58.0) * 0.07 if ring else 0.0)
+		_glow.visible = _night.house.ringing > 0
+		var bright := 0.0 if not ring else 0.75 if _world.calm else 0.7 + 0.2 * sin(_t * 13.0)
+		(_glow.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.36, 0.2, lerpf(0.16, 1.0, bright))
 	_faults(dt)
 	_at_the_window(dt)
 
