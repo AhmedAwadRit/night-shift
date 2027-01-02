@@ -127,7 +127,41 @@ static func _microwave(n: Node3D) -> void:
 	var k := Kit.new()
 	_cupboard(k, "#8f9f8a", "#67766a", "#b98a55", "#e6dfc8")
 	var o := OVEN
-	var body := "#d9cfb4"
+	# On it: paper plates, and somebody's plant that did not like it there.
+	k.round_([[0.0, 0.05], [0.012, 0.085], [0.05, 0.085], [0.05, 0.07]], "#efe9da", o + Vector3(-0.13, OVEN_H, -0.19), Vector3.ZERO, 14)
+	k.round_([[0.0, 0.035], [0.06, 0.045], [0.066, 0.045]], "#b8552c", o + Vector3(0.17, OVEN_H, -0.2), Vector3.ZERO, 10)
+	for i in 5:
+		k.box(Vector3(0.008, 0.07, 0.008), "#8a7a3a", o + Vector3(0.17, OVEN_H + 0.055, -0.2), Vector3(sin(i * 2.1) * 0.7, i, cos(i * 1.7) * 0.8))
+	# Spare boxes in the gap beside it, standing like books.
+	var shades := ["#c2402a", "#e0a42e", "#3c7fa0", "#d8cdb2", "#8c5aa0"]
+	for i in 5:
+		k.box(Vector3(0.022, 0.15, 0.12), shades[i], Vector3(0.262 + i * 0.027, TOP, -0.25), Vector3(0, 0, -0.05 if i == 4 else 0.0))
+	_oven(n, k, "#d9cfb4")
+	_add(n, "", sign_(["PRICK", "FILM"], "#b32c1c", "#efe6c6", 0.0042), Vector3(-0.22, 0.56, 0.3845))
+	var f := Kit.new()
+	f.round_([[0.0, 0.036], [0.09, 0.04], [0.09, 0.034], [0.01, 0.03]], "#3c6e8f", Vector3.ZERO, Vector3.ZERO, 12)
+	for i in 4:
+		f.box(Vector3(0.008, 0.13, 0.003), "#c4ccca", Vector3(0.012 * (i - 1.5), 0.03, 0.006 * sin(i * 2.0)), Vector3(0.05 * sin(i), i * 0.6, 0.14 * (i - 1.5)))
+	_add(n, "forks", f.done(), Vector3(0.34, TOP, 0.02))
+	for i in 3:
+		_mark(n, "slot_0_%02d" % i, Vector3(-0.27 + i * 0.27, TOP, 0.23), 0.1 - i * 0.1)
+
+
+## The one on the counter: nothing but the oven, with Odete's list of how long things take stuck to the top of it.
+static func counter_oven() -> Node3D:
+	var n := Node3D.new()
+	var k := Kit.new()
+	var o := OVEN
+	k.box(Vector3(0.13, 0.002, 0.1), "#f4a8bd", o + Vector3(-0.1, OVEN_H, -0.15), Vector3(0, 0.12, 0))
+	for i in 4:
+		k.box(Vector3(0.09 - 0.018 * (i % 2), 0.001, 0.006), "#7a3550", o + Vector3(-0.1, OVEN_H + 0.002, -0.182 + i * 0.02), Vector3(0, 0.12, 0))
+	_oven(n, k, "#c9d3cf")
+	return n
+
+
+## The oven by itself, with everything in it that moves. What `k` has so far goes along.
+static func _oven(n: Node3D, k: Kit, body: String) -> void:
+	var o := OVEN
 	var back := o.z - OVEN_D / 2.0
 	# A hollow one: five walls, and the works behind the buttons.
 	k.box(Vector3(OVEN_W, 0.014, OVEN_D), body, o + Vector3(0, 0, -OVEN_D / 2.0))
@@ -144,17 +178,7 @@ static func _microwave(n: Node3D) -> void:
 	k.box(Vector3(0.128, OVEN_H - 0.02, 0.006), "#3a3d38", Vector3(px, o.y + 0.01, o.z + 0.002))
 	k.box(Vector3(0.108, 0.058, 0.004), "#0c1410", Vector3(px, o.y + OVEN_H - 0.082, o.z + 0.006))
 	k.box(Vector3(0.16, 0.002, 0.1), "#b7a476", o + Vector3(-0.1, OVEN_H, -0.22))
-	# On it: paper plates, and somebody's plant that did not like it there.
-	k.round_([[0.0, 0.05], [0.012, 0.085], [0.05, 0.085], [0.05, 0.07]], "#efe9da", o + Vector3(-0.13, OVEN_H, -0.19), Vector3.ZERO, 14)
-	k.round_([[0.0, 0.035], [0.06, 0.045], [0.066, 0.045]], "#b8552c", o + Vector3(0.17, OVEN_H, -0.2), Vector3.ZERO, 10)
-	for i in 5:
-		k.box(Vector3(0.008, 0.07, 0.008), "#8a7a3a", o + Vector3(0.17, OVEN_H + 0.055, -0.2), Vector3(sin(i * 2.1) * 0.7, i, cos(i * 1.7) * 0.8))
-	# Spare boxes in the gap beside it, standing like books.
-	var shades := ["#c2402a", "#e0a42e", "#3c7fa0", "#d8cdb2", "#8c5aa0"]
-	for i in 5:
-		k.box(Vector3(0.022, 0.15, 0.12), shades[i], Vector3(0.262 + i * 0.027, TOP, -0.25), Vector3(0, 0, -0.05 if i == 4 else 0.0))
 	n.add_child(k.done())
-	_add(n, "", sign_(["PRICK", "FILM"], "#b32c1c", "#efe6c6", 0.0042), Vector3(-0.22, 0.56, 0.3845))
 
 	var d := Kit.new()
 	var h := OVEN_H - 0.008
@@ -179,13 +203,6 @@ static func _microwave(n: Node3D) -> void:
 		var b := Kit.new()
 		b.box(Vector3(0.1, 0.024, 0.01), ["#d8d2bd", "#d8d2bd", "#d9a23a", "#a5553c", "#4f9a5a"][i], Vector3.ZERO)
 		_add(n, "b_" + BUTTONS[i], b.done(), button(i))
-	var f := Kit.new()
-	f.round_([[0.0, 0.036], [0.09, 0.04], [0.09, 0.034], [0.01, 0.03]], "#3c6e8f", Vector3.ZERO, Vector3.ZERO, 12)
-	for i in 4:
-		f.box(Vector3(0.008, 0.13, 0.003), "#c4ccca", Vector3(0.012 * (i - 1.5), 0.03, 0.006 * sin(i * 2.0)), Vector3(0.05 * sin(i), i * 0.6, 0.14 * (i - 1.5)))
-	_add(n, "forks", f.done(), Vector3(0.34, TOP, 0.02))
-	for i in 3:
-		_mark(n, "slot_0_%02d" % i, Vector3(-0.27 + i * 0.27, TOP, 0.23), 0.1 - i * 0.1)
 
 
 static func button(i: int) -> Vector3:

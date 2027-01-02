@@ -878,6 +878,10 @@ func mark(n: Night) -> void:
 				where = at
 				size = 0.56
 				up = 1.03
+			"oven":
+				where = at + Vector2(-0.06, -0.17)
+				size = 0.74
+				up = 1.03
 	var breath := 1.0 + sin(_seen_t * 6.0) * BREATH
 	if t != null and size == 0.0:
 		# What hangs on the wall: how high its middle is, how high and how wide it is.
@@ -991,6 +995,8 @@ func prompt_place(target: Dictionary) -> Vector3:
 			return Vector3(0.2, PunchClock.HIGH, _punch.position.z)
 		"computer":
 			return Vector3(0.3, Computer.HIGH + 0.2, _computer.position.z)
+		"oven":
+			return Vector3(Warmth.X - 0.1, 1.36, Warmth.place(night.dm)[1] - 0.15)
 		"box":
 			return Vector3(target.box.x, (target.box.level + 1) * Boxes.HIGH, target.box.z)
 	return hands_place()
@@ -999,6 +1005,11 @@ func prompt_place(target: Dictionary) -> Vector3:
 ## Between the clerk's hands.
 func hands_place() -> Vector3:
 	return clerk.hands_at() if clerk else Vector3(IDLE_AT.x, 0.95, IDLE_AT.y)
+
+
+## The microwave on the counter, once there is one.
+func oven() -> Node3D:
+	return _tonight.oven()
 
 
 ## The till.

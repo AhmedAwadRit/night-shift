@@ -3,8 +3,8 @@ extends UiScreen
 ## What is laid over the picture while something is made by hand: the slip with the order, a tag on whatever is under
 ## your hand, and how full it is. The things themselves are real and stand in the shop (PrepBench).
 ##
-## In: prep, place (Callable: name of a thing -> where it is on the screen, in pixels), title, first (point out what comes
-## next), hush (nothing on the slip: they ask for something nobody has written down yet).
+## In: prep, place (Callable: name of a thing -> where it is on the screen, in pixels), title, first (the hand goes to what
+## comes next by itself), guide (and it is said what that is), hush (nothing on the slip: they ask for something nobody has written down yet).
 ## Out: done {grade, faults, made}, back.
 ## Mouse: point and press, hold to pour. Keys and pad: left and right choose, the action key does it, held to pour.
 
@@ -20,6 +20,11 @@ var _out := false
 var _things: Array[Dictionary] = []
 ## What is printed on the box and what the oven shows, where there is an oven.
 var _oven: UiOven = null
+## What to do next: the first few times at once, and after that only for somebody who stands there.
+var _how := UiHint.new()
+var _idle := 0.0
+var _right := false
+const WONDERS := 5.0
 
 
 func _init() -> void:
@@ -37,6 +42,7 @@ func open(d: Dictionary) -> void:
 	_look()
 	if not at and _things:
 		at = _things[0].id
+	_pick_corner()
 	_tell()
 
 
@@ -45,8 +51,10 @@ func build() -> void:
 	var b: UiTicket = r.add(UiTicket.new("Leave it", back))
 	b.key = "back"
 	b.focus_mode = FOCUS_NONE
+	_how = UiHint.new()
+	add_child(_how)
 	_oven = null
-	if prep is MealPrep:
+	if prep is MealPrep or prep is WarmPrep:
 		_oven = UiOven.new()
 		add_child(_oven)
 		_oven.refit()
@@ -55,7 +63,7 @@ func build() -> void:
 
 
 func _read_oven() -> void:
-	var dish: String = prep.made.dish
+	var dish: String = prep.made.get("dish", "")
 	_oven.show_(prep, dish if dish else at if MealPrep.DISHES.has(at) else "")
 
 
@@ -227,9 +235,34 @@ func _process(dt: float) -> void:
 	_t += dt
 	_note_t = maxf(0.0, _note_t - dt)
 	prep.tick(dt)
+	_idle = 0.0 if _down or prep.held or not prep.next() else _idle + dt
+	_say_how()
 	if _oven:
 		_read_oven()
 	queue_redraw()
+
+
+## In Odete's hand, in the corner where nothing is worked with.
+func _say_how() -> void:
+	var s := ""
+	if not _out and not data.get("hush", false) and (data.get("guide", false) or _idle > WONDERS):
+		s = prep.how()
+		if UiKeys.device == "touch":
+			s = s.replace("{hold}", "Keep your finger on it").replace("{press}", "Tap")
+		else:
+			s = s.replace("{hold}", "Hold {act}").replace("{press}", "Press {act}")
+	_how.size.x = [176.0, 204.0, 246.0][Ui.text_size]
+	_how.say(s)
+	_how.position = Vector2(size.x - _how.size.x - 14.0 if _right else 14.0, floor_y() - _how.size.y - 10.0).floor()
+
+
+## The note goes to the left, unless something one works with is there.
+func _pick_corner() -> void:
+	_how.size.x = [176.0, 204.0, 246.0][Ui.text_size]
+	var box := Rect2(0.0, floor_y() - 110.0, _how.size.x + 30.0, 110.0)
+	var other := Rect2(size.x - box.size.x, box.position.y, box.size.x, box.size.y)
+	var count := func(r: Rect2) -> int: return _things.filter(func(t: Dictionary) -> bool: return r.has_point(_spot(t.id))).size()
+	_right = count.call(box) > count.call(other)
 
 
 # ------------------------------------------------------------- what is drawn
@@ -238,14 +271,21 @@ func _draw() -> void:
 	if not prep or _out:
 		return
 	_draw_slip()
+	var named := prep.choices()
+	if prep.held:
+		named.clear()
 	for t in _things:
-		if t.id != at:
+		if t.id != at and not named.has(t.id):
 			_dot(t)
 	_draw_level()
 	_draw_gauge()
 	var t := _thing(at)
+	var taken: Array[Rect2] = []
 	if t and not prep.held:
-		_tag(t)
+		taken.append(_tag(t))
+	for id in named:
+		if id != at and _thing(id):
+			taken.append(_label(_thing(id), taken))
 	if _note_t > 0.0:
 		var w := Ui.face("bold").wide(_note) + 20.0
 		var box := Rect2(floorf((size.x - w) / 2.0), floor_y() - 40.0, w, 22.0 + Ui.face("bold").cap - 8.0)
@@ -284,7 +324,7 @@ func _draw_slip() -> void:
 func _draw_level() -> void:
 	if not prep.has_method("level") or not prep.made.get("cup") or prep.made.lid:
 		return
-	var inner := _tube((_spot("take") + Vector2(44, -38)).floor(), CoffeePrep.ENOUGH, 1.0)
+	var inner := _tube((_spot("take") + Vector2(42, -50)).floor(), CoffeePrep.ENOUGH, 1.0)
 	var y := inner.end.y
 	for part: Array in [[prep.made.black, Color("#6b3a1f")], [prep.made.water, Color("#c9d8d2").lerp(Color("#a0562a"), prep.made.brew)], [prep.made.milk, Color("#f3ebd5")]]:
 		var high := roundf(inner.size.y * minf(part[0], 1.0))
@@ -377,7 +417,24 @@ func _dot(t: Dictionary) -> void:
 	draw_rect(Rect2(p - Vector2(2, 3), Vector2(4, 6)), c)
 
 
-func _tag(t: Dictionary) -> void:
+## The name of something one could choose as well, clear of the others.
+func _label(t: Dictionary, clear_of: Array[Rect2]) -> Rect2:
+	var p := _spot(t.id).floor()
+	var f := Ui.face("label")
+	var w := ceilf(f.wide(t.name)) + 12.0
+	var h := f.cap + 10.0
+	var box := Rect2(clampf(p.x - floorf(w / 2.0), 4.0, size.x - w - 4.0), p.y - h - 9.0, w, h)
+	for i in 4:
+		for r in clear_of:
+			if box.grow(1.0).intersects(r):
+				box.position.y = r.position.y - h - 4.0
+	draw_rect(Rect2(p.x - 1.0, box.end.y - 1.0, 2.0, maxf(0.0, p.y - box.end.y)), Ui.LIGHT)
+	Ui.nine(self, "slip", box)
+	Ui.text(self, "label", box.position + Vector2(6.0, 5.0), t.name, Ui.INK)
+	return box
+
+
+func _tag(t: Dictionary) -> Rect2:
 	var p := _spot(t.id).floor()
 	var cap := {} if UiKeys.device == "touch" else UiKeys.cap("act")
 	var word: String = t.name
@@ -400,3 +457,4 @@ func _tag(t: Dictionary) -> void:
 	x += Ui.text(self, "label", Vector2(x, box.position.y + floorf((h - f.cap) / 2.0)), word, Ui.INK) + 6.0
 	if more:
 		Ui.text(self, "tiny", Vector2(x, box.position.y + floorf((h - Ui.face("tiny").cap) / 2.0)), more, Color("#6a5f4c"))
+	return box

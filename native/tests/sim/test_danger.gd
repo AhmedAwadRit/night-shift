@@ -381,3 +381,75 @@ func test_there_is_a_clue_for_everything() -> void:
 			var w: Data.Want = Data.SPECIES[sp].wants[need]
 			check(w.clue.length() > 8 and w.clue.length() < 60, "%s, %s: %s" % [sp, need, w.clue])
 			check(not w.clue.to_lower().contains(Data.PRODUCTS[w.item].name.to_lower()), "%s, %s: the clue names it" % [sp, need])
+
+
+func test_customers_mind_a_dirty_floor() -> void:
+	# Mud everywhere, and then only where nobody in front of the counter can see it.
+	for front in [true, false]:
+		var said := 0
+		var went := 0
+		for seed_ in 6:
+			var n := _night(5, func(_s: Save) -> void: pass, 100 + seed_)
+			var rng := Rng.new(seed_)
+			for wipe in [true, false]:
+				for x in n.dm.w:
+					for z in n.dm.d:
+						if wipe:
+							n.grime.splash(x + 0.5, z + 0.5, 0.9, -4.0, 0.0, rng)
+						elif n.mess.hidden(x, z) != front:
+							n.grime.splash(x + 0.5, z + 0.5, 0.5, 4.0, 0.0, rng)
+			n.mess.step(5.0)
+			n.tally.total = 40
+			for i in 8:
+				var g := _guest(n, "person", "hungry", i % 3)
+				g.id = 900 + i
+				g.says = null
+				g.state = "entering"
+				n.mess.step(10.0)
+				if n.mess.sees(g):
+					went += 1
+					same(g.state, "leaving", "whoever turns round is on their way out")
+			said += _heard(n, "remark").size()
+			same(n.danger.lamps, 3.0, "and it costs no light")
+		if front:
+			check(said > 5 and went > 3, "they say so (%d) and some go (%d)" % [said, went])
+		else:
+			same([said, went], [0, 0], "nobody sees what is behind the counter")
+	var first := _night(1)
+	check(first.mess == null, "not on the first night")
+
+
+func test_hot_or_cold() -> void:
+	var n := _night(2)
+	var g := _guest(n)
+	g.seed = 5
+	n.save.taught.erase("hot-asked")
+	Warmth.plan(n, g)
+	same(g.warm, "hot", "the first one wants it hot")
+	check(g.line.length() > "I am hungry.".length(), "and says so: " + g.line)
+	n.clerk.hands.assign(["sandwich"])
+	same(Warmth.holds(n), "sandwich", "it can go into the microwave")
+	for q: Array in [[0.0, "nearly"], [20.0, "nearly"], [41.0, "right"], [90.0, "wrong"]]:
+		var m := {"id": "sandwich", "how": {}}
+		if q[0]:
+			m.warm = q[0]
+		same(Warmth.judge(g, "sandwich", m, {"grade": "", "faults": []}).grade, q[1], "%d seconds" % q[0])
+	n.warmed("sandwich", 40.0)
+	same(Warmth.holds(n), "", "and once is enough")
+	n.offer(g)
+	check(g.warmed and g.state in ["paying", "thanking"], "they take it")
+	var price: float = g.bill.sale.price if g.bill else n.tally.sales
+	near(price, Data.PRODUCTS.sandwich.price + Warmth.EXTRA, "for a little more")
+	# One hot and one not: whoever wants it cold gets that one.
+	var c := _guest(n, "person", "hungry", 1)
+	c.warm = "cold"
+	n.clerk.hands.assign(["sandwich", "sandwich"])
+	n.clerk.made.clear()
+	n.warmed("sandwich", 40.0)
+	n.offer(c)
+	same([c.warmed, Warmth.hot(n.clerk.made, "sandwich"), n.clerk.hands.size()], [false, 1, 1], "the cold one goes, the hot one stays")
+	var shelf: SlotRef = n.slots.filter(func(r: SlotRef) -> bool: return r.state.product == "sandwich")[0]
+	check(n.put_back({"kind": "slot", "ref": shelf}), "what nobody wants goes back where it was")
+	same(n.clerk.made.size(), 0, "and is no longer hot")
+	same(Warmth.stands(_night(1)), false, "no microwave on the first night")
+

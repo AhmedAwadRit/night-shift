@@ -29,6 +29,7 @@ func _obey() -> void:
 	if say == "clear":
 		say = "look"
 	if say and (not _lines or _lines[-1] != say):
+		print("       ", say, " ", Time.get_ticks_msec() / 1000, " s, ", c.hands, " box ", c.box, " ", c.crate)
 		_lines.append(say)
 		if app.mode.coach.mark():
 			_marks.append(say)
@@ -41,6 +42,9 @@ func _obey() -> void:
 		return
 	if app.ui.is_open("stockroom"):
 		app.ui.screen("stockroom").act("take", {"id": "newspaper"})
+		return
+	if app.ui.is_open("supplier"):
+		app.ui.screen("supplier").act("order", {"cart": {"crisps": 1}})
 		return
 	if app.ui.is_open("change"):
 		app.ui.screen("change").act("done", {"back": n.bench.till.bill.due})
@@ -69,7 +73,16 @@ func _obey() -> void:
 		"back":
 			_go(_shelf(n, func(r: SlotRef) -> bool: return r.state.product == "socks"))
 		"gone":
-			n.walk_to(5.5, 3.4)
+			n.walk_to(5.5, 4.6 if c.z < 4.0 else 3.4)
+		"make":
+			_go(_shelf(n, func(r: SlotRef) -> bool: return r.state.product == "coffee"))
+		"order":
+			if not app.ui.beside():
+				_go({"kind": "computer"})
+		"carry":
+			_go({"kind": "box", "box": n.boxes.filter(Delivery.by_door)[0]})
+		"put":
+			_go({"kind": "stock"})
 		"crate", "empty":
 			_go({"kind": "stock"})
 		"fill":
@@ -121,17 +134,24 @@ func test_done_as_told() -> void:
 	var n: Night = app.mode.night
 	var money := app.save.money
 	var end := Time.get_ticks_msec() + 200000
+	var lit := 0.0
+	var dark := 0.0
 	while n.phase != "dawn" and n.phase != "over" and Time.get_ticks_msec() < end:
 		_obey()
 		if _say() == "find" and _lines[-1] == "find" and money > 0.0:
 			check(n.teaching, "the clocks wait while it is explained")
 			under(absf(app.save.money - money), 0.01, "the empty shelf cost nothing")
 			money = 0.0
+		if _say() == "clock":
+			lit = n.danger.lamps
+		elif _say() == "one_out":
+			dark = n.danger.lamps
 		await frames(1)
 	app.controls.mop_on = false
+	same([dark, lit], [2.0, 3.0], "one lamp goes out to show it, and burns again")
 	same(n.phase, "dawn", "the night comes to its end")
 	print("       ", " ".join(_lines))
-	for id: String in ["walk", "corner", "counter", "curtain", "label", "cold", "hot", "take", "back", "gone", "crate", "fill", "mop", "down", "you", "dries", "clock", "look_round", "talk", "find", "give", "till", "paid", "coffee", "careful", "look", "same", "notes"]:
+	for id: String in ["walk", "corner", "counter", "curtain", "label", "cold", "hot", "take", "back", "gone", "crate", "fill", "make", "yours", "order", "van", "carry", "put", "mop", "down", "you", "front", "behind", "dries", "lives", "one_out", "all_out", "lit_again", "clock", "look_round", "talk", "find", "give", "till", "paid", "coffee", "careful", "look", "same", "notes"]:
 		same(_lines.count(id), 1, "%s, once" % id)
 	for id: String in ["corner", "counter", "label", "take", "gone", "crate", "fill", "clock", "talk", "till", "coffee", "look"]:
 		check(_marks.has(id), "an arrow for %s" % id)
@@ -149,7 +169,7 @@ func test_put_aside() -> void:
 	var n: Night = app.mode.night
 	var money := app.save.money
 	await frames(10)
-	for i in 4:
+	for i in 7:
 		check(app.mode.coach.can_skip(), "something to put aside (%s)" % _say())
 		await tap_key(KEY_R)
 		await frames(20)

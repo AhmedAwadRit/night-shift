@@ -38,6 +38,9 @@ var mended := 0
 var lodgers := 0
 ## Told that the shop hasn't got it.
 var sorry := 0
+## Said something about the dirty floor, and turned round at the door because of it.
+var remarks := 0
+var put_off := 0
 ## What those would have paid who left with nothing.
 var lost := 0.0
 

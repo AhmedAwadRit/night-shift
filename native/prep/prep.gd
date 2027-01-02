@@ -30,6 +30,17 @@ func next() -> String:
 	return ""
 
 
+## What to do next and how, in a sentence, for whoever does it the first few times or stands there and does not know.
+## {hold} and {press} become the key, or a finger. "" when there is nothing to say.
+func how() -> String:
+	return ""
+
+
+## What there is to choose from now, by name, where it is easy to miss that there is a choice.
+func choices() -> Array[String]:
+	return []
+
+
 func press(_id: String) -> void:
 	pass
 

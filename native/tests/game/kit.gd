@@ -43,8 +43,13 @@ func sweep() -> void:
 	UiKeys.reset()
 
 
-## An empty place for games.
+## An empty place for games. Only ever that one: with a script that does not parse, `place` can be "", which is the
+## folder of the project itself.
 static func clean() -> String:
+	if not place.begins_with("user://tests/game-"):
+		push_error("No folder of its own to empty: " + place)
+		(Engine.get_main_loop() as SceneTree).quit(1)
+		return "user://tests/none"
 	for f in DirAccess.get_files_at(place) if DirAccess.dir_exists_absolute(place) else PackedStringArray():
 		DirAccess.remove_absolute(place.path_join(f))
 	DirAccess.make_dir_recursive_absolute(place)

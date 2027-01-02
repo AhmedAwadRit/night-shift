@@ -161,6 +161,10 @@ static func rows(r: Night.Result, save: Save, met := [], poor := false, news: Ar
 		line.call("Left with nothing", "%d, %s gone" % [t.total - t.served, Ui.euro2(t.lost)] if t.lost else str(t.total - t.served))
 	if t.sorry:
 		line.call("Not in stock", str(t.sorry))
+	if t.remarks:
+		line.call("Minded the floor", str(t.remarks))
+	if t.put_off:
+		line.call("Turned round at the door", str(t.put_off))
 	line.call("Best run", str(t.best))
 	if t.helped:
 		line.call("Stayed to help", str(t.helped))

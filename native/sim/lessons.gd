@@ -1,14 +1,16 @@
 class_name Lessons
 extends RefCounted
-## The ropes, shown once, on the first evening. Nine stages, each a few short lines, and a line stays until what it
+## The ropes, shown once, on the first evening. Twelve stages, each a few short lines, and a line stays until what it
 ## asks for has been done. While somebody stands there and something is being explained, the clocks wait
 ## (Night.teaching). What has been learned is kept in the save's `taught`, as way-<stage>.
 
-const STAGES: Array[String] = ["welcome", "goods", "stock", "floor", "clock", "first", "coffee", "them", "morning"]
+const STAGES: Array[String] = ["welcome", "goods", "making", "stock", "order", "floor", "lamps", "clock", "first", "coffee", "them", "morning"]
 ## These belong to the time before opening.
-const _EARLY: Array[String] = ["welcome", "goods", "stock", "floor", "clock"]
+const _EARLY: Array[String] = ["welcome", "goods", "making", "stock", "order", "floor", "lamps", "clock"]
 ## Being shown them a second time.
 const AGAIN := "ropes"
+## The cup made before anybody waits for one. A bit of everything.
+const CUP := {"cup": "small", "milk": true, "sugar": 1}
 
 
 class Step:
@@ -21,6 +23,10 @@ class Step:
 	var still := false
 	## At least so long, for what may already be true while it is being read.
 	var least := 0.0
+	## What happens when it begins.
+	var first := Callable()
+	## Where the camera looks meanwhile, {at, view}, or {} for where it always is. Nobody walks about while it does.
+	var look := Callable()
 
 	func _init(say_: String, done_: Callable) -> void:
 		say = say_
@@ -38,6 +44,7 @@ var mute := false
 ## What she says now, and where that is.
 var words := ""
 var mark := {}
+var look := {}
 
 var _n: Night
 var _save: Save
@@ -108,6 +115,7 @@ func update(dt: float) -> void:
 	_n.teaching = false
 	words = ""
 	mark = {}
+	look = {}
 	if mute:
 		return
 	if not _gone and _n.phase == "prep" and not knows(_save, "stock"):
@@ -138,6 +146,8 @@ func update(dt: float) -> void:
 		words = say(s.say)
 	if s.at.is_valid():
 		mark = s.at.call()
+	if s.look.is_valid():
+		look = s.look.call()
 
 
 ## May be put aside with a key. The way to the clock, and out in the morning, keep that key for what it does there.
@@ -178,8 +188,11 @@ func _run_out() -> void:
 	_n._emit({"e": "sold-out", "id": r.state.product, "ref": r})
 
 
-## Nobody wants to be shown how to fill it: then it is as it was.
+## Nobody wants to be shown how to fill it: then it is as it was. The lamps burn again, too.
 func give_back() -> void:
+	if stage == "lamps":
+		_light(Danger.ALL)
+	_n.practice = {}
 	if not _gone or not _had or _gone.state.qty:
 		return
 	if _save.finite:
@@ -193,6 +206,19 @@ func give_back() -> void:
 
 func hear(e: Dictionary) -> void:
 	match e.e:
+		"van":
+			if stage == "order" and e.on:
+				# The first box is hers, and so is the van.
+				var cost := Stockroom.EXPRESS
+				for id: String in _n.van.cart:
+					cost += Data.PRODUCTS[id].cost * Stockroom.BOX
+					break
+				_save.money += cost
+				_n.tally.van = maxf(0.0, _n.tally.van - Stockroom.EXPRESS)
+		"take":
+			if stage == "making" and e.id == "coffee":
+				_save.money += Data.PRODUCTS.coffee.cost
+				_n.tally.stock -= Data.PRODUCTS.coffee.cost
 		"refuse":
 			if stage == "first" or stage == "coffee" or stage == "them":
 				_learn(_save, "wrong")
@@ -249,7 +275,10 @@ func _begin(id: String) -> void:
 	stage = id
 	_i = 0
 	_steps = _them_steps() if id == "them" else call("_" + id)
-	_reset()
+	if _steps:
+		_reset()
+	else:
+		_end()
 
 
 func _next() -> void:
@@ -268,10 +297,15 @@ func _reset() -> void:
 	_mop_t = 0.0
 	_still_t = 0.0
 	_walked = _n.clerk.dist
+	if _steps[_i].first.is_valid():
+		_steps[_i].first.call()
 
 
 func _end() -> void:
 	_learn(_save, "way-" + stage)
+	if stage == "lamps":
+		_light(Danger.ALL)
+	_n.practice = {}
 	var was := stage
 	stage = ""
 	if was == "them" or (knows(_save, "them") and knows(_save, "coffee") and knows(_save, "first")):
@@ -346,11 +380,81 @@ func _stock() -> Array[Step]:
 	return out
 
 
+## One cup before anybody waits for it. What to do is said at the machine.
+func _making() -> Array[Step]:
+	var at := _place(func(r: SlotRef) -> bool: return r.state.product == "coffee" and Shop.is_machine(r.kind))
+	if not at or not _n.rules.by_hand:
+		return []
+	_n.practice = {"coffee": CUP}
+	var drunk := func() -> void:
+		if _n.clerk.hands.has("coffee"):
+			_n.clerk.hands.erase("coffee")
+			_n._how_of("coffee")
+			_n._emit({"e": "drunk"})
+	return [
+		_step("make", func() -> bool: return _n.clerk.hands.has("coffee"), _over_shelf.bind(at)),
+		_step("yours", func() -> bool: return true, Callable(), 5.0),
+		_first_of(_step("", func() -> bool: return true), drunk),
+	]
+
+
+func _order() -> Array[Step]:
+	if not _save.finite or _n.van or _save.money < Stockroom.EXPRESS + 6.0:
+		return []
+	var n := _n
+	var here := func() -> bool: return n.boxes.any(func(b: GoodsBox) -> bool: return b.n > 0 and Delivery.by_door(b))
+	var van := _step("van", func() -> bool: return here.call() and not n.van, _spot.bind(Vector3(4.2, 0.7, 0.5)))
+	van.look = func() -> Dictionary: return {"at": Vector3(5.5, 0.5, -1.5), "view": 7.4} if n.porter.there() else {}
+	return [
+		_step("order", func() -> bool: return not n.van.is_empty(), _spot.bind(Vector3(0.2, 1.5, n.dm.d - Night.COMPUTER))),
+		van,
+		_step("carry", func() -> bool: return n.clerk.crate > 0 or not here.call(), func() -> Dictionary:
+			for b in n.boxes:
+				if b.n > 0 and Delivery.by_door(b):
+					return _spot(Vector3(b.x, 0.8, b.z))
+			return {}),
+		_step("put", func() -> bool: return not n.clerk.crate and not n.clerk.filling, func() -> Dictionary:
+			for r in n.slots:
+				if n.clerk.crate and r.state.product == n.clerk.box and r.state.qty < Shop.cap_of(_save, r.kind):
+					return _over_shelf(r)
+			return _stockroom()),
+	]
+
+
+## What can go wrong, before it does: one goes out and comes back, and nobody has lost anything.
+func _lamps() -> Array[Step]:
+	if not _n.danger:
+		return []
+	var out: Array[Step] = [
+		_step("lives", func() -> bool: return true, Callable(), 5.0),
+		_first_of(_step("one_out", func() -> bool: return true, Callable(), 5.5), _light.bind(Danger.ALL - 1.0)),
+		_step("all_out", func() -> bool: return true, Callable(), 4.5),
+		_first_of(_step("lit_again", func() -> bool: return true, Callable(), 5.0), _light.bind(Danger.ALL)),
+	]
+	for s in out:
+		s.look = func() -> Dictionary: return {"at": Vector3(0.7, 1.95, 2.85), "view": 3.1}
+	return out
+
+
+func _light(lamps: float) -> void:
+	var was := _n.danger.lamps
+	_n.danger.lamps = lamps
+	if was != lamps:
+		_n._emit({"e": "lamp-shown", "lamps": lamps, "was": was})
+
+
+func _first_of(s: Step, what: Callable) -> Step:
+	s.first = what
+	return s
+
+
 func _floor() -> Array[Step]:
 	return [
 		_step("mop", func() -> bool: return _n.tally.mopped - _mopped > 1.4 or _mop_t > 4.0),
 		_step("down", func() -> bool: return _still_t > 1.0 and (_wet() > 0.15 or _t > 12.0), func() -> Dictionary: return _spot(Vector3(_at.x, 0.15, _at.y)), 1.8),
 		_step("you", func() -> bool: return true, Callable(), 4.5),
+		_step("front", func() -> bool: return true, _spot.bind(Vector3(3.0, 0.15, 2.5)), 7.0),
+		_step("behind", func() -> bool: return true, _spot.bind(Vector3(0.6, 0.3, _n.dm.counter * 0.5 + 0.8)), 5.5),
 		_step("dries", func() -> bool: return true, Callable(), 4.5),
 	]
 

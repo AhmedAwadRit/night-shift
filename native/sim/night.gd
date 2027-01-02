@@ -190,6 +190,10 @@ var lodger: Lodger
 var inspector: Inspector
 var house: House
 var faults: Faults
+## Made although nobody asked for it, and how: {product: order}. See Lessons.
+var practice := {}
+## What customers make of the floor. Not on the first night.
+var mess: Mess
 var quirks: Quirks
 var orders: Orders
 ## Where the mop still leans, as [x, z], or empty once the clerk has it.
@@ -373,6 +377,8 @@ func _init(save_: Save, seed_: int, patient := false, rules_: Rules = null) -> v
 		house = House.new(self, seed_)
 	if rules.faults and danger:
 		faults = Faults.new(self, seed_)
+	if rules.picky and danger and save.night > 1:
+		mess = Mess.new(self, seed_)
 	if rules.fetch_mop and rules.prep and save.night == 1 and not save.taught.has("mop"):
 		mop_at = PackedFloat64Array([2.3, 0.36])
 
@@ -626,6 +632,8 @@ func update(dt: float, inp: NightInput) -> void:
 			set_down()
 	if orders:
 		orders.step(dt)
+	if mess:
+		mess.step(dt)
 		if inp.cycle:
 			orders.turn(inp.cycle)
 		if inp.sorry and clerk.target and clerk.target.kind == "guest":
@@ -808,6 +816,7 @@ func _plan_visit(g: Guest) -> void:
 		Newcomers.crave(g, _craved)
 	if rules.by_hand and not g.folk:
 		g.order = Handmade.order(g, save.night == 1, _board)
+	Warmth.plan(self, g)
 	if g.folk:
 		g.looks = 0
 		g.patience = Callers.WAITS
@@ -962,6 +971,10 @@ func _guest(g: Guest, dt: float) -> void:
 				return
 			_browse_buys(g)
 			if _walk(g, dt, sp.pace):
+				if mess and not g.has_looked:
+					g.has_looked = true
+					if mess.sees(g):
+						return
 				if g.duty:
 					inspector.begin(g)
 				elif g.spot < 0:
@@ -1226,6 +1239,8 @@ func _ask(g: Guest) -> void:
 	if orders:
 		orders.more(g)
 		g.says.text = orders.words(g, g.says.text)
+	if g.warm == "hot" and not save.taught.has("hot-asked"):
+		save.taught.append("hot-asked")
 	g.things = 1 + g.also.size() + int(quirks != null and quirks.of(g) == "pair")
 	_emit({"e": "ask", "g": g})
 
@@ -1240,6 +1255,15 @@ func _give_up(g: Guest) -> void:
 	g.says = Guest.Says.new(Data.NO_MORE[g.id % Data.NO_MORE.size()], "note")
 	if danger:
 		danger.slip("walkout", g)
+
+
+## One look at the floor, and they go.
+func put_off(g: Guest, words: String) -> void:
+	tally.put_off += 1
+	_lose_sale(g)
+	g.ready = false
+	_walk_off(g)
+	g.says = Guest.Says.new(words, "note")
 
 
 func _browse(g: Guest) -> void:
@@ -1975,6 +1999,8 @@ func offer(g: Guest) -> void:
 		g.says = Guest.Says.new(shrug + " " + want.hint if shrug and g.tries == 1 else want.hint, "hint")
 		if g.main:
 			g.says.text = orders.words(g, "")
+		else:
+			g.says.text += Warmth.again(g)
 		var free := _first_guess(g)
 		_emit({"e": "refuse", "g": g, "id": id, "free": free} if free else {"e": "refuse", "g": g, "id": id})
 		if danger and not free:
@@ -1985,9 +2011,16 @@ func offer(g: Guest) -> void:
 	c.hands.pop_back()
 	var how := {"grade": "", "faults": []}
 	var fresh := false
-	if rules.by_hand and Handmade.makes(id):
+	var m := {"id": id, "how": {}}
+	if rules.warm and Warmth.can(id) or rules.by_hand and Handmade.makes(id):
 		var i := _right_one(g, c.made, id)
-		var m: Dictionary = c.made.pop_at(i) if i >= 0 else _how_of(id)
+		# One that has not been in the microwave is there as well, and is what they want.
+		var plain := i < 0 and g.warm != "hot" and Warmth.hot(c.made, id) > 0 and c.made.filter(func(o: Dictionary) -> bool: return o.id == id).size() <= c.hands.count(id)
+		if i >= 0:
+			m = c.made.pop_at(i)
+		elif not plain:
+			m = _how_of(id)
+	if rules.by_hand and Handmade.makes(id):
 		if g.order and m.how:
 			how = Handmade.judge(id, g.order, m.how)
 		elif g.order and g.ordered and id == "sandwich":
@@ -1997,6 +2030,8 @@ func offer(g: Guest) -> void:
 		if orders and Orders.cold(m) and how.grade != "wrong":
 			how = {"grade": "nearly", "faults": [Data.ALSO.cold]}
 			fresh = false
+	how = Warmth.judge(g, id, m, how)
+	g.warmed = g.warm == "hot" and Warmth.can(id) and Warmth.right(g, m)
 	if quirks and quirks.of(g) == "pair" and not g.so_far:
 		# One for these hands. There are others.
 		g.so_far = _price(g, id, fresh)
@@ -2044,7 +2079,7 @@ func _well(g: Guest, how: Dictionary) -> void:
 
 
 func _price(g: Guest, id: String, fresh: bool) -> float:
-	return g.pays if g.pays else Data.PRODUCTS[id].price + (Handmade.FRESH.get(id, 0.0) if fresh else 0.0)
+	return g.pays if g.pays else Data.PRODUCTS[id].price + (Handmade.FRESH.get(id, 0.0) if fresh else 0.0) + (Warmth.EXTRA if g.warmed and id == g.want().item else 0.0)
 
 
 ## It is theirs. Most people then put money on the counter and wait for what they are owed.
@@ -2393,6 +2428,8 @@ func where(target: Dictionary) -> PackedFloat64Array:
 			return [target.box.x, target.box.z]
 		"computer":
 			return [0.1, dm.d - COMPUTER]
+		"oven":
+			return Warmth.place(dm)
 		"tube":
 			return tube_at[target.i]
 		"ice":
@@ -2497,6 +2534,8 @@ func _pick_target() -> Variant:
 					best = {"kind": "box", "box": b}
 		if staff and not _facing_somebody() and not _called() and _nearer(0.15, dm.d - COMPUTER, 0.9, -0.1):
 			best = {"kind": "computer"}
+	if staff and Warmth.stands(self) and Warmth.holds(self) and _nearer(Warmth.X, Warmth.place(dm)[1] - 0.15, 1.05, -1.25 if Warmth.asked(self) else 0.0):
+		best = {"kind": "oven"}
 	if c.hands.has("bulb"):
 		for i in tubes.size():
 			if tubes[i] < 0.5 and _nearer(tube_at[i][0], tube_at[i][1], 1.5, -1.1):
@@ -2576,6 +2615,11 @@ func interact(target: Variant) -> void:
 			_lift(target.box)
 		"computer":
 			_emit({"e": "computer"})
+		"oven":
+			var id := Warmth.holds(self)
+			if id:
+				bench = {"warm": id}
+				_emit({"e": "warm-up", "id": id})
 		"stock" when rules.finite:
 			if c.crate or c.empty:
 				Stockroom.put(save, c.box, c.crate)
@@ -2713,7 +2757,7 @@ func whose(id: String) -> Guest:
 ## The one of these that is just as they asked for, or -1. There may be other things among them.
 func _right_one(g: Guest, cups: Array, id: String) -> int:
 	for i in range(cups.size() - 1, -1, -1):
-		if cups[i].id == id and Handmade.judge(id, g.order, cups[i].how).grade == "right":
+		if cups[i].id == id and Warmth.right(g, cups[i]) and Handmade.judge(id, g.order, cups[i].how).grade == "right":
 			return i
 	return -1
 
@@ -2752,7 +2796,7 @@ func _use_machine(s: SlotRef) -> void:
 				g.ordered = true
 				if not g.folk and g.says:
 					g.says = Guest.Says.new("%s %s." % [g.says.text, Handmade.said(id, g.order)], g.says.tone)
-			bench = {"ref": s, "id": id, "order": g.order if g else {}, "g": g}
+			bench = {"ref": s, "id": id, "order": g.order if g else practice.get(id, {}), "g": g}
 			_emit({"e": "prepare", "kind": id, "ref": s, "order": bench.order, "g": g})
 
 
@@ -2782,9 +2826,33 @@ func _how_of(id: String) -> Dictionary:
 	return {"id": id, "how": {}}
 
 
-## How many of these in the clerk's hands were made by hand.
+## How many of these in the clerk's hands were made by hand. What was only warmed up was not.
 func _by_hand(id: String) -> int:
-	return clerk.made.filter(func(m: Dictionary) -> bool: return m.id == id).size()
+	return clerk.made.filter(func(m: Dictionary) -> bool: return m.id == id and (m.how or not m.has("warm"))).size()
+
+
+## It has been in the microwave for so many seconds.
+func warmed(id: String, secs: float) -> void:
+	bench = {}
+	if secs <= 0.0 or not clerk.hands.has(id):
+		return
+	var all := clerk.made.filter(func(m: Dictionary) -> bool: return m.id == id and not m.has("warm"))
+	var m: Dictionary = all[-1] if all else {"id": id, "how": {}}
+	m.warm = secs
+	if not all:
+		clerk.made.append(m)
+	_emit({"e": "warmed", "id": id, "secs": secs})
+
+
+## What goes back on its shelf gets cold there, and nobody asks any more how hot it was.
+func _cool(id: String) -> void:
+	while clerk.made.filter(func(m: Dictionary) -> bool: return m.id == id).size() > clerk.hands.count(id):
+		for i in range(clerk.made.size() - 1, -1, -1):
+			if clerk.made[i].id == id and not clerk.made[i].how:
+				clerk.made.remove_at(i)
+				break
+			if i == 0:
+				return
 
 
 ## Back to the shelf given, or to the emptiest one that keeps it. It has left the hands by now.
@@ -2806,6 +2874,8 @@ func _reshelve(id: String, at: SlotRef = null) -> void:
 			all.pop_front()
 	elif mine:
 		_how_of(id)
+	if rules.warm:
+		_cool(id)
 	_emit({"e": "putback", "id": id, "ref": at})
 
 
@@ -2836,6 +2906,8 @@ func put_back(t: Variant) -> bool:
 	clerk.hands.remove_at(clerk.hands.rfind(id))
 	if t.kind == "stock":
 		Stockroom.put(save, id, 1)
+		if rules.warm:
+			_cool(id)
 		_emit({"e": "putback", "id": id, "ref": null})
 	else:
 		_reshelve(id, t.ref)
@@ -2875,6 +2947,8 @@ func walk_to(x: float, z: float, then: Variant = null) -> bool:
 				p = [0.6, Shop.stock_z(dm.d)]
 			"computer":
 				p = [0.62, dm.d - COMPUTER]
+			"oven":
+				p = [0.56, Warmth.place(dm)[1] - 0.05]
 			"box":
 				p = [then.box.x, then.box.z - 0.55] if then.box.z > dm.d - 0.6 else [then.box.x, then.box.z]
 			"stay":

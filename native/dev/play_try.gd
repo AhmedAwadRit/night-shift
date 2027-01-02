@@ -389,6 +389,113 @@ func _ropes() -> void:
 	await _snap(3.0)
 
 
+## The parts of the first evening that need a close look: the coffee, the order and the van, the floor and the lamps.
+func _lessons() -> void:
+	await kit.start(["--night", "1", "--seed", "4"], size)
+	var app := kit.app
+	await kit.in_mode("night")
+	await kit.read_all()
+	var n: Night = app.mode.night
+	var l: Lessons = app.mode.coach.lessons
+	await kit.frames(20)
+	n.mop_at = PackedFloat64Array()
+	l._begin("making")
+	n.clerk.x = 0.6
+	n.clerk.z = 1.9
+	await _snap(1.0)
+	var at: SlotRef = n.slots.filter(func(q: SlotRef) -> bool: return q.state.product == "coffee")[0]
+	n._use_machine(at)
+	await kit.on_screen("prep")
+	await _snap(1.4)
+	app.ui.screen("prep").act("done", Handmade.rightly("coffee", n.bench.order))
+	await _snap(1.0)
+	l._begin("order")
+	await _snap(1.0)
+	app.mode.order()
+	await _snap(1.0)
+	app.ui.screen("supplier").act("order", {"cart": {"crisps": 1}})
+	app.ui.close("supplier")
+	await _snap(1.0)
+	await kit.wait_for(func() -> bool: return n.porter.phase == "in", "the driver", 30.0)
+	await _snap(0.5)
+	await kit.wait_for(func() -> bool: return not n.van, "the box", 30.0)
+	await _snap(1.4)
+	l._begin("floor")
+	while l._steps[l._i].say != "front":
+		l._next()
+	await _snap(0.8)
+	l._next()
+	await _snap(0.8)
+	l._begin("lamps")
+	await _snap(1.8)
+	l._next()
+	await _snap(1.6)
+	l._next()
+	l._next()
+	await _snap(1.6)
+
+
+## The second night: the microwave, somebody who wants it hot, and the list on its door.
+func _hot() -> void:
+	await kit.start(["--night", "2", "--seed", "4"], size)
+	await kit.in_mode("night")
+	await kit.read_all()
+	var app := kit.app
+	var n: Night = app.mode.night
+	await _snap(3.0)
+	n.clock_in()
+	n.visits.clear()
+	n.bus.wait = 900.0
+	var g := Guest.new()
+	g.id = 901
+	g.species = "person"
+	g.need = "hungry"
+	g.line = "I could eat something."
+	g.bus = -1
+	g.patience = 900.0
+	g.state = "waiting"
+	g.spot = 2
+	g.seed = 5
+	g.x = Shop.SPOT_X
+	g.z = Shop.spot_z(2, n.dm)
+	n.spots[2] = g
+	n.guests.append(g)
+	Warmth.plan(n, g)
+	app.mode.coach.text = ""
+	n._ask(g)
+	n.clerk.x = 0.62
+	n.clerk.z = 4.5
+	n.clerk.heading = PI / 2.0
+	n.clerk.hands.append("sandwich")
+	await _snap(1.6)
+	n.interact(n.clerk.target)
+	await kit.on_screen("prep")
+	await _snap(1.2)
+	var s: PrepScreen = app.ui.screen("prep")
+	for id: String in ["in", "half", "power", "start"]:
+		s.prep.press(id)
+		await _snap(1.0 if id != "start" else 1.6)
+	await kit.wait_for(func() -> bool: return not s.prep.made.on, "done", 20.0)
+	await _snap(0.7)
+	s.prep.press("take")
+	await _snap(1.4)
+	n.interact({"kind": "guest", "guest": g})
+	await _snap(1.0)
+
+
+## The wall behind the counter and the counter's far end, close up.
+func _wall() -> void:
+	await kit.start(["--night", "5", "--seed", "4", "--set", "hints=false"], size)
+	await kit.in_mode("night")
+	await kit.read_all()
+	var app := kit.app
+	var d: int = Shop.dims(app.save).d
+	app.director.work_at({target = Vector3(0.5, 1.0, d - 2.4), yaw = 70.0, pitch = 25.0, view = 2.6})
+	await _snap(1.4)
+	app.director.work_at({target = Vector3(1.2, 1.0, d - 2.4), yaw = 28.0, pitch = 40.0, view = 2.4})
+	await _snap(1.4)
+
+
 ## A new game from the title: who it is to be, and the first note after it.
 func _start() -> void:
 	await kit.start(["--title", "--saves", kit.clean()], size)

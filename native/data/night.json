@@ -10,6 +10,44 @@
 		"Never mind. It'll keep.",
 		"I'll try next door."
 	],
+	"WARM": {
+		"secs": {
+			"sandwich": 40,
+			"water": 60,
+			"fishflakes": 20,
+			"milk": 80
+		},
+		"needs": ["hungry", "thirsty"],
+		"never": ["frost", "wax", "moth"],
+		"words": {
+			"hot": ["Hot, if you can.", "And make it hot, please.", "Warmed up, please. It’s cold out."],
+			"cold": ["Cold is fine.", "Cold, please. The way it comes.", "Don’t warm it up."]
+		},
+		"again": {
+			"hot": "And hot.",
+			"cold": "And cold."
+		},
+		"faults": {
+			"fridge": "I did say hot.",
+			"short": "It’s still cold in the middle.",
+			"long": "That’s too hot to hold, never mind eat.",
+			"steams": "I did say cold. This is steaming."
+		}
+	},
+	"DIRTY": {
+		"says": [
+			"It’s filthy in here.",
+			"My shoes are sticking to the floor.",
+			"Does nobody mop in this place?",
+			"I’ve seen cleaner bus stations.",
+			"What is that on the floor?"
+		],
+		"turns": [
+			"Not with that floor.",
+			"Ugh. No.",
+			"I’m not walking through that."
+		]
+	},
 	"GOALS": {
 		"nobody-left": {
 			"name": "Nobody missed the bus",

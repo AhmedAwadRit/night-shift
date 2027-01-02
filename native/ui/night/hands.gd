@@ -14,6 +14,8 @@ class Held:
 	var ahead := false
 	## It was hot, and is not any more.
 	var gone := false
+	## It has been in the microwave.
+	var hot := false
 
 	func _get_minimum_size() -> Vector2:
 		if not ahead:
@@ -31,6 +33,12 @@ class Held:
 			var at := Vector2(20, y + floorf((room - 24.0) / 2.0) - 1.0)
 			draw_rect(Rect2(at - Vector2.ONE, Vector2(11, 11)), Color("#e9f3fb"))
 			Ui.piece(self, "small_cold", at, Color("#2c6ea8"))
+		if hot:
+			var at := Vector2(20, y + floorf((room - 24.0) / 2.0) - 1.0)
+			draw_rect(Rect2(at - Vector2.ONE, Vector2(11, 11)), Color("#fbe9d9"))
+			for i in 3:
+				for j in 7:
+					draw_rect(Rect2(at + Vector2(1.0 + i * 3.0 + (1.0 if (j / 2 + i) % 2 else 0.0), 1.0 + j), Vector2.ONE), Color("#c8502e"))
 		if not ahead:
 			return
 		var high := Ui.face("label").cap + (16.0 if under else 0.0)
@@ -74,9 +82,10 @@ func refresh(n: Night) -> void:
 	var held: Array[String] = n.orders.inside if near else c.hands
 	var ways: Array[Dictionary] = n.orders.made if near else c.made
 	var cold := ways.filter(Orders.cold).size()
+	var hot := ways.filter(func(m: Dictionary) -> bool: return m.get("warm", 0.0) > 0.0)
 	# In the basket, on the arm or on the counter.
 	var basket := n.orders != null and Orders.owns(n.save) and held.size() > 0 and (near or not n.orders.stands)
-	var key := "%s|%d|%s|%d|%d|%s|%s|%d|%s" % [",".join(held), c.crate, UiKeys.device, Ui.text_size, ways.size(), c.empty, near, cold, basket]
+	var key := "%s|%d|%s|%d|%d|%s|%s|%d|%s|%d" % [",".join(held), c.crate, UiKeys.device, Ui.text_size, ways.size(), c.empty, near, cold, basket, hot.size()]
 	if key == _was:
 		return
 	var came := _was.count(",") < key.count(",") or (not _was.get_slice("|", 0) and held) or (c.crate and _was.get_slice("|", 1) == "0")
@@ -107,13 +116,18 @@ func refresh(n: Night) -> void:
 	elif held:
 		var made := ways.map(func(m: Dictionary) -> String: return m.id)
 		var gone := ways.filter(Orders.cold).map(func(m: Dictionary) -> String: return m.id)
+		var warm := hot.map(func(m: Dictionary) -> String: return m.id)
 		if basket:
 			add(In.new(held.size()))
 		for i in range(held.size() - 1, -1, -1):
 			var id: String = held[i]
 			var t := Held.new(Data.PRODUCTS[id].name)
 			t.id = id
-			if made.has(id):
+			if warm.has(id):
+				warm.erase(id)
+				t.text = "Hot " + t.text.to_lower()
+				t.hot = true
+			if made.has(id) and not t.hot:
 				# What was made here goes by its own name.
 				made.erase(id)
 				t.text = Handmade.word(id).capitalize() if id == "sandwich" else t.text

@@ -131,6 +131,28 @@ func gauge() -> Dictionary:
 	return {}
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"fork":
+			return "[b]Prick the film[/b] first, or it goes all over the oven."
+		"in":
+			return "[b]Put it in[/b]."
+		"power":
+			return "The box says what heat. The [b]heat[/b] button goes from one to the next."
+		"min", "half":
+			return "The box says how long. Press [b]1 minute[/b] and [b]30 seconds[/b] until the oven says the same."
+		"clear":
+			return "That’s too long. [b]Clear[/b] it, and once more."
+		"start":
+			return "That’s what the box says. [b]Start[/b]."
+		"take":
+			return "Done. [b]Take it[/b] to them."
+		"":
+			return "It stops by itself."
+	return "Take the box they asked for: [b]%s[/b]." % DISHES[n].name.to_lower()
+
+
 func press(id: String) -> void:
 	if finished:
 		return

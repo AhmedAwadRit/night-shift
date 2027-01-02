@@ -137,7 +137,7 @@ func _work(kind: String) -> Array:
 	world.stage.settle()
 	world.stock()
 	var s := PrepScreen.new()
-	stack.push(s, {"prep": p, "place": func(id: String) -> Vector2: return world.on_screen(bench.place(id)), "title": title, "first": false})
+	stack.push(s, {"prep": p, "place": func(id: String) -> Vector2: return world.on_screen(bench.place(id)), "title": title, "first": false, "guide": true})
 	var ends := {}
 	s.action_pressed.connect(func(n: String, d: Dictionary) -> void: ends[n] = d)
 	var out := []

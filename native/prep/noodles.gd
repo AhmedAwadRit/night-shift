@@ -101,6 +101,24 @@ func gauge() -> Dictionary:
 	return {}
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"nest":
+			return "First the [b]noodles[/b], into the boiling water."
+		"lift":
+			return "Now! [b]Lift them out[/b], or they go soft."
+		"lid":
+			return "That’s all of it. Now the [b]lid[/b]."
+		"take":
+			return "Done. [b]Take it[/b] to them."
+		"":
+			return "They’re cooking. Lift them out when it’s in the [b]green[/b]."
+	if SOUPS.has(n):
+		return "Now the [b]%s[/b]. {hold}, and let go when it’s in the green." % SOUPS[n].to_lower()
+	return "What goes on top: [b]%s[/b]." % TOPS[n].to_lower()
+
+
 func press(id: String) -> void:
 	if finished:
 		return

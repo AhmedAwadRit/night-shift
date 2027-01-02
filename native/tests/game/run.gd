@@ -74,5 +74,6 @@ func _run() -> void:
 		failures.append_array(t.failures)
 	print("\n%d tests, %d checks, %d wrong, %.0f s" % [tests, checks, failures.size(), (Time.get_ticks_msec() - began) / 1000.0])
 	var place: String = load("res://tests/game/kit.gd").clean()
-	DirAccess.remove_absolute(place)
+	if place.begins_with("user://"):
+		DirAccess.remove_absolute(place)
 	quit(1 if failures else 0)

@@ -73,6 +73,12 @@ func step(dt: float) -> NightInput:
 		if _rng.chance(_s.eye):
 			_n.walk_to(clampf(c.x + (1.3 if c.x < 1.5 or c.x > 3.5 else -1.3), 0.5, _n.dm.w - 0.5), clampf(c.z + (1.4 if c.z < 4.0 else -1.4), 0.6, _n.dm.d - 0.6))
 		return i
+	if _n.bench.has("warm"):
+		_busy += dt
+		if _busy > 5.0:
+			_busy = 0.0
+			_n.warmed(_n.bench.warm, Warmth.secs(_n.bench.warm) + (0.0 if _rng.chance(0.9) else 30.0))
+		return i
 	if _n.bench:
 		_busy += dt
 		if _busy > 6.0:
@@ -263,6 +269,9 @@ func _decide(i: NightInput) -> void:
 		if k < 0:
 			continue
 		c.hands.append(c.hands.pop_at(k))
+		if g.warm == "hot" and Warmth.holds(n) and Warmth.stands(n):
+			n.walk_to(0.0, 0.0, {"kind": "oven"})
+			return
 		n.walk_to(0.0, 0.0, {"kind": "guest", "guest": g, "front": n.quirks != null and n.quirks.of(g) == "short" and n.quirks.knows(g.species)})
 		return
 	# Whatever is in hand is for nobody here, so everybody still needs fetching for. Holding

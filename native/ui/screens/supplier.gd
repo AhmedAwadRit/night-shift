@@ -397,7 +397,7 @@ class Paper:
 			_rows.append(["and %d more kinds" % rest.size(), "", "dim"])
 		if not many:
 			# An empty list says how it is filled.
-			for words: String in ["+ puts a box of %d here." % Stockroom.BOX, "“Order” pays for it all,", "and a van brings it."]:
+			for words: String in ["+ puts a box of %d here." % Stockroom.BOX, "“Send for the van” pays" if night else "“Order” pays for it all,", "and has it brought." if night else "and a van brings it."]:
 				_rows.append([words, "", "dim"])
 		var goods := Stockroom.total(cart)
 		var van := Stockroom.EXPRESS if night and many else 0.0

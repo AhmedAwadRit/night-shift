@@ -103,6 +103,8 @@ static func _main(n: Night) -> Dictionary:
 			o.price = "%d in it" % t.box.n if t.box.n else ""
 		"computer":
 			o.text = "Order goods"
+		"oven":
+			o.text = "Warm it up"
 		"stock":
 			o.ok = c.empty or c.crate or not n.rules.orders or not n.basket_out()
 			o.text = "Put the basket back" if c.empty else "Bring the empty basket back first" if not o.ok else "Put the box away" if c.crate and n.rules.finite else "Look behind the curtain" if n.rules.finite else "Put the crate back" if c.crate else "Fetch a stock crate"

@@ -118,6 +118,41 @@ func next() -> String:
 	return "lid"
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"small", "large":
+			return "First a cup. There are [b]two sizes[/b]: the slip says which one they want."
+		"black", "water":
+			var what := "The red knob is the coffee." if n == "black" else "Now hot water on it."
+			if order.get("milk"):
+				return what + " {hold}, and let go [b]a bit over half way[/b]. There’s milk to come."
+			return what + " {hold}, and let go when it’s in the [b]green[/b]."
+		"bag":
+			return "They want tea. So first a [b]tea bag[/b]."
+		"milk":
+			return "Now the [b]milk[/b]. {hold}, and let go when it’s in the green."
+		"sugar":
+			return "[b]Sugar[/b]. {press} for one. The slip says how many."
+		"lid":
+			return "That’s all of it. Now a [b]lid[/b], off the stack beside the cups."
+		"take":
+			return "Done. [b]Take it[/b] to them."
+		"clear":
+			return "It ran over. Away with it, and a new cup. It costs nothing."
+		"":
+			return "Let it stand until it says [b]Ready[/b]."
+	return "And what only they ask for: [b]%s[/b]." % EXTRAS[n].to_lower()
+
+
+func choices() -> Array[String]:
+	if not made.cup:
+		return ["small", "large"]
+	if next() == "lid":
+		return ["lid"]
+	return []
+
+
 func press(id: String) -> void:
 	if finished:
 		return

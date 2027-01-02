@@ -99,6 +99,24 @@ func next() -> String:
 	return "wrap"
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"bun":
+			return "First a [b]bun[/b]."
+		"onions":
+			return "Now the [b]onions[/b]."
+		"wrap":
+			return "Now [b]paper[/b] round it."
+		"take":
+			return "Done. [b]Take it[/b] to them."
+		"":
+			return "They’re still pale. Wait until one has turned [b]brown[/b]."
+	if SAUCES.has(n):
+		return "[b]%s[/b]. {hold} until the line goes from end to end." % SAUCES[n]
+	return "Now a sausage off the rollers. They go on getting darker: take a [b]%s[/b] one." % ("dark" if order.get("how") == "dark" else "golden")
+
+
 func press(id: String) -> void:
 	if finished:
 		return

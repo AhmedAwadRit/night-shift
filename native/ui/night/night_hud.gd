@@ -558,6 +558,8 @@ func hear(e: Dictionary) -> void:
 				tell(Data.NOTICES.strand, [], true)
 		"walkout":
 			tell(Data.NOTICES.walkout, [], true)
+		"put-off":
+			tell(Data.NOTICES["put-off"], [], true)
 		"restock":
 			pays.pay(Vector3(e.ref.x, 1.3, e.ref.z), -e.cost)
 			till.ring("STOCK", -e.cost)

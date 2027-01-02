@@ -47,6 +47,15 @@ func gauge() -> Dictionary:
 	return {"at": "plunger", "v": water, "from": HIGH, "to": 1.0, "word": ""} if made.grate and not made.up else {}
 
 
+func how() -> String:
+	match next():
+		"grate":
+			return "And the [b]grate[/b] back on." if made.taken else "Lift the [b]grate[/b] off."
+		"find":
+			return "Something has come up. [b]Take it out[/b]. Don’t look at it for long."
+	return "Now the plunger. {press} when the water is [b]high[/b], in the green. Four times will do."
+
+
 func press(id: String) -> void:
 	if finished:
 		return

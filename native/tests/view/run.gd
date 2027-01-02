@@ -458,7 +458,12 @@ func test_placing_every_kind() -> void:
 				world.unplan()
 		await process_frame
 		await process_frame
-		counts.append(_nodes(world))
+		# A car that happens to go by, and the shadow under it, have nothing to do with it.
+		var outside := 0
+		for n: String in ["Street", "Shade"]:
+			var o := world.find_child(n, true, false)
+			outside += _nodes(o) if o else 0
+		counts.append(_nodes(world) - outside)
 	check(counts[0] == counts[1], "nodes after each round: %s" % [counts])
 	world.end_night()
 

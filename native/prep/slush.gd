@@ -76,6 +76,28 @@ func gauge() -> Dictionary:
 	return {}
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"small", "large":
+			return "First a cup. There are [b]two sizes[/b]: the slip says which one they want."
+		"lid":
+			return "That’s enough in it. Now the [b]lid[/b]."
+		"straw":
+			return "And a [b]straw[/b], through the lid."
+		"take":
+			return "Done. [b]Take it[/b] to them."
+	if order.get("mix") == "both":
+		return "Half blue, half red. {hold} the [b]%s[/b] tap, and let go %s." % [n, "at the line" if n == "blue" else "when it’s in the green"]
+	return "The [b]%s[/b] tap. {hold}, and let go when it’s in the green. It comes in lumps." % n
+
+
+func choices() -> Array[String]:
+	if not made.cup:
+		return ["small", "large"]
+	return []
+
+
 func press(id: String) -> void:
 	if finished:
 		return

@@ -391,6 +391,10 @@ static var GAIT: Dictionary[String, Gait]
 static var HOME: Dictionary[String, String]
 ## What somebody who wanted no bus says when nobody asks them anything.
 static var NO_MORE: Array[String]
+## What they say about a dirty floor: says as they come in, turns when they do not.
+static var DIRTY: Dictionary
+## Hot or cold, and for how long: see Warmth.
+static var WARM: Dictionary
 ## What they say who missed their bus, by who they are.
 static var MISSED: Dictionary
 static var GOALS: Dictionary
@@ -514,6 +518,8 @@ static func _static_init() -> void:
 	j = _read("night")
 	HOME.assign(j.HOME)
 	NO_MORE.assign(j.NO_MORE)
+	DIRTY = j.DIRTY
+	WARM = j.WARM
 	MISSED = j.MISSED
 	GOALS = j.GOALS
 

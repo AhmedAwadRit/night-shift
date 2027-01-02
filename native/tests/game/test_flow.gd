@@ -78,7 +78,7 @@ func test_first_two_nights_kept_and_taken_up_again() -> void:
 	d.act("open_up")
 	await in_mode("night")
 	same(app.save.night, 2, "the second night")
-	check(app.mode.night.boxes.any(func(b: GoodsBox) -> bool: return b.id == "crisps"), "and stands by the curtain")
+	same(app.mode.night.van.get("cart", {}).get("crisps", 0), Stockroom.BOX, "and the van brings it")
 	await read_all()
 	var was := SaveIo.read(1).to_data()
 	let_play()

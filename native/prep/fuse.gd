@@ -49,6 +49,20 @@ func next() -> String:
 	return "switch" if made.in == row[dead] else "fuse_%d" % dead
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"cover":
+			return "[b]Open it[/b]. One of the fuses will be black."
+		"switch":
+			return "Now the [b]switch[/b]."
+	if not made.out:
+		return "There it is, the [b]burnt[/b] one. Take it out."
+	if not made.in:
+		return "A new one of the [b]same colour[/b]: %s." % row[dead]
+	return "That was the wrong colour. Take it out again."
+
+
 func press(id: String) -> void:
 	if finished:
 		return

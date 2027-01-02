@@ -7,6 +7,7 @@ const Kit := preload("res://view/room/kit.gd")
 const Models := preload("res://view/room/models.gd")
 const HandBasket := preload("res://view/room/hand_basket.gd")
 const Works := preload("res://view/room/works.gd")
+const Machines := preload("res://view/room/machines.gd")
 const LAMP := Vector3(0.24, 2.44, 1.35)
 const TOP := 1.03
 const CANDLE := Vector3(1.19, TOP, 3.0)
@@ -16,6 +17,7 @@ const SPARKS := {"n": 12, "colours": ["#fff4c2", "#ffd34d", "#9fd8ff"], "speed":
 const SHARDS := {"n": 10, "colours": ["#ffe9b8", "#c9d8d2", "#8fa39c"], "speed": 1.1, "up": 0.4, "life": 0.5, "size": 0.024}
 const GLUG := {"n": 7, "colours": ["#5d6b4a", "#7c8a5c", "#46513a"], "speed": 0.9, "up": 1.5, "life": 0.5, "size": 0.035}
 
+var _oven: Node3D
 ## {node, bulb, mat, light, want, now, swing, buzz} for each lamp.
 var _lamps: Array[Dictionary] = []
 var _hang := Node3D.new()
@@ -63,6 +65,7 @@ func clear() -> void:
 	_what.clear()
 	_mop = null
 	_phone = null
+	_oven = null
 	_glow = null
 	_card = null
 	_box = null
@@ -94,6 +97,11 @@ func begin(world: World, n: Night) -> void:
 		b.round_([[0.205, 0.128], [0.2115, 0.128]], "#54635a", Vector3(n.mop_at[0] + 0.34, 0.001, 0.26), Vector3.ZERO, 14)
 		add_child(b.done())
 		world.stage.wire(_mop)
+	if Warmth.stands(n):
+		_oven = Machines.counter_oven()
+		_oven.position = Vector3(Warmth.X, TOP - Machines.TOP, Warmth.place(dm)[1])
+		add_child(_oven)
+		world.stage.wire(_oven)
 	if n.house:
 		_make_phone(Vector3(Night.PHONE_X + 0.04, TOP, dm.counter + 0.66))
 		_make_card(Vector3(0.03, 1.38, dm.d - Night.CARD))
@@ -443,13 +451,17 @@ func _grow(n: Node3D) -> void:
 
 # ------------------------------------------------------------------ what happens
 
+func oven() -> Node3D:
+	return _oven
+
+
 func lamp_at(i: int) -> Vector3:
 	return _lamps[i].light.global_position if i < _lamps.size() else Vector3(1.5, 2.1, 3.0)
 
 
 func hear(e: Dictionary) -> void:
 	match e.e:
-		"lamp":
+		"lamp", "lamp-shown":
 			for i in _lamps.size():
 				var l := _lamps[i]
 				var was: float = l.want

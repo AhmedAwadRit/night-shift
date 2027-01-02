@@ -103,7 +103,7 @@
 		},
 		"microwave": {
 			"kind": "microwave",
-			"name": "Microwave",
+			"name": "Meal microwave",
 			"w": 1,
 			"d": 1,
 			"slots": 1,
@@ -116,7 +116,7 @@
 			"charm": 0,
 			"height": 1.35,
 			"group": "fittings",
-			"blurb": "Five dishes, each with its own time and heat. You press the buttons."
+			"blurb": "Dinners out of a box. Five of them, each with its own time and heat."
 		}
 	},
 	"CRAVINGS": {

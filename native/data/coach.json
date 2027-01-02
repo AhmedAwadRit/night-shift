@@ -52,6 +52,30 @@
 			"keys": "Now put it back where it was: {act} again, at the same shelf.",
 			"touch": "Now tap the same shelf again to put it back."
 		},
+		"make": {
+			"keys": "Coffee you make yourself. Try one before anybody’s waiting for it: {act} at the machine. I’ve left a note there that says what comes next.",
+			"touch": "Coffee you make yourself. Try one before anybody’s waiting for it: tap the machine. I’ve left a note there that says what comes next."
+		},
+		"yours": "That one’s yours. Drink it while it’s hot. Theirs you make the same way: what goes in is on the slip.",
+		"order": {
+			"keys": "And when there’s none left behind the curtain, you order it. The computer’s on the wall behind the counter: {act}. Put a box on the list with [b]+[/b], then [b]Send for the van[/b]. The first one’s on me.",
+			"touch": "And when there’s none left behind the curtain, you order it. Tap the computer on the wall behind the counter. Put a box on the list with [b]+[/b], then [b]Send for the van[/b]. The first one’s on me."
+		},
+		"van": "It takes them a few seconds. The van stops outside, and they put it down by the door. Further than that they don’t go.",
+		"carry": {
+			"keys": "The rest is yours. Pick the box up: {act}.",
+			"touch": "The rest is yours. Tap the box to pick it up."
+		},
+		"put": {
+			"keys": "Fill the shelf with it, or take it behind the curtain for later: {act}.",
+			"touch": "Tap the shelf to fill it, or the curtain to keep it for later."
+		},
+		"lives": "See the three lamps over the counter? They’re up in the corner of your screen as well. Those are your [b]lives[/b].",
+		"one_out": "Get something badly wrong, or let somebody miss their bus, and one goes [b]out[/b]. Small mistakes dim one.",
+		"all_out": "When the last one goes out, something comes for you, and the night is lost.",
+		"lit_again": "Three people served right in a row, and it starts to burn [b]again[/b]. That one was only to show you.",
+		"front": "They see all of this, in [b]front[/b] of the counter. Leave it filthy and they’ll tell you so, and some turn round at the door.",
+		"behind": "Behind the counter it’s [b]hidden[/b]. Nobody can see whether that’s clean. Not even you.",
 		"gone": "Somebody’s bought every newspaper. See the little [b]EMPTY[/b] tag? That’s how a shelf looks when it has run out. Go and stand at it.",
 		"crate": {
 			"keys": "Nobody can buy what isn’t there. There are more newspapers behind the curtain: {act}.",
@@ -230,6 +254,20 @@
 			"text": "It doesn’t move. There’s a keyhole in its coat. Go round to the front.",
 			"secs": 8
 		},
+		"oven": {
+			"text": "There’s a microwave on the counter now, this side of the phone. From tonight some of them want it [b]hot[/b]. Cold is the way it comes off the shelf.",
+			"secs": 11
+		},
+		"hot": {
+			"keys": "They want it hot. So don’t hand it over yet: take it to the [b]microwave[/b] first, {act}. How long is on its door.",
+			"touch": "They want it hot. So don’t hand it over yet: fetch it and tap the [b]microwave[/b] first. How long is on its door.",
+			"secs": 12
+		},
+		"dirty": {
+			"keys": "They mind the dirt. They see everything in [b]front[/b] of the counter, and if it gets worse some turn round at the door. Hold {mop} and mop it. Behind the counter nobody sees.",
+			"touch": "They mind the dirt. They see everything in [b]front[/b] of the counter, and if it gets worse some turn round at the door. Mop it. Behind the counter nobody sees.",
+			"secs": 11
+		},
 		"doorstep": {
 			"text": "Somebody’s standing in the doorway and won’t come in. They’re waiting to be asked. Go to the door and press {act}.",
 			"secs": 9
@@ -289,6 +327,7 @@
 		"free": "Wrong thing. The first time costs no light",
 		"strand": "Somebody missed their bus",
 		"walkout": "Somebody gave up waiting",
+		"put-off": "Saw the floor and turned round",
 		"met": "New in your notes",
 		"learned": "Added to your notes",
 		"trust": {

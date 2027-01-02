@@ -29,6 +29,7 @@ const SILENT := {
 	"met": "the note that follows it does", "over": "the closing up does", "keepsake": "the screen that shows it does",
 	"board": "the ending does", "stay": "the ending does",
 	"bell": "the director rings it", "punch": "a question comes first", "prepare": "what is made is heard by itself",
+	"van": "it is heard driving up by itself", "remark": "whoever says it has a voice", "warm-up": "the oven is heard by itself", "warmed": "taking it out does",
 	"computer": "its screen does", "stockroom": "the curtain does", "at-counter": "they only stand there",
 	"doom": "a scene of its own begins, and says it", "kept": "nothing has happened, which is the point", "still": "the lights and the rule about them do",
 	"phone-stop": "the ringing is over by itself", "punched-again": "a question comes first", "inspect": "the card that comes up does", "blink": "the lamps do",

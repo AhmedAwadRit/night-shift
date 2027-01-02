@@ -16,9 +16,10 @@ static func everything(n: Night) -> Dictionary:
 		add.call(id, n.save.loose[id])
 	for id in n.clerk.hands:
 		add.call(id, 1)
-	# What was made here never stood on a shelf.
+	# What was made here never stood on a shelf. What was only warmed up did.
 	for m in n.clerk.made:
-		all[m.id] -= 1
+		if m.how or not m.has("warm"):
+			all[m.id] -= 1
 	return all
 
 
@@ -58,7 +59,7 @@ func _counted(s: Save) -> void:
 		for i in 30 * 1500:
 			if n.phase == "over" or wrong:
 				break
-			var by_hand := n.clerk.made.map(func(m: Dictionary) -> String: return m.id)
+			var by_hand := n.clerk.made.filter(func(m: Dictionary) -> bool: return m.how or not m.has("warm")).map(func(m: Dictionary) -> String: return m.id)
 			# What is counted here are goods. Whoever comes for the clerk is another test's business.
 			n.danger.lamps = Danger.ALL
 			n.update(1.0 / 30.0, b.step(1.0 / 30.0))

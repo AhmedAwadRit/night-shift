@@ -32,6 +32,7 @@ func _init(a: App) -> void:
 
 func reset() -> void:
 	focus = {}
+	showing = false
 	gifts.clear()
 	_slow_for = 0.0
 	_deep = false
@@ -75,6 +76,8 @@ func hear(e: Dictionary, n: NightMode) -> void:
 			n.punched()
 		"prepare":
 			n.make(e)
+		"warm-up":
+			n.warm_up(e.id)
 		"stockroom":
 			n.search()
 		"computer":
@@ -180,6 +183,19 @@ func _look(at: Vector3, view: float, secs: float) -> void:
 func sit_with(g: Guest) -> void:
 	var p := TalkScreen.pose(g, app.get_viewport().get_visible_rect().size)
 	_look(p.target, p.view, INF)
+
+
+## While something is being pointed out: {at, view}, or {} to go back. The clerk waits.
+var showing := false
+
+func show(what: Dictionary) -> void:
+	if what:
+		if not focus or showing:
+			showing = true
+			_look(what.at, what.view, INF)
+	elif showing:
+		showing = false
+		_look_away()
 
 
 ## Close to a machine, with both hands on it. The clerk would stand in the way.

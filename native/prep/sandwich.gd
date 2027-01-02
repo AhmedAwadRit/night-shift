@@ -78,6 +78,28 @@ func next() -> String:
 	return "knife" if made.crusts and not order.get("crusts", true) else "wrap"
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"white", "brown":
+			return "First the bread. There are [b]two loaves[/b]: the slip says which one they want."
+		"top":
+			return "That’s all that goes in. Now the [b]second slice[/b]."
+		"knife":
+			return "They want the crusts off. The [b]knife[/b] does that."
+		"wrap":
+			return "Now [b]paper[/b] round it."
+		"take":
+			return "Done. [b]Take it[/b] to them."
+	return "Now what goes in it: [b]%s[/b]. {press} for a layer." % FILLINGS[n].to_lower()
+
+
+func choices() -> Array[String]:
+	if not made.bread:
+		return ["white", "brown"]
+	return []
+
+
 func press(id: String) -> void:
 	if finished:
 		return

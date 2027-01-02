@@ -149,6 +149,9 @@ func hear(e: Dictionary) -> void:
 		"ask":
 			if _n.orders and not _n.orders.wanted(e.g).all(_n.orders.in_shop):
 				_tip("sorry")
+			elif e.g.warm == "hot" and Warmth.can(e.g.want().item):
+				var say_: Dictionary = Data.TIPS.hot
+				tip("hot", say_.touch if touch else say_.keys, say_.secs, _oven())
 			elif e.g.also:
 				_tip("list")
 		"take":
@@ -185,6 +188,9 @@ func hear(e: Dictionary) -> void:
 		"glass", "midnight", "three", "still":
 			if e.get("on", true):
 				_rule(e.e)
+		"remark", "put-off":
+			var words: Dictionary = Data.TIPS.dirty
+			tip("dirty", words.touch if touch else words.keys, words.secs)
 		"inspector":
 			_tip("inspector")
 		"laid":
@@ -235,6 +241,17 @@ func _ringing(n: int) -> void:
 	tip("phone-" + which, _phone(which), Data.TIPS.phone.secs, {"at": Vector3(_n.phone()[0] + 0.3, 1.12, _n.phone()[1] + 0.04), "side": 1})
 	if text == _phone(which):
 		_once("phone-here")
+
+
+func _oven() -> Dictionary:
+	var at := Warmth.place(_n.dm)
+	return {"at": Vector3(at[0] - 0.06, 1.42, at[1] - 0.17), "side": 0}
+
+
+## The evening it stands there for the first time, while the shop is still shut.
+func _point_at_oven() -> void:
+	if _n.phase == "prep" and Warmth.stands(_n) and not text and stage == "free" and not (lessons and lessons.stage) and not _save.taught.has("oven"):
+		_tip("oven", _oven())
 
 
 ## Before it ever rings: there is one, and it stands there. As soon as there is nothing else to be said, and again if
@@ -290,6 +307,7 @@ func update(dt: float) -> void:
 		# More is usually being said at that moment, and this can wait.
 		_owes = false
 		_tip("earned")
+	_point_at_oven()
 	_point_out(dt)
 	var c := n.clerk
 	match stage:

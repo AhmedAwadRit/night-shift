@@ -45,6 +45,16 @@ func next() -> String:
 	return "plug"
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"thump":
+			return "And now a [b]thump[/b]. More than one, if it needs it."
+		"plug":
+			return "[b]Pull the plug[/b] first." if made.plug else "Clean. [b]Plug it in[/b] again."
+	return "Scrape the [b]ice[/b] off. {hold} on each lump until it’s gone."
+
+
 func press(id: String) -> void:
 	if finished:
 		return

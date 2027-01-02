@@ -99,6 +99,10 @@ var stays := false
 ## What they want, if it is not what their kind wants, and how: see CoffeePrep, HotdogPrep and SandwichPrep.
 var wish: Data.Want
 var order := {}
+## Wants it "hot" or "cold", or has not said: see Warmth.
+var warm := ""
+## And got it that way.
+var warmed := false
 ## What the order is for. "?": nobody has worked that out yet.
 var order_for := "?"
 ## Has said how: once somebody goes to make it.
@@ -128,6 +132,8 @@ var short := 0
 var so_far := 0.0
 ## They want so many more of the same: see Quirks.
 var again := 0
+## Has seen the floor: see Mess.
+var has_looked := false
 ## Has been treated wrongly this visit.
 var minded := false
 ## Seconds of whatever bothers them, and of being looked at.

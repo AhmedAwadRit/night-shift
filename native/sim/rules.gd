@@ -43,6 +43,10 @@ var fetch_mop := true
 var earned := true
 ## The first wrong guess with each kind of customer costs no light.
 var first_guess := true
+## Customers mind a dirty floor, where they can see it. See Mess.
+var picky := true
+## From the second night some of them want it hot or cold, and there is a microwave. See Warmth.
+var warm := true
 
 
 static func old() -> Rules:
@@ -67,4 +71,6 @@ static func old() -> Rules:
 	r.specials = false
 	r.earned = false
 	r.first_guess = false
+	r.picky = false
+	r.warm = false
 	return r

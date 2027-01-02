@@ -101,6 +101,26 @@ func gauge() -> Dictionary:
 	return {}
 
 
+func how() -> String:
+	var n := next()
+	match n:
+		"batter":
+			return "First the [b]batter[/b]. {hold}, and let go when it’s in the green."
+		"shut":
+			return "Now [b]shut[/b] the iron."
+		"turn":
+			return "That side is done. [b]Turn it over[/b]."
+		"open":
+			return "The other side is done too. [b]Open it[/b], quickly."
+		"wrap":
+			return "Now [b]paper[/b] round it."
+		"take":
+			return "Done. [b]Take it[/b] to them."
+		"":
+			return "It’s baking. Wait until it’s in the [b]green[/b], then %s." % ("open it" if made.turned else "turn it over")
+	return "What goes on it: [b]%s[/b]." % TOPS[n].to_lower()
+
+
 func press(id: String) -> void:
 	if finished:
 		return

@@ -54,7 +54,8 @@ static func lay(s: String, role := "read", room := 1e6, strong := "", align := 0
 				c = UiKeys.cap(word.substr(1, word.length() - 2))
 				if not c:
 					continue
-			if out._x > 0.0 and out._x + (UiKeys.wide(c) if c else f.wide(word.strip_edges(false))) > room:
+			# A full stop stays with what it ends, even if it hangs over by a dot.
+			if out._x > 0.0 and not word[0] in ".,:;!?" and out._x + (UiKeys.wide(c) if c else f.wide(word.strip_edges(false))) > room:
 				out._close(face.line, align)
 			if not c and out._x == 0.0:
 				word = word.strip_edges(true, false)

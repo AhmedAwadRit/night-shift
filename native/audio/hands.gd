@@ -71,6 +71,9 @@ func follow(prep: RefCounted, at: Variant) -> void:
 	change()
 	_prep = weakref(prep)
 	_kind = (prep.get_script() as Script).resource_path.get_file().get_basename()
+	if _kind == "warm":
+		# The same oven.
+		_kind = "meal"
 	_at = at
 	prep.connect("happened", _on.bind(_prep))
 

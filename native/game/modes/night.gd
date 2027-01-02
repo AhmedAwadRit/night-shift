@@ -175,6 +175,7 @@ func tick(real: float) -> void:
 		if coach.lessons:
 			coach.lessons.mute = not app.settings.value("hints")
 		coach.update(dt + gone)
+		app.director.show(coach.lessons.look if coach.lessons and not app.ui.beside() else {})
 		app.ui.hud.teach(coach.mark(), coach.can_skip())
 		app.world.mark(null if app.ui.beside() else night)
 		app.world.till(app.save.money)
@@ -214,6 +215,8 @@ func _wanted() -> NightInput:
 	elif i.skip and night.phase == "prep":
 		i.skip = false
 		rearrange.call_deferred()
+	if app.director.showing:
+		return NightInput.new()
 	var h := app.controls.hold
 	if h and app.controls.dragging():
 		_lead(i, h.at)
@@ -332,6 +335,8 @@ func under(at: Vector2) -> Variant:
 			if night._on_top(b) and not night.clerk.crate:
 				near.call({"kind": "box", "box": b}, Vector3(b.x, b.level * 0.236 + 0.12, b.z), 1.3)
 		near.call({"kind": "computer"}, Vector3(0.2, 1.12, night.dm.d - Night.COMPUTER), 1.3)
+	if Warmth.stands(night) and Warmth.holds(night):
+		near.call({"kind": "oven"}, Vector3(Warmth.X - 0.06, 1.18, Warmth.place(night.dm)[1] - 0.1), 1.4)
 	if best[0] != null and best[1] < 15.0 * u:
 		return best[0]
 	var on_: Dictionary = app.world.at(at)
@@ -481,7 +486,12 @@ func make(e: Dictionary) -> void:
 	if not on_:
 		night.bench = {}
 		return
-	var p := Handmade.prep(e.kind, e.order, night.save.up.get("brew", 0) > 0)
+	_work(on_, Handmade.prep(e.kind, e.order, night.save.up.get("brew", 0) > 0), Handmade.title(e.kind, e.order), e.kind)
+
+
+## Both hands on it, and what is under them close up.
+func _work(on_: Node3D, p: Prep, title: String, kind: String) -> void:
+	var w := app.world
 	_top = PrepBench.make(p, w.fx)
 	on_.add_child(_top)
 	on_.set_meta("bench", true)
@@ -489,13 +499,18 @@ func make(e: Dictionary) -> void:
 	app.director.work_at(PrepBench.pose(on_, _top))
 	var s: PrepScreen = app.ui.open("prep", {
 		"prep": p, "place": func(id: String) -> Vector2: return w.on_screen(_top.place(id)) if is_instance_valid(_top) else Vector2.ZERO,
-		"title": Handmade.title(e.kind, e.order),
-		"first": not night.save.taught.has("made-" + e.kind),
+		"title": title,
+		"first": not night.save.taught.has("made-" + kind),
+		"guide": app.settings.value("hints") and not night.save.taught.has("made-%s-%d" % [kind, GUIDED]),
 	})
 	app.came.emit("prep")
 	await app.wait(0.22)
 	if is_instance_valid(s) and app.ui.is_open("prep") and w.clerk:
 		w.clerk.visible = false
+
+
+## So many times of each kind it is said what comes next.
+const GUIDED := 3
 
 
 ## It is in the clerk's hand, or with nothing in `how` nothing has happened.
@@ -517,10 +532,31 @@ func _made(how: Dictionary) -> void:
 			night.faults.mended()
 		if is_instance_valid(_place):
 			_place.queue_free()
+	elif b.has("warm"):
+		if how:
+			night.warmed(b.warm, how.made.ran)
+			_learned_making("warm")
 	elif b and how:
 		night.made(b.ref, b.id, how)
-		if not night.save.taught.has("made-" + b.id):
-			night.save.taught.append("made-" + b.id)
+		_learned_making(b.id)
+
+
+func _learned_making(id: String) -> void:
+	for k: String in ["made-" + id] + range(2, GUIDED + 1).map(func(i: int) -> String: return "made-%s-%d" % [id, i]):
+		if not night.save.taught.has(k):
+			night.save.taught.append(k)
+			break
+
+
+## Something from the shelf goes into the microwave on the counter.
+func warm_up(id: String) -> void:
+	var on_ := app.world.oven()
+	if bot:
+		return
+	if not on_:
+		night.bench = {}
+		return
+	_work(on_, Handmade.prep("warm", {"id": id}), "Warm it up", "warm")
 
 
 ## Something is broken, and this is how it is put right. The bench stands where the thing is.
@@ -546,6 +582,7 @@ func mend(kind: String) -> void:
 	var s: PrepScreen = app.ui.open("prep", {
 		"prep": p, "place": func(id: String) -> Vector2: return w.on_screen(_top.place(id)) if is_instance_valid(_top) else Vector2.ZERO,
 		"title": Mend.title(kind), "first": not night.save.taught.has("mended-" + kind),
+		"guide": app.settings.value("hints") and not night.save.taught.has("mended-" + kind),
 	})
 	if kind == "fridge":
 		_place = null

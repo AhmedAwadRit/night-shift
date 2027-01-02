@@ -209,7 +209,9 @@ func event(e: Variant) -> void:
 			handle("put", field(e, "id", ""), at if at != null else COUNTER)
 		"empty", "full", "broke", "no-mop":
 			play("no")
-		"lamp":
+		"drunk":
+			play("kill_drink", null, {"pitch": 1.25})
+		"lamp", "lamp-shown":
 			var now: float = field(e, "lamps", 0.0)
 			var was: float = field(e, "was", now)
 			play("lamp_up" if now > was else "lamp_out" if ceilf(now) < ceilf(was) else "lamp_low", LAMPS)
@@ -347,7 +349,7 @@ func event(e: Variant) -> void:
 			play("strand")
 		"help":
 			play("help")
-		"walkout":
+		"walkout", "put-off":
 			play("no")
 		"learned":
 			play("learned")
